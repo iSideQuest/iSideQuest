@@ -4932,7 +4932,7 @@ if (window.visualViewport) {
 }
 renderKb();
 applyCustomKbMode();
-let uiMode = 'classic'; // hoisted default; reassigned below from localStorage
+let uiMode = 'wheel'; // hoisted default; reassigned below from localStorage
 try { updateSoundButtons(); } catch {}
 try { applyUIMode(); } catch {}
 function updateAppHeight() {
@@ -8182,7 +8182,7 @@ window.closeSettingsOverlay = function() {
 
 
 // ── UI MODE (Classic / Wheel / Table) ─────────
-uiMode = (function(){ const v = localStorage.getItem('sk_ui_mode'); return (v === 'wheel' || v === 'table') ? v : 'classic'; })();
+uiMode = (function(){ const v = localStorage.getItem('sk_ui_mode'); return (v === 'wheel' || v === 'table' || v === 'classic') ? v : 'wheel'; })();
 try { applyUIMode(); } catch {}
 
 window.openUIModeMenu = function(anchor) {
