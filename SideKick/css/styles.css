@@ -5337,3 +5337,13 @@
   padding: 2rem 1rem;
   grid-column: 1 / -1;
 }
+
+/* ── Tablet / wide-screen fixes ── */
+@media (min-width: 600px) {
+  .screen {
+    padding: calc(1.5rem + env(safe-area-inset-top, 0)) 1.5rem calc(1.5rem + env(safe-area-inset-bottom, 0)) 1.5rem;
+  }
+  .screen-content-scaler {
+    max-width: 32rem;
+  }
+}
