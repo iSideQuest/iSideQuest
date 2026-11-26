@@ -5337,3 +5337,7 @@
   padding: 2rem 1rem;
   grid-column: 1 / -1;
 }
+
+
+/* ── Hide Square/Table UI for non-creator accounts (playtest) ── */
+body:not(.creator-mode) .creator-only { display: none !important; }
