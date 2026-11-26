@@ -344,7 +344,7 @@
     </div><!-- end cards area -->
 
     <!-- Custom inline keyboard (Step 1 name field) -->
-    <div id="create-kb" class="custom-kb" onpointerdown="event.preventDefault()" style="display:none;width:100%;max-width:23.75rem;margin:0 auto;padding:0.5rem 0.2rem 0.5rem;flex-shrink:0;align-self:center;box-sizing:border-box;"></div>
+    
 
     <!-- Bottom buttons -->
     <div id="create-wizard-btns" style="width:100%;max-width:23.75rem;margin:0 auto;padding:0.5rem 1rem env(safe-area-inset-bottom, 0.5rem);flex-shrink:0;">
@@ -428,7 +428,7 @@
     </div><!-- end cards area -->
 
     <!-- Custom inline keyboard (Step 1 name field) -->
-    <div id="join-kb" class="custom-kb" onpointerdown="event.preventDefault()" style="display:none;width:100%;max-width:23.75rem;margin:0 auto;padding:0.5rem 0.2rem 0.5rem;flex-shrink:0;align-self:center;box-sizing:border-box;"></div>
+    
 
     <!-- Wizard buttons (outside cards area, pinned to bottom) -->
     <div id="join-wizard-btns" style="width:100%;max-width:23.75rem;margin:0 auto;padding:0.5rem 1rem env(safe-area-inset-bottom, 0.5rem);flex-shrink:0;">
@@ -1594,7 +1594,7 @@
   </div>
   </div><!-- /coach-full -->
 </div>
-<div id="overlay-kb" class="custom-kb" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:100000;padding:0.25rem 0.2rem calc(0.5rem + env(safe-area-inset-bottom, 0));background:rgba(10,10,15,0.97);border-top:1px solid var(--border);box-sizing:border-box;"></div>
+
 
 
 
@@ -15234,5 +15234,8 @@ if ('serviceWorker' in navigator) {
     <button class="btn-secondary btn-sm" style="margin-top:0.25rem;width:100%;" onclick="closeThemesOverlay()">Done</button>
   </div>
 </div>
+<div id="overlay-kb" class="custom-kb" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:100000;padding:0.25rem 0.2rem calc(0.5rem + env(safe-area-inset-bottom, 0));background:rgba(10,10,15,0.97);border-top:1px solid var(--border);box-sizing:border-box;"></div>
+<div id="create-kb" class="custom-kb" onpointerdown="event.preventDefault()" style="display:none;width:100%;max-width:23.75rem;margin:0 auto;padding:0.5rem 0.2rem 0.5rem;flex-shrink:0;align-self:center;box-sizing:border-box;"></div>
+<div id="join-kb" class="custom-kb" onpointerdown="event.preventDefault()" style="display:none;width:100%;max-width:23.75rem;margin:0 auto;padding:0.5rem 0.2rem 0.5rem;flex-shrink:0;align-self:center;box-sizing:border-box;"></div>
 </body>
 </html>
