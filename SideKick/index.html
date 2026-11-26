@@ -219,7 +219,7 @@
 <!--  SCREEN: CREATE ROOM                        -->
 <!-- ═══════════════════════════════════════════ -->
 <div id="screen-create" class="screen">
-  <div class="screen-content-scaler" id="scaler-create" style="display:flex;flex-direction:column;height:100%;justify-content:center;">
+  <div class="screen-content-scaler" id="scaler-create" style="display:flex;flex-direction:column;height:100%;">
 
     <!-- Cards area -->
     <div id="create-cards-area" style="display:flex;flex-direction:column;width:100%;max-width:23.75rem;margin:0 auto;padding:0 1rem;align-items:center;flex:1;min-height:0;" class="step-mode">
@@ -359,7 +359,7 @@
 <!--  SCREEN: JOIN ROOM                          -->
 <!-- ═══════════════════════════════════════════ -->
 <div id="screen-join" class="screen">
-  <div class="screen-content-scaler" id="scaler-join" style="display:flex;flex-direction:column;height:100%;justify-content:center;">
+  <div class="screen-content-scaler" id="scaler-join" style="display:flex;flex-direction:column;height:100%;">
 
     <!-- Cards area -->
     <div id="join-cards-area" style="display:flex;flex-direction:column;width:100%;max-width:23.75rem;margin:0 auto;padding:0 1rem;align-items:center;flex:1;min-height:0;" class="step-mode">
@@ -4908,10 +4908,6 @@ document.addEventListener('focusin', (e) => {
   kbSyms = false;
   renderKb();
   showKb(ctx);
-  // Ensure the input is visible above the custom keyboard on tablets
-  setTimeout(() => {
-    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
-  }, 80);
   setTimeout(kbCaretUpdate, 60);
 });
 document.addEventListener('focusout', (e) => {
