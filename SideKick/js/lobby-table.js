@@ -1,0 +1,1055 @@
+// lobby-table.js — Lobby view toggle + table layout + drag seating
+// Extracted from the main script. Shared state and helpers come from ./main.js.
+import { ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { haptic } from './haptics.js';
+import { avatarHTML, isImageAvatar, setAvatarEl } from './avatars-profile.js';
+import { manageTableActive } from './manage-players.js';
+import { renderLobbyList, renderLobbyWheel } from './lobby-render.js';
+import { db, esc, firstPlayerOption, hideFirstOptHint, isHost, isLightColor, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, set_tapFirstId, tapArmed, tapFirstId, updateStartButton } from './main.js';
+
+// ── LOBBY VIEW TOGGLE (circle pie vs square table) ──
+let lobbyViewMode = localStorage.getItem('sk_lobby_view') === 'table';
+let roomTableMode = 'circle';
+let lastRoomTableMode = null;
+
+function applyRoomTableMode(mode) {
+  roomTableMode = mode === 'square' ? 'square' : 'circle';
+  if (lastRoomTableMode === roomTableMode) return;
+  lastRoomTableMode = roomTableMode;
+  lobbyViewMode = roomTableMode === 'square';
+  try { localStorage.setItem('sk_lobby_view', lobbyViewMode ? 'table' : 'circle'); } catch {}
+}
+
+window.selectLobbyTableType = function(type) {
+  if (!isHost || (type !== 'circle' && type !== 'square')) return;
+  roomTableMode = type;
+  lastRoomTableMode = type;
+  if (type === 'square') {
+    const layout = ensureGridTableLayout();
+    window._tableLayout = layout;
+    persistTableLayout(layout);
+  }
+  lobbyViewMode = type === 'square';
+  try { localStorage.setItem('sk_lobby_view', lobbyViewMode ? 'table' : 'circle'); } catch {}
+  if (db && roomCode) update(ref(db, 'rooms/' + roomCode), { tableMode: type }).catch(() => {});
+  renderLobbyList(localPlayers || []);
+  updateStartButton();
+  try { haptic(10); } catch {}
+};
+
+window.toggleLobbyView = function() {
+  lobbyViewMode = !lobbyViewMode;
+  if (lobbyViewMode && isHost) ensureGridTableLayout();
+  try { localStorage.setItem('sk_lobby_view', lobbyViewMode ? 'table' : 'circle'); } catch {}
+  if (manageTableActive) {
+    const _svg = document.getElementById('mg-table-svg');
+    if (_svg) _svg.innerHTML = '';
+    requestAnimationFrame(() => {
+      renderLobbyTable(localPlayers || [], { svg: 'mg-table-svg', tray: 'mg-table-unseated', wrap: 'mg-table-wrap' });
+    });
+  } else {
+    renderLobbyView(localPlayers || []);
+  }
+};
+window.checkForUpdatesManual = async function() {
+  // Create a blocking overlay so the user can't interact until the check completes
+  const overlay = document.createElement('div');
+  overlay.id = 'update-check-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;font-weight:700;';
+  overlay.textContent = 'Checking for updates...';
+  document.body.appendChild(overlay);
+  try {
+    if (!('serviceWorker' in navigator)) { if (window.showAlert) window.showAlert('Service workers not supported in this browser.'); return; }
+    const reg = window._swReg;
+    if (!reg) { if (window.showAlert) window.showAlert('No service worker registered yet. Try again in a moment.'); return; }
+    await reg.update();
+    await new Promise(r => setTimeout(r, 1500));
+    if (reg.waiting) {
+      // Remove blocking overlay before showing confirm dialog
+      overlay.remove();
+      const ok = await window.showConfirm('A new version is available. Reload now?');
+      if (ok) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    } else {
+      overlay.remove();
+      if (window.showAlert) window.showAlert('You are on the latest version.');
+    }
+  } catch (e) {
+    console.error('[SK] checkForUpdatesManual error:', e);
+    overlay.remove();
+    if (window.showAlert) window.showAlert('Update check failed: ' + (e && e.message ? e.message : e));
+  }
+};
+window.setLobbyStep = function(n) {
+  [1, 2, 3].forEach(i => {
+    const el = document.getElementById('lobby-step-' + i);
+    if (el) el.style.display = (i === n) ? '' : 'none';
+  });
+  document.querySelectorAll('.lobby-wizard-step').forEach(btn => {
+    const active = Number(btn.getAttribute('data-step')) === n;
+    btn.classList.toggle('active-ctrl', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  try { localStorage.setItem('sk_lobby_step', String(n)); } catch {}
+};
+
+window.toggleWaitingLobbyView = function() {
+  lobbyViewMode = !lobbyViewMode;
+  try { localStorage.setItem('sk_lobby_view', lobbyViewMode ? 'table' : 'circle'); } catch {}
+  renderWaitingLobbyView(localPlayers || []);
+};
+
+window.lobbyTableTapSeat = function(pid) {
+  if (!tapArmed || firstPlayerOption !== 'spot1') return;
+  set_tapFirstId(pid);
+  set_tapArmed(false);
+  try { if (db && roomCode) set(ref(db, `rooms/${roomCode}/tapFirstId`), pid).catch(() => {}); } catch {}
+  haptic(10);
+  hideFirstOptHint();
+  renderLobbyView(localPlayers || []);
+  updateStartButton();
+};
+
+let lobbyStepInitialized = false;
+export function renderLobbyView(players) {
+  try {
+    if (isHost && !lobbyStepInitialized) {
+      const saved = Number(localStorage.getItem('sk_lobby_step') || 2);
+      setLobbyStep(saved >= 1 && saved <= 3 ? saved : 2);
+      lobbyStepInitialized = true;
+    }
+    const wheelSvg = document.getElementById('lobby-wheel-svg');
+    const tableSvg = document.getElementById('lobby-table-svg');
+    const wrap = document.getElementById('lobby-wheel-wrap');
+    const center = document.getElementById('lobby-wheel-center');
+    const kicks = document.getElementById('lobby-wheel-kicks');
+    const tray = document.getElementById('lobby-table-unseated');
+    const selector = document.getElementById('lobby-table-select-card');
+    const controls = document.getElementById('lobby-square-controls');
+    if (lobbyViewMode) {
+      if (wheelSvg) wheelSvg.style.display = 'none';
+      if (tableSvg) tableSvg.style.display = '';
+      if (center) center.style.display = 'none';
+      if (kicks) kicks.style.display = 'none';
+      if (wrap) wrap.classList.add('table-layout-active');
+      if (controls) controls.style.display = isHost ? '' : 'none';
+      const inviteBtn = document.getElementById('lobby-invite-btn');
+      if (inviteBtn) inviteBtn.style.display = isHost ? '' : 'none';
+      renderLobbyTable(players || []);
+    } else {
+      if (wheelSvg) wheelSvg.style.display = '';
+      if (tableSvg) tableSvg.style.display = 'none';
+      if (center) center.style.display = '';
+      if (kicks) kicks.style.display = '';
+      if (wrap) { wrap.classList.remove('table-layout-active'); wrap.style.aspectRatio = ''; }
+      if (tray) { tray.style.display = 'none'; tray.innerHTML = ''; }
+      if (controls) controls.style.display = 'none';
+      renderLobbyWheel(players || []);
+    }
+    if (selector) selector.style.display = isHost ? '' : 'none';
+    const circleBtn = document.getElementById('lobby-select-circle');
+    const squareBtn = document.getElementById('lobby-select-square');
+    const chosen = roomTableMode === 'square' ? 'square' : 'circle';
+    if (circleBtn) { circleBtn.classList.toggle('active-ctrl', chosen === 'circle'); circleBtn.setAttribute('aria-pressed', String(chosen === 'circle')); }
+    if (squareBtn) { squareBtn.classList.toggle('active-ctrl', chosen === 'square'); squareBtn.setAttribute('aria-pressed', String(chosen === 'square')); }
+    const label = document.getElementById('lobby-player-list-label');
+    if (label) label.textContent = 'Player List (Drag to Reorder)';
+    const btn = document.getElementById('lobby-view-toggle');
+    if (btn) btn.textContent = lobbyViewMode ? '🎡 Circle' : '▦ Square';
+  } catch (e) { console.error('[SK] renderLobbyView error:', e); }
+}
+export function renderWaitingLobbyView(players) {
+  try {
+    const wheel = document.getElementById('wl-wheel-svg');
+    const table = document.getElementById('wl-table-svg');
+    const wrap = document.getElementById('wl-wheel-wrap');
+    const center = document.getElementById('wl-wheel-center');
+    const kicks = document.getElementById('wl-wheel-kicks');
+    const tray = document.getElementById('wl-table-unseated');
+    if (lobbyViewMode) {
+      if (wheel) wheel.style.display = 'none';
+      if (table) table.style.display = '';
+      if (center) center.style.display = 'none';
+      if (kicks) kicks.style.display = 'none';
+      if (wrap) wrap.classList.add('table-layout-active');
+      renderLobbyTable(players || [], { wrap: 'wl-wheel-wrap', svg: 'wl-table-svg', tray: 'wl-table-unseated' });
+    } else {
+      if (wheel) wheel.style.display = '';
+      if (table) table.style.display = 'none';
+      if (center) center.style.display = '';
+      if (kicks) kicks.style.display = '';
+      if (wrap) { wrap.classList.remove('table-layout-active'); wrap.style.aspectRatio = ''; }
+      if (tray) { tray.style.display = 'none'; tray.innerHTML = ''; }
+      renderLobbyWheel(players || [], { wrap: 'wl-wheel-wrap', svg: 'wl-wheel-svg', center: 'wl-wheel-center', kicks: 'wl-wheel-kicks' });
+    }
+    const btn = document.getElementById('wl-view-toggle');
+    if (btn) btn.textContent = lobbyViewMode ? '🎡 Circle' : '▦ Square';
+  } catch (e) { console.error('[SK] renderWaitingLobbyView error:', e); }
+}
+export function renderLobbyTable(players, ids) {
+  try {
+    ids = ids || {};
+    const svg = document.getElementById(ids.svg || 'lobby-table-svg');
+    if (!svg) { console.error('[renderLobbyTable] svg not found'); return; }
+    const list = (players || []).slice();
+    const layout = resolveActiveTableLayout();
+    if (!list.length && !(layout && layout.template === 'grid')) { svg.innerHTML = ''; return; }
+    const CX = 200, CY = 200;
+    const AVATAR_R = 26;
+    let seatAngles = [];
+    let tableRx = 95, tableRy = 55;
+    let tableShape = 'round';
+
+    // Custom grid: 2 x 4 editable cells, plus up to two end seats.
+    if (layout && layout.template === 'grid' && Array.isArray(layout.grid)) {
+      const grid = normalizeTableGrid(layout.grid);
+      const mode = tableLayoutEndSeatMode(layout);
+      const endSides = tableLayoutEndSeatSides(mode);
+      const seats = [];
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+        const cell = r * 4 + c;
+        if (grid[cell]) seats.push({ x: c * 50 + 25, y: r * 50 + 25, row: r, col: c, cell, kind: 'grid' });
+      }
+      endSides.forEach(side => seats.push({ x: side === 'left' ? -25 : 225, y: 50, side, kind: 'end' }));
+
+      const slots = resizeTableSlots(layout.slots, seats.length);
+      const byId = Object.fromEntries(list.map(p => [p.id, p]));
+      // Drop stale player ids that are no longer in the room.
+      slots.forEach((pid, i) => { if (pid && !byId[pid]) slots[i] = null; });
+      const seated = new Set(slots.filter(pid => pid && byId[pid]));
+      let unseated = list.filter(p => !seated.has(p.id));
+      // Auto-populate empty seats (host only): new/remaining players fill free seats.
+      let autoChanged = false;
+      if (isHost) {
+        unseated.slice().forEach(p => {
+          let empty = -1;
+          if (p.id === myId) {
+            // Host defaults to a bottom-row seat when available
+            empty = slots.findIndex((v, i) => i < seats.length && !v && seats[i] && seats[i].row === 1);
+          }
+          if (empty < 0) empty = slots.findIndex((v, i) => i < seats.length && !v);
+          if (empty >= 0) { slots[empty] = p.id; seated.add(p.id); autoChanged = true; }
+        });
+        unseated = list.filter(p => !seated.has(p.id));
+      }
+      layout.slots = slots;
+      window._tableLayout = layout;
+      if (autoChanged && db && roomCode) persistTableLayout(layout);
+      const wrap = document.getElementById(ids.wrap || 'lobby-wheel-wrap');
+      const hasEnds = true;
+      svg.setAttribute('viewBox', hasEnds ? '-50 0 300 100' : '0 0 200 100');
+      if (wrap) wrap.style.aspectRatio = hasEnds ? '3 / 1' : '2 / 1';
+
+
+      let content = '';
+      let seatIndex = 0;
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+        const cell = r * 4 + c, enabled = !!grid[cell];
+        const x = c * 50 + 25, y = r * 50 + 25;
+        if (!enabled) {
+          if (!isHost) continue;
+          content += '<g class="lobby-grid-empty" onclick="toggleGridCell(' + r + ',' + c + ')" style="cursor:pointer;touch-action:manipulation;">';
+          content += '<rect x="' + (x - 21) + '" y="' + (y - 21) + '" width="42" height="42" rx="5" ry="5" fill="rgba(255,255,255,0.018)" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="4 3"/>';
+          content += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.3)" font-family="Inter,sans-serif" font-size="13" font-weight="800" style="pointer-events:none;">+</text>';
+          content += '</g>';
+          continue;
+        }
+        const i = seatIndex++, pid = slots[i], p = pid ? byId[pid] : null;
+        const color = p ? (p.color || '#7c5cbf') : 'rgba(124,92,191,0.22)';
+        const first = p && (p.id === tapFirstId || p.id === roomTapFirstId);
+        content += '<g class="table-lobby-seat" data-lobby-table-seat="' + i + '" onpointerdown="lobbyTableSeatPointerDown(event,' + i + ')" onclick="lobbyGridSeatClick(event,' + i + ',' + r + ',' + c + ')">';
+        content += '<rect x="' + (x - 21) + '" y="' + (y - 21) + '" width="42" height="42" rx="5" ry="5" fill="' + color + '" stroke="' + (first ? '#fff' : (p ? 'rgba(255,255,255,0.45)' : 'rgba(190,160,255,0.7)')) + '" stroke-width="' + (first ? 3 : 1.5) + '"/>';
+        if (p) {
+          const name = p.name || 'Player';
+          if (first) content += '<text x="' + x + '" y="' + (y - 13) + '" text-anchor="middle" dominant-baseline="central" font-size="11" style="pointer-events:none;">👑</text>';
+content += svgAvatar(x, y - 5, 10, p.avatar, color);
+          content += '<text x="' + x + '" y="' + (y + 15) + '" text-anchor="middle" dominant-baseline="central" fill="' + (isLightColor(color) ? '#000' : '#fff') + '" font-family="Inter,sans-serif" font-size="7" font-weight="800" style="pointer-events:none;">' + esc(name.length > 9 ? name.substring(0, 8) + '\u2026' : name) + '</text>';
+          if (isHost && p && p.id !== myId) content += '<text x="' + (x + 15) + '" y="' + (y - 13) + '" text-anchor="middle" dominant-baseline="central" fill="#ff7777" font-size="12" font-weight="900" style="cursor:pointer;pointer-events:auto;" onclick="event.stopPropagation();kickPlayerLobby(\'' + p.id + '\',\'' + (p.name||'Player').replace(/'/g,"\\'") + '\')">×</text>';
+        } else content += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.9)" font-family="Inter,sans-serif" font-size="12" font-weight="800" style="pointer-events:none;">' + (i + 1) + '</text>';
+        content += '</g>';
+      }
+      endSides.forEach(side => {
+        const seat = seats[seatIndex], i = seatIndex++, pid = slots[i], p = pid ? byId[pid] : null;
+        const color = p ? (p.color || '#7c5cbf') : 'rgba(124,92,191,0.22)';
+        const first = p && (p.id === tapFirstId || p.id === roomTapFirstId);
+        content += '<g class="table-lobby-seat lobby-end-seat" data-lobby-table-seat="' + i + '" onpointerdown="lobbyTableSeatPointerDown(event,' + i + ')" onclick="lobbyEndSeatClick(event,' + i + ')">';
+        content += '<rect x="' + (seat.x - 21) + '" y="' + (seat.y - 21) + '" width="42" height="42" rx="5" ry="5" fill="' + color + '" stroke="' + (first ? '#fff' : (p ? 'rgba(255,255,255,0.45)' : 'rgba(190,160,255,0.7)')) + '" stroke-width="' + (first ? 3 : 1.5) + '"/>';
+        if (p) {
+          const name = p.name || 'Player';
+          if (first) content += '<text x="' + seat.x + '" y="' + (seat.y - 13) + '" text-anchor="middle" dominant-baseline="central" font-size="11" style="pointer-events:none;">👑</text>';
+          content += svgAvatar(seat.x, seat.y - 5, 10, p.avatar, color);
+          content += '<text x="' + seat.x + '" y="' + (seat.y + 15) + '" text-anchor="middle" dominant-baseline="central" fill="' + (isLightColor(color) ? '#000' : '#fff') + '" font-family="Inter,sans-serif" font-size="7" font-weight="800" style="pointer-events:none;">' + esc(name.length > 9 ? name.substring(0, 8) + '\u2026' : name) + '</text>';
+        if (isHost && p && p.id !== myId) content += '<text x="' + (seat.x + 15) + '" y="' + (seat.y - 13) + '" text-anchor="middle" dominant-baseline="central" fill="#ff7777" font-size="12" font-weight="900" style="cursor:pointer;pointer-events:auto;" onclick="event.stopPropagation();kickPlayerLobby(\'' + p.id + '\',\'' + (p.name||'Player').replace(/'/g,"\\'") + '\')">×</text>';
+        } else content += '<text x="' + seat.x + '" y="' + seat.y + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.9)" font-family="Inter,sans-serif" font-size="12" font-weight="800" style="pointer-events:none;">' + (i + 1) + '</text>';
+        content += '</g>';
+      });
+
+      ['left', 'right'].forEach(side => {
+        if (endSides.includes(side)) return;
+        const x = side === 'left' ? -25 : 225, y = 50;
+        const toggleFn = side === 'left' ? 'toggleLeftEndSeat' : 'toggleRightEndSeat';
+        content += '<g class="lobby-grid-empty lobby-end-placeholder" onclick="' + toggleFn + '()" style="cursor:pointer;touch-action:manipulation;">';
+        content += '<rect x="' + (x - 21) + '" y="' + (y - 21) + '" width="42" height="42" rx="5" ry="5" fill="rgba(255,255,255,0.018)" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="4 3"/>';
+        content += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.3)" font-family="Inter,sans-serif" font-size="13" font-weight="800" style="pointer-events:none;">+</text>';
+        content += '</g>';
+      });
+      if (!seats.length) content += '<text x="100" y="50" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.65)" font-family="Inter,sans-serif" font-size="10" font-weight="700">Tap a square to add a seat</text>';
+      svg.innerHTML = content;
+
+      const countEl = document.getElementById('lobby-grid-seat-count');
+      if (countEl) countEl.style.display = 'none';
+      document.querySelectorAll('.lobby-end-mode-btn').forEach(btn => {
+        const selected = btn.getAttribute('data-end-mode') === mode;
+        btn.classList.toggle('active-ctrl', selected);
+        btn.setAttribute('aria-pressed', String(selected));
+      });
+      renderLobbyTableUnseated(unseated, ids.tray || 'lobby-table-unseated');
+      return;
+    }
+    // Legacy round/square layouts keep their saved seating.
+    renderLobbyTableUnseated([], ids.tray || 'lobby-table-unseated');
+    if (layout && Array.isArray(layout.slots) && layout.slots.length > 0) {
+      const tmpl = TABLE_TEMPLATES[layout.template] || TABLE_TEMPLATES.r4;
+      tableRx = tmpl.rx; tableRy = tmpl.ry;
+      tableShape = tmpl.shape || 'round';
+      const nSlots = tmpl.n || layout.slots.length;
+      const slotAngles = [];
+      for (let i = 0; i < nSlots; i++) slotAngles.push((i / nSlots) * 360 - 90);
+      const slotOf = {};
+      layout.slots.forEach((pid, idx) => { if (pid) slotOf[pid] = idx; });
+      list.forEach(p => {
+        if (slotOf[p.id] != null) { seatAngles.push(slotAngles[slotOf[p.id]]); return; }
+        // unassigned: find empty slot
+        for (let i = 0; i < nSlots; i++) {
+          if (!Object.values(slotOf).includes(i)) { slotOf[p.id] = i; seatAngles.push(slotAngles[i]); return; }
+        }
+        seatAngles.push((seatAngles.length / list.length) * 360 - 90);
+      });
+    } else {
+      const SEG = 360 / list.length;
+      list.forEach((p, i) => seatAngles.push(i * SEG + SEG / 2));
+    }
+    const myIdx = list.findIndex(p => p.id === myId);
+    const myAngle = (myIdx >= 0 && seatAngles[myIdx] != null) ? seatAngles[myIdx] : (seatAngles[0] || 0);
+    const rot = 90 - myAngle;
+    let content = '';
+    if (tableShape === 'square') {
+      const w = tableRx * 2, h = tableRy * 2;
+      const x = CX - tableRx, y = CY - tableRy;
+      content += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="18" ry="18" fill="rgba(124,92,191,0.12)" stroke="rgba(124,92,191,0.5)" stroke-width="2"/>';
+    } else {
+      content += '<ellipse cx="' + CX + '" cy="' + CY + '" rx="' + tableRx + '" ry="' + tableRy + '" fill="rgba(124,92,191,0.12)" stroke="rgba(124,92,191,0.5)" stroke-width="2"/>';
+    }
+    list.forEach((p, i) => {
+      const ang = (seatAngles[i] + rot) * Math.PI / 180;
+      const sx = CX + (tableRx + 55) * Math.cos(ang);
+      const sy = CY + (tableRy + 55) * Math.sin(ang);
+      const color = p.color || '#7c5cbf';
+      const name = p.name || 'Player';
+      const initial = (name || '?').charAt(0).toUpperCase();
+      const tapHandler = (typeof tapArmed !== 'undefined' && tapArmed && firstPlayerOption === 'spot1') ? ' onclick="lobbyTableTapSeat(\'' + p.id + '\')"' : '';
+      const cursor = tapArmed ? 'cursor:pointer;' : '';
+      content += '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + AVATAR_R + '" fill="' + color + '" stroke="rgba(255,255,255,0.25)" stroke-width="1.5" style="pointer-events:all;' + cursor + '"' + tapHandler + '/>';
+      content += svgAvatar(sx, sy, AVATAR_R - 2, p.avatar, color);
+      const labelY = sy + AVATAR_R + 14;
+      const shortName = name.length > 10 ? name.substring(0, 9) + '\u2026' : name;
+      content += '<text x="' + sx.toFixed(1) + '" y="' + labelY.toFixed(1) + '" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-family="Inter,sans-serif" font-size="11" font-weight="700" style="pointer-events:none;">' + esc(shortName) + '</text>';
+    });
+    const defs = '<defs><filter id="lobbytableglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+    svg.innerHTML = defs + content;
+  } catch (e) { console.error('[SideKick] renderLobbyTable error:', e); }
+}
+
+// also update the tap-swap callback to re-render lobby view
+// (patched: line renderLobbyWheel(localPlayers) -> renderLobbyView(localPlayers))
+// Helper: render an avatar (emoji or image) inside an SVG circle at (cx,cy) radius r
+export function svgAvatar(cx, cy, r, avatar, color) {
+  avatar = avatar || '👤';
+  if (isImageAvatar(avatar)) {
+    const d = r * 2;
+    const x = cx - r, y = cy - r;
+    return '<defs><clipPath id="avclip-' + Math.round(cx) + '-' + Math.round(cy) + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></clipPath></defs>'
+      + '<image href="' + avatar + '" x="' + x + '" y="' + y + '" width="' + d + '" height="' + d + '" clip-path="url(#avclip-' + Math.round(cx) + '-' + Math.round(cy) + ')" preserveAspectRatio="xMidYMid slice"/>';
+  }
+  return '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="Inter,sans-serif" font-size="' + Math.round(r * 0.7) + '" font-weight="800">' + esc(avatar) + '</text>';
+}
+export const TABLE_TEMPLATES = {
+  // Round
+  r3: { name: '3', n: 3, rx: 95, ry: 95, shape: 'round' },
+  r4: { name: '4', n: 4, rx: 95, ry: 95, shape: 'round' },
+  r5: { name: '5', n: 5, rx: 95, ry: 95, shape: 'round' },
+  r6: { name: '6', n: 6, rx: 95, ry: 95, shape: 'round' },
+  r7: { name: '7', n: 7, rx: 95, ry: 95, shape: 'round' },
+  r8: { name: '8', n: 8, rx: 95, ry: 95, shape: 'round' },
+  // Square
+  s3: { name: '3', n: 3, rx: 95, ry: 95, shape: 'square' },
+  s4: { name: '4', n: 4, rx: 95, ry: 95, shape: 'square' },
+  s5: { name: '5', n: 5, rx: 95, ry: 95, shape: 'square' },
+  s6: { name: '6', n: 6, rx: 95, ry: 95, shape: 'square' },
+  s7: { name: '7', n: 7, rx: 95, ry: 95, shape: 'square' },
+  s8: { name: '8', n: 8, rx: 95, ry: 95, shape: 'square' },
+  // Custom Grid
+  grid: { name: 'Custom Grid', n: 0, rx: 0, ry: 0, shape: 'grid' }
+};
+const TABLE_GRID_SIZE = 8; // 2 rows x 4 columns
+const TABLE_GRID_COLS = 4;
+const TABLE_END_MODES = ['off', 'left', 'right', 'both'];
+
+function resolveActiveTableLayout() {
+  if (!manageTableActive && roomTableMode !== 'square') return null;
+  return window._tableLayout || null;
+}
+
+function defaultTableGrid() {
+  const grid = new Array(TABLE_GRID_SIZE).fill(false);
+  [1, 5].forEach(i => { grid[i] = true; });
+  return grid;
+}
+export function normalizeTableGrid(grid) {
+  if (Array.isArray(grid) && grid.length === TABLE_GRID_SIZE) return grid.map(Boolean);
+  if (Array.isArray(grid) && grid.length >= 16) {
+    // Migrate the published 2x8 layout to the middle four columns of the 2x4 table.
+    const next = new Array(TABLE_GRID_SIZE).fill(false);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) next[r * 4 + c] = !!grid[r * 8 + c + 2];
+    return next;
+  }
+  return defaultTableGrid();
+}
+function tableLayoutEndSeatMode(layout) {
+  if (!layout) return 'off';
+  if (TABLE_END_MODES.includes(layout.endSeatMode)) return layout.endSeatMode;
+  if (typeof layout.endSeatEnabled === 'boolean') {
+    return layout.endSeatEnabled ? (layout.endSeatSide === 'right' ? 'right' : 'left') : 'off';
+  }
+  if (layout.endSeatsEnabled) return 'both';
+  const left = !!layout.endLeft, right = !!layout.endRight;
+  return left && right ? 'both' : left ? 'left' : right ? 'right' : 'off';
+}
+export function tableLayoutEndSeatSides(layoutOrMode) {
+  const mode = typeof layoutOrMode === 'string' ? layoutOrMode : tableLayoutEndSeatMode(layoutOrMode);
+  if (mode === 'both') return ['left', 'right'];
+  return (mode === 'left' || mode === 'right') ? [mode] : [];
+}
+// Backwards-compatible helpers used by older call sites.
+function tableLayoutEndSeatSide(layout) { return tableLayoutEndSeatSides(layout)[0] || 'left'; }
+function tableLayoutHasEndSeat(layout) { return tableLayoutEndSeatSides(layout).length > 0; }
+function tableLayoutHasEndSeats(layout) { return tableLayoutHasEndSeat(layout); }
+function tableSeatKeys(grid, mode) {
+  const keys = [];
+  normalizeTableGrid(grid).forEach((on, i) => { if (on) keys.push('grid:' + i); });
+  tableLayoutEndSeatSides(mode).forEach(side => keys.push('end:' + side));
+  return keys;
+}
+function tableSeatCapacity(layout) {
+  if (!layout) return null;
+  if (layout.template === 'grid') return normalizeTableGrid(layout.grid).filter(Boolean).length + tableLayoutEndSeatSides(layout).length;
+  const legacy = TABLE_TEMPLATES[layout.template];
+  if (legacy && legacy.shape !== 'grid') return legacy.n || (Array.isArray(layout.slots) ? layout.slots.length : 0);
+  return null;
+}
+export function tableCapacityIssue(playerCount, layout) {
+  if (roomTableMode === 'circle') return null;
+  const capacity = tableSeatCapacity(layout);
+  if (capacity === null || playerCount <= capacity) return null;
+  const missing = playerCount - capacity;
+  return { capacity, playerCount, missing, message: 'Square table has ' + capacity + ' of ' + playerCount + ' seats. Add ' + missing + ' more seat' + (missing === 1 ? '' : 's') + ' before starting.' };
+}
+function tableSlotsArray(slots, count) {
+  const next = new Array(Math.max(0, count)).fill(null);
+  if (Array.isArray(slots)) {
+    for (let i = 0; i < Math.min(slots.length, next.length); i++) next[i] = slots[i] || null;
+  } else if (slots && typeof slots === 'object') {
+    Object.keys(slots).forEach(key => {
+      if (/^(0|[1-9]\d*)$/.test(key)) {
+        const i = Number(key);
+        if (i >= 0 && i < next.length) next[i] = slots[key] || null;
+      }
+    });
+  }
+  return next;
+}
+export function resizeTableSlots(slots, count) { return tableSlotsArray(slots, count); }
+function remapTableSlots(oldGrid, oldMode, newGrid, newMode, slots) {
+  const oldKeys = tableSeatKeys(oldGrid, oldMode);
+  const byKey = new Map(oldKeys.map((key, i) => [key, (slots || [])[i] || null]));
+  const oldSides = tableLayoutEndSeatSides(oldMode);
+  const newSides = tableLayoutEndSeatSides(newMode);
+  let fallbackEnd = null;
+  if (oldSides.length === 1 && newSides.length === 1 && oldSides[0] !== newSides[0]) {
+    fallbackEnd = byKey.get('end:' + oldSides[0]) || null;
+  }
+  return tableSeatKeys(newGrid, newMode).map(key => {
+    if (key.startsWith('end:')) return byKey.get(key) || fallbackEnd || null;
+    return byKey.get(key) || null;
+  });
+}
+function normalizeGridSlotsFromLayout(layout, grid, mode) {
+  const rawGrid = Array.isArray(layout && layout.grid) ? layout.grid : [];
+  const oldWide = rawGrid.length >= 16;
+  const oldGrid = oldWide ? rawGrid.slice(0, 16).map(Boolean) : normalizeTableGrid(rawGrid);
+  const oldCols = oldWide ? 8 : 4;
+  const oldCells = [];
+  for (let i = 0; i < oldGrid.length; i++) if (oldGrid[i]) {
+    const r = Math.floor(i / oldCols), c = i % oldCols;
+    const newCell = oldWide ? (c >= 2 && c < 6 ? r * 4 + (c - 2) : -1) : i;
+    oldCells.push({ newCell });
+  }
+  const oldMode = tableLayoutEndSeatMode(layout);
+  const oldSides = tableLayoutEndSeatSides(oldMode);
+  const slots = tableSlotsArray(layout && layout.slots, oldCells.length + oldSides.length);
+  const byCell = new Map();
+  oldCells.forEach((cell, i) => { if (cell.newCell >= 0) byCell.set(cell.newCell, slots[i] || null); });
+  const byEnd = new Map();
+  oldSides.forEach((side, i) => byEnd.set(side, slots[oldCells.length + i] || null));
+  const next = [];
+  normalizeTableGrid(grid).forEach((on, cell) => { if (on) next.push(byCell.get(cell) || null); });
+  tableLayoutEndSeatSides(mode).forEach(side => next.push(byEnd.get(side) || null));
+  return next;
+}
+function tableLayoutSlots(layout) {
+  if (layout && layout.template === 'grid') {
+    const positions = [];
+    const grid = normalizeTableGrid(layout.grid);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) if (grid[r * 4 + c]) positions.push({ x: c * 50 + 25, y: r * 50 + 25 });
+    tableLayoutEndSeatSides(layout).forEach(side => positions.push({ x: side === 'left' ? -25 : 225, y: 50 }));
+    return positions;
+  }
+  const t = TABLE_TEMPLATES[layout && layout.template] || TABLE_TEMPLATES.r4;
+  const n = t.n || (layout && Array.isArray(layout.slots) ? layout.slots.length : 4);
+  return Array.from({ length: n }, (_, i) => {
+    const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
+    return { x: 200 + t.rx * Math.cos(angle), y: 200 + t.ry * Math.sin(angle) };
+  });
+}
+function tableLayoutForFirebase(layout) {
+  const saved = { ...layout };
+  if (saved.template === 'grid') {
+    saved.grid = normalizeTableGrid(saved.grid);
+    saved.endSeatMode = tableLayoutEndSeatMode(saved);
+    delete saved.endSeatEnabled;
+    delete saved.endSeatSide;
+    delete saved.endSeatsEnabled;
+    delete saved.endLeft;
+    delete saved.endRight;
+  }
+  const count = tableSeatCapacity(saved) || 0;
+  saved.slots = resizeTableSlots(saved.slots, count).map(playerId => playerId || '');
+  return saved;
+}
+window.persistTableLayout = persistTableLayout;
+function persistTableLayout(layout) {
+  if (!db || !roomCode) return;
+  update(ref(db, 'rooms/' + roomCode), { tableLayout: tableLayoutForFirebase(layout) })
+    .catch(e => {
+      console.error('[SK] table layout save failed', e);
+      if (window.showAlert) window.showAlert('Could not save the table seating. Please try again.');
+    });
+}
+export function orientGridSeatPositions(raw, mySlotIndex) {
+  if (!raw.length) return { seats: [], rotation: 0 };
+  const ownSeat = raw[mySlotIndex] || raw[0];
+  // Keep the square grid horizontal for grid-seat players: top-row viewers
+  // see the table flipped 180 degrees, bottom-row viewers see it as drawn.
+  // End seats sit on the horizontal midline, so they get a 90-degree
+  // rotation and a vertical table.
+  let rotation = 0;
+  if (ownSeat.y < 190) rotation = Math.PI;
+  else if (ownSeat.y > 210) rotation = 0;
+  else rotation = ownSeat.x >= 200 ? Math.PI / 2 : -Math.PI / 2;
+  const cos = Math.cos(rotation), sin = Math.sin(rotation);
+  return {
+    rotation,
+    seats: raw.map(p => {
+      const x = p.x - 200, y = p.y - 200;
+      return { x: 200 + x * cos - y * sin, y: 200 + x * sin + y * cos };
+    })
+  };
+}
+export function ensureGridTableLayout() {
+  const current = window._tableLayout || null;
+  if (current && current.template === 'grid') {
+    const grid = normalizeTableGrid(current.grid);
+    const mode = tableLayoutEndSeatMode(current);
+    current.slots = normalizeGridSlotsFromLayout(current, grid, mode);
+    current.grid = grid;
+    current.endSeatMode = mode;
+    current.hostPlayerId = current.hostPlayerId || myId || null;
+    delete current.endSeatEnabled;
+    delete current.endSeatSide;
+    delete current.endSeatsEnabled;
+    delete current.endLeft;
+    delete current.endRight;
+    window._tableLayout = current;
+    return current;
+  }
+  const grid = defaultTableGrid();
+  const mode = 'off';
+  const layout = {
+    template: 'grid', grid, endSeatMode: mode,
+    hostPlayerId: myId || null,
+    slots: resizeTableSlots(null, grid.filter(Boolean).length + tableLayoutEndSeatSides(mode).length)
+  };
+  window._tableLayout = layout;
+  return layout;
+}
+
+window.toggleGridCell = function(row, col) {
+  if (!isHost || row < 0 || row > 1 || col < 0 || col > 3) return;
+  const layout = ensureGridTableLayout();
+  const oldGrid = normalizeTableGrid(layout.grid);
+  const mode = tableLayoutEndSeatMode(layout);
+  const grid = oldGrid.slice(), i = row * 4 + col;
+  grid[i] = !grid[i];
+  layout.slots = remapTableSlots(oldGrid, mode, grid, mode, layout.slots);
+  layout.grid = grid;
+  layout.slots = resizeTableSlots(layout.slots, grid.filter(Boolean).length + tableLayoutEndSeatSides(mode).length);
+  window._tableLayout = layout;
+  renderLobbyList(localPlayers || []);
+  if (manageTableActive) {
+    renderLobbyTable(localPlayers || [], { svg: 'mg-table-svg', tray: 'mg-table-unseated', wrap: 'mg-table-wrap' });
+  }
+  updateStartButton();
+  persistTableLayout(layout);
+  try { haptic(5); } catch {}
+};
+
+window.setTableEndSeatMode = function(mode) {
+  if (!isHost || !TABLE_END_MODES.includes(mode)) return;
+  const layout = ensureGridTableLayout();
+  const grid = normalizeTableGrid(layout.grid);
+  const oldMode = tableLayoutEndSeatMode(layout);
+  layout.slots = remapTableSlots(grid, oldMode, grid, mode, layout.slots);
+  layout.endSeatMode = mode;
+  layout.slots = resizeTableSlots(layout.slots, grid.filter(Boolean).length + tableLayoutEndSeatSides(mode).length);
+  window._tableLayout = layout;
+  renderLobbyList(localPlayers || []);
+  if (manageTableActive) {
+    renderLobbyTable(localPlayers || [], { svg: 'mg-table-svg', tray: 'mg-table-unseated', wrap: 'mg-table-wrap' });
+  }
+  updateStartButton();
+  persistTableLayout(layout);
+  try { haptic(5); } catch {}
+};
+function toggleEndSeatSide(side) {
+  if (!isHost || (side !== 'left' && side !== 'right')) return;
+  const layout = ensureGridTableLayout();
+  const grid = normalizeTableGrid(layout.grid);
+  const oldMode = tableLayoutEndSeatMode(layout);
+  const oldSides = tableLayoutEndSeatSides(oldMode);
+  const has = oldSides.includes(side);
+  let newMode;
+  if (side === 'left') {
+    newMode = has ? (oldSides.includes('right') ? 'right' : 'off') : (oldSides.includes('right') ? 'both' : 'left');
+  } else {
+    newMode = has ? (oldSides.includes('left') ? 'left' : 'off') : (oldSides.includes('left') ? 'both' : 'right');
+  }
+  layout.slots = remapTableSlots(grid, oldMode, grid, newMode, layout.slots);
+  layout.endSeatMode = newMode;
+  layout.slots = resizeTableSlots(layout.slots, grid.filter(Boolean).length + tableLayoutEndSeatSides(newMode).length);
+  window._tableLayout = layout;
+  renderLobbyList(localPlayers || []);
+  if (manageTableActive) {
+    renderLobbyTable(localPlayers || [], { svg: 'mg-table-svg', tray: 'mg-table-unseated', wrap: 'mg-table-wrap' });
+  }
+  updateStartButton();
+  persistTableLayout(layout);
+  try { haptic(5); } catch {}
+}
+window.toggleLeftEndSeat = function() { toggleEndSeatSide('left'); };
+window.toggleRightEndSeat = function() { toggleEndSeatSide('right'); };
+
+window.lobbyGridSeatClick = function(event, seatIndex, row, col) {
+  const layout = window._tableLayout;
+  const playerId = layout && Array.isArray(layout.slots) ? layout.slots[seatIndex] : null;
+  if (tapArmed && firstPlayerOption === 'spot1' && playerId) { window.lobbyTableTapSeat(playerId); return; }
+  if (isHost && !playerId) window.toggleGridCell(row, col);
+};
+window.lobbyEndSeatClick = function(event, seatIndex) {
+  const layout = window._tableLayout;
+  const playerId = layout && Array.isArray(layout.slots) ? layout.slots[seatIndex] : null;
+  if (tapArmed && firstPlayerOption === 'spot1' && playerId) { window.lobbyTableTapSeat(playerId); return; }
+  if (isHost && !playerId && layout && layout.template === 'grid') {
+    const grid = normalizeTableGrid(layout.grid);
+    const endSides = tableLayoutEndSeatSides(layout);
+    const gridCount = grid.filter(Boolean).length;
+    const side = endSides[seatIndex - gridCount];
+    if (side) toggleEndSeatSide(side);
+  }
+};
+
+export function syncTableLayoutFromRoom(room) {
+  const mode = room && (room.tableMode === 'circle' || room.tableMode === 'square')
+    ? room.tableMode
+    : (room && room.tableLayout && room.tableLayout.template === 'grid' ? 'square' : 'circle');
+  applyRoomTableMode(mode);
+  if (!room || !room.tableLayout) { window._tableLayout = null; return; }
+  window._tableLayout = room.tableLayout;
+  if (!window._tableLayout.hostPlayerId && room.host) window._tableLayout.hostPlayerId = room.host;
+  reconcileTableLayout(room);
+}
+function reconcileTableLayout(room) {
+  const layout = window._tableLayout;
+  if (!layout) return;
+  const players = Array.isArray(localPlayers) ? localPlayers : [];
+  const ids = new Set(players.map(p => p.id));
+  let changed = false;
+  if (layout.template === 'grid') {
+    const grid = normalizeTableGrid(layout.grid);
+    const mode = tableLayoutEndSeatMode(layout);
+    layout.slots = normalizeGridSlotsFromLayout(layout, grid, mode);
+    layout.grid = grid;
+    layout.endSeatMode = mode;
+    layout.hostPlayerId = layout.hostPlayerId || (room && room.host) || null;
+    delete layout.endSeatEnabled;
+    delete layout.endSeatSide;
+    delete layout.endSeatsEnabled;
+    delete layout.endLeft;
+    delete layout.endRight;
+    layout.slots = resizeTableSlots(layout.slots, grid.filter(Boolean).length + tableLayoutEndSeatSides(mode).length);
+    for (let i = 0; i < layout.slots.length; i++) if (layout.slots[i] && !ids.has(layout.slots[i])) { layout.slots[i] = null; changed = true; }
+    if (isHost) {
+      const topCount = grid.filter((on, i) => i < 4 && on).length;
+      const assigned = new Set(layout.slots.filter(Boolean));
+      players.forEach(p => {
+        if (assigned.has(p.id)) return;
+        let empty = -1;
+        if (p.id === myId) {
+          // Host defaults to a bottom-row seat when available
+          empty = layout.slots.findIndex((v, i) => v == null && i >= topCount);
+        }
+        if (empty < 0) empty = layout.slots.indexOf(null);
+        if (empty >= 0) { layout.slots[empty] = p.id; assigned.add(p.id); changed = true; }
+      });
+    }
+  } else {
+    layout.slots = resizeTableSlots(layout.slots, tableSeatCapacity(layout) || 0);
+    for (let i = 0; i < layout.slots.length; i++) if (layout.slots[i] && !ids.has(layout.slots[i])) { layout.slots[i] = null; changed = true; }
+    if (isHost) {
+      const assigned = new Set(layout.slots.filter(Boolean));
+      players.forEach(p => {
+        if (assigned.has(p.id)) return;
+        const empty = layout.slots.indexOf(null);
+        if (empty >= 0) { layout.slots[empty] = p.id; assigned.add(p.id); changed = true; }
+      });
+    }
+  }
+  window._tableLayout = layout;
+  if (changed && isHost && db && roomCode) persistTableLayout(layout);
+}
+
+// ── make renderTable use layout when available ──
+// (patched below: renderTable checks window._tableLayout)
+
+// ── Phase 3: drag-and-drop in table setup ──
+function renderLobbyTableUnseated(players, trayId) {
+  const tray = document.getElementById(trayId || 'lobby-table-unseated');
+  if (!tray) return;
+  tray.innerHTML = '';
+  if (!players.length) { tray.style.display = 'none'; return; }
+  tray.style.display = 'flex';
+  const label = document.createElement('div');
+  label.className = 'lobby-table-unseated-label';
+  label.textContent = isHost ? 'Drag players to seats' : 'Waiting for host to seat players';
+  tray.appendChild(label);
+  players.forEach(p => {
+    const chip = document.createElement('div');
+    chip.className = 'lobby-table-unseated-player';
+    chip.innerHTML = avatarHTML(p.avatar || '👤', 22) + '<span>' + esc(p.name || 'Player') + '</span>';
+    if (isHost) chip.addEventListener('pointerdown', e => lobbyTablePlayerPointerDown(e, p.id));
+    tray.appendChild(chip);
+  });
+}
+
+let lobbyTableDrag = null;
+function beginLobbyTableDrag(e, kind, playerId, seatIndex) {
+  try { e.preventDefault(); } catch {}
+  const source = e.currentTarget || e.target;
+  lobbyTableDrag = {
+    kind, playerId, from: seatIndex,
+    firstPick: !!(tapArmed && firstPlayerOption === 'spot1'),
+    pointerId: e.pointerId,
+    x: e.clientX || 0, y: e.clientY || 0,
+    moved: false, source
+  };
+}
+function lobbyTablePlayerPointerDown(e, playerId) {
+  if (!isHost) return;
+  beginLobbyTableDrag(e, 'unseated', playerId, null);
+}
+window.lobbyTableSeatPointerDown = function(e, seatIndex) {
+  const layout = window._tableLayout;
+  const slots = layout && Array.isArray(layout.slots) ? resizeTableSlots(layout.slots, tableSeatCapacity(layout)) : [];
+  const playerId = slots[seatIndex];
+  if (!isHost || !playerId) return;
+  beginLobbyTableDrag(e, 'seated', playerId, seatIndex);
+};
+function lobbyTableSeatAtPoint(clientX, clientY, layout) {
+  const svg = document.getElementById(manageTableActive ? 'mg-table-svg' : 'lobby-table-svg');
+  if (!svg || !svg.createSVGPoint || !svg.getScreenCTM) return -1;
+  try {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return -1;
+    const point = svg.createSVGPoint();
+    point.x = clientX; point.y = clientY;
+    const local = point.matrixTransform(matrix.inverse());
+    const positions = tableLayoutSlots(layout);
+    let best = -1, bestDistance = Infinity;
+    positions.forEach((seat, i) => {
+      const distance = Math.hypot(seat.x - local.x, seat.y - local.y);
+      if (distance < bestDistance) { bestDistance = distance; best = i; }
+    });
+    return bestDistance <= 38 ? best : -1;
+  } catch { return -1; }
+}
+function finishLobbyTableDrag(e) {
+  const drag = lobbyTableDrag;
+  if (!drag) return;
+  if (drag.pointerId != null && e.pointerId != null && drag.pointerId !== e.pointerId) return;
+  lobbyTableDrag = null;
+  if (drag.source && drag.source.classList) drag.source.classList.remove('lobby-table-dragging');
+  const moved = drag.moved || Math.hypot((e.clientX || 0) - drag.x, (e.clientY || 0) - drag.y) > 8;
+  if (!moved) {
+    if (drag.firstPick) window.lobbyTableTapSeat(drag.playerId);
+    return;
+  }
+  if (!isHost) return;
+  const hit = document.elementFromPoint(e.clientX, e.clientY);
+  const layout = window._tableLayout;
+  if (!layout || layout.template !== 'grid') return;
+  const slots = resizeTableSlots(layout.slots, tableSeatCapacity(layout));
+  const trayEl = document.getElementById(manageTableActive ? 'mg-table-unseated' : 'lobby-table-unseated');
+  const trayRect = trayEl && trayEl.getBoundingClientRect();
+  const droppedInTray = !!(trayRect && trayEl.style.display !== 'none' &&
+    e.clientX >= trayRect.left && e.clientX <= trayRect.right &&
+    e.clientY >= trayRect.top && e.clientY <= trayRect.bottom);
+  let changed = false;
+  if (droppedInTray) {
+    if (drag.kind === 'seated') { slots[drag.from] = null; changed = true; }
+  } else {
+    let to = lobbyTableSeatAtPoint(e.clientX, e.clientY, layout);
+    if (to < 0) {
+      const seatEl = hit && hit.closest('[data-lobby-table-seat]');
+      if (seatEl) to = Number(seatEl.getAttribute('data-lobby-table-seat'));
+    }
+    if (Number.isInteger(to) && to >= 0 && to < slots.length) {
+      if (drag.kind === 'seated') {
+        if (to === drag.from) return;
+        const displaced = slots[to];
+        slots[to] = drag.playerId;
+        slots[drag.from] = displaced || null;
+      } else slots[to] = drag.playerId;
+      changed = true;
+    }
+  }
+  if (!changed) return;
+  layout.slots = slots;
+  window._tableLayout = layout;
+  if (manageTableActive) {
+    renderLobbyTable(localPlayers || [], { svg: 'mg-table-svg', tray: 'mg-table-unseated', wrap: 'mg-table-wrap' });
+  } else {
+    renderLobbyView(localPlayers || []);
+  }
+  updateStartButton();
+  try { haptic(5); } catch {}
+  if (db && roomCode) {
+    update(ref(db, 'rooms/' + roomCode), { tableLayout: tableLayoutForFirebase(layout) })
+      .catch(e => { console.error('[SK] table seat save failed', e); if (window.showAlert) window.showAlert('Could not save player seating. Please try again.'); });
+  }
+}
+document.addEventListener('pointermove', e => {
+  if (!lobbyTableDrag) return;
+  if (lobbyTableDrag.pointerId != null && e.pointerId != null && lobbyTableDrag.pointerId !== e.pointerId) return;
+  if (Math.hypot((e.clientX || 0) - lobbyTableDrag.x, (e.clientY || 0) - lobbyTableDrag.y) > 8) {
+    lobbyTableDrag.moved = true;
+    if (lobbyTableDrag.source && lobbyTableDrag.source.classList) lobbyTableDrag.source.classList.add('lobby-table-dragging');
+  }
+  if (e.cancelable) e.preventDefault();
+}, { passive: false });
+document.addEventListener('pointerup', finishLobbyTableDrag);
+document.addEventListener('pointercancel', e => {
+  if (lobbyTableDrag && (lobbyTableDrag.pointerId == null || e.pointerId == null || lobbyTableDrag.pointerId === e.pointerId)) {
+    if (lobbyTableDrag.source && lobbyTableDrag.source.classList) lobbyTableDrag.source.classList.remove('lobby-table-dragging');
+    lobbyTableDrag = null;
+  }
+});
+
+// Build SVG arc path for a donut wedge (single closed subpath)
+export function wheelArcPath(cx, cy, rIn, rOut, startDeg, endDeg) {
+  const s = startDeg * Math.PI / 180;
+  const e = endDeg * Math.PI / 180;
+  const steps = 40;
+  let d = 'M ' + (cx + rOut * Math.cos(s)).toFixed(2) + ',' + (cy + rOut * Math.sin(s)).toFixed(2);
+  for (let i = 1; i <= steps; i++) {
+    const a = s + (e - s) * (i / steps);
+    d += ' L ' + (cx + rOut * Math.cos(a)).toFixed(2) + ',' + (cy + rOut * Math.sin(a)).toFixed(2);
+  }
+  d += ' L ' + (cx + rIn * Math.cos(e)).toFixed(2) + ',' + (cy + rIn * Math.sin(e)).toFixed(2);
+  for (let i = steps - 1; i >= 0; i--) {
+    const a = s + (e - s) * (i / steps);
+    d += ' L ' + (cx + rIn * Math.cos(a)).toFixed(2) + ',' + (cy + rIn * Math.sin(a)).toFixed(2);
+  }
+  d += ' Z';
+  return d;
+}
+
+// Render the wheel for a given context ('active' or 'wait')
+export function renderWheel(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn) {
+  try {
+  const svgId = ctx === 'active' ? 'wheel-svg-active' : 'wheel-svg-wait';
+  const centerAvatarId = ctx === 'active' ? 'wheel-center-avatar-active' : 'wheel-center-avatar-wait';
+  const centerCircleId = ctx === 'active' ? 'wheel-center-active' : 'wheel-center-wait';
+  const dirAreaId = ctx === 'active' ? 'wheel-dir-active' : 'wheel-dir-wait';
+  const svg = document.getElementById(svgId);
+  const centerAvatar = document.getElementById(centerAvatarId);
+  const centerCircle = document.getElementById(centerCircleId);
+  const dirArea = document.getElementById(dirAreaId);
+  if (!svg || !players || !players.length) return;
+
+  const activePlayer = players.find(p => p.id === activePlayerId);
+  if (!activePlayer) return;
+
+  const N = players.length;
+  const CX = 200, CY = 200;
+  const OUTER_R = 190, INNER_R = 62;
+  const GAP_DEG = 0;
+  const SEG_DEG = 360 / N;
+
+  // "You" player is always at the bottom (90 degrees = 6 o'clock in SVG coords)
+  const myIdx = players.findIndex(p => p.id === myIdParam);
+  const myAngleDeg = (myIdx >= 0 ? myIdx : 0) * SEG_DEG + SEG_DEG / 2;
+  const rotationOffset = 90 - myAngleDeg;
+
+  const glowId = 'glow-' + ctx;
+  let svgContent = '<defs><filter id="' + glowId + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+
+  let activeBorderPath = '';
+  let activeBorderColor = '';
+
+  players.forEach((p, i) => {
+    const isActive = p.id === activePlayerId;
+    const isSelf   = p.id === myIdParam;
+    const startDeg = rotationOffset + i * SEG_DEG;
+    const endDeg   = rotationOffset + (i + 1) * SEG_DEG;
+    const nameColor = p.color || '#aaa';
+    const displayName = isSelf ? 'You' : (p.name || 'Player');
+
+    const path = wheelArcPath(CX, CY, INNER_R, OUTER_R, startDeg, endDeg);
+    const strokeColor = 'rgba(255,255,255,0.18)';
+    svgContent += '<path d="' + path + '" fill="#0a0a0f" stroke="' + strokeColor + '" stroke-width="1"/>';
+
+    // Save active player's path for drawing border on top
+    if (isActive) {
+      activeBorderPath = path;
+      activeBorderColor = (nameColor || '').toLowerCase() === '#000000' ? '#ffffff' : nameColor;
+    }
+
+    // Truncate long names (max 10 chars)
+    let label = displayName;
+    if (label.length > 10) label = label.substring(0, 9) + '\u2026';
+    const midDeg = rotationOffset + (i + 0.5) * SEG_DEG;
+    const midRad = midDeg * Math.PI / 180;
+    const labelR = (INNER_R + OUTER_R) / 2;
+    const lx = CX + labelR * Math.cos(midRad);
+    const ly = CY + labelR * Math.sin(midRad);
+    const displayColor = ((nameColor || '').toLowerCase() === '#000000' && isActive) ? '#ffffff' : (isActive ? nameColor : 'rgba(255,255,255,0.8)');
+    const fontSize = N > 7 ? 15 : (N > 5 ? 16 : (N > 3 ? 17 : 18));
+    const glowFilter = isActive ? ' filter="url(#' + glowId + ')"' : '';
+    // Split name into words for multi-line
+    const words = label.split(' ');
+    if (words.length > 1) {
+      const lineH = fontSize + 2;
+      const startY = ly - ((words.length - 1) * lineH) / 2;
+      svgContent += '<text x="' + lx.toFixed(2) + '" text-anchor="middle" fill="' + displayColor + '" font-family="Inter,sans-serif" font-size="' + fontSize + '" font-weight="700"' + glowFilter + '>';
+      words.forEach(function(w, wi) {
+        svgContent += '<tspan x="' + lx.toFixed(2) + '" y="' + (startY + wi * lineH).toFixed(2) + '">' + esc(w) + '</tspan>';
+      });
+      svgContent += '</text>';
+    } else {
+      svgContent += '<text x="' + lx.toFixed(2) + '" y="' + ly.toFixed(2) + '" text-anchor="middle" dominant-baseline="central" fill="' + displayColor + '" font-family="Inter,sans-serif" font-size="' + fontSize + '" font-weight="700"' + glowFilter + '>' + esc(label) + '</text>';
+    }
+    // Red cross overlay for skipped/knocked-out players
+    if (p.knockedOut) {
+      const midCx = CX + labelR * Math.cos(midRad);
+      const midCy = CY + labelR * Math.sin(midRad);
+      const crossR = 16;
+      svgContent += '<line x1="' + (midCx - crossR).toFixed(2) + '" y1="' + (midCy - crossR).toFixed(2) + '" x2="' + (midCx + crossR).toFixed(2) + '" y2="' + (midCy + crossR).toFixed(2) + '" stroke="#ef4444" stroke-width="3" stroke-linecap="round" opacity="0.85"/>';
+      svgContent += '<line x1="' + (midCx + crossR).toFixed(2) + '" y1="' + (midCy - crossR).toFixed(2) + '" x2="' + (midCx - crossR).toFixed(2) + '" y2="' + (midCy + crossR).toFixed(2) + '" stroke="#ef4444" stroke-width="3" stroke-linecap="round" opacity="0.85"/>';
+    }
+  });
+
+  // Draw active player's colored border on top of everything
+  if (activeBorderPath) {
+    svgContent += '<path d="' + activeBorderPath + '" fill="none" stroke="' + activeBorderColor + '" stroke-width="3"/>';
+  }
+
+  svg.innerHTML = svgContent;
+
+  const activeColor = activePlayer.color || '#aaa';
+  const centerBorderColor = (activeColor.toLowerCase() === '#000000') ? '#ffffff' : activeColor;
+  if (centerCircle) centerCircle.style.borderColor = centerBorderColor;
+  if (centerAvatar) {
+    setAvatarEl(centerAvatar, activePlayer.avatar || '👤', 40);
+  }
+
+  if (dirArea) {
+    if (ctx === 'active' && isMyTurn) {
+      const nextCW  = players[(players.indexOf(activePlayer) + 1) % N];
+      const nextCCW = players[(players.indexOf(activePlayer) - 1 + N) % N];
+      if (passDir === 'both' || !passDir) {
+        const leftName  = nextCW  ? (nextCW.id === myIdParam ? 'You' : (nextCW.name || '')) : '';
+        const rightName = nextCCW ? (nextCCW.id === myIdParam ? 'You' : (nextCCW.name || '')) : '';
+        dirArea.innerHTML = '<div class="wheel-both-area" id="wheel-tap-both-' + ctx + '">'
+          + '<div class="wheel-both-half wheel-both-left"><div class="wheel-both-label">Pass Left</div><div class="wheel-both-arrow">&#8592;</div><div class="wheel-both-player">to ' + esc(leftName) + '</div></div>'
+          + '<div class="wheel-both-half wheel-both-right"><div class="wheel-both-label">Pass Right</div><div class="wheel-both-arrow">&#8594;</div><div class="wheel-both-player">to ' + esc(rightName) + '</div></div>'
+          + '</div>';
+        const tapBoth = document.getElementById('wheel-tap-both-' + ctx);
+        if (tapBoth) {
+          const ovId = ctx === 'active' ? 'wheel-overlay-active' : 'wheel-overlay-wait';
+          const ov = document.getElementById(ovId);
+          if (ov) {
+            const zL = document.createElement('div');
+            zL.className = 'wheel-full-tap-left';
+            zL.addEventListener('pointerup', function() { passTurn('left'); });
+            ov.appendChild(zL);
+            const zR = document.createElement('div');
+            zR.className = 'wheel-full-tap-right';
+            zR.addEventListener('pointerup', function() { passTurn('right'); });
+            ov.appendChild(zR);
+          }
+        }
+      } else {
+        const arrow = passDir === 'cw' ? '&#8635;' : '&#8634;';
+        const nextP = passDir === 'cw' ? nextCW : nextCCW;
+        const nextName = nextP ? (nextP.id === myIdParam ? 'You' : (nextP.name || '')) : '';
+        dirArea.innerHTML = '<div class="wheel-tap-label">It\'s Your Turn</div>'
+          + '<div class="wheel-pass-arrow">' + arrow + '</div>'
+          + '<div class="wheel-pass-to">Pass to ' + esc(nextName) + '</div>';
+        var tapZone = document.createElement('div');
+        tapZone.className = 'wheel-tap-zone';
+        tapZone.addEventListener('pointerup', function() { passTurnSingle(); });
+        dirArea.parentElement.appendChild(tapZone);
+      }
+    } else {
+      dirArea.innerHTML = '';
+    }
+  }
+  } catch(e) { console.error('[SideKick] renderWheel error:', e); }
+}
+
+// Clean up old tap zones from wheel overlays
+export function clearWheelTapZones(ctx) {
+  const ovId = ctx === 'active' ? 'wheel-overlay-active' : 'wheel-overlay-wait';
+  const ov = document.getElementById(ovId);
+  if (ov) {
+    ov.querySelectorAll('.wheel-tap-zone, .wheel-tap-zone-left, .wheel-tap-zone-right, .wheel-full-tap-left, .wheel-full-tap-right').forEach(el => el.remove());
+  }
+  // Also clear table overlay tap zones
+  const tovId = ctx === 'active' ? 'table-overlay-active' : 'table-overlay-wait';
+  const tov = document.getElementById(tovId);
+  if (tov) {
+    tov.querySelectorAll('.wheel-tap-zone, .wheel-full-tap-left, .wheel-full-tap-right').forEach(el => el.remove());
+  }
+  // Also clear direction area content
+  const dirId = ctx === 'active' ? 'wheel-dir-active' : 'wheel-dir-wait';
+  const dir = document.getElementById(dirId);
+  if (dir) dir.innerHTML = '';
+}

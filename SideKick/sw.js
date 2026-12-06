@@ -1,7 +1,7 @@
 ﻿// SideKick Service Worker
 
 // âš ï¸ Bump this on every release so the new version takes effect for all users.
-const CACHE_NAME = 'sidekick-v489';
+const CACHE_NAME = 'sidekick-v490';
 
 // Files to cache on install â€” the core app shell (relative paths)
 const PRECACHE = [
@@ -12,7 +12,7 @@ const PRECACHE = [
   './js/i18n-data.js?v=348',
   './js/feature-data.js?v=350',
   './js/theme.js?v=359',
-  './js/tours.js?v=378',
+  './js/tours.js?v=381',
   './js/collection-store.js?v=353',
   './js/collection-list.js?v=352',
   './js/collection-editor.js?v=352',
@@ -20,6 +20,35 @@ const PRECACHE = [
   './js/collection-photo.js?v=354',
   './js/collection-shelf.js?v=16',
   './js/loot-shelf.js?v=5',
+  // App core + feature modules (split out of index.html; no ?v= needed, the worker revalidates them)
+  './js/main.js',
+  './js/account.js',
+  './js/avatars-profile.js',
+  './js/colors-settings.js',
+  './js/dialog.js',
+  './js/dnd.js',
+  './js/drag-reorder.js',
+  './js/duel.js',
+  './js/effects.js',
+  './js/friends.js',
+  './js/game-notes.js',
+  './js/haptics.js',
+  './js/info-overlays.js',
+  './js/keyboard.js',
+  './js/lobby-render.js',
+  './js/lobby-table.js',
+  './js/manage-players.js',
+  './js/nudge.js',
+  './js/practice.js',
+  './js/profile-sync.js',
+  './js/qr.js',
+  './js/room-settings.js',
+  './js/scrollbars.js',
+  './js/speed-round.js',
+  './js/timers-ceremony.js',
+  './js/tools.js',
+  './js/ui-mode.js',
+  './js/victory-points.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -63,7 +92,8 @@ const NEVER_CACHE = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(PRECACHE);
+      // cache: 'reload' skips the browser HTTP cache so a fresh install never stores stale files
+      return cache.addAll(PRECACHE.map(url => new Request(url, { cache: 'reload' })));
     })
   );
 });
@@ -105,7 +135,11 @@ self.addEventListener('fetch', event => {
 
   // For page navigations, bypass the HTTP cache (GitHub Pages sends
   // Cache-Control: max-age=600) so we always get the latest HTML.
-  const fetchOpts = event.request.mode === 'navigate' ? { cache: 'no-cache' } : {};
+  // Same-origin files are revalidated too (cheap 304s), so the page and its
+  // JS modules always come from the same release. Mixing old and new module
+  // files would break the named imports between them.
+  const sameOrigin = new URL(url).origin === self.location.origin;
+  const fetchOpts = (event.request.mode === 'navigate' || sameOrigin) ? { cache: 'no-cache' } : {};
 
   // Network-first: try network, fall back to cache if offline
   event.respondWith(

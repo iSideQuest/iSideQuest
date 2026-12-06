@@ -1,0 +1,213 @@
+// info-overlays.js — Preset room, upgrade/info/video/donate/contact overlays, stand-in players
+// Extracted from the main script. Shared state and helpers come from ./main.js.
+import { get, ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { haptic } from './haptics.js';
+import { isImageAvatar } from './avatars-profile.js';
+import { PLAYER_COLORS } from './colors-settings.js';
+import { auth, currentUser, db, isCreator, isLightColor, localPlayers, roomCode, uid } from './main.js';
+
+// ── VOICE PRESETS OVERLAY ────────────────────────
+export let _avatarPickerContext = '';
+export let _standinColor = '';
+export let _standinAvatar = '';
+export let _editProfileDirectEntry = false;
+window.selectPresetDir = function(dir) {
+  window._editingPresetDir = dir;
+  document.querySelectorAll('#preset-dir-cw, #preset-dir-ccw, #preset-dir-both').forEach(el => el.classList.remove('selected'));
+  const el = document.getElementById('preset-dir-' + dir);
+  if (el) el.classList.add('selected');
+  haptic(5);
+};
+window.togglePresetFeature = function(key) {
+  window._editingPresetFeatures[key] = !window._editingPresetFeatures[key];
+  const el = document.querySelector('#preset-features-grid .feature-card[data-feature="' + key + '"]');
+  if (el) el.classList.toggle('added', !!window._editingPresetFeatures[key]);
+  haptic(5);
+  // Open settings for features that have them, mirroring the main Create Room flow
+  if (window._editingPresetFeatures[key]) {
+    if (key === 'nudge') { try { openFeatureSettings('nudge'); } catch {} }
+    else if (key === 'timers') { try { openFeatureSettings('timers'); } catch {} }
+    else if (key === 'rounds') { try { openFeatureSettings('rounds'); } catch {} }
+  }
+};
+window.openHostPresetGame = async function() {
+  // Wait for auth to resolve if needed
+  if (!currentUser) {
+    // Check if there's a pending auth state
+    try {
+      await new Promise((resolve) => {
+        if (currentUser) { resolve(); return; }
+        const timeout = setTimeout(() => resolve(), 2000);
+        const unsub = onAuthStateChanged(auth, (user) => {
+          clearTimeout(timeout);
+          if (unsub) unsub();
+          resolve();
+        });
+      });
+    } catch(e) {}
+  }
+  if (!currentUser) {
+    showToast('To use Host Preset Room, you must create and log into an account.');
+    haptic(5);
+    return;
+  }
+  openVoicePresetsOverlay();
+};
+window.closeUpgradeProOverlay = function() {
+  document.getElementById('upgrade-pro-overlay').classList.remove('show');
+};
+window.openUpgradeLockOverlay = function() {
+  document.getElementById('locked-feature-overlay').classList.add('show');
+  haptic(5);
+};
+window.closeUpgradeLockOverlay = function() {
+  document.getElementById('locked-feature-overlay').classList.remove('show');
+};
+window.openSidekickInfo = function(opts) {
+  if (!isCreator) { if (window.showAlert) window.showAlert('Coming Soon...'); return; }
+  document.getElementById('sidekick-info-overlay').classList.add('show');
+  const profileBtn = document.getElementById('tour-profile-btn');
+  if (profileBtn) profileBtn.style.display = (typeof isCreator !== 'undefined' && isCreator) ? '' : 'none';
+  const quiet = opts && opts.quiet;
+  if (!quiet) {
+    try {
+      const intro = document.getElementById('tour-intro-audio');
+      if (intro) { intro.currentTime = 0; const p = intro.play(); if (p && p.catch) p.catch(() => {}); }
+    } catch {}
+  }
+  haptic(5);
+};
+window.closeSidekickInfo = function() {
+  const overlay = document.getElementById('sidekick-info-overlay');
+  if (overlay) overlay.querySelectorAll('video').forEach(v => { try { v.pause(); } catch {} });
+  try { const intro = document.getElementById('tour-intro-audio'); if (intro) intro.pause(); } catch {}
+  if (overlay) overlay.classList.remove('show');
+};
+window.openVideoPopup = function() {
+  document.getElementById('video-popup-overlay').classList.add('show');
+  const v = document.querySelector('#video-popup-overlay video');
+  if (v) { try { v.currentTime = 0; v.play(); } catch {} }
+  haptic(5);
+};
+window.closeVideoPopup = function() {
+  const overlay = document.getElementById('video-popup-overlay');
+  if (overlay) overlay.querySelectorAll('video').forEach(v => { try { v.pause(); } catch {} });
+  if (overlay) overlay.classList.remove('show');
+};
+window.openDonateOverlay = function() {
+  document.getElementById('donate-overlay').classList.add('show');
+  haptic(5);
+};
+window.closeDonateOverlay = function() {
+  document.getElementById('donate-overlay').classList.remove('show');
+};
+window.openContactOverlay = function() {
+  document.getElementById('contact-overlay').classList.add('show');
+  haptic(5);
+};
+window.closeContactOverlay = function() {
+  document.getElementById('contact-overlay').classList.remove('show');
+};
+export function updateStandinColorBtn() {
+  const btn = document.getElementById('standin-color-btn');
+  const label = document.getElementById('standin-color-label');
+  if (!btn || !label) return;
+  if (_standinColor) {
+    const colorName = PLAYER_COLORS.find(c => c.hex === _standinColor)?.name || 'Custom';
+    btn.style.background = _standinColor;
+    btn.style.borderColor = _standinColor;
+    btn.classList.toggle('light-fill', isLightColor(_standinColor));
+    label.textContent = colorName;
+    label.style.color = isLightColor(_standinColor) ? '#000' : '#fff';
+  } else {
+    btn.style.background = '';
+    btn.style.borderColor = '';
+    btn.classList.remove('light-fill');
+    label.textContent = 'Choose\nColor';
+    label.style.color = '';
+  }
+}
+export function updateStandinAvatarBtn() {
+  const btn = document.getElementById('standin-avatar-btn');
+  const label = document.getElementById('standin-avatar-label');
+  if (!btn || !label) return;
+  const avatar = _standinAvatar;
+  if (avatar) {
+    btn.classList.add('avatar-filled');
+    if (isImageAvatar(avatar)) {
+      label.textContent = '';
+      const img = document.createElement('img');
+      img.src = avatar; img.alt = 'avatar';
+      img.className = 'avatar-btn-preview';
+      label.appendChild(img);
+    } else {
+      label.textContent = avatar;
+      label.style.color = '';
+    }
+  } else {
+    btn.classList.remove('avatar-filled');
+    label.textContent = 'Choose\nAvatar';
+    label.style.color = '';
+  }
+}
+let standinEditingId = null;
+window.openStandinOverlay = function(id) {
+  standinEditingId = id || null;
+  const p = id ? localPlayers.find(x => x.id === id) : null;
+  document.getElementById('standin-name').value = p ? (p.name || '') : '';
+  _standinColor = (p && p.color) || '';
+  _standinAvatar = (p && p.avatar) || '';
+  updateStandinColorBtn();
+  updateStandinAvatarBtn();
+  const saveBtn = document.getElementById('standin-save-btn');
+  if (saveBtn) saveBtn.textContent = p ? 'Save' : 'Create';
+  document.getElementById('standin-error').style.display = 'none';
+  document.getElementById('standin-player-overlay').classList.add('show');
+  haptic(5);
+};
+window.closeStandinOverlay = function() {
+  document.getElementById('standin-player-overlay').classList.remove('show');
+};
+window.createStandinPlayer = async function() {
+  const err = document.getElementById('standin-error');
+  const showErr = (m) => { err.textContent = m; err.style.display = ''; };
+  err.style.display = 'none';
+  const name = document.getElementById('standin-name').value.trim();
+  if (!name) { showErr('Enter a player name'); return; }
+  if (localPlayers.some(p => p.id !== standinEditingId && (p.name || '').trim().toLowerCase() === name.toLowerCase())) { showErr('That name is already in the room'); return; }
+  if (!db || !roomCode) { showErr('No active room'); return; }
+  if (standinEditingId) {
+    const cur = localPlayers.find(p => p.id === standinEditingId);
+    if (!cur || !cur.standin) { showErr('Player not found'); return; }
+    try {
+      await update(ref(db, `rooms/${roomCode}/players/${standinEditingId}`), {
+        name, color: _standinColor || null, avatar: _standinAvatar || '👤'
+      });
+    } catch (e) { showErr('Could not save changes'); return; }
+    standinEditingId = null;
+    _standinColor = '';
+    _standinAvatar = '';
+    closeStandinOverlay();
+    haptic(15);
+    return;
+  }
+  const roomSnap = await get(ref(db, `rooms/${roomCode}`));
+  if (!roomSnap.exists()) { showErr('Room not found'); return; }
+  const order = Object.keys(roomSnap.val().players || {}).length;
+  await set(ref(db, `rooms/${roomCode}/players/${uid()}`), {
+    name, order, joinedAt: Date.now(), knockedOut: false,
+    color: _standinColor || null, avatar: _standinAvatar || '👤',
+    authUid: null, standin: true
+  });
+  _standinColor = '';
+  _standinAvatar = '';
+  closeStandinOverlay();
+  haptic(15);
+};
+
+// Setters so other modules can update this module's state
+export function set__avatarPickerContext(v) { return (_avatarPickerContext = v); }
+export function set__standinColor(v) { return (_standinColor = v); }
+export function set__standinAvatar(v) { return (_standinAvatar = v); }
+export function set__editProfileDirectEntry(v) { return (_editProfileDirectEntry = v); }

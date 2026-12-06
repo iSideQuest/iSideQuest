@@ -1,0 +1,69 @@
+# SideKick JS module map
+
+`index.html` is markup only. All app code is in `js/`. The browser loads
+`js/main.js`, which imports everything else.
+
+When something breaks, find the feature below and open only that file.
+
+| File | What lives here |
+|---|---|
+| `main.js` | App core: shared state (room, players, features), Firebase/auth boot, password gate, auto-resume, Create/Join wizards, create/join room, lobby listeners, first-player option, start game, game-state listener, pass turn, save/resume, leave/close room, error handler, tab-visibility pause, globals for `tours.js` |
+| `haptics.js` | Vibration, tap-feedback and show-awards preferences |
+| `account.js` | Account overlay, sign in/up, password reset, sign out, local profile getters/setters (name, avatar, color, title) |
+| `profile-sync.js` | Firebase profile sync, voice presets |
+| `info-overlays.js` | Host preset room, upgrade/lock, SideKick info, video, donate, contact, stand-in players |
+| `practice.js` | Practice Solo mode |
+| `avatars-profile.js` | Avatar categories and picker, name overlay, global overlay keyboard handler, edit profile, room avatar picker |
+| `speed-round.js` | Speed Round (buzzer) engine and its state |
+| `keyboard.js` | Custom on-screen keyboard and caret |
+| `tools.js` | Tools list, shared host reveal, tutorial, RNG, timer/countdown/stopwatch/lap, score tracker, player picker |
+| `qr.js` | Room QR code and camera scanner |
+| `room-settings.js` | Host game menu, mid-game settings, feature grids (Step 3 and mid-game), round indicator, feature info/help |
+| `nudge.js` | Nudge countdown and sending |
+| `timers-ceremony.js` | Turn/round/game timers, end game, awards ceremony, winner reveal, game over |
+| `effects.js` | Speech synthesis, fireworks, confetti |
+| `colors-settings.js` | Player colors, color picker, settings overlay |
+| `ui-mode.js` | Classic/Wheel/Table mode and the in-game table render |
+| `lobby-table.js` | Lobby view toggle, table layout grid, drag-to-seat |
+| `manage-players.js` | Host Manage Players panel, skip, kick |
+| `duel.js` | Duel for first player |
+| `game-notes.js` | Game notes |
+| `friends.js` | Friends, friend codes/QR, invites, friend profiles, friend-request popups |
+| `lobby-render.js` | Lobby list and wheel rendering |
+| `scrollbars.js` | Custom side scrollbars, listener cleanup |
+| `victory-points.js` | VP entry, VP dial, calculator, nudge/rounds dials, per-round VP, VP-only ceremony |
+| `drag-reorder.js` | Drag to reorder |
+| `dnd.js` | D&D turn components |
+| `dialog.js` | `showAlert` / `showConfirm` / `showPrompt` dialogs |
+
+Older extracted modules (sound, i18n-data, feature-data, theme, tours,
+collection-*, loot-shelf) work as before.
+
+## Rules that keep this working
+
+1. **Each piece of state lives in exactly one file.** Other files read it
+   through `import`. They cannot assign to it directly, because ES module
+   imports are read-only. To change it from another file, call its setter:
+   `set_roomCode(code)` instead of `roomCode = code`. Setters are at the
+   bottom of the file that owns the state.
+2. **HTML `onclick="foo()"` handlers call `window.foo`.** Those functions are
+   assigned as `window.foo = function…` inside the module for that feature.
+   Moving one to another module needs no change in the HTML.
+3. **Feature modules import from `./main.js` and main imports them back.** This
+   loop is fine as long as a module's top-level code (outside any function)
+   does not *use* anything from `main.js` while loading. Code inside functions
+   and event handlers can use anything. If a module needs to run setup code
+   that touches core state, put that call in `main.js`.
+4. **The state that `tours.js` writes through `window`** (roomCode, myId, isHost,
+   localPlayers, currentUser, passDirection, feature flags, currentRound,
+   roundsTotal, turnMode, speedMode, myName, myColor) must stay declared in
+   `main.js`. The setter block at the end of `main.js` relies on it.
+
+## Adding or changing a module
+
+- Add `import './new-file.js';` (or named imports) to `main.js`.
+- Add the file to `PRECACHE` in `sw.js` and bump `CACHE_NAME`.
+- The new files don't need `?v=` cache-busting, because the service worker
+  revalidates every same-origin file. Keep `?v=` on the older modules as it
+  is, or drop it when convenient.
+- Syntax check: `node --check js/<file>.js`. Node 22+ detects ES modules.
