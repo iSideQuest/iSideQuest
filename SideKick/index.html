@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="css/library.css">
 <link rel="stylesheet" href="css/friends.css">
 <link rel="stylesheet" href="css/duel.css">
+<link rel="stylesheet" href="css/nav.css">
 </head>
 <body>
   <div class="uiverse-midnight-sky" style="display:none">
@@ -61,7 +62,8 @@
 <!--  FIREBASE SETUP OVERLAY                     -->
 <!-- ═══════════════════════════════════════════ -->
 <div id="setup-overlay">
-  <div class="setup-content">
+  <div class="sk-has-x setup-content">
+    <button type="button" class="sk-x" onclick="document.getElementById('setup-overlay').classList.remove('show')" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h1>🔧 Firebase Setup</h1>
     <p>This app needs a free Firebase Realtime Database to sync players in real time. Follow these steps once — it takes about 5 minutes.</p>
 
@@ -135,7 +137,6 @@
 
     <div style="margin-top:1.5rem; display:flex; gap:1rem;">
       <button class="btn-primary" onclick="saveConfig()">Save & Launch App</button>
-      <button class="btn-secondary" style="width:auto" onclick="document.getElementById('setup-overlay').classList.remove('show')">Close</button>
     </div>
     <p id="config-status" class="status"></p>
   </div>
@@ -222,6 +223,7 @@
 <!--  SCREEN: CREATE ROOM                        -->
 <!-- ═══════════════════════════════════════════ -->
 <div id="screen-create" class="screen">
+  <button type="button" class="sk-back" onclick="goHome()" aria-label="Back to Home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
   <div class="screen-content-scaler" id="scaler-create" style="display:flex;flex-direction:column;height:100%;">
 
     <!-- Cards area -->
@@ -354,7 +356,6 @@
     <!-- Bottom buttons -->
     <div id="create-wizard-btns" style="width:100%;max-width:23.75rem;margin:0 auto;padding:0.5rem 1rem env(safe-area-inset-bottom, 0.5rem);flex-shrink:0;">
       <p id="create-status" class="status"></p>
-      <button class="btn-secondary btn-sm" id="create-home-btn" onclick="goHome()" style="width:100%;" data-i18n="home"><span class="play-tri">◀</span> Home</button>
     </div>
 
 </div>
@@ -364,6 +365,7 @@
 <!--  SCREEN: JOIN ROOM                          -->
 <!-- ═══════════════════════════════════════════ -->
 <div id="screen-join" class="screen">
+  <button type="button" class="sk-back" onclick="goHome()" aria-label="Back to Home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
   <div class="screen-content-scaler" id="scaler-join" style="display:flex;flex-direction:column;height:100%;">
 
     <!-- Cards area -->
@@ -440,7 +442,6 @@
     <!-- Wizard buttons (outside cards area, pinned to bottom) -->
     <div id="join-wizard-btns" style="width:100%;max-width:23.75rem;margin:0 auto;padding:0.5rem 1rem env(safe-area-inset-bottom, 0.5rem);flex-shrink:0;">
       <p id="join-status" class="status"></p>
-      <button class="btn-secondary btn-sm" onclick="goHome()" style="width:100%;margin-top:0;" data-i18n="home"><span class="play-tri">◀</span> Home</button>
     </div>
 
 </div>
@@ -453,14 +454,14 @@
 <!--  QR CODE OVERLAY                           -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="tools-overlay" id="qr-overlay" style="display:none; z-index:9500;">
-  <div class="tools-modal" style="text-align:center; padding:1.5rem 1.25rem; max-width:18.75rem;">
+  <div class="sk-has-x tools-modal" style="text-align:center; padding:1.5rem 1.25rem; max-width:18.75rem;">
+    <button type="button" class="sk-x" onclick="closeQROverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title" style="margin-bottom:0.5rem;">📷 Scan to Join</div>
     <div style="font-size:0.78rem; color:var(--muted); margin-bottom:1rem;" id="qr-overlay-code">Room: ----</div>
     <div style="background:#fff; border-radius:0.875rem; padding:1rem; display:inline-block; margin-bottom:0.75rem;">
       <div id="qr-code-overlay"></div>
     </div>
     <p style="font-size:0.72rem; color:var(--muted); margin-bottom:1rem;">Players scan this to join instantly</p>
-    <button class="btn-secondary btn-sm" style="width:100%;" onclick="closeQROverlay()">✕ Close</button>
   </div>
 </div>
 
@@ -494,6 +495,7 @@
 <!--  SCREEN: HOST LOBBY                         -->
 <!-- ═══════════════════════════════════════════ -->
 <div id="screen-lobby" class="screen" style="padding:1rem 2rem;">
+  <button type="button" class="sk-back" onclick="goBackToCreate()" aria-label="Back to Room Settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
   <div class="screen-content-scaler" id="scaler-lobby" style="display:flex;flex-direction:column;height:100%;justify-content:space-between;padding-top:0.5rem;align-items:stretch;">
 
     <!-- Top section: locked -->
@@ -557,7 +559,7 @@
       </div>
 
       <!-- Fixed bottom bar -->
-      <div style="position:relative;width:100%;max-width:30rem;margin:0 auto;padding:0.3rem 0.5rem calc(2.5rem + env(safe-area-inset-bottom, 0.3rem));flex-shrink:0;">
+      <div id="lobby-bottom-bar" style="position:relative;width:100%;max-width:30rem;margin:0 auto;padding:0.3rem 0.5rem calc(2.5rem + env(safe-area-inset-bottom, 0.3rem));flex-shrink:0;" class="lobby-bottom-bar">
         <div id="first-opt-hint" style="display:none;position:absolute;bottom:100%;left:0;right:0;margin-bottom:0.5rem;padding:0.55rem 0.75rem;border-radius:0.625rem;border:1px solid var(--accent);background:rgba(20,20,32,0.95);box-shadow:0 0.25rem 1.25rem rgba(0,0,0,0.5);font-size:0.82rem;font-weight:700;color:var(--text);text-align:center;z-index:5;pointer-events:none;"></div>
         <div id="table-capacity-warning" role="alert" style="display:none;color:#ff7777;font-size:0.8rem;font-weight:800;text-align:center;margin:0.2rem auto 0.45rem;max-width:30rem;"></div>
       </div>
@@ -565,12 +567,12 @@
 
   </div>
   <!-- Back to Room Settings (outside scaler, fixed at bottom of screen) -->
-  <button class="btn-secondary btn-sm" onclick="goBackToCreate()" style="position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom, 0));left:50%;transform:translateX(-50%);width:calc(100% - 4rem);max-width:27.5rem;z-index:30;" data-i18n="backToRoomSet">&#8592; Back To Room Settings</button>
 </div>
 
 <!--  SCREEN: PLAYER WAITING ROOM (non-host)     -->
 <!-- ═══════════════════════════════════════════ -->
 <div id="screen-waiting-lobby" class="screen">
+  <button type="button" class="sk-back" onclick="confirmLeaveRoom()" aria-label="Leave room"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="screen-content-scaler" id="scaler-waiting-lobby">
   <div style="text-align:center;">
     <div class="room-code-label" style="color:var(--muted);" data-i18n="joinedRoom">Joined room</div>
@@ -585,7 +587,6 @@
     </div>
     <div id="wl-table-unseated" class="lobby-table-unseated" style="display:none;"></div>
     <button class="btn-secondary btn-sm" id="wl-view-toggle" onclick="toggleWaitingLobbyView()" style="margin-top:0.6rem;">▦ Square</button>
-    <button class="btn-secondary btn-sm" onclick="confirmLeaveRoom()" style="margin-top:0.75rem;" data-i18n="leave">Leave</button>
   </div>
   </div>
 </div>
@@ -1025,7 +1026,8 @@
 <!--  GAME FEATURES CONFIG OVERLAY               -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="info-overlay" id="features-config-overlay">
-  <div class="info-modal" style="width:min(23.75rem,95vw); max-height:90vh; overflow-y:auto; padding:1.5rem 1.25rem;">
+  <div class="sk-has-x info-modal" style="width:min(23.75rem,95vw); max-height:90vh; overflow-y:auto; padding:1.5rem 1.25rem;">
+    <button type="button" class="sk-x" onclick="closeFeaturesOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="font-size:1.05rem; font-weight:800; color:var(--text); text-align:center; margin-bottom:1.25rem;">⚙️ Game Features</div>
 
     <!-- NUDGE -->
@@ -1088,7 +1090,6 @@
       <button class="feature-info-btn" onclick="showFeatureInfo('undo')" title="What is this?">?</button>
     </div>
 
-    <button class="info-modal-close" onclick="closeFeaturesOverlay()" style="width:100%;">✓ Done</button>
   </div>
 </div>
 
@@ -1096,17 +1097,18 @@
 <!--  FEATURES HELP OVERLAY (Step 3 "?")         -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="info-overlay" id="features-help-overlay">
-  <div class="info-modal" style="width:min(23.75rem,95vw);max-height:90vh;overflow-y:auto;padding:1.5rem 1.25rem;">
+  <div class="sk-has-x info-modal" style="width:min(23.75rem,95vw);max-height:90vh;overflow-y:auto;padding:1.5rem 1.25rem;">
+    <button type="button" class="sk-x" onclick="closeFeaturesHelpOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="font-size:1.1rem;font-weight:800;color:var(--accent-light);text-align:center;margin-bottom:0.25rem;">Game Features</div>
     <div style="font-size:0.75rem;color:var(--muted);text-align:center;margin-bottom:1rem;">Tap on a game feature to learn more</div>
     <div id="features-help-list" style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;"></div>
-    <button class="info-modal-close" onclick="closeFeaturesHelpOverlay()" style="width:100%;margin-top:1.25rem;">Close</button>
   </div>
 </div>
 
 <!-- Nudge Settings Overlay -->
 <div class="feature-settings-overlay" id="nudge-settings-overlay">
-  <div class="feature-settings-modal">
+  <div class="sk-has-x feature-settings-modal">
+    <button type="button" class="sk-x" onclick="closeFeatureSettings('nudge')" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="feature-settings-modal-title">👉 Nudge Settings</div>
 
     <div style="font-size:0.78rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;">Unlock After</div>
@@ -1140,13 +1142,13 @@
       </button>
     </div>
 
-    <button class="info-modal-close" onclick="closeFeatureSettings('nudge')" style="margin-top:0.75rem;">Done</button>
   </div>
 </div>
 
 <!-- Timers Settings Overlay -->
 <div class="feature-settings-overlay" id="timers-settings-overlay">
-  <div class="feature-settings-modal">
+  <div class="sk-has-x feature-settings-modal">
+    <button type="button" class="sk-x" onclick="closeFeatureSettings('timers')" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="feature-settings-modal-title">⏱ Timer Settings</div>
 
     <div style="font-size:0.78rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.07em;">Count-Up Timers</div>
@@ -1175,13 +1177,13 @@
       <span style="font-size:0.8rem;color:var(--muted);">sec</span>
     </div>
 
-    <button class="info-modal-close" onclick="closeFeatureSettings('timers')" style="margin-top:0.75rem;">Done</button>
   </div>
 </div>
 
 <!-- Rounds Settings Overlay -->
 <div class="feature-settings-overlay" id="rounds-settings-overlay">
-  <div class="feature-settings-modal">
+  <div class="sk-has-x feature-settings-modal">
+    <button type="button" class="sk-x" onclick="closeFeatureSettings('rounds')" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="feature-settings-modal-title">🔢 Rounds Settings</div>
 
     <div style="font-size:0.78rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;">Total Number of Rounds</div>
@@ -1203,7 +1205,6 @@
       The round counter starts at 1 and advances when the host taps <strong style="color:var(--text);">End Round</strong> in the crown menu. The final round is highlighted in gold.
     </div>
 
-    <button class="info-modal-close" onclick="closeFeatureSettings('rounds')" style="margin-top:0.75rem;">Done</button>
   </div>
 </div>
 
@@ -1211,7 +1212,8 @@
 <!--  MID-GAME ROOM SETTINGS OVERLAY (host only) -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="info-overlay" id="midgame-settings-overlay">
-  <div class="info-modal" style="width:min(22.5rem,92vw);max-height:88vh;overflow-y:auto;padding:1.5rem 1.25rem;">
+  <div class="sk-has-x info-modal" style="width:min(22.5rem,92vw);max-height:88vh;overflow-y:auto;padding:1.5rem 1.25rem;">
+    <button type="button" class="sk-x" onclick="closeMidGameSettings()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="font-size:1.05rem;font-weight:800;color:var(--text);text-align:center;margin-bottom:1.1rem;">⚙️ Room Settings</div>
 
     <!-- Turn Direction -->
@@ -1228,7 +1230,6 @@
     <p id="mg-status" style="font-size:0.78rem;color:var(--accent-light);text-align:center;min-height:1.1em;margin:0.5rem 0;"></p>
 
     <button class="info-modal-close" onclick="saveMidGameSettings()">✓ Apply Changes</button>
-    <button class="btn-secondary btn-sm" onclick="closeMidGameSettings()" style="width:100%;margin-top:0.5rem;">Cancel</button>
   </div>
 </div>
 
@@ -1236,11 +1237,11 @@
 <!--  FEATURE INFO OVERLAY                       -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="info-overlay" id="info-overlay">
-  <div class="info-modal">
+  <div class="sk-has-x sk-x-pad info-modal">
+    <button type="button" class="sk-x" onclick="closeFeatureInfo()" aria-label="Back"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="info-modal-icon" id="info-icon" style="display:none;"></div>
     <div class="info-modal-title" id="info-title">Feature</div>
     <div class="info-modal-body" id="info-body"></div>
-    <button class="info-modal-close" onclick="closeFeatureInfo()">Back</button>
   </div>
 </div>
 
@@ -1268,8 +1269,8 @@
 <!--  ACCOUNT (login / signup)                   -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="tools-overlay" id="account-overlay">
-  <div class="auth-modal">
-    <div class="auth-close-x" onclick="closeAccountOverlay()">×</div>
+  <div class="sk-has-x auth-modal">
+    <button type="button" class="sk-x" onclick="closeAccountOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="auth-title" id="account-modal-title" data-i18n="welcomeBack">Welcome Back</div>
     <div class="auth-subtitle" id="account-modal-subtitle" data-i18n="welcomeSub">Sign in to access your host account</div>
 
@@ -1295,7 +1296,6 @@
       <button type="button" class="auth-forgot-link" id="auth-forgot-link" onclick="resetPassword()" data-i18n="forgotPass">Forgot password?</button>
       <button class="auth-submit-btn" id="account-submit-btn" onclick="submitAccountForm()" data-i18n="logIn">Log In</button>
       <p id="account-status" class="status" style="text-align:center; margin-top:0.5rem;"></p>
-      <button type="button" class="auth-close-btn" onclick="closeAccountOverlay()" data-i18n="close">Close</button>
     </div>
 
     <div id="account-signedin-step" style="display:none; width:100%;" class="auth-signedin-card">
@@ -1314,6 +1314,7 @@
 <!--  PROFILE SCREEN                             -->
 <!-- ═══════════════════════════════════════════ -->
 <div id="screen-profile" class="screen">
+  <button type="button" class="sk-back" onclick="backToHomeFromProfile()" aria-label="Back to Home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
   <div class="screen-content-scaler" id="scaler-profile">
 
     <!-- Hero Section -->
@@ -1356,7 +1357,6 @@
 
     <!-- Footer -->
     <div class="profile-footer" style="width:min(23.75rem,92vw);">
-      <button class="btn-primary" style="width:100%;display:flex;align-items:center;justify-content:center;gap:0.5rem;font-size:1rem;padding:0.8rem 1.5rem;" onclick="backToHomeFromProfile()"><span data-i18n="home">Home</span></button>
       <button class="profile-signout-link" onclick="confirmSignOut()" data-i18n="signOut">Sign Out</button>
     </div>
 
@@ -1489,10 +1489,10 @@
 <!--  MY AWARDS OVERLAY                          -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="awards-history-overlay" id="my-awards-overlay">
-  <div class="awards-history-modal">
+  <div class="sk-has-x awards-history-modal">
+    <button type="button" class="sk-x" onclick="closeMyAwards()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="awards-history-title">🏆 My Awards</div>
     <div class="awards-history-list" id="awards-history-list"></div>
-    <button class="btn-secondary btn-sm" style="margin-top:0.25rem;width:100%;" onclick="closeMyAwards()">Done</button>
   </div>
 </div>
 
@@ -1616,7 +1616,8 @@
 <!--  TURN MODE — CLASSIC DIRECTION OVERLAY      -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="turn-mode-overlay" id="classic-dir-overlay">
-  <div class="turn-mode-modal">
+  <div class="sk-has-x turn-mode-modal">
+    <button type="button" class="sk-x" onclick="closeClassicDirOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="turn-mode-modal-title">Turn Direction</div>
     <div class="turn-mode-modal-sub">Choose which direction turns go for your specific game.</div>
 
@@ -1641,7 +1642,6 @@
     </div>
 
     <button class="btn-primary" onclick="confirmClassicDir()" style="margin-top:0.25rem;">Confirm <span class="play-tri">▶</span></button>
-    <button class="btn-secondary btn-sm" onclick="closeClassicDirOverlay()" style="margin-top:0;">Cancel</button>
   </div>
 </div>
 
@@ -1649,7 +1649,8 @@
 <!--  TURN MODE — SPEED ROUND MODE OVERLAY       -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="turn-mode-overlay" id="speed-mode-overlay">
-  <div class="turn-mode-modal">
+  <div class="sk-has-x turn-mode-modal">
+    <button type="button" class="sk-x" onclick="closeSpeedModeOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="turn-mode-modal-title">Speed Round</div>
     <div class="turn-mode-modal-sub">Choose how players compete each round.</div>
 
@@ -1683,7 +1684,6 @@
 
     <div id="speed-mode-required" style="display:none;color:#e05555;font-size:0.75rem;text-align:center;">⚠ Choose a speed mode first.</div>
     <button class="btn-primary" onclick="confirmSpeedMode()" style="margin-top:0.25rem;">Confirm <span class="play-tri">▶</span></button>
-    <button class="btn-secondary btn-sm" onclick="closeSpeedModeOverlay()">Cancel</button>
   </div>
 </div>
 
@@ -1691,12 +1691,12 @@
 <!--  GAME NOTES OVERLAY                         -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="saved-screen" id="game-notes-overlay" style="z-index:9670;">
-  <div class="saved-screen-icon">📝</div>
+  <div class="sk-has-x sk-x-pad saved-screen-icon">
+    <button type="button" class="sk-back sk-x-fixed" onclick="closeGameNotes()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>📝</div>
   <div class="saved-screen-title" data-i18n="gameNotes">Game Notes</div>
   <div id="game-notes-list" style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.8rem;max-height:12rem;overflow-y:auto;"></div>
   <textarea id="game-notes-textarea" data-i18n-ph="gameNotesPh" placeholder="Write your notes here..." style="width:100%;max-width:22.5rem;min-height:10rem;margin-top:0.8rem;padding:0.6rem;border-radius:0.5rem;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-size:0.9rem;resize:vertical;" placeholder="Write your notes here..."></textarea>
   <div style="display:flex;gap:0.5rem;margin-top:0.8rem;">
-    <button class="btn-secondary btn-sm" style="padding:0.6rem 1.5rem;" onclick="closeGameNotes()">Cancel</button>
     <button class="btn-primary btn-sm" style="padding:0.6rem 1.5rem;" onclick="saveGameNotes()">Save</button>
   </div>
 </div>
@@ -1724,7 +1724,8 @@
 
 <!-- ADD NEW FRIEND OVERLAY -->
 <div id="add-friend-overlay" style="position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.85);display:none;align-items:center;justify-content:center;">
-  <div class="tools-modal" style="max-width:20rem;text-align:center;">
+  <div class="sk-has-x tools-modal" style="max-width:20rem;text-align:center;">
+    <button type="button" class="sk-x" onclick="closeAddFriendOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="font-weight:700;font-size:1rem;margin-bottom:0.6rem;">Add Friend</div>
     <div style="display:flex;align-items:stretch;gap:0.5rem;margin-bottom:0.5rem;">
       <button class="turn-mode-btn" onclick="openFriendQRScanner()" style="flex:1;min-width:0;padding:1.5rem 0.5rem;">
@@ -1747,7 +1748,6 @@
         <button class="btn-primary btn-sm" style="flex:1;" onclick="addFriendByCode()">Add Friend</button>
       </div>
     </div>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.4rem;" onclick="closeAddFriendOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 
@@ -1784,14 +1784,14 @@
 <!--  SCORE TRACKER TOOL                          -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="score-overlay" id="score-overlay">
-  <div class="score-modal">
+  <div class="sk-has-x score-modal">
+    <button type="button" class="sk-x" onclick="closeScoreOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="score-modal-title">Score Tracker</div>
     <div class="st-add-row">
       <input type="text" id="st-name-input" placeholder="Player name" maxlength="20">
       <button class="btn-primary btn-sm" style="width:auto;flex-shrink:0;" onclick="stAddPlayer()">+ Add</button>
     </div>
     <div id="st-player-list"></div>
-    <button class="btn-secondary btn-sm" style="margin-top:0.4rem;" onclick="closeScoreOverlay()">Close</button>
   </div>
 </div>
 
@@ -1814,7 +1814,8 @@
 <!--  RANDOM NUMBER TOOL OVERLAY                 -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="rng-overlay" id="rng-overlay">
-  <div class="rng-modal">
+  <div class="sk-has-x rng-modal">
+    <button type="button" class="sk-x" onclick="closeRngOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="rng-modal-title">🎲 Random Number</div>
 
     <div class="rng-section-label">Number Range</div>
@@ -1840,7 +1841,6 @@
       <div class="rng-result-sub" id="rng-result-sub">Pick a range or roll a die</div>
     </div>
 
-    <button class="btn-secondary btn-sm" style="margin-top:0.4rem;" onclick="closeRngOverlay()">Close</button>
   </div>
 </div>
 
@@ -1848,7 +1848,8 @@
 <!--  TIMER TOOL OVERLAY                         -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="timer-overlay" id="timer-overlay">
-  <div class="timer-modal">
+  <div class="sk-has-x timer-modal">
+    <button type="button" class="sk-x" onclick="closeTimerOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="timer-modal-title">⏱️ Timers</div>
 
     <div class="timer-tabs">
@@ -1897,7 +1898,6 @@
       <div class="lap-list" id="lap-list"></div>
     </div>
 
-    <button class="btn-secondary btn-sm" style="margin-top:0.4rem;" onclick="closeTimerOverlay()">Close</button>
   </div>
 </div>
 
@@ -1909,7 +1909,8 @@
 <!-- ═══════════════════════════════════════════ -->
 
 <div class="picker-overlay" id="picker-overlay">
-  <div class="picker-modal">
+  <div class="sk-has-x picker-modal">
+    <button type="button" class="sk-x" onclick="closePickerOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="picker-modal-title">🎯 Player Picker</div>
 
     <div class="timer-tabs">
@@ -1942,7 +1943,6 @@
 
     <div class="picker-results" id="picker-results"></div>
 
-    <button class="btn-secondary btn-sm" style="margin-top:0.4rem;" onclick="closePickerOverlay()">Close</button>
   </div>
 </div>
 
@@ -2056,7 +2056,8 @@ if ('serviceWorker' in navigator) {
 <!-- ═══════════════════════════════════════════ -->
 <!-- SETTINGS OVERLAY (⚙️ gear — all players) -->
 <div class="manage-overlay" id="settings-overlay">
-  <div class="manage-card" style="max-width:18.75rem; padding:1.25rem;">
+  <div class="sk-has-x manage-card" style="max-width:18.75rem; padding:1.25rem;">
+    <button type="button" class="sk-x" onclick="closeSettingsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="font-size:1rem; font-weight:800; color:var(--text); text-align:center; margin-bottom:1.1rem;">⚙️ Settings</div>
 
     <!-- Sound -->
@@ -2072,12 +2073,12 @@ if ('serviceWorker' in navigator) {
       <span id="settings-overlay-room-code" style="font-family:'Courier New',monospace;font-size:1.6rem;font-weight:800;color:var(--accent-light);letter-spacing:0.2em;">----</span>
     </div>
 
-    <button class="btn-secondary" style="width:100%;" onclick="closeSettingsOverlay()">✕ Close</button>
   </div>
 </div>
 
 <div class="manage-overlay" id="manage-overlay">
-  <div class="manage-card" style="max-width:30rem; padding:1.25rem; max-height:92vh; overflow-y:auto;">
+  <div class="sk-has-x manage-card" style="max-width:30rem; padding:1.25rem; max-height:92vh; overflow-y:auto;">
+    <button type="button" class="sk-x" onclick="closeManagePanel()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="text-align:center; margin-bottom:0.75rem;">
       <div style="font-size:1.05rem; font-weight:800; color:var(--text);">👥 Manage Players</div>
     </div>
@@ -2099,15 +2100,13 @@ if ('serviceWorker' in navigator) {
       <button class="btn-secondary btn-sm" onclick="openInviteFriendsOverlay()" style="flex:1;">Invite Friends</button>
     </div>
     <div id="mg-skip-list" style="margin-top:0.75rem;"></div>
-    <div style="margin-top:1rem;">
-      <button class="btn-secondary btn-sm" onclick="closeManagePanel()" style="width:100%;">Done</button>
-    </div>
   </div>
 </div>
 
 <!-- HOST CROWN MENU OVERLAY -->
 <div class="manage-overlay" id="host-crown-overlay">
-  <div class="manage-card" style="max-width:18.75rem; padding:1.25rem;">
+  <div class="sk-has-x manage-card" style="max-width:18.75rem; padding:1.25rem;">
+    <button type="button" class="sk-x" onclick="closeHostCrownMenu()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="text-align:center; padding-bottom:0.75rem; border-bottom:1px solid var(--border); margin-bottom:0.75rem;">
       <div style="font-size:0.68rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;">Room Code</div>
       <div style="font-family:'Courier New',monospace; font-size:1.5rem; font-weight:800; color:var(--accent-light); letter-spacing:0.15em;" id="host-crown-room-code">----</div>
@@ -2118,12 +2117,12 @@ if ('serviceWorker' in navigator) {
     <button class="host-menu-item" id="host-crown-endround-btn" style="width:100%; border-radius:0.625rem; margin-bottom:0.4rem;" onclick="closeHostCrownMenu(); hostMenuAction('end-round')">🔁 End Round</button>
     <button class="host-menu-item" style="width:100%; border-radius:0.625rem; margin-bottom:0.4rem;" onclick="closeHostCrownMenu(); startNewGameSetup()">🔄 Start New Game</button>
     <button class="host-menu-item danger" style="width:100%; border-radius:0.625rem; margin-bottom:0.75rem;" onclick="closeHostCrownMenu(); hostMenuAction('end-game')">🏆 End Game</button>
-    <button class="btn-secondary btn-sm" style="width:100%;" onclick="closeHostCrownMenu()">✕ Close</button>
   </div>
 </div>
 <!-- Nudge Settings Overlay (mid-game) -->
 <div class="feature-settings-overlay" id="mg-nudge-settings-overlay">
-  <div class="manage-card" style="max-width:20rem; padding:1.25rem;">
+  <div class="sk-has-x manage-card" style="max-width:20rem; padding:1.25rem;">
+    <button type="button" class="sk-x" onclick="closeNudgeOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="font-size:1rem; font-weight:800; color:var(--text); text-align:center; margin-bottom:1rem;">👉 Nudge Settings</div>
     <div style="font-size:0.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;">Unlock After</div>
     <div class="nd-dial-wrapper">
@@ -2154,12 +2153,12 @@ if ('serviceWorker' in navigator) {
     </div>
     <input type="radio" name="mg-nudge-mode" value="multi" checked style="display:none;">
     <input type="radio" name="mg-nudge-mode" value="single" style="display:none;">
-    <button class="info-modal-close" onclick="closeNudgeOverlay()" style="width:100%;">Done</button>
   </div>
 </div>
 <!-- Rounds Settings Overlay (mid-game) -->
 <div class="feature-settings-overlay" id="mg-rounds-settings-overlay">
-  <div class="manage-card" style="max-width:20rem; padding:1.25rem;">
+  <div class="sk-has-x manage-card" style="max-width:20rem; padding:1.25rem;">
+    <button type="button" class="sk-x" onclick="closeRoundsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="font-size:1rem; font-weight:800; color:var(--text); text-align:center; margin-bottom:1rem;">🔢 Rounds Settings</div>
     <div style="font-size:0.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;">Total Rounds</div>
     <div class="nd-dial-wrapper">
@@ -2176,7 +2175,6 @@ if ('serviceWorker' in navigator) {
     </div>
     <input type="hidden" id="mg-rounds-total" value="3">
     <div style="font-size:0.72rem;color:var(--muted);line-height:1.4;margin-bottom:1rem;">Current round resets to 1. This will restart the round count.</div>
-    <button class="info-modal-close" onclick="closeRoundsOverlay()" style="width:100%;">Done</button>
   </div>
 </div>
 <div id="error-toast"></div>
@@ -2272,13 +2270,14 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 <div class="tools-overlay" id="friend-profile-overlay" style="z-index:9650;">
-  <div class="tools-modal" style="max-height:85vh; overflow-y:auto; text-align:center;">
+  <div class="sk-has-x sk-x-pad tools-modal" style="max-height:85vh; overflow-y:auto; text-align:center;">
+    <button type="button" class="sk-x" onclick="closeFriendProfile()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div id="friend-profile-body"></div>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.6rem;" onclick="closeFriendProfile()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="barcode-scanner-overlay" style="z-index:9670;">
-  <div class="tools-modal" style="text-align:center;">
+  <div class="sk-has-x tools-modal" style="text-align:center;">
+    <button type="button" class="sk-x" onclick="closeBarcodeScanner()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title">Scan Barcode</div>
     <div style="font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;">Point the camera at the box barcode</div>
     <div id="barcode-viewport" style="position:relative;width:100%;aspect-ratio:4/3;max-height:46vh;border-radius:0.75rem;overflow:hidden;background:#000;">
@@ -2286,7 +2285,6 @@ if ('serviceWorker' in navigator) {
     </div>
     <div id="barcode-status" style="font-size:0.78rem;color:var(--muted);margin-top:0.5rem;"></div>
     <div style="display:flex;gap:0.5rem;margin-top:0.6rem;">
-      <button type="button" class="btn-secondary btn-sm" style="flex:1;" onclick="closeBarcodeScanner()">Cancel</button>
       <button type="button" class="btn-secondary btn-sm" style="flex:1;" onclick="document.getElementById('barcode-file').click()">Photo Instead</button>
     </div>
     <input type="file" id="barcode-file" accept="image/*" capture="environment" style="display:none;" onchange="handleBarcodePhoto(this)">
@@ -2320,7 +2318,8 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 <div class="avatar-overlay" id="edit-profile-overlay">
-  <div class="avatar-modal" style="gap:0.9rem; text-align:center;">
+  <div class="sk-has-x avatar-modal" style="gap:0.9rem; text-align:center;">
+    <button type="button" class="sk-x" onclick="closeEditProfileOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="avatar-modal-title" data-i18n="editProfile">Edit Profile</div>
     <div style="flex:1;display:flex;flex-direction:column;min-width:0;">
       <div style="font-size:0.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;font-weight:600;margin-bottom:0.4rem;">Preferred Name</div>
@@ -2336,29 +2335,29 @@ if ('serviceWorker' in navigator) {
       <button class="btn-secondary btn-sm" id="edit-profile-title-btn" onclick="openTitlePicker()" style="width:100%;margin-top:0.75rem;">Title: <span id="edit-profile-title-label" style="font-weight:800;">No Title</span></button>
     </div>
     <button class="btn-primary" style="width:100%;margin-top:1.1rem;" onclick="saveEditProfile()">Save Profile</button>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.4rem;" onclick="closeEditProfileOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="avatar-overlay" id="title-picker-overlay">
-  <div class="avatar-modal" style="gap:0.6rem; text-align:center;">
+  <div class="sk-has-x avatar-modal" style="gap:0.6rem; text-align:center;">
+    <button type="button" class="sk-x" onclick="closeTitlePicker()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="avatar-modal-title">Choose Title</div>
     <div id="title-picker-list" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.4rem;" onclick="closeTitlePicker()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="avatar-overlay" id="edit-profile-avatar-overlay">
-  <div class="avatar-modal">
+  <div class="sk-has-x avatar-modal">
+    <button type="button" class="sk-x" onclick="closeEditProfileAvatarOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="avatar-modal-title">Choose Your Avatar</div>
     <div class="avatar-tabs" id="edit-profile-avatar-tabs"></div>
     <div class="avatar-grid" id="edit-profile-avatar-grid"></div>
     <div style="display:flex;gap:0.5rem;margin-top:0.5rem;">
-      <button class="btn-secondary btn-sm" style="flex:1;" onclick="closeEditProfileAvatarOverlay()" data-i18n="close">Close</button>
       <button class="btn-primary btn-sm" style="flex:1;" onclick="confirmEditProfileAvatar()">Confirm</button>
     </div>
   </div>
 </div>
 <div class="tools-overlay" id="account-settings-overlay">
-  <div class="tools-modal" style="max-width:21.25rem; text-align:center;">
+  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+    <button type="button" class="sk-x" onclick="document.getElementById('account-settings-overlay').classList.remove('show')" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title">Settings</div>
     <div style="font-size:0.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;font-weight:600;margin-bottom:0.4rem;" data-i18n="accountEmail">Account Email</div>
     <div id="acct-settings-email" style="font-size:0.95rem;color:var(--text);padding:0.6rem 0.75rem;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:0.625rem;margin-bottom:1rem;word-break:break-all;"></div>
@@ -2377,25 +2376,25 @@ if ('serviceWorker' in navigator) {
       </div>
     </div>
     <button class="btn-primary btn-sm" style="width:100%;" onclick="confirmChangePassword()" data-i18n="changePassword">Change Account Password</button>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.4rem;" onclick="document.getElementById('account-settings-overlay').classList.remove('show')" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="upgrade-pro-overlay">
-  <div class="tools-modal" style="max-width:21.25rem; text-align:center;">
+  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+    <button type="button" class="sk-x" onclick="closeUpgradeProOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title">Legendary SideKick</div>
     <div style="font-size:0.95rem;color:var(--text);margin:0.5rem 0;" data-i18n="upgradeToProMsg">Go here to upgrade to Legendary SideKick</div>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.6rem;" onclick="closeUpgradeProOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="locked-feature-overlay" style="z-index:9900;">
-  <div class="tools-modal" style="max-width:21.25rem; text-align:center;">
+  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+    <button type="button" class="sk-x" onclick="closeUpgradeLockOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title">🔒 Legendary SideKick</div>
     <div style="font-size:0.95rem;color:var(--text);margin:0.5rem 0;" data-i18n="upgradeLockMsg">Upgrade To Legendary SideKick To Unlock</div>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.6rem;" onclick="closeUpgradeLockOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="sidekick-info-overlay">
-  <div class="tools-modal" style="max-width:21.25rem; text-align:center; position:relative; max-height:88vh; overflow-y:auto;">
+  <div class="sk-has-x sk-x-pad tools-modal" style="max-width:21.25rem; text-align:center; position:relative; max-height:88vh; overflow-y:auto;">
+    <button type="button" class="sk-x" onclick="closeSidekickInfo()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div style="display:flex;align-items:flex-start;margin:0.6rem 0 0.2rem;">
 <img src="img/Dante2.png" alt="Dante the guide cat" style="height:13rem;width:auto;flex-shrink:0;margin-left:-1rem;margin-right:-2rem;margin-top:0.4rem;position:relative;z-index:1;">
       <div style="position:relative;flex:1;min-width:0;">
@@ -2411,29 +2410,28 @@ if ('serviceWorker' in navigator) {
       <button class="btn-secondary" style="border-radius:1rem;font-size:0.8rem;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.2rem;min-width:0;aspect-ratio:1/1;padding:0.4rem 0.2rem;line-height:1.25;" onclick="openJoiningTour()"><span>Join Room</span></button>
       <button class="btn-secondary" id="tour-profile-btn" style="border-radius:1rem;font-size:0.8rem;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.2rem;min-width:0;aspect-ratio:1/1;padding:0.4rem 0.2rem;line-height:1.25;" onclick="openProfileTour()"><span>Profile</span></button>
     </div>
-    <button class="btn-secondary btn-sm" style="width:100%;" onclick="closeSidekickInfo()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="video-popup-overlay" style="z-index:9650;">
-  <div class="tools-modal" style="max-width:21.25rem; text-align:center;">
+  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+    <button type="button" class="sk-x" onclick="closeVideoPopup()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title">What Is SideKick?</div>
     <video controls preload="metadata" playsinline style="display:block;width:auto;max-width:100%;height:auto;max-height:55vh;margin:0 auto;border-radius:0.625rem;border:1px solid var(--border);background:#000;" src="Video/HostTutorial.mp4"></video>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.6rem;" onclick="closeVideoPopup()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="donate-overlay">
-  <div class="tools-modal" style="max-width:21.25rem; text-align:center;">
+  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+    <button type="button" class="sk-x" onclick="closeDonateOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title" data-i18n="donate">Donate</div>
     <div style="font-size:0.9rem;color:var(--text);margin:0.5rem 0;line-height:1.5;" data-i18n="donateMsg">If you are truly enjoying what SideKick has to offer and feel like contributing, donations toward development of the app and further development are greatly appreciated.</div>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.6rem;" onclick="closeDonateOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="contact-overlay">
-  <div class="tools-modal" style="max-width:21.25rem; text-align:center;">
+  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+    <button type="button" class="sk-x" onclick="closeContactOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title" data-i18n="contact">Contact</div>
     <div style="font-size:0.9rem;color:var(--text);margin:0 0 0.6rem;line-height:1.4;" data-i18n="contactPrompt">Questions, feedback, or ideas? Email us:</div>
     <a href="mailto:iSideQuestContact@gmail.com" style="display:block;width:100%;padding:0.7rem 0.5rem;border-radius:0.625rem;border:1px solid var(--accent);background:rgba(124,92,191,0.15);color:var(--text);font-size:0.95rem;font-weight:700;text-decoration:none;box-sizing:border-box;word-break:break-all;">iSideQuestContact@gmail.com</a>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.6rem;" onclick="closeContactOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="resume-overlay">
@@ -2448,7 +2446,8 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 <div class="tools-overlay" id="standin-player-overlay">
-  <div class="tools-modal" style="max-width:21.25rem; text-align:center;">
+  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+    <button type="button" class="sk-x" onclick="closeStandinOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title" data-i18n="createPlayer">Create Player</div>
     <input type="text" id="standin-name" placeholder="Type Player Or Team Name" maxlength="20" data-i18n-ph="playerNamePh" style="width:100%;padding:0.9rem 1.1rem;font-size:1.35rem;border-radius:0.625rem;border:1px solid var(--border);background:var(--surface);color:var(--text);box-sizing:border-box;margin-bottom:0.75rem;">
     <div style="display:flex;gap:2rem;justify-content:center;margin-bottom:0.6rem;">
@@ -2461,11 +2460,11 @@ if ('serviceWorker' in navigator) {
     </div>
     <div id="standin-error" style="display:none;color:#e74c3c;font-size:0.8rem;margin-bottom:0.5rem;"></div>
     <button class="btn-primary btn-sm" id="standin-save-btn" style="width:100%;" onclick="createStandinPlayer()" data-i18n="createAction">Create</button>
-    <button class="btn-secondary btn-sm" style="width:100%;margin-top:0.4rem;" onclick="closeStandinOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="demo-profile-overlay" style="z-index:9480;">
-  <div class="tools-modal" style="max-height:85vh; overflow-y:auto; text-align:center;">
+  <div class="sk-has-x sk-x-pad tools-modal" style="max-height:85vh; overflow-y:auto; text-align:center;">
+    <button type="button" id="demo-profile-close" class="sk-x" onclick="closeDemoProfile()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <img id="demo-profile-avatar" src="img/Dante2.png" alt="Dante" style="width:5rem;height:5rem;border-radius:50%;object-fit:cover;margin:0 auto;border:2px solid var(--accent);">
     <div id="demo-profile-name" style="font-size:1.2rem;font-weight:900;color:var(--text);margin-top:0.4rem;">Dante</div>
     <div id="demo-profile-title" style="display:inline-block;margin-top:0.35rem;padding:0.25rem 0.8rem;border-radius:1rem;background:rgba(124,92,191,0.25);border:1px solid var(--accent);font-size:0.8rem;font-weight:800;color:var(--text);">Duel King</div>
@@ -2483,19 +2482,19 @@ if ('serviceWorker' in navigator) {
         <div style="font-size:0.8rem;color:var(--muted);">Morgana · Duel Queen</div>
       </div>
     </div>
-    <button id="demo-profile-close" class="btn-secondary btn-sm" style="width:100%;margin-top:0.8rem;" onclick="closeDemoProfile()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="voice-presets-overlay">
-  <div class="tools-modal" style="max-width:23.75rem; max-height:85vh; overflow-y:auto;">
+  <div class="sk-has-x tools-modal" style="max-width:23.75rem; max-height:85vh; overflow-y:auto;">
+    <button type="button" class="sk-x" onclick="closeVoicePresetsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title">Preset Rooms</div>
     <div id="voice-presets-list" style="display:flex; flex-direction:column; gap:0.6rem; margin:0.5rem 0;"></div>
     <button class="btn-primary btn-sm" style="width:100%; margin-top:0.6rem;" onclick="openVoicePresetEdit()">+ New Preset</button>
-    <button class="btn-secondary btn-sm" style="width:100%; margin-top:0.4rem;" onclick="closeVoicePresetsOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="voice-preset-edit-overlay">
-  <div class="tools-modal" style="max-width:23.75rem; max-height:94dvh; overflow-y:auto; padding:1rem; gap:0.45rem;">
+  <div class="sk-has-x tools-modal" style="max-width:23.75rem; max-height:94dvh; overflow-y:auto; padding:1rem; gap:0.45rem;">
+    <button type="button" class="sk-x" onclick="closeVoicePresetEdit()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title" id="voice-preset-edit-title" style="margin-bottom:0.1rem;">New Preset</div>
     <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;font-weight:600;margin-bottom:0.25rem;">Preset Name</div>
     <input type="text" id="voice-preset-name" placeholder="Type Preset Name" maxlength="40" style="width:100%;padding:0.45rem 0.6rem;font-size:0.88rem;border-radius:0.625rem;border:1px solid var(--border);background:var(--surface);color:var(--text);box-sizing:border-box;margin-bottom:0.45rem;">
@@ -2543,7 +2542,6 @@ if ('serviceWorker' in navigator) {
       </div>
     </div>
     <div style="display:flex;gap:0.5rem;">
-      <button class="btn-secondary btn-sm" style="flex:1;" onclick="closeVoicePresetEdit()">Cancel</button>
       <button class="btn-primary btn-sm" style="flex:1;" onclick="saveCurrentVoicePreset()">Save</button>
     </div>
   </div>
@@ -2630,7 +2628,8 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 <div class="tools-overlay" id="friends-overlay">
-  <div class="tools-modal" style="overflow:visible;">
+  <div class="sk-has-x tools-modal" style="overflow:visible;">
+    <button type="button" class="sk-x" onclick="closeFriendsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title"><span data-i18n="Friends List">Friends</span></div>
     <div style="text-align:center; margin-bottom:0.8rem;">
       <div style="font-size:0.8rem; color:var(--muted);" data-i18n="yourFriendCode">Your Friend Code</div>
@@ -2650,18 +2649,18 @@ if ('serviceWorker' in navigator) {
     </div>
     <div id="friends-pending-list" style="margin-bottom:0.6rem;"></div>
 
-    <button class="btn-secondary btn-sm" style="width:100%;" onclick="closeFriendsOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="invite-friends-overlay">
-  <div class="tools-modal" style="overflow:visible;">
+  <div class="sk-has-x tools-modal" style="overflow:visible;">
+    <button type="button" class="sk-x" onclick="closeInviteFriendsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title"><span data-i18n="inviteFriends">Invite Friends</span></div>
     <div id="invite-friends-list" style="margin-bottom:0.8rem;"></div>
-    <button class="btn-secondary btn-sm" style="width:100%;" onclick="closeInviteFriendsOverlay()" data-i18n="close">Close</button>
   </div>
 </div>
 <div class="tools-overlay" id="tools-overlay">
-  <div class="tools-modal" style="text-align:center;">
+  <div class="sk-has-x tools-modal" style="text-align:center;">
+    <button type="button" class="sk-x" onclick="closeToolsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="tools-modal-title">Tools</div>
     <button class="tool-list-btn" onclick="openTool('timers')">Timers</button>
     <button class="tool-list-btn" onclick="openTool('rng')">Random Number</button>
@@ -2671,11 +2670,11 @@ if ('serviceWorker' in navigator) {
     <button class="tool-list-btn" onclick="openTool('score')">Score Tracker</button>
     <button class="tool-list-btn" onclick="openGameNotes()"><span data-i18n="gameNotes">📝 Game Notes</span></button>
 
-    <button class="btn-secondary btn-sm" style="margin-top:0.4rem;" onclick="closeToolsOverlay()">Close</button>
   </div>
 </div>
 <div class="themes-overlay" id="themes-overlay">
-  <div class="themes-modal">
+  <div class="sk-has-x themes-modal">
+    <button type="button" class="sk-x" onclick="closeThemesOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="themes-modal-title">Themes</div>
     <div class="themes-grid">
       <label class="theme-option selected" id="theme-opt-default" onclick="selectTheme('default')">
@@ -2759,7 +2758,6 @@ if ('serviceWorker' in navigator) {
         <div class="theme-option-name">Compact</div>
       </label>
     </div>
-    <button class="btn-secondary btn-sm" style="margin-top:0.25rem;width:100%;" onclick="closeThemesOverlay()">Done</button>
   </div>
 </div>
 <div id="overlay-kb" class="custom-kb" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:100000;padding:0.25rem 0.2rem calc(0.5rem + env(safe-area-inset-bottom, 0));background:rgba(10,10,15,0.97);border-top:1px solid var(--border);box-sizing:border-box;"></div>

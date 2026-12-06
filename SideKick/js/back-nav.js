@@ -63,6 +63,9 @@ function pressEscape() {
 // Find a layer's way out, preferring "go back one step" over "close"
 const LABELS = [/^(◀\s*)?back\b/i, /^cancel\b/i, /^(✕\s*)?close\b/i, /^(✓\s*)?done\b/i, /^no, go back/i, /^[✕×]$/];
 function exitButton(layer) {
+  // The top-left close button every pop-up now has
+  const x = [...layer.querySelectorAll('.sk-x')].find(visible);
+  if (x) return x;
   const btns = [...layer.querySelectorAll('button, [role="button"], [onclick]')].filter(visible);
   for (const re of LABELS) {
     const b = btns.find(x => re.test((x.textContent || '').trim()));
@@ -94,6 +97,9 @@ function backFromScreen() {
     if (id !== 'home' && window.showToast) window.showToast('Use Exit Room to leave the game');
     return;
   }
+  // The screen's top-left back button
+  const top = s.querySelector(':scope > .sk-back');
+  if (top) { top.click(); return; }
   const re = SCREEN_BACK[id];
   const btns = [...s.querySelectorAll('[onclick]')];
   const b = (re && btns.find(x => re.test(x.getAttribute('onclick') || '') && visible(x)))

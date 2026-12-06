@@ -1,0 +1,59 @@
+/* Top-left Back / Close buttons, used on every screen and pop-up.
+   Rule: back/close is top left; the bottom holds one main action.
+   .sk-back = a screen's back button (fixed to the screen's top-left corner)
+   .sk-x    = a pop-up's close button (top-left corner of its card)
+   The phone's Back gesture presses these too (js/back-nav.js). */
+.sk-back, .sk-x {
+  box-sizing: border-box;
+  width: 44px !important; height: 44px !important; min-width: 0; min-height: 0;
+  padding: 0 !important; margin: 0 !important;
+  border-radius: 22px !important;
+  border: 1px solid var(--border, rgba(255,255,255,0.14)) !important;
+  background: var(--surface, rgba(255,255,255,0.06)) !important;
+  color: var(--text, #f0eeff) !important;
+  display: inline-flex !important; align-items: center; justify-content: center;
+  box-shadow: none !important; text-transform: none; letter-spacing: 0;
+  font-size: 0; line-height: 0; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: transform 0.12s, border-color 0.15s;
+}
+.sk-back svg, .sk-x svg { width: 22px; height: 22px; flex: none; pointer-events: none; }
+.sk-x svg { width: 18px; height: 18px; }
+.sk-back:hover, .sk-x:hover { border-color: var(--accent, #7c5cbf) !important; transform: none; }
+.sk-back:active, .sk-x:active { transform: scale(0.94) !important; }
+.sk-back:focus-visible, .sk-x:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+
+/* Screens: pinned to the top-left corner, clear of the notch */
+.sk-back {
+  position: fixed !important;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  left: calc(0.875rem + env(safe-area-inset-left, 0px));
+  z-index: 30;
+}
+
+/* Pop-ups: top-left corner of the card; the title beside it stays centred */
+.sk-has-x { position: relative !important; }
+.sk-x { position: absolute !important; top: 0.625rem; left: 0.625rem; z-index: 5; }
+.sk-has-x > .sk-x + * { padding-left: 3rem !important; padding-right: 3rem !important; min-height: 2.75rem; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; }
+/* Cards whose first line is not a title: leave room for the button instead */
+.sk-has-x.sk-x-pad { padding-top: 3.5rem !important; }
+.sk-has-x.sk-x-pad > .sk-x + * { padding-left: 0 !important; padding-right: 0 !important; min-height: 0; display: revert; }
+
+/* ── Screens that gave up a bottom button: use the height ── */
+/* Profile: no Home button, so the menu grows into the space */
+#screen-profile { padding-top: calc(4.25rem + env(safe-area-inset-top, 0px)); }
+#screen-profile .screen-content-scaler { display: flex; flex-direction: column; align-items: center; }
+#screen-profile .profile-menu { flex: 1 1 auto; grid-auto-rows: minmax(3.5rem, 5.25rem); align-content: start; }
+#screen-profile .profile-menu-item { justify-content: center; }
+#screen-profile .profile-menu-title { font-size: 0.95rem; }
+#screen-profile .profile-footer { padding-top: 0.25rem; gap: 0; }
+/* Host lobby: the table already takes any free height; drop the old bottom reserve */
+#lobby-bottom-bar { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0.3rem)) !important; }
+/* Room Settings / Join: the wizard cards keep the whole height */
+#create-wizard-btns, #join-wizard-btns { padding-top: 0 !important; }
+#create-wizard-btns .status:empty, #join-wizard-btns .status:empty { display: none; }
+/* Screen titles sit level with the back button */
+#screen-lobby { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)) !important; }
+#screen-lobby #scaler-lobby > div:first-child .logo { padding: 0 3.25rem; }
+/* A full-screen pop-up (Game Notes): its ✕ sits in the screen corner like a screen's back button */
+.sk-x-fixed svg { width: 18px; height: 18px; }
