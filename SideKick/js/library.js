@@ -311,6 +311,7 @@ const ICON = {
   filters: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
   grid: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
   close: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  rotate: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>',
   die: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>',
   barcode: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>',
   pencil: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
@@ -330,6 +331,7 @@ function pills(list, current, act) {
 function render() {
   const el = root();
   if (!el) return;
+  if (st.edit && st.crop) { el.innerHTML = renderCrop(); afterCrop(); return; }
   if (st.edit) { el.innerHTML = renderEditor(); afterEditor(); return; }
   if (st.add) { el.innerHTML = renderAdd(); afterAdd(); return; }
   if (st.gameId) { el.innerHTML = renderGame() + renderSheets(); afterSheets(); fitCoverNames(el); return; }
@@ -430,6 +432,7 @@ function layoutPages() {
   const rows = Math.max(1, Math.min(st.view === 'shelf' ? 4 : 3, Math.floor((H - padY * 2 + gap) / (minTileH + gap))));
   const tileW = (W - padX * 2 - gap * (cols - 1)) / cols;
   const tileH = (H - padY * 2 - gap * (rows - 1)) / rows;
+  rememberTileShape(tileW, tileH, st.view);
   const perPage = rows * cols;
   const pages = [];
   for (let i = 0; i < list.length; i += perPage) pages.push(list.slice(i, i + perPage));
@@ -643,7 +646,7 @@ export async function openLibrary() {
   const el = root();
   if (!el) return;
   try { st.view = localStorage.getItem(PREF_KEY) === 'shelf' ? 'shelf' : 'browse'; } catch {}
-  st.open = true; st.gameId = null; st.add = null; st.edit = null; st.filtersOpen = false; st.page = 0; st.picked = null;
+  st.open = true; st.gameId = null; st.add = null; st.edit = null; st.crop = null; st.filtersOpen = false; st.page = 0; st.picked = null;
   st.sortOpen = false; st.saveSheet = false; st.newList = null; st.listView = null; st.pickFor = null;
   try { st.sorts = JSON.parse(localStorage.getItem(SORT_KEY) || '{}') || {}; } catch { st.sorts = {}; }
   try { st.list = localStorage.getItem(LIST_KEY) || 'all'; } catch { st.list = 'all'; }
@@ -791,7 +794,7 @@ function renderEditor() {
       + '<button class="lib-option" data-act="ed-photo" data-v="camera">' + ICON.camera + 'Camera</button>'
       + '<button class="lib-option" data-act="ed-photo" data-v="gallery">' + ICON.gallery + 'Gallery</button>'
       + '<button class="lib-option" data-act="ed-photo" data-v="paste">' + ICON.paste + 'Paste</button></div>'
-      + (d.photo ? '<button class="lib-link lib-center-text" data-act="ed-photo-remove">Remove photo</button>' : '<p class="lib-note lib-center-text">Take a photo of the box, or pick one you already have.</p>');
+      + (d.photo ? '<div class="lib-photo-links"><button class="lib-link" data-act="ed-photo-adjust">Adjust fit</button><button class="lib-link" data-act="ed-photo-remove">Remove photo</button></div>' : '<p class="lib-note lib-center-text">Take a photo of the box, or pick one you already have.</p>');
   }
   h += '</section>';
   h += '<section class="lib-card"><span class="lib-label">Players</span><div class="lib-two">'
@@ -849,14 +852,217 @@ function photoToDataUrl(blob) {
     img.src = url;
   });
 }
+// A new photo goes to the crop step first, so the owner frames exactly what
+// the Library tile will show.
 async function useEditorPhoto(blob) {
   try {
-    st.edit.draft.photo = await photoToDataUrl(blob);
-    st.edit.draft.coverMode = 'photo';
-    keepEditorScroll(render);
+    const url = URL.createObjectURL(blob);
+    try { await openCrop(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
   } catch (err) {
     if (window.showAlert) window.showAlert('That image could not be used. Try another photo.');
   }
+}
+
+// ── Crop: a frame the shape of a Library tile, dragged over the photo ──
+// The tile shape comes from the Browse grid on this phone (it is worked out
+// from the screen size), so the frame matches what the Library really shows.
+let tileShape = (() => {
+  try { const t = JSON.parse(localStorage.getItem('sk_lib_tile') || 'null'); if (t && t.w > 40 && t.h > 40) return t; } catch {}
+  return { w: 110, h: 156 };
+})();
+function rememberTileShape(w, h, view) {
+  if (!(w > 40 && h > 40)) return;
+  // Browse is the main view; only use the Shelf shape if Browse was never measured
+  if (view !== 'browse' && tileShape.from === 'browse') return;
+  tileShape = { w: Math.round(w), h: Math.round(h), from: view };
+  try { localStorage.setItem('sk_lib_tile', JSON.stringify(tileShape)); } catch {}
+}
+const cropAspect = () => tileShape.w / tileShape.h;
+function loadImage(src) {
+  return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('bad image')); img.src = src; });
+}
+// Keep up to 1600px for cropping (enough detail; the saved cover is smaller).
+async function openCrop(src, rotate) {
+  const img = await loadImage(src);
+  const turn = (rotate || 0) % 360;
+  const side = turn === 90 || turn === 270;
+  const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+  const c = document.createElement('canvas');
+  c.width = side ? h : w; c.height = side ? w : h;
+  const ctx = c.getContext('2d');
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(turn * Math.PI / 180);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  const iw = c.width, ih = c.height, a = cropAspect();
+  // Start with the biggest frame that fits, centred
+  const fw = Math.min(iw, ih * a) * 0.92;
+  st.crop = { src: c.toDataURL('image/jpeg', 0.9), iw, ih, frame: { x: (iw - fw) / 2, y: (ih - fw / a) / 2, w: fw } };
+  render();
+}
+function clampFrame(f) {
+  const c = st.crop, a = cropAspect();
+  const maxW = Math.min(c.iw, c.ih * a);
+  const minW = Math.min(maxW, Math.max(c.iw * 0.12, 40));
+  f.w = Math.max(minW, Math.min(maxW, f.w));
+  const fh = f.w / a;
+  f.x = Math.max(0, Math.min(c.iw - f.w, f.x));
+  f.y = Math.max(0, Math.min(c.ih - fh, f.y));
+  return f;
+}
+function renderCrop() {
+  const d = st.edit.draft;
+  const show = Object.assign({}, d, { name: d.name || 'Your game', photo: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', coverMode: 'photo' });
+  let h = '<div class="lib-screen lib-slide lib-crop">';
+  h += '<header class="lib-head"><button class="lib-icon" data-act="ed-crop-cancel" aria-label="Cancel">' + ICON.close + '</button>'
+    + '<div class="lib-title"><h1>Fit your photo</h1><span>Move the frame over the box</span></div>'
+    + '<button class="lib-icon" data-act="ed-crop-rotate" aria-label="Rotate photo">' + ICON.rotate + '</button></header>';
+  h += '<div class="lib-crop-stage" id="crop-stage"><div class="lib-crop-wrap" id="crop-wrap">'
+    + '<img id="crop-img" src="' + st.crop.src + '" alt="Your photo" draggable="false">'
+    + '<div class="lib-crop-frame" id="crop-frame"><i class="lib-crop-grid"></i>'
+    + ['nw', 'ne', 'sw', 'se'].map(k => '<span class="lib-crop-h lib-crop-' + k + '" data-corner="' + k + '"></span>').join('')
+    + '</div></div></div>';
+  h += '<div class="lib-crop-foot"><div class="lib-crop-preview">'
+    + '<div class="lib-crop-tile" id="crop-tile" style="width:' + tileShape.w + 'px;height:' + tileShape.h + 'px">' + coverHTML(show) + '</div>'
+    + '<div class="lib-crop-note"><strong>How it looks in your Library</strong><span>Drag to move. Drag a corner or pinch to resize.</span></div></div>'
+    + '<div class="lib-two"><button class="lib-secondary" data-act="ed-crop-cancel">Cancel</button><button class="lib-primary" data-act="ed-crop-use">Use photo</button></div></div>';
+  return h + '</div>';
+}
+let cropLayout = null; // { s } display pixels per image pixel
+function layoutCrop() {
+  const stage = document.getElementById('crop-stage'), wrap = document.getElementById('crop-wrap');
+  if (!stage || !wrap || !st.crop) return;
+  const c = st.crop;
+  const s = Math.min((stage.clientWidth - 24) / c.iw, (stage.clientHeight - 24) / c.ih);
+  wrap.style.width = Math.round(c.iw * s) + 'px';
+  wrap.style.height = Math.round(c.ih * s) + 'px';
+  cropLayout = { s };
+  drawFrame();
+}
+let previewRaf = 0, previewCanvas = null, cropImgEl = null;
+function drawFrame() {
+  const fr = document.getElementById('crop-frame');
+  if (!fr || !cropLayout || !st.crop) return;
+  const f = st.crop.frame, s = cropLayout.s;
+  fr.style.left = (f.x * s) + 'px';
+  fr.style.top = (f.y * s) + 'px';
+  fr.style.width = (f.w * s) + 'px';
+  fr.style.height = (f.w / cropAspect() * s) + 'px';
+  // Tile corners are 14px on a ~110px tile; scale them to the frame
+  fr.style.borderRadius = Math.max(6, 14 * (f.w * s) / tileShape.w) + 'px';
+  if (!previewRaf) previewRaf = requestAnimationFrame(() => { previewRaf = 0; drawPreview(); });
+}
+function cropToCanvas(outW) {
+  const c = st.crop, f = c.frame, a = cropAspect();
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(outW); cv.height = Math.round(outW / a);
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(cropImgEl, f.x, f.y, f.w, f.w / a, 0, 0, cv.width, cv.height);
+  return cv;
+}
+function drawPreview() {
+  const img = document.querySelector('#crop-tile .lib-cover-photo img');
+  if (!img || !cropImgEl || !cropImgEl.complete) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = tileShape.w * dpr, a = cropAspect();
+  if (!previewCanvas) previewCanvas = document.createElement('canvas');
+  previewCanvas.width = Math.round(w); previewCanvas.height = Math.round(w / a);
+  const f = st.crop.frame;
+  previewCanvas.getContext('2d').drawImage(cropImgEl, f.x, f.y, f.w, f.w / a, 0, 0, previewCanvas.width, previewCanvas.height);
+  img.src = previewCanvas.toDataURL('image/jpeg', 0.8);
+}
+function afterCrop() {
+  fitCoverNames(document.getElementById('crop-tile'));
+  cropImgEl = document.getElementById('crop-img');
+  const wrap = document.getElementById('crop-wrap');
+  if (!wrap || !cropImgEl) return;
+  const go = () => layoutCrop();
+  if (cropImgEl.complete) go(); else cropImgEl.addEventListener('load', go, { once: true });
+  // Gestures: one finger moves (or resizes from a corner), two fingers pinch
+  const pts = new Map();
+  let mode = null, start = null;
+  const toImg = (cx, cy) => { const r = wrap.getBoundingClientRect(); return { x: (cx - r.left) / cropLayout.s, y: (cy - r.top) / cropLayout.s }; };
+  const begin = () => {
+    const f = st.crop.frame, list = [...pts.values()];
+    if (list.length >= 2) {
+      const dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
+      mode = 'pinch'; start = { dist, w: f.w, cx: f.x + f.w / 2, cy: f.y + f.w / cropAspect() / 2 };
+    } else if (list.length === 1) {
+      const p = list[0];
+      if (p.corner) {
+        const a = cropAspect(), right = p.corner.includes('e'), bottom = p.corner.includes('s');
+        mode = 'resize';
+        start = { ax: right ? f.x : f.x + f.w, ay: bottom ? f.y : f.y + f.w / a, right, bottom };
+      } else {
+        const q = toImg(p.x, p.y);
+        mode = 'move'; start = { dx: q.x - f.x, dy: q.y - f.y };
+      }
+    }
+  };
+  wrap.addEventListener('pointerdown', e => {
+    if (!cropLayout) return;
+    e.preventDefault();
+    try { wrap.setPointerCapture(e.pointerId); } catch {}
+    const h = e.target.closest('[data-corner]');
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY, corner: h ? h.getAttribute('data-corner') : null });
+    begin();
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !mode) return;
+    e.preventDefault();
+    const p = pts.get(e.pointerId); p.x = e.clientX; p.y = e.clientY;
+    const f = st.crop.frame, a = cropAspect();
+    if (mode === 'move') {
+      const q = toImg(p.x, p.y);
+      f.x = q.x - start.dx; f.y = q.y - start.dy;
+    } else if (mode === 'resize') {
+      const q = toImg(p.x, p.y);
+      // Width follows whichever direction the finger moved further, aspect locked
+      const w = Math.max(Math.abs(q.x - start.ax), Math.abs(q.y - start.ay) * a);
+      const maxW = Math.min(start.right ? st.crop.iw - start.ax : start.ax, (start.bottom ? st.crop.ih - start.ay : start.ay) * a);
+      f.w = Math.max(Math.min(st.crop.iw * 0.12, maxW), Math.min(w, maxW));
+      f.x = start.right ? start.ax : start.ax - f.w;
+      f.y = start.bottom ? start.ay : start.ay - f.w / a;
+    } else if (mode === 'pinch') {
+      const list = [...pts.values()];
+      if (list.length < 2) return;
+      const dist = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
+      f.w = start.w * dist / Math.max(1, start.dist);
+      clampFrame(f);
+      f.x = start.cx - f.w / 2; f.y = start.cy - f.w / a / 2;
+    }
+    clampFrame(f);
+    drawFrame();
+  });
+  const end = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    mode = null;
+    if (pts.size) begin(); // e.g. one finger lifts during a pinch → keep moving
+  };
+  wrap.addEventListener('pointerup', end);
+  wrap.addEventListener('pointercancel', end);
+  // Mouse wheel / trackpad resizes around the centre
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const f = st.crop.frame, a = cropAspect();
+    const cx = f.x + f.w / 2, cy = f.y + f.w / a / 2;
+    f.w *= e.deltaY > 0 ? 1.06 : 1 / 1.06;
+    clampFrame(f); f.x = cx - f.w / 2; f.y = cy - f.w / a / 2; clampFrame(f);
+    drawFrame();
+  }, { passive: false });
+}
+function useCrop() {
+  if (!st.crop || !cropImgEl) return;
+  // Save at up to 3x the tile's width on screen: sharp, but still small to sync
+  const outW = Math.min(st.crop.frame.w, Math.max(360, tileShape.w * 3));
+  const d = st.edit.draft;
+  d.photo = cropToCanvas(outW).toDataURL('image/jpeg', 0.84);
+  d.coverMode = 'photo';
+  st.crop = null;
+  try { haptic(15); } catch {}
+  keepEditorScroll(render);
 }
 async function pasteEditorPhoto() {
   try {
@@ -949,6 +1155,12 @@ async function onEditorClick(t, act, v) {
       { const f = document.getElementById('ed-file-' + v); if (f) f.click(); }
       return true;
     case 'ed-photo-remove': delete d.photo; keepEditorScroll(render); return true;
+    case 'ed-photo-adjust':
+      if (d.photo) { try { await openCrop(d.photo); } catch { if (window.showAlert) window.showAlert('That photo could not be opened.'); } }
+      return true;
+    case 'ed-crop-cancel': st.crop = null; keepEditorScroll(render); return true;
+    case 'ed-crop-rotate': if (st.crop) { try { await openCrop(st.crop.src, 90); } catch {} } return true;
+    case 'ed-crop-use': useCrop(); return true;
   }
   return false;
 }
@@ -1110,6 +1322,7 @@ function onKey(e) {
     else if (st.sortOpen) st.sortOpen = false;
     else if (st.saveSheet) st.saveSheet = false;
     else if (st.pickFor) st.pickFor = null;
+    else if (st.crop) st.crop = null;
     else if (st.edit) st.edit = null;
     else if (st.listView) st.listView = null;
     else if (st.add) st.add = null;
@@ -1139,7 +1352,7 @@ function setup() {
   el.addEventListener('input', onInput);
   el.addEventListener('scroll', onScroll, true);
   document.addEventListener('keydown', onKey);
-  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (st.open && !st.add && !st.edit && !st.gameId && !st.listView) layoutPages(); }, 120); });
+  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (st.open && st.crop) layoutCrop(); else if (st.open && !st.add && !st.edit && !st.gameId && !st.listView) layoutPages(); }, 120); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
 

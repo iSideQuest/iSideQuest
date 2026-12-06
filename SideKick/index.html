@@ -1995,6 +1995,13 @@ if ('serviceWorker' in navigator) {
       reg.update().catch(() => {});
       // Periodically check for updates while the app is open (every 5 min)
       window._swUpdateInterval = setInterval(() => { reg.update().catch(() => {}); }, 300000);
+      // iPhone home-screen apps resume the old page instead of reloading it,
+      // so also check each time the app comes back to the front.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        reg.update().catch(() => {});
+        if (reg.waiting && navigator.serviceWorker.controller) promptUpdate();
+      });
 
       let refreshing = false;
       // When the new worker takes control, reload to apply the update.
@@ -2004,8 +2011,12 @@ if ('serviceWorker' in navigator) {
         window.location.reload();
       });
 
+      let prompting = false;
       const promptUpdate = () => {
+        if (prompting) return;
+        prompting = true;
         showConfirm('A new version of SideKick is available. Reload now?').then(ok => {
+          prompting = false;
           if (ok && reg.waiting) {
             reg.waiting.postMessage({ type: 'SKIP_WAITING' });
           }
