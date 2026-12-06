@@ -1,12 +1,13 @@
 // lobby-table.js — Lobby view toggle + table layout + drag seating
 // Extracted from the main script. Shared state and helpers come from ./main.js.
-import { ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { ref, runTransaction, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
 import { avatarHTML, isImageAvatar, setAvatarEl } from './avatars-profile.js';
 import { manageTableActive } from './manage-players.js';
-import { renderLobbyList, renderLobbyWheel } from './lobby-render.js';
+import { buildOrderedPlayers, renderLobbyList, renderLobbyWheel } from './lobby-render.js';
 import { applyHostDefaultUIMode } from './ui-mode.js';
-import { db, esc, firstPlayerOption, hideFirstOptHint, isHost, isLightColor, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, set_tapFirstId, tapArmed, tapFirstId, updateStartButton } from './main.js';
+import { duelWinnerId } from './duel.js';
+import { db, esc, firstPlayerOption, hideFirstOptHint, isHost, isLightColor, localPlayers, myId, passDirection, roomCode, roomTapFirstId, set_tapArmed, set_tapFirstId, tapArmed, tapFirstId, updateStartButton } from './main.js';
 
 // ── LOBBY VIEW TOGGLE (circle pie vs square table) ──
 let lobbyViewMode = localStorage.getItem('sk_lobby_view') === 'table';
@@ -156,7 +157,7 @@ export function renderLobbyView(players) {
     if (circleBtn) { circleBtn.classList.toggle('active-ctrl', chosen === 'circle'); circleBtn.setAttribute('aria-pressed', String(chosen === 'circle')); }
     if (squareBtn) { squareBtn.classList.toggle('active-ctrl', chosen === 'square'); squareBtn.setAttribute('aria-pressed', String(chosen === 'square')); }
     const label = document.getElementById('lobby-player-list-label');
-    if (label) label.textContent = 'Player List (Drag to Reorder)';
+    if (label) label.textContent = lobbyViewMode ? 'Table Seating (Drag to Move Seats)' : 'Player List (Drag to Reorder)';
     const btn = document.getElementById('lobby-view-toggle');
     if (btn) btn.textContent = lobbyViewMode ? '🎡 Circle' : '▦ Square';
   } catch (e) { console.error('[SK] renderLobbyView error:', e); }
@@ -189,6 +190,47 @@ export function renderWaitingLobbyView(players) {
     if (btn) btn.textContent = lobbyViewMode ? '🎡 Circle' : '▦ Square';
   } catch (e) { console.error('[SK] renderWaitingLobbyView error:', e); }
 }
+// ── Vertical Square table geometry (lobby, waiting lobby, Manage Players) ──
+// The 2x4 table is drawn standing up: the bottom row of the real table runs
+// down the LEFT side, the top row down the RIGHT side (column 1 at the top),
+// the left end seat sits at the TOP and the right end seat at the BOTTOM.
+// This is a 90-degree turn of the real table, so clockwise stays clockwise.
+const VT = { W: 300, H: 334, tableX: 130, tableY: 46, tableW: 40, tableH: 242 };
+function verticalSeatBox(seat) {
+  if (seat.kind === 'end') return { x: 94, y: seat.side === 'left' ? 4 : 294, w: 112, h: 36 };
+  return { x: seat.row === 1 ? 10 : 178, y: 46 + seat.col * 62, w: 112, h: 56 };
+}
+function verticalSeatBoxesForLayout(layout) {
+  const g = normalizeTableGrid(layout && layout.grid);
+  const boxes = [];
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) if (g[r * 4 + c]) boxes.push(verticalSeatBox({ kind: 'grid', row: r, col: c }));
+  tableLayoutEndSeatSides(layout).forEach(side => boxes.push(verticalSeatBox({ kind: 'end', side })));
+  return boxes;
+}
+// Room details the turn numbers depend on (kept fresh by syncTableLayoutFromRoom)
+let roomStatusNow = null, roomFirstPlayerId = null, roomPassDirection = null;
+function currentFirstPlayerId() {
+  if (roomStatusNow && roomStatusNow !== 'lobby' && roomFirstPlayerId) return roomFirstPlayerId;
+  if (firstPlayerOption === 'duel') return duelWinnerId || null;
+  if (firstPlayerOption === 'random') return null; // decided when the game starts
+  return tapFirstId || roomTapFirstId || null;
+}
+// Turn numbers around the table, starting at the 1st player's seat:
+// Pass Left (cw) counts clockwise, Pass Right (ccw) counter-clockwise.
+// With both directions there is no single order, so only "1st" is marked.
+function tableTurnNumbers(layout) {
+  const res = { numbers: {}, firstId: null };
+  const firstId = currentFirstPlayerId();
+  const seq = tableTurnOrder(layout);
+  if (!firstId || !seq.includes(firstId)) return res;
+  res.firstId = firstId;
+  const dir = roomPassDirection || passDirection;
+  if (dir !== 'cw' && dir !== 'ccw') return res;
+  const start = seq.indexOf(firstId), n = seq.length;
+  for (let k = 0; k < n; k++) res.numbers[seq[dir === 'cw' ? (start + k) % n : (start - k + n) % n]] = k + 1;
+  return res;
+}
+
 export function renderLobbyTable(players, ids) {
   try {
     ids = ids || {};
@@ -239,64 +281,62 @@ export function renderLobbyTable(players, ids) {
       window._tableLayout = layout;
       if (autoChanged && db && roomCode) persistTableLayout(layout);
       const wrap = document.getElementById(ids.wrap || 'lobby-wheel-wrap');
-      const hasEnds = true;
-      svg.setAttribute('viewBox', hasEnds ? '-50 0 300 100' : '0 0 200 100');
-      if (wrap) wrap.style.aspectRatio = hasEnds ? '3 / 1' : '2 / 1';
-
-
-      let content = '';
+      // Drawn standing up (long sides down the screen) so seats are big on a phone.
+      svg.setAttribute('viewBox', '0 0 ' + VT.W + ' ' + VT.H);
+      if (wrap) wrap.style.aspectRatio = VT.W + ' / ' + VT.H;
+      const turn = tableTurnNumbers(layout);
+      let content = '<rect x="' + VT.tableX + '" y="' + VT.tableY + '" width="' + VT.tableW + '" height="' + VT.tableH + '" rx="10" ry="10" fill="rgba(124,92,191,0.14)" stroke="rgba(124,92,191,0.45)" stroke-width="1.5"/>';
+      const placeholder = (box, onclick) => {
+        let g = '<g class="lobby-grid-empty" onclick="' + onclick + '" style="cursor:pointer;touch-action:manipulation;">';
+        g += '<rect x="' + box.x + '" y="' + box.y + '" width="' + box.w + '" height="' + box.h + '" rx="8" ry="8" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-dasharray="5 4"/>';
+        g += '<text x="' + (box.x + box.w / 2) + '" y="' + (box.y + box.h / 2) + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.35)" font-family="Inter,sans-serif" font-size="18" font-weight="800" style="pointer-events:none;">+</text>';
+        return g + '</g>';
+      };
+      const seatSvg = (box, i, p, onclick) => {
+        const color = p ? (p.color || '#7c5cbf') : 'rgba(124,92,191,0.22)';
+        const first = p && (p.id === tapFirstId || p.id === roomTapFirstId);
+        let g = '<g class="table-lobby-seat" data-lobby-table-seat="' + i + '" onpointerdown="lobbyTableSeatPointerDown(event,' + i + ')" onclick="' + onclick + '">';
+        g += '<rect x="' + box.x + '" y="' + box.y + '" width="' + box.w + '" height="' + box.h + '" rx="8" ry="8" fill="' + color + '" stroke="' + (first ? '#fff' : (p ? 'rgba(255,255,255,0.45)' : 'rgba(190,160,255,0.7)')) + '" stroke-width="' + (first ? 3 : 1.5) + '"/>';
+        if (!p) {
+          g += '<text x="' + (box.x + box.w / 2) + '" y="' + (box.y + box.h / 2) + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.75)" font-family="Inter,sans-serif" font-size="12" font-weight="700" style="pointer-events:none;">Open seat</text>';
+          return g + '</g>';
+        }
+        const ink = isLightColor(color) ? '#000' : '#fff';
+        const ar = Math.min(18, box.h / 2 - 6);
+        const ax = box.x + 8 + ar, ay = box.y + box.h / 2;
+        g += svgAvatar(ax, ay, ar, p.avatar, color);
+        const name = p.name || 'Player';
+        const maxChars = box.w > 100 ? 9 : 7;
+        g += '<text x="' + (ax + ar + 6) + '" y="' + ay + '" text-anchor="start" dominant-baseline="central" fill="' + ink + '" font-family="Inter,sans-serif" font-size="13" font-weight="800" style="pointer-events:none;">' + esc(name.length > maxChars + 1 ? name.substring(0, maxChars) + '…' : name) + '</text>';
+        // Turn number (Pass Left/Right) or "1st" marker (both directions)
+        const num = turn.numbers[p.id];
+        const badge = num != null ? String(num) : (turn.firstId === p.id ? '1st' : '');
+        if (badge) {
+          const bw = badge.length > 1 ? 24 : 18;
+          g += '<rect x="' + (box.x - 5) + '" y="' + (box.y - 6) + '" width="' + bw + '" height="18" rx="9" ry="9" fill="#fff" stroke="rgba(0,0,0,0.25)" stroke-width="1" style="pointer-events:none;"/>';
+          g += '<text x="' + (box.x - 5 + bw / 2) + '" y="' + (box.y + 3) + '" text-anchor="middle" dominant-baseline="central" fill="#2a1f45" font-family="Inter,sans-serif" font-size="11" font-weight="900" style="pointer-events:none;">' + badge + '</text>';
+        }
+        if (first) g += '<text x="' + (box.x + box.w / 2) + '" y="' + (box.y + 1) + '" text-anchor="middle" dominant-baseline="central" font-size="12" style="pointer-events:none;">👑</text>';
+        if (isHost && p.id !== myId) g += '<text x="' + (box.x + box.w - 9) + '" y="' + (box.y + 10) + '" text-anchor="middle" dominant-baseline="central" fill="#ff7777" font-size="15" font-weight="900" style="cursor:pointer;pointer-events:auto;" onclick="event.stopPropagation();kickPlayerLobby(\'' + p.id + '\',\'' + (p.name || 'Player').replace(/'/g, "\\'") + '\')">×</text>';
+        return g + '</g>';
+      };
       let seatIndex = 0;
       for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
-        const cell = r * 4 + c, enabled = !!grid[cell];
-        const x = c * 50 + 25, y = r * 50 + 25;
-        if (!enabled) {
-          if (!isHost) continue;
-          content += '<g class="lobby-grid-empty" onclick="toggleGridCell(' + r + ',' + c + ')" style="cursor:pointer;touch-action:manipulation;">';
-          content += '<rect x="' + (x - 21) + '" y="' + (y - 21) + '" width="42" height="42" rx="5" ry="5" fill="rgba(255,255,255,0.018)" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="4 3"/>';
-          content += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.3)" font-family="Inter,sans-serif" font-size="13" font-weight="800" style="pointer-events:none;">+</text>';
-          content += '</g>';
-          continue;
-        }
-        const i = seatIndex++, pid = slots[i], p = pid ? byId[pid] : null;
-        const color = p ? (p.color || '#7c5cbf') : 'rgba(124,92,191,0.22)';
-        const first = p && (p.id === tapFirstId || p.id === roomTapFirstId);
-        content += '<g class="table-lobby-seat" data-lobby-table-seat="' + i + '" onpointerdown="lobbyTableSeatPointerDown(event,' + i + ')" onclick="lobbyGridSeatClick(event,' + i + ',' + r + ',' + c + ')">';
-        content += '<rect x="' + (x - 21) + '" y="' + (y - 21) + '" width="42" height="42" rx="5" ry="5" fill="' + color + '" stroke="' + (first ? '#fff' : (p ? 'rgba(255,255,255,0.45)' : 'rgba(190,160,255,0.7)')) + '" stroke-width="' + (first ? 3 : 1.5) + '"/>';
-        if (p) {
-          const name = p.name || 'Player';
-          if (first) content += '<text x="' + x + '" y="' + (y - 13) + '" text-anchor="middle" dominant-baseline="central" font-size="11" style="pointer-events:none;">👑</text>';
-content += svgAvatar(x, y - 5, 10, p.avatar, color);
-          content += '<text x="' + x + '" y="' + (y + 15) + '" text-anchor="middle" dominant-baseline="central" fill="' + (isLightColor(color) ? '#000' : '#fff') + '" font-family="Inter,sans-serif" font-size="7" font-weight="800" style="pointer-events:none;">' + esc(name.length > 9 ? name.substring(0, 8) + '\u2026' : name) + '</text>';
-          if (isHost && p && p.id !== myId) content += '<text x="' + (x + 15) + '" y="' + (y - 13) + '" text-anchor="middle" dominant-baseline="central" fill="#ff7777" font-size="12" font-weight="900" style="cursor:pointer;pointer-events:auto;" onclick="event.stopPropagation();kickPlayerLobby(\'' + p.id + '\',\'' + (p.name||'Player').replace(/'/g,"\\'") + '\')">×</text>';
-        } else content += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.9)" font-family="Inter,sans-serif" font-size="12" font-weight="800" style="pointer-events:none;">' + (i + 1) + '</text>';
-        content += '</g>';
+        const cell = r * 4 + c;
+        const box = verticalSeatBox({ kind: 'grid', row: r, col: c });
+        if (!grid[cell]) { if (isHost) content += placeholder(box, 'toggleGridCell(' + r + ',' + c + ')'); continue; }
+        const i = seatIndex++, pid = slots[i];
+        content += seatSvg(box, i, pid ? byId[pid] : null, 'lobbyGridSeatClick(event,' + i + ',' + r + ',' + c + ')');
       }
       endSides.forEach(side => {
-        const seat = seats[seatIndex], i = seatIndex++, pid = slots[i], p = pid ? byId[pid] : null;
-        const color = p ? (p.color || '#7c5cbf') : 'rgba(124,92,191,0.22)';
-        const first = p && (p.id === tapFirstId || p.id === roomTapFirstId);
-        content += '<g class="table-lobby-seat lobby-end-seat" data-lobby-table-seat="' + i + '" onpointerdown="lobbyTableSeatPointerDown(event,' + i + ')" onclick="lobbyEndSeatClick(event,' + i + ')">';
-        content += '<rect x="' + (seat.x - 21) + '" y="' + (seat.y - 21) + '" width="42" height="42" rx="5" ry="5" fill="' + color + '" stroke="' + (first ? '#fff' : (p ? 'rgba(255,255,255,0.45)' : 'rgba(190,160,255,0.7)')) + '" stroke-width="' + (first ? 3 : 1.5) + '"/>';
-        if (p) {
-          const name = p.name || 'Player';
-          if (first) content += '<text x="' + seat.x + '" y="' + (seat.y - 13) + '" text-anchor="middle" dominant-baseline="central" font-size="11" style="pointer-events:none;">👑</text>';
-          content += svgAvatar(seat.x, seat.y - 5, 10, p.avatar, color);
-          content += '<text x="' + seat.x + '" y="' + (seat.y + 15) + '" text-anchor="middle" dominant-baseline="central" fill="' + (isLightColor(color) ? '#000' : '#fff') + '" font-family="Inter,sans-serif" font-size="7" font-weight="800" style="pointer-events:none;">' + esc(name.length > 9 ? name.substring(0, 8) + '\u2026' : name) + '</text>';
-        if (isHost && p && p.id !== myId) content += '<text x="' + (seat.x + 15) + '" y="' + (seat.y - 13) + '" text-anchor="middle" dominant-baseline="central" fill="#ff7777" font-size="12" font-weight="900" style="cursor:pointer;pointer-events:auto;" onclick="event.stopPropagation();kickPlayerLobby(\'' + p.id + '\',\'' + (p.name||'Player').replace(/'/g,"\\'") + '\')">×</text>';
-        } else content += '<text x="' + seat.x + '" y="' + seat.y + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.9)" font-family="Inter,sans-serif" font-size="12" font-weight="800" style="pointer-events:none;">' + (i + 1) + '</text>';
-        content += '</g>';
+        const i = seatIndex++, pid = slots[i];
+        content += seatSvg(verticalSeatBox({ kind: 'end', side }), i, pid ? byId[pid] : null, 'lobbyEndSeatClick(event,' + i + ')');
       });
-
       ['left', 'right'].forEach(side => {
-        if (endSides.includes(side)) return;
-        const x = side === 'left' ? -25 : 225, y = 50;
-        const toggleFn = side === 'left' ? 'toggleLeftEndSeat' : 'toggleRightEndSeat';
-        content += '<g class="lobby-grid-empty lobby-end-placeholder" onclick="' + toggleFn + '()" style="cursor:pointer;touch-action:manipulation;">';
-        content += '<rect x="' + (x - 21) + '" y="' + (y - 21) + '" width="42" height="42" rx="5" ry="5" fill="rgba(255,255,255,0.018)" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="4 3"/>';
-        content += '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.3)" font-family="Inter,sans-serif" font-size="13" font-weight="800" style="pointer-events:none;">+</text>';
-        content += '</g>';
+        if (endSides.includes(side) || !isHost) return;
+        content += placeholder(verticalSeatBox({ kind: 'end', side }), side === 'left' ? 'toggleLeftEndSeat()' : 'toggleRightEndSeat()');
       });
-      if (!seats.length) content += '<text x="100" y="50" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.65)" font-family="Inter,sans-serif" font-size="10" font-weight="700">Tap a square to add a seat</text>';
+      if (!seats.length) content += '<text x="' + (VT.W / 2) + '" y="' + (VT.H / 2) + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.65)" font-family="Inter,sans-serif" font-size="13" font-weight="700">Tap a + to add a seat</text>';
       svg.innerHTML = content;
 
       const countEl = document.getElementById('lobby-grid-seat-count');
@@ -543,6 +583,7 @@ window.persistTableLayout = persistTableLayout;
 function persistTableLayout(layout) {
   if (!db || !roomCode) return;
   update(ref(db, 'rooms/' + roomCode), { tableLayout: tableLayoutForFirebase(layout) })
+    .then(() => syncTurnOrderToSeating(layout))
     .catch(e => {
       console.error('[SK] table layout save failed', e);
       if (window.showAlert) window.showAlert('Could not save the table seating. Please try again.');
@@ -680,6 +721,74 @@ window.lobbyEndSeatClick = function(event, seatIndex) {
   }
 };
 
+// ── TURN ORDER FOLLOWS THE SQUARE TABLE ──
+// Going "left" (clockwise, +1 in turn order) around the table: bottom row
+// right-to-left, the left end, top row left-to-right, the right end, then
+// back to the bottom row. A viewer sitting at the table always has their
+// left-hand neighbour next in this order.
+const TABLE_PERIMETER_KEYS = ['grid:7', 'grid:6', 'grid:5', 'grid:4', 'end:left', 'grid:0', 'grid:1', 'grid:2', 'grid:3', 'end:right'];
+export function tableTurnOrder(layout) {
+  if (!layout || layout.template !== 'grid') return [];
+  const g = normalizeTableGrid(layout.grid), m = tableLayoutEndSeatMode(layout);
+  const keys = tableSeatKeys(g, m);
+  const slots = resizeTableSlots(layout.slots, keys.length);
+  const byKey = new Map(keys.map((k, i) => [k, slots[i] || null]));
+  return TABLE_PERIMETER_KEYS.map(k => byKey.get(k)).filter(Boolean);
+}
+// Seat order rotated so the player who is currently first stays first
+// (keeps the numbering stable); anyone without a seat keeps their place
+// after the seated players.
+function turnOrderFromSeating(orderedIds, seatIds) {
+  const seated = seatIds.filter(id => orderedIds.includes(id));
+  if (!seated.length) return orderedIds.slice();
+  const firstSeated = orderedIds.find(id => seated.includes(id));
+  const start = seated.indexOf(firstSeated);
+  const cycle = seated.slice(start).concat(seated.slice(0, start));
+  return cycle.concat(orderedIds.filter(id => !seated.includes(id)));
+}
+// Host only, Square rooms only: rewrite each player's `order` so turns go
+// around the table the way people sit. The current player keeps the turn
+// (activePlayerIndex and the Undo index are moved with them). Done as a
+// transaction so a turn pass at the same moment can't be lost.
+let _turnOrderSyncBusy = false;
+function syncTurnOrderToSeating(layout) {
+  if (!isHost || !db || !roomCode || roomTableMode !== 'square') return;
+  const seatIds = tableTurnOrder(layout);
+  if (!seatIds.length) return;
+  const currentIds = (localPlayers || []).map(p => p.id);
+  const wanted = turnOrderFromSeating(currentIds, seatIds);
+  if (wanted.length === currentIds.length && wanted.every((id, i) => id === currentIds[i])) return;
+  if (_turnOrderSyncBusy) return;
+  _turnOrderSyncBusy = true;
+  runTransaction(ref(db, 'rooms/' + roomCode), room => {
+    if (!room || !room.players) return room; // first pass may be empty; Firebase retries with real data
+    const ordered = buildOrderedPlayers(room.players).map(p => p.id);
+    const next = turnOrderFromSeating(ordered, seatIds);
+    if (next.every((id, i) => id === ordered[i])) return; // already in seat order: no write
+    const activeId = ordered[room.activePlayerIndex ?? 0];
+    next.forEach((id, i) => { room.players[id].order = i; });
+    if (activeId && next.includes(activeId)) room.activePlayerIndex = next.indexOf(activeId);
+    if (room.previousPlayerId && next.includes(room.previousPlayerId)) room.previousPlayerIndex = next.indexOf(room.previousPlayerId);
+    return room;
+  }).catch(e => console.error('[SK] table turn order', e))
+    .finally(() => { _turnOrderSyncBusy = false; });
+}
+
+// In a Square room, swapping two players anywhere (e.g. dragging wedges on
+// the Circle view) swaps their seats at the table; turn order then follows
+// the seats. Returns false when the room isn't using the Square table.
+export function swapTableSeats(idA, idB) {
+  if (!isHost || roomTableMode !== 'square') return false;
+  const layout = window._tableLayout;
+  if (!layout || layout.template !== 'grid' || !Array.isArray(layout.slots)) return false;
+  const a = layout.slots.indexOf(idA), b = layout.slots.indexOf(idB);
+  if (a < 0 || b < 0) return false;
+  layout.slots[a] = idB; layout.slots[b] = idA;
+  window._tableLayout = layout;
+  persistTableLayout(layout);
+  return true;
+}
+
 // Players the host's table already knew about (see reconcileTableLayout)
 let _seatKnownPlayers = null;
 let _seatKnownRoom = null;
@@ -746,6 +855,9 @@ export function syncTableLayoutFromRoom(room) {
     ? room.tableMode
     : (room && room.tableLayout && room.tableLayout.template === 'grid' ? 'square' : 'circle');
   applyRoomTableMode(mode);
+  roomStatusNow = room ? (room.status || null) : null;
+  roomFirstPlayerId = room ? (room.firstPlayerId || null) : null;
+  roomPassDirection = room && room.features ? (room.features.passDirection || null) : null;
   try { applyHostDefaultUIMode(mode); } catch (e) { console.error('[SK] default view', e); }
   if (!room || !room.tableLayout) { window._tableLayout = null; return; }
   window._tableLayout = room.tableLayout;
@@ -822,6 +934,7 @@ function reconcileTableLayout(room) {
   }
   window._tableLayout = layout;
   if (changed && isHost && db && roomCode) persistTableLayout(layout);
+  else if (isHost) syncTurnOrderToSeating(layout);
 }
 
 // ── make renderTable use layout when available ──
@@ -879,13 +992,13 @@ function lobbyTableSeatAtPoint(clientX, clientY, layout) {
     const point = svg.createSVGPoint();
     point.x = clientX; point.y = clientY;
     const local = point.matrixTransform(matrix.inverse());
-    const positions = tableLayoutSlots(layout);
+    const boxes = verticalSeatBoxesForLayout(layout);
     let best = -1, bestDistance = Infinity;
-    positions.forEach((seat, i) => {
-      const distance = Math.hypot(seat.x - local.x, seat.y - local.y);
+    boxes.forEach((b, i) => {
+      const distance = Math.hypot(b.x + b.w / 2 - local.x, b.y + b.h / 2 - local.y);
       if (distance < bestDistance) { bestDistance = distance; best = i; }
     });
-    return bestDistance <= 38 ? best : -1;
+    return bestDistance <= 70 ? best : -1;
   } catch { return -1; }
 }
 function finishLobbyTableDrag(e) {
@@ -938,10 +1051,7 @@ function finishLobbyTableDrag(e) {
   }
   updateStartButton();
   try { haptic(5); } catch {}
-  if (db && roomCode) {
-    update(ref(db, 'rooms/' + roomCode), { tableLayout: tableLayoutForFirebase(layout) })
-      .catch(e => { console.error('[SK] table seat save failed', e); if (window.showAlert) window.showAlert('Could not save player seating. Please try again.'); });
-  }
+  if (db && roomCode) persistTableLayout(layout);
 }
 document.addEventListener('pointermove', e => {
   if (!lobbyTableDrag) return;

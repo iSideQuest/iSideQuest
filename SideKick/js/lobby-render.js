@@ -3,7 +3,7 @@
 import { get, ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
 import { isImageAvatar } from './avatars-profile.js';
-import { renderLobbyView, wheelArcPath } from './lobby-table.js';
+import { renderLobbyView, swapTableSeats, wheelArcPath } from './lobby-table.js';
 import { duelWinnerId } from './duel.js';
 import { db, esc, firstPlayerOption, hideFirstOptHint, isHost, isLightColor, localPlayers, myId, rescaleCurrentScreen, roomCode, roomTapFirstId, set_tapArmed, set_tapFirstId, t, tapArmed, tapFirstId, updateStartButton } from './main.js';
 
@@ -25,6 +25,8 @@ export function renderLobbyList(players) {
 }
 
 async function lobbySwapOrder(srcId, destId) {
+  // Square table rooms: turn order follows the seats, so swap seats instead
+  if (swapTableSeats(srcId, destId)) return;
   const snap = await get(ref(db, `rooms/${roomCode}/players`));
   if (!snap.exists()) return;
   const ps = buildOrderedPlayers(snap.val());

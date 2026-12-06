@@ -1838,6 +1838,8 @@ window.startGame = async function() {
   localPlayers.forEach((p, i) => { updates[`rooms/${roomCode}/players/${p.id}/order`] = i; });
   updates[`rooms/${roomCode}/status`] = 'playing';
   updates[`rooms/${roomCode}/activePlayerIndex`] = actualFirstIdx;
+  // Who went first: anchors the turn numbers shown on the Square table
+  updates[`rooms/${roomCode}/firstPlayerId`] = localPlayers[actualFirstIdx] ? localPlayers[actualFirstIdx].id : null;
   updates[`rooms/${roomCode}/previousPlayerId`] = null;
   updates[`rooms/${roomCode}/previousPlayerIndex`] = null;
 
