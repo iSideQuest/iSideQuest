@@ -3,7 +3,7 @@
 import { applyFullTheme } from './theme.js?v=359';
 import { get, ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { updateAccountButtonUI } from './avatars-profile.js';
-import { applyUIMode } from './ui-mode.js';
+import { applyUIMode, hasChosenUIMode, markUIModeChosen } from './ui-mode.js';
 import { currentUser, db, set_uiMode, uiMode } from './main.js';
 
 // ── FIREBASE USER PROFILE SYNC ───────────────────
@@ -33,8 +33,13 @@ export async function syncProfileFromFirebase() {
     if (profile.color) localStorage.setItem('sk_color_' + uid, profile.color);
     if (profile.vibrateMode && !localStorage.getItem('sk_vibrate_mode')) localStorage.setItem('sk_vibrate_mode', profile.vibrateMode);
     if (profile.showAwards && !localStorage.getItem('sk_show_awards')) localStorage.setItem('sk_show_awards', profile.showAwards);
-    if (profile.uiMode && (profile.uiMode === 'classic' || profile.uiMode === 'wheel' || profile.uiMode === 'table')) {
+    // Only a view the player actually picked follows them between devices.
+    // Older profiles saved Circle automatically, so a saved Circle without
+    // uiModeChosen is treated as "no pick" and the host's choice applies.
+    const _profileUIPicked = profile.uiModeChosen === true || profile.uiMode === 'table' || profile.uiMode === 'classic';
+    if (_profileUIPicked && (profile.uiMode === 'classic' || profile.uiMode === 'wheel' || profile.uiMode === 'table')) {
       localStorage.setItem('sk_ui_mode', profile.uiMode);
+      markUIModeChosen();
       set_uiMode(profile.uiMode);
       try { applyUIMode(); } catch {}
     }
@@ -85,8 +90,8 @@ export async function syncProfileFromFirebase() {
   // Refresh UI now that localStorage is populated
   updateAccountButtonUI();
   loadVoicePresetsFromFirebase();
-  // Push UI mode to Firebase if it wasn't stored there yet (migration)
-  try { if (uid && !(profile && profile.uiMode) && uiMode) syncProfileToFirebase(uid, { uiMode }); } catch {}
+  // Push this device's picked view to the profile if the profile has none yet
+  try { if (uid && !(profile && profile.uiMode) && uiMode && hasChosenUIMode()) syncProfileToFirebase(uid, { uiMode, uiModeChosen: true }); } catch {}
 }
 
 // ── VOICE PRESETS (explicit save, voice toggle) ──

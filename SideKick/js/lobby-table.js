@@ -5,6 +5,7 @@ import { haptic } from './haptics.js';
 import { avatarHTML, isImageAvatar, setAvatarEl } from './avatars-profile.js';
 import { manageTableActive } from './manage-players.js';
 import { renderLobbyList, renderLobbyWheel } from './lobby-render.js';
+import { applyHostDefaultUIMode } from './ui-mode.js';
 import { db, esc, firstPlayerOption, hideFirstOptHint, isHost, isLightColor, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, set_tapFirstId, tapArmed, tapFirstId, updateStartButton } from './main.js';
 
 // ── LOBBY VIEW TOGGLE (circle pie vs square table) ──
@@ -25,8 +26,11 @@ window.selectLobbyTableType = function(type) {
   roomTableMode = type;
   lastRoomTableMode = type;
   if (type === 'square') {
-    const layout = ensureGridTableLayout();
-    window._tableLayout = layout;
+    _seatKnownPlayers = null; // treat everyone as new so they all get seats
+    roomTableMode = 'square';
+    window._tableLayout = ensureGridTableLayout();
+    reconcileTableLayout(null); // seat everyone now (adds seats as needed)
+    const layout = window._tableLayout;
     persistTableLayout(layout);
   }
   lobbyViewMode = type === 'square';
@@ -676,11 +680,73 @@ window.lobbyEndSeatClick = function(event, seatIndex) {
   }
 };
 
+// Players the host's table already knew about (see reconcileTableLayout)
+let _seatKnownPlayers = null;
+let _seatKnownRoom = null;
+// Pick the next seat to switch on for a late joiner: finish a half-used
+// column first, then the column next to the used ones (right side first),
+// then any free spot, then the end seats (left, then right).
+function nextTableSeatToAdd(grid, mode) {
+  const g = normalizeTableGrid(grid);
+  const used = [];
+  for (let c = 0; c < TABLE_GRID_COLS; c++) if (g[c] || g[4 + c]) used.push(c);
+  const off = [];
+  for (let i = 0; i < TABLE_GRID_SIZE; i++) if (!g[i]) off.push(i);
+  if (off.length) {
+    const col = i => i % TABLE_GRID_COLS;
+    const minC = used.length ? Math.min(...used) : 1, maxC = used.length ? Math.max(...used) : 1;
+    const score = i => {
+      const c = col(i);
+      if (used.includes(c)) return 0;
+      if (c === maxC + 1) return 1;
+      if (c === minC - 1) return 2;
+      return 3 + Math.min(Math.abs(c - minC), Math.abs(c - maxC));
+    };
+    off.sort((a, b) => score(a) - score(b) || (b >= 4) - (a >= 4) || a - b);
+    return { cell: off[0] };
+  }
+  const sides = tableLayoutEndSeatSides(mode);
+  if (!sides.includes('left')) return { side: 'left', mode: sides.includes('right') ? 'both' : 'left' };
+  if (!sides.includes('right')) return { side: 'right', mode: 'both' };
+  return null;
+}
+
+// Display-only copy of a grid layout with enough seats for every player.
+// Used by the in-game Table view so nobody is ever missing from the table,
+// even before the host's seating has synced or in a Circle room where a
+// player picked Table. Players already seated keep their seats; the rest
+// fill empty seats, then extra seats are added. Nothing is saved.
+export function tableLayoutWithSeatsFor(layout, players) {
+  if (!layout || layout.template !== 'grid' || !Array.isArray(players)) return layout;
+  let g = normalizeTableGrid(layout.grid), m = tableLayoutEndSeatMode(layout);
+  let slots = resizeTableSlots(layout.slots, tableSeatKeys(g, m).length);
+  const ids = new Set(players.map(p => p.id));
+  slots = slots.map(id => (id && ids.has(id)) ? id : null);
+  const seated = new Set(slots.filter(Boolean));
+  for (const p of players) {
+    if (seated.has(p.id)) continue;
+    let idx = slots.indexOf(null);
+    if (idx < 0) {
+      const add = nextTableSeatToAdd(g, m);
+      if (!add) break;
+      const ng = add.cell != null ? g.map((on, i) => on || i === add.cell) : g;
+      const nm = add.mode || m;
+      slots = remapTableSlots(g, m, ng, nm, slots);
+      g = ng; m = nm;
+      idx = tableSeatKeys(g, m).indexOf(add.cell != null ? 'grid:' + add.cell : 'end:' + add.side);
+    }
+    if (idx < 0) break;
+    slots[idx] = p.id; seated.add(p.id);
+  }
+  return { ...layout, grid: g, endSeatMode: m, slots };
+}
+
 export function syncTableLayoutFromRoom(room) {
   const mode = room && (room.tableMode === 'circle' || room.tableMode === 'square')
     ? room.tableMode
     : (room && room.tableLayout && room.tableLayout.template === 'grid' ? 'square' : 'circle');
   applyRoomTableMode(mode);
+  try { applyHostDefaultUIMode(mode); } catch (e) { console.error('[SK] default view', e); }
   if (!room || !room.tableLayout) { window._tableLayout = null; return; }
   window._tableLayout = room.tableLayout;
   if (!window._tableLayout.hostPlayerId && room.host) window._tableLayout.hostPlayerId = room.host;
@@ -719,6 +785,28 @@ function reconcileTableLayout(room) {
         if (empty < 0) empty = layout.slots.indexOf(null);
         if (empty >= 0) { layout.slots[empty] = p.id; assigned.add(p.id); changed = true; }
       });
+      // Players who just joined and found every seat taken get a new seat,
+      // so nobody is left off the table. The host can move them afterwards
+      // (drag in the lobby or in Manage Players). Players the host already
+      // knew about are not re-seated, so removing a seat on purpose sticks.
+      const known = (_seatKnownRoom === roomCode) ? _seatKnownPlayers : null;
+      let g = grid, m = mode;
+      players.forEach(p => {
+        if (assigned.has(p.id) || (known && known.has(p.id))) return;
+        const add = nextTableSeatToAdd(g, m);
+        if (!add) return; // table is at its 10-seat maximum
+        const ng = add.cell != null ? g.map((on, i) => on || i === add.cell) : g;
+        const nm = add.mode || m;
+        const newKey = add.cell != null ? 'grid:' + add.cell : 'end:' + add.side;
+        layout.slots = remapTableSlots(g, m, ng, nm, layout.slots);
+        g = ng; m = nm;
+        const idx = tableSeatKeys(g, m).indexOf(newKey);
+        if (idx >= 0) { layout.slots[idx] = p.id; assigned.add(p.id); changed = true; }
+      });
+      layout.grid = g;
+      layout.endSeatMode = m;
+      _seatKnownRoom = roomCode;
+      _seatKnownPlayers = new Set(players.map(p => p.id));
     }
   } else {
     layout.slots = resizeTableSlots(layout.slots, tableSeatCapacity(layout) || 0);

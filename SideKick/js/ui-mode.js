@@ -2,7 +2,7 @@
 // Extracted from the main script. Shared state and helpers come from ./main.js.
 import { haptic } from './haptics.js';
 import { syncProfileToFirebase } from './profile-sync.js';
-import { TABLE_TEMPLATES, ensureGridTableLayout, normalizeTableGrid, orientGridSeatPositions, renderWheel, resizeTableSlots, svgAvatar, tableLayoutEndSeatSides } from './lobby-table.js';
+import { TABLE_TEMPLATES, ensureGridTableLayout, normalizeTableGrid, orientGridSeatPositions, renderWheel, resizeTableSlots, svgAvatar, tableLayoutEndSeatSides, tableLayoutWithSeatsFor } from './lobby-table.js';
 import { currentUser, esc, localPlayers, myId, passDirection, set_uiMode, uiMode } from './main.js';
 
 window.openUIModeMenu = function(anchor) {
@@ -43,12 +43,13 @@ window.openUIModeMenu = function(anchor) {
 window.setUIMode = function(mode) {
   if (mode !== 'classic' && mode !== 'wheel' && mode !== 'table') return;
   set_uiMode(mode);
+  markUIModeChosen();
   if (mode === 'table') {
     try { ensureGridTableLayout(); window._tableLayout = window._tableLayout || ensureGridTableLayout(); } catch(e) {}
   }
   try { localStorage.setItem('sk_ui_mode', mode); } catch {}
   // Sync to Firebase if logged in
-  try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.uid && typeof syncProfileToFirebase === 'function') syncProfileToFirebase(currentUser.uid, { uiMode: mode }); } catch {}
+  try { if (typeof currentUser !== 'undefined' && currentUser && currentUser.uid && typeof syncProfileToFirebase === 'function') syncProfileToFirebase(currentUser.uid, { uiMode: mode, uiModeChosen: true }); } catch {}
   const menu = document.getElementById('ui-mode-menu');
   if (menu) menu.classList.remove('show');
   applyUIMode();
@@ -64,6 +65,35 @@ window.setUIMode = function(mode) {
   try { haptic(5); } catch {}
 };
 window.toggleUIMode = function() { openUIModeMenu(); };
+
+// ── Which view a player sees in-game ──
+// A player who has never picked a view follows the host's table choice
+// (Square -> Table, Circle -> Circle). Once they pick one with the UI button,
+// that choice is remembered on this device (and in their profile if signed in)
+// and wins over whatever the host chooses.
+const UI_CHOSEN_KEY = 'sk_ui_mode_chosen';
+export function hasChosenUIMode() {
+  try {
+    const v = localStorage.getItem(UI_CHOSEN_KEY);
+    if (v !== null) return v === '1';
+    // Older installs: Circle was the default, so only a saved Table/UI(classic)
+    // view is known to be a deliberate pick.
+    const saved = localStorage.getItem('sk_ui_mode');
+    const chosen = saved === 'table' || saved === 'classic';
+    localStorage.setItem(UI_CHOSEN_KEY, chosen ? '1' : '0');
+    return chosen;
+  } catch { return false; }
+}
+export function markUIModeChosen() {
+  try { localStorage.setItem(UI_CHOSEN_KEY, '1'); } catch {}
+}
+export function applyHostDefaultUIMode(roomTableMode) {
+  if (hasChosenUIMode()) return;
+  const mode = roomTableMode === 'square' ? 'table' : 'wheel';
+  if (uiMode === mode) return;
+  set_uiMode(mode); // not saved: it is the host's default, not the player's pick
+  try { applyUIMode(); } catch {}
+}
 export function applyUIMode() {
   try {
     const ab = document.getElementById('active-ui-btn');
@@ -139,7 +169,7 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
     const activePlayer = players.find(p => p.id === activePlayerId);
     if (!activePlayer) { console.error('[renderTable] activePlayer not found', activePlayerId); return; }
 
-    const layout = (typeof window._tableLayout !== 'undefined') ? window._tableLayout : null;
+    const layout = tableLayoutWithSeatsFor((typeof window._tableLayout !== 'undefined') ? window._tableLayout : null, players);
 
     // ── Grid layout: 2x4 seats plus up to two end seats, rotated for each viewer ──
     if (layout && layout.template === 'grid' && Array.isArray(layout.grid)) {
@@ -202,8 +232,6 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
       orientedEmpty.forEach(p => {
         svgContent += '<rect x="' + (p.x - 24).toFixed(1) + '" y="' + (p.y - 24).toFixed(1) + '" width="48" height="48" rx="5" ry="5" fill="rgba(255,255,255,0.018)" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="4 3"/>';
       });
-      const arrowText = (passDir === 'left' || passDir === 'counterclockwise') ? '↺' : (passDir === 'right' || passDir === 'clockwise') ? '↻' : '↔';
-      svgContent += '<text x="200" y="200" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.35)" font-family="Inter,sans-serif" font-size="28" font-weight="800">' + arrowText + '</text>';
       players.forEach(p => {
         const si = slotOf[p.id];
         if (si == null || !oriented[si]) return;
@@ -367,9 +395,6 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
     }
     svgContent = surfaceSvg + svgContent;
 
-    // Pass direction arrow in center
-    const arrowText = (passDir === 'left' || passDir === 'counterclockwise') ? '↺' : (passDir === 'right' || passDir === 'clockwise') ? '↻' : '↔';
-    svgContent += '<text x="' + CX + '" y="' + CY + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.35)" font-family="Inter,sans-serif" font-size="28" font-weight="800">' + arrowText + '</text>';
 
 
     renderTablePassPanel(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn);
