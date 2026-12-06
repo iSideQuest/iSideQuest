@@ -1052,4 +1052,6 @@ export function clearWheelTapZones(ctx) {
   const dirId = ctx === 'active' ? 'wheel-dir-active' : 'wheel-dir-wait';
   const dir = document.getElementById(dirId);
   if (dir) dir.innerHTML = '';
+  const tdir = document.getElementById(ctx === 'active' ? 'table-dir-active' : 'table-dir-wait');
+  if (tdir) tdir.innerHTML = '';
 }

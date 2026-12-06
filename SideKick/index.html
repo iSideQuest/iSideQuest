@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="css/styles.css?v=368">
+<link rel="stylesheet" href="css/styles.css?v=369">
 </head>
 <body>
   <div class="uiverse-midnight-sky" style="display:none">
@@ -504,8 +504,8 @@
           <button class="btn-secondary lobby-table-select-choice" id="lobby-select-circle" onclick="selectLobbyTableType('circle')" aria-pressed="false">
             <span class="lobby-table-select-icon">◯</span><span>Circle</span>
           </button>
-          <span class="lobby-table-select-or creator-only">Or</span>
-          <button class="btn-secondary lobby-table-select-choice creator-only" id="lobby-select-square" onclick="selectLobbyTableType('square')" aria-pressed="false">
+          <span class="lobby-table-select-or">Or</span>
+          <button class="btn-secondary lobby-table-select-choice" id="lobby-select-square" onclick="selectLobbyTableType('square')" aria-pressed="false">
             <span class="lobby-table-select-icon">▦</span><span>Square</span>
           </button>
         </div>
@@ -650,6 +650,7 @@
   <!-- Table overlay (shown when table UI mode is active) -->
   <div class="table-overlay" id="table-overlay-active">
     <svg id="table-svg-active" viewBox="0 0 400 400"></svg>
+    <div class="wheel-direction-area table-direction-area" id="table-dir-active"></div>
   </div>
   <div class="active-center" id="active-center">
     <div class="active-center-its">It's Your Turn</div>
@@ -748,6 +749,7 @@
   <!-- Table overlay (shown when table UI mode is active) -->
   <div class="table-overlay" id="table-overlay-wait">
     <svg id="table-svg-wait" viewBox="0 0 400 400"></svg>
+    <div class="wheel-direction-area table-direction-area" id="table-dir-wait"></div>
   </div>
   <!-- Touch guards: prevent accidental pass-turn taps on button zones -->
   <div class="touch-guard touch-guard-top"></div>
@@ -2143,7 +2145,7 @@ if ('serviceWorker' in navigator) {
     </div>
     <div style="display:flex; gap:0.4rem; margin-bottom:0.6rem; justify-content:center;">
       <button class="ctrl-btn" id="mg-view-circle" onclick="toggleManageView('circle')" style="padding:0.35rem 0.75rem; font-size:0.8rem;">Circle</button>
-      <button class="ctrl-btn creator-only" id="mg-view-table" onclick="toggleManageView('table')" style="padding:0.35rem 0.75rem; font-size:0.8rem;">Table</button>
+      <button class="ctrl-btn" id="mg-view-table" onclick="toggleManageView('table')" style="padding:0.35rem 0.75rem; font-size:0.8rem;">Table</button>
     </div>
     <div id="mg-wheel-wrap" class="lobby-wheel-wrap">
       <svg id="mg-wheel-svg" viewBox="0 0 400 400"></svg>
@@ -2260,7 +2262,7 @@ if ('serviceWorker' in navigator) {
 <div class="sound-mode-menu" id="ui-mode-menu">
   <button class="sound-mode-opt" data-mode="classic" onclick="setUIMode('classic')"><span class="smo-icon">📋</span> Classic</button>
   <button class="sound-mode-opt" data-mode="wheel" onclick="setUIMode('wheel')"><span class="smo-icon">🎡</span> Circle</button>
-  <button class="sound-mode-opt creator-only" data-mode="table" onclick="setUIMode('table')"><span class="smo-icon">🪑</span> Table</button>
+  <button class="sound-mode-opt" data-mode="table" onclick="setUIMode('table')"><span class="smo-icon">🪑</span> Table</button>
 </div>
 
 <!-- Sound mode menu (Tone / Name / Mute) -->

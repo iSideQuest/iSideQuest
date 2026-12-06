@@ -192,9 +192,8 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
         minY = Math.min(minY, p.y - AVATAR_R - 8); maxY = Math.max(maxY, p.y + AVATAR_R + 8);
       });
       if (!isFinite(minX)) { minX = 188; maxX = 212; minY = 188; maxY = 212; }
-      const _passExtra = (ctx === 'active' && isMyTurn && (passDir === 'both' || !passDir)) ? 36 : 0;
       const viewX = minX - 12, viewY = minY - 12;
-      const viewW = maxX - minX + 24, viewH = maxY - minY + 24 + _passExtra;
+      const viewW = maxX - minX + 24, viewH = maxY - minY + 24;
       svg.setAttribute('viewBox', viewX + ' ' + viewY + ' ' + viewW + ' ' + viewH);
       let svgContent = '';
       oriented.forEach(p => {
@@ -224,21 +223,9 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
           svgContent += '<line x1="' + (sx+cr) + '" y1="' + (sy-cr) + '" x2="' + (sx-cr) + '" y2="' + (sy+cr) + '" stroke="#ef4444" stroke-width="3" stroke-linecap="round" opacity="0.85"/>';
         }
       });
-      if (ctx === 'active' && isMyTurn && (passDir === 'both' || !passDir)) {
-        const _ap = players.find(p => p.id === activePlayerId);
-        const _n = players.length;
-        const _cw = _ap ? players[(players.indexOf(_ap) + 1) % _n] : null;
-        const _ccw = _ap ? players[(players.indexOf(_ap) - 1 + _n) % _n] : null;
-        const _leftName = _cw ? (_cw.id === myIdParam ? 'You' : (_cw.name || '')) : '';
-        const _rightName = _ccw ? (_ccw.id === myIdParam ? 'You' : (_ccw.name || '')) : '';
-        const _passY = maxY + 16;
-        svgContent += '<text x="' + (viewX + 8) + '" y="' + _passY + '" text-anchor="start" fill="rgba(255,255,255,0.85)" font-family="Inter,sans-serif" font-size="13" font-weight="700">Pass Left \u2190</text>';
-        svgContent += '<text x="' + (viewX + 8) + '" y="' + (_passY + 16) + '" text-anchor="start" fill="rgba(255,255,255,0.45)" font-family="Inter,sans-serif" font-size="10" font-weight="600">to ' + esc(_leftName) + '</text>';
-        svgContent += '<text x="' + (viewX + viewW - 8) + '" y="' + _passY + '" text-anchor="end" fill="rgba(255,255,255,0.85)" font-family="Inter,sans-serif" font-size="13" font-weight="700">Pass Right \u2192</text>';
-        svgContent += '<text x="' + (viewX + viewW - 8) + '" y="' + (_passY + 16) + '" text-anchor="end" fill="rgba(255,255,255,0.45)" font-family="Inter,sans-serif" font-size="10" font-weight="600">to ' + esc(_rightName) + '</text>';
-      }
       const defs = '<defs><filter id="tableglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
       svg.innerHTML = defs + svgContent;
+      renderTablePassPanel(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn);
       const ovId = ctx === 'active' ? 'table-overlay-active' : 'table-overlay-wait';
       const ov = document.getElementById(ovId);
       if (ov) {
@@ -384,11 +371,8 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
     const arrowText = (passDir === 'left' || passDir === 'counterclockwise') ? '↺' : (passDir === 'right' || passDir === 'clockwise') ? '↻' : '↔';
     svgContent += '<text x="' + CX + '" y="' + CY + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.35)" font-family="Inter,sans-serif" font-size="28" font-weight="800">' + arrowText + '</text>';
 
-    // Pass direction labels (screen-space, like wheel UI)
-    if (ctx === 'active' && isMyTurn && (passDir === 'both' || !passDir)) {
-      svgContent += '<text x="30" y="' + CY + '" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-family="Inter,sans-serif" font-size="12" font-weight="700">Pass Left</text>';
-      svgContent += '<text x="370" y="' + CY + '" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-family="Inter,sans-serif" font-size="12" font-weight="700">Pass Right</text>';
-    }
+
+    renderTablePassPanel(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn);
 
     // Tap-to-pass zones (only when it's this player's turn on the active screen)
     const ovId = ctx === 'active' ? 'table-overlay-active' : 'table-overlay-wait';
@@ -414,4 +398,27 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
       }
     }
   } catch(e) { console.error('[SideKick] renderTable error:', e); }
+}
+
+// Pass Left / Pass Right panel under the table: same markup and styling as the
+// Circle view (renderWheel in lobby-table.js), so both UIs look alike.
+// Tapping is handled by the full-height tap zones on the table overlay.
+function renderTablePassPanel(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn) {
+  const dirArea = document.getElementById(ctx === 'active' ? 'table-dir-active' : 'table-dir-wait');
+  if (!dirArea) return;
+  const activePlayer = players.find(p => p.id === activePlayerId);
+  if (!(ctx === 'active' && isMyTurn && activePlayer && (passDir === 'both' || !passDir))) {
+    dirArea.innerHTML = '';
+    return;
+  }
+  const N = players.length;
+  const idx = players.indexOf(activePlayer);
+  const nextCW = players[(idx + 1) % N];
+  const nextCCW = players[(idx - 1 + N) % N];
+  const leftName = nextCW ? (nextCW.id === myIdParam ? 'You' : (nextCW.name || '')) : '';
+  const rightName = nextCCW ? (nextCCW.id === myIdParam ? 'You' : (nextCCW.name || '')) : '';
+  dirArea.innerHTML = '<div class="wheel-both-area">'
+    + '<div class="wheel-both-half wheel-both-left"><div class="wheel-both-label">Pass Left</div><div class="wheel-both-arrow">&#8592;</div><div class="wheel-both-player">to ' + esc(leftName) + '</div></div>'
+    + '<div class="wheel-both-half wheel-both-right"><div class="wheel-both-label">Pass Right</div><div class="wheel-both-arrow">&#8594;</div><div class="wheel-both-player">to ' + esc(rightName) + '</div></div>'
+    + '</div>';
 }
