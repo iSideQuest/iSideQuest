@@ -575,7 +575,7 @@ let collectionEditUPC = '';
 configureCollectionStore({ getDb: () => db, getCurrentUser: () => currentUser, ref, get, set, update, remove });
 configureShelf({ haptic, showAlert: message => window.showAlert(message), openCollectionDetail: id => window.openCollectionDetail(id) });
 configureLootShelf({ haptic, showAlert: message => window.showAlert(message), getCurrentUser: () => currentUser, getDb: () => db, get: get, ref: ref, set: set, update: update, remove: remove });
-configureCollectionDiscovery({ getDb: () => db, get, ref, escapeHtml, showAlert: message => window.showAlert(message), setPendingUPC: value => { collectionEditUPC = value; }, addGameFromDatabase: game => window.addGameFromDatabase(game) });
+configureCollectionDiscovery({ getDb: () => db, get, ref, escapeHtml, showAlert: message => window.showAlert(message), setPendingUPC: value => { collectionEditUPC = value; window._skPendingUPC = value; /* read by the Library editor */ }, addGameFromDatabase: game => window.addGameFromDatabase(game) });
 configureCollectionPhoto({ showAlert: message => window.showAlert(message) });
 configureCollectionList({ escapeHtml, showAlert: message => window.showAlert(message), openCollectionDetail: id => window.openCollectionDetail(id), haptic });
 configureCollectionEditor({ escapeHtml, haptic, showAlert: message => window.showAlert(message), showConfirm: message => window.showConfirm(message), getPendingUPC: () => collectionEditUPC, setPendingUPC: value => { collectionEditUPC = value; }, getPhotoData: getCollectionPhotoData, setPhotoData: setCollectionPhotoData, updatePhotoPreview: updateCollectionPhotoPreview, closePhoto: closeCollectionPhoto });
