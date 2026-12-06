@@ -26,6 +26,7 @@ When something breaks, find the feature below and open only that file.
 | `ui-mode.js` | Classic/Wheel/Table mode and the in-game table render |
 | `lobby-table.js` | Lobby view toggle, table layout grid, drag-to-seat |
 | `manage-players.js` | Host Manage Players panel, skip, kick |
+| `back-nav.js` | Phone Back gesture/button goes back one step instead of closing the app: keeps a guard history entry; on Back it presses the top layer's way out (dialog Cancel, Library/Friends Escape, Duel top-left Back, pop-up Back/Cancel/Close/Done) or the screen's Back/Home. Home and in-game turn screens stay put. Loaded by its own `<script type="module">` in index.html. |
 | `duel.js` | Duel for first player: full screen (`#duel-screen`, `css/duel.css`, reuses fr-* pieces from `css/friends.css`). Host creates `rooms/<code>/duel` `{ v:2, type, opt, seed, roster, status }`; each phone plays and times itself, writes `duel/entries/<id>`; host writes the winner when everyone is done. Duels: Blind Timer, Quick Draw, Bullseye, Lowest Unique, Tap Frenzy. |
 | `game-notes.js` | Game notes |
 | `friends.js` | Friends, friend codes/QR, invites, friend profiles, friend-request popups |
