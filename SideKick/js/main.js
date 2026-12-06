@@ -10,6 +10,7 @@ import { configureCollectionEditor } from './collection-editor.js?v=352';
 import { closeCollectionPhoto, configureCollectionPhoto, getCollectionPhotoData, setCollectionPhotoData, updateCollectionPhotoPreview } from './collection-photo.js?v=354';
 import { configureCollectionDiscovery } from './collection-discovery.js?v=353';
 import './library.js';
+import './friends-screen.js';
 import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=350';
 import { NAMED_THEMES, applyFullTheme, applyTheme, closeMyAwards, closeThemesOverlay, openMyAwards, openThemesOverlay, resetThemeToDefault, selectTheme, toggleTheme, updateDirArrows } from './theme.js?v=359';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';

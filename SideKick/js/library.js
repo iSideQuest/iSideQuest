@@ -66,7 +66,7 @@ function usesPhoto(g) { return !!g.photo && g.coverMode !== 'designed'; }
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function coverHTML(g, opts = {}) {
+export function coverHTML(g, opts = {}) {
   const type = gameType(g);
   const chips = [playersLabel(g), timeLabel(g)].filter(Boolean).map(x => '<span class="lib-chip">' + esc(x) + '</span>').join('');
   const cls = 'lib-cover' + (opts.big ? ' lib-cover-big' : '') + (opts.picked ? ' lib-picked' : '');

@@ -15,10 +15,26 @@ const FRIEND_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_FRIENDS = 50;
 let friendsData = {}; // { friendUid: { status, addedAt, addedBy } }
 let friendRequestUnsub = null;
+// Latest profile of every friend and request (name, avatar, title, collection…)
+const friendProfiles = new Map();
+let screen = { render() {}, isOpen() { return false; }, scanned: null };
+export function registerFriendsScreen(hooks) { screen = Object.assign(screen, hooks); }
+export function getFriendsData() { return friendsData; }
+export function getFriendProfile(uid) { return friendProfiles.get(uid) || null; }
+export function friendName(uid) {
+  const p = friendProfiles.get(uid);
+  return (p && p.preferredName) || localStorage.getItem('sk_preferred_name_' + uid) || 'Player';
+}
+export function friendAvatar(uid) {
+  const p = friendProfiles.get(uid);
+  return (p && p.avatar) || localStorage.getItem('sk_avatar_' + uid) || '👤';
+}
+export { MAX_FRIENDS };
 // Wipe per-account state on sign-out so the next session (including guests)
 // never sees the previous account's friends, invites, or listeners.
 export function clearAccountState() {
   friendsData = {};
+  friendProfiles.clear();
   _inviteStatus.clear();
   stopHostInviteListener();
   stopFriendRequestListener();
@@ -77,19 +93,15 @@ function saveFriendsLocal(data) {
 
 window.openFriendsOverlay = async function() {
   if (!requireDb()) return;
-  document.getElementById('friends-overlay').classList.add('show');
-  const code = await ensureFriendCode();
-  const codeEl = document.getElementById('friends-my-code');
-  if (codeEl) codeEl.textContent = code || '------';
-  generateFriendCodeQR();
+  if (!currentUser) { if (window.showAlert) window.showAlert('Sign in to add friends.'); return; }
+  if (window.openFriendsScreen) { window.openFriendsScreen(); }
   await loadFriendsData();
-  renderFriendsList();
-  renderPendingRequests();
-  startFriendsListener();
+  screen.render();
 };
+export async function loadFriends() { await loadFriendsData(); }
 
 window.closeFriendsOverlay = function() {
-  document.getElementById('friends-overlay').classList.remove('show');
+  if (window.closeFriendsScreen) window.closeFriendsScreen();
   closeAddFriendOverlay();
   stopFriendsListener();
 };
@@ -204,70 +216,12 @@ function stopFriendsListener() {
   // No-op: the global listener handles everything. Kept for API compatibility.
 }
 
-function renderFriendsList() {
-  const el = document.getElementById('friends-accepted-list');
-  if (!el) return;
-  const accepted = Object.entries(friendsData).filter(([, v]) => v && v.status === 'accepted');
-  if (!accepted.length) {
-    el.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:0.5rem;" data-i18n="noFriendsYet">No friends yet. Add someone with their code!</div>';
-    return;
-  }
-  el.innerHTML = '';
-  accepted.forEach(([uid, data]) => {
-    const name = localStorage.getItem('sk_preferred_name_' + uid) || 'Player';
-    const avatar = localStorage.getItem('sk_avatar_' + uid) || '👤';
-    const inLobby = roomCode && isHost && window._lobbyPhase;
-    const alreadyInvited = _invitedFriendUids.has(uid);
-    const inviteBtn = inLobby ? (alreadyInvited
-      ? `<span style="padding:0.3rem 0.8rem;font-size:0.8rem;color:#4caf50;font-weight:700;">✓ ${t('inviteSent')}</span>`
-      : `<button class="btn-primary btn-sm" style="padding:0.3rem 0.8rem;font-size:0.8rem;" onclick="inviteFriendToRoom('${uid}')">${t('inviteToRoom')}</button>`)
-      : '';
-    el.innerHTML += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--border);">
-      <div style="font-size:1.4rem;flex-shrink:0;width:2rem;text-align:center;cursor:pointer;" onclick="openFriendProfile('${uid}')">${avatarHTML(avatar, 28)}</div>
-      <div style="flex:1;min-width:0;cursor:pointer;" onclick="openFriendProfile('${uid}')">
-        <div style="font-weight:700;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(name)}</div>
-      </div>
-      ${inviteBtn}
-      <button class="btn-secondary btn-sm" style="padding:0.3rem 0.6rem;font-size:0.75rem;color:#ff5c5c;" onclick="confirmRemoveFriend('${uid}','${escapeHtml(name)}')">${t('remove')}</button>
-    </div>`;
-  });
-}
-
-function renderPendingRequests() {
-  const el = document.getElementById('friends-pending-list');
-  if (!el) return;
-  const pending = Object.entries(friendsData).filter(([k, v]) => v && v.status === 'pending' && v.sentBy !== currentUser.uid);
-  const sent = Object.entries(friendsData).filter(([k, v]) => v && v.status === 'pending' && v.sentBy === currentUser.uid);
-  const countEl = document.getElementById('friends-pending-count');
-  if (countEl) countEl.textContent = pending.length ? ` (${pending.length})` : '';
-  if (!pending.length && !sent.length) {
-    el.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:0.5rem;" data-i18n="noPendingRequests">No pending requests</div>';
-    return;
-  }
-  el.innerHTML = '';
-  sent.forEach(([uid]) => {
-    const name = localStorage.getItem('sk_preferred_name_' + uid) || 'Player';
-    const avatar = localStorage.getItem('sk_avatar_' + uid) || '👤';
-    el.innerHTML += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--border);">
-      <div style="font-size:1.4rem;flex-shrink:0;width:2rem;text-align:center;">${avatarHTML(avatar, 28)}</div>
-      <div style="flex:1;min-width:0;font-weight:700;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(name)}</div>
-      <span style="font-size:0.8rem;color:var(--muted);">Request sent</span>
-    </div>`;
-  });
-  pending.forEach(([uid]) => {
-    const name = localStorage.getItem('sk_preferred_name_' + uid) || 'Player';
-    const avatar = localStorage.getItem('sk_avatar_' + uid) || '👤';
-    el.innerHTML += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--border);">
-      <div style="font-size:1.4rem;flex-shrink:0;width:2rem;text-align:center;">${avatarHTML(avatar, 28)}</div>
-      <div style="flex:1;min-width:0;font-weight:700;font-size:0.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(name)}</div>
-      <button class="btn-primary btn-sm" style="padding:0.3rem 0.8rem;font-size:0.8rem;" onclick="acceptFriend('${uid}')">✓ ${t('accept')}</button>
-      <button class="btn-secondary btn-sm" style="padding:0.3rem 0.8rem;font-size:0.8rem;color:#ff5c5c;" onclick="declineFriend('${uid}')">✗ ${t('decline')}</button>
-    </div>`;
-  });
-}
+function renderFriendsList() { if (screen.isOpen()) screen.render(); }
+function renderPendingRequests() { if (screen.isOpen()) screen.render(); }
 
 window.openFriendProfile = async function(uid) {
   if (!db || !currentUser || !uid) return;
+  if (window.openFriendsScreen) { window.openFriendsScreen({ profile: uid }); return; }
   const body = document.getElementById('friend-profile-body');
   if (body) body.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:1rem;">Loading…</div>';
   document.getElementById('friend-profile-overlay').classList.add('show');
@@ -335,6 +289,39 @@ function renderFriendProfile(uid, data) {
   body.innerHTML = html;
   const listEl = document.getElementById('friend-collection-list');
   if (listEl) coll.forEach(g => listEl.appendChild(buildCollectionGameRow(g, { photos: false, readonly: true })));
+}
+
+// Returns { ok, message, tone: 'error'|'warn'|'ok', uid }
+export async function sendFriendRequest(rawCode) {
+  if (!db || !currentUser) return { ok: false, message: t('errorOccurred'), tone: 'error' };
+  const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 8) return { ok: false, message: t('invalidFriendCode'), tone: 'error' };
+  const formatted = code.slice(0, 4) + '-' + code.slice(4);
+  try {
+    const snap = await get(ref(db, friendCodeIndexPath(formatted)));
+    if (!snap.exists()) return { ok: false, message: t('friendNotFound'), tone: 'error' };
+    const targetUid = snap.val();
+    if (targetUid === currentUser.uid) return { ok: false, message: t('cannotAddSelf'), tone: 'error' };
+    const existing = friendsData[targetUid];
+    if (existing && existing.status === 'accepted') return { ok: false, message: t('alreadyFriends'), tone: 'warn', uid: targetUid };
+    if (existing && existing.status === 'pending' && existing.sentBy === currentUser.uid) return { ok: false, message: t('requestAlreadyPending'), tone: 'warn', uid: targetUid };
+    // They already asked you: accepting is what they want
+    if (existing && existing.status === 'pending') { await window.acceptFriend(targetUid); return { ok: true, accepted: true, message: '', tone: 'ok', uid: targetUid }; }
+    const acceptedCount = Object.values(friendsData).filter(v => v && v.status === 'accepted').length;
+    if (acceptedCount >= MAX_FRIENDS) return { ok: false, message: t('maxFriendsReached'), tone: 'error' };
+    const targetSnap = await get(ref(db, friendsPath(targetUid)));
+    const targetAcceptedCount = Object.values(targetSnap.val() || {}).filter(v => v && v.status === 'accepted').length;
+    if (targetAcceptedCount >= MAX_FRIENDS) return { ok: false, message: t('friendListFull'), tone: 'error' };
+    const rec = { status: 'pending', addedAt: Date.now(), sentBy: currentUser.uid };
+    const updates = {};
+    updates[friendPath(currentUser.uid, targetUid)] = rec;
+    updates[friendPath(targetUid, currentUser.uid)] = rec;
+    await update(ref(db), updates);
+    friendsData[targetUid] = Object.assign({}, rec);
+    saveFriendsLocal(friendsData);
+    startFriendProfileListeners();
+    return { ok: true, message: t('friendRequestSent'), tone: 'ok', uid: targetUid };
+  } catch (e) { return { ok: false, message: t('errorOccurred'), tone: 'error' }; }
 }
 
 window.addFriendByCode = async function() {
@@ -433,6 +420,7 @@ window.copyFriendCode = async function() {
   if (!code) return;
   try { await navigator.clipboard.writeText(code.textContent); } catch {}
 };
+export { generateFriendCodeQR };
 
 function generateFriendCodeQR() {
   const box = document.getElementById('friend-code-qr');
@@ -451,6 +439,7 @@ function generateFriendCodeQR() {
 
 window.openFriendQRScanner = async function() {
   closeAddFriendOverlay();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (window.showAlert) window.showAlert('This device cannot open the camera here. Type the code instead.'); return; }
   const overlay = document.getElementById('scanner-overlay');
   const video = document.getElementById('scanner-video');
   const statusEl = document.getElementById('scanner-status');
@@ -515,6 +504,7 @@ function handleFriendQRScanned(value) {
   haptic(10);
   closeQRScanner();
   const clean = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (screen.isOpen() && screen.scanned) { screen.scanned(clean); return; }
   if (clean.length === 8) {
     openAddFriendOverlay();
     showFriendCodeInput();
@@ -556,7 +546,7 @@ function startHostInviteListener() {
         }
       }
     });
-    if (changed) renderInviteFriendsList();
+    if (changed) { renderInviteFriendsList(); if (screen.isOpen()) screen.render(); }
   });
 }
 export function stopHostInviteListener() {
@@ -579,12 +569,14 @@ window.inviteFriendToRoom = async function(friendUid) {
     await set(ref(db, `roomInvites/${friendUid}`), inviteData);
     _inviteStatus.set(friendUid, 'sent');
     renderInviteFriendsList();
+    if (screen.isOpen()) screen.render();
     startHostInviteListener();
     if (_hostInviteTimers.has(friendUid)) clearTimeout(_hostInviteTimers.get(friendUid));
     const t = setTimeout(async () => {
       if (_inviteStatus.get(friendUid) === 'sent') {
         _inviteStatus.set(friendUid, 'timedOut');
         renderInviteFriendsList();
+        if (screen.isOpen()) screen.render();
         try { await update(ref(db, `rooms/${roomCode}/invites/${friendUid}`), { status: 'timedOut' }); } catch {}
       }
       _hostInviteTimers.delete(friendUid);
@@ -656,27 +648,43 @@ window.dismissRoomInvite = async function() {
   popup.style.display = 'none';
 };
 
-function showFriendRequestPopup(fromName, fromUid) {
+let _friendPopupTimer = null;
+async function showFriendRequestPopup(fromName, fromUid) {
   const popup = document.getElementById('friend-request-popup');
   if (!popup) return;
-  document.getElementById('friend-request-from').textContent = fromName;
+  // The request may arrive before we know who sent it: look the name up first.
+  if (!friendProfiles.has(fromUid) && db) {
+    try { const snap = await get(ref(db, `users/${fromUid}`)); if (snap.exists()) cacheProfile(fromUid, snap.val()); } catch {}
+  }
+  const name = friendProfiles.has(fromUid) ? friendName(fromUid) : fromName;
+  document.getElementById('friend-request-from').textContent = name;
+  const av = document.getElementById('friend-request-avatar');
+  if (av) av.innerHTML = avatarHTML(friendAvatar(fromUid), 56);
   popup.classList.add('show');
+  const close = () => { popup.classList.remove('show'); if (_friendPopupTimer) { clearTimeout(_friendPopupTimer); _friendPopupTimer = null; } };
   const acceptBtn = document.getElementById('friend-request-accept-btn');
   const declineBtn = document.getElementById('friend-request-decline-btn');
-  if (acceptBtn) acceptBtn.onclick = function() { acceptFriend(fromUid); popup.classList.remove('show'); };
-  if (declineBtn) declineBtn.onclick = function() { declineFriend(fromUid); popup.classList.remove('show'); };
-  setTimeout(() => { popup.classList.remove('show'); }, 30000);
+  if (acceptBtn) acceptBtn.onclick = function() { acceptFriend(fromUid); close(); };
+  if (declineBtn) declineBtn.onclick = function() { declineFriend(fromUid); close(); };
+  if (_friendPopupTimer) clearTimeout(_friendPopupTimer);
+  _friendPopupTimer = setTimeout(close, 30000);
 }
 
 let lastFriendRequestSeen = 0;
 export let _friendReqUnsub = null;
 let _friendProfileUnsubs = new Map();
+function cacheProfile(uid, data) {
+  friendProfiles.set(uid, data);
+  if (data.preferredName) localStorage.setItem('sk_preferred_name_' + uid, data.preferredName);
+  if (data.avatar) localStorage.setItem('sk_avatar_' + uid, data.avatar);
+  if (data.color) localStorage.setItem('sk_color_' + uid, data.color);
+}
 function startFriendProfileListeners() {
   if (!db || !currentUser) return;
-  const acceptedUids = Object.entries(friendsData).filter(([,v]) => v && v.status === 'accepted').map(([uid]) => uid);
+  const acceptedUids = Object.entries(friendsData).filter(([,v]) => v && (v.status === 'accepted' || v.status === 'pending')).map(([uid]) => uid);
   // Remove listeners for friends no longer accepted
   for (const [uid, unsub] of _friendProfileUnsubs.entries()) {
-    if (!acceptedUids.includes(uid)) { try { unsub(); } catch {} _friendProfileUnsubs.delete(uid); }
+    if (!acceptedUids.includes(uid)) { try { unsub(); } catch {} _friendProfileUnsubs.delete(uid); friendProfiles.delete(uid); }
   }
   // Add listeners for new friends
   acceptedUids.forEach(uid => {
@@ -684,7 +692,8 @@ function startFriendProfileListeners() {
     const unsub = onValue(ref(db, `users/${uid}`), (snap) => {
       const data = snap.val();
       if (!data) return;
-      let changed = false;
+      let changed = !friendProfiles.has(uid) || JSON.stringify(friendProfiles.get(uid)) !== JSON.stringify(data);
+      friendProfiles.set(uid, data);
       if (data.preferredName && localStorage.getItem('sk_preferred_name_' + uid) !== data.preferredName) {
         localStorage.setItem('sk_preferred_name_' + uid, data.preferredName);
         changed = true;
@@ -698,9 +707,8 @@ function startFriendProfileListeners() {
         changed = true;
       }
       if (changed) {
-        const friendsOverlayVisible = document.getElementById('friends-overlay')?.classList.contains('show');
         const inviteOverlayVisible = document.getElementById('invite-friends-overlay')?.classList.contains('show');
-        if (friendsOverlayVisible) { renderFriendsList(); renderPendingRequests(); }
+        if (screen.isOpen()) screen.render();
         if (inviteOverlayVisible) renderInviteFriendsList();
         // Also refresh lobby name matching if needed
       }
@@ -722,12 +730,8 @@ export function startFriendRequestListener() {
       friendsData = data;
       saveFriendsLocal(friendsData);
       startFriendProfileListeners();
-      const friendsOverlayVisible = document.getElementById('friends-overlay')?.classList.contains('show');
       const inviteOverlayVisible = document.getElementById('invite-friends-overlay')?.classList.contains('show');
-      if (friendsOverlayVisible) {
-        renderFriendsList();
-        renderPendingRequests();
-      }
+      if (screen.isOpen()) screen.render();
       if (inviteOverlayVisible) {
         renderInviteFriendsList();
       }

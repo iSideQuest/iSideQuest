@@ -1,7 +1,7 @@
 ﻿// SideKick Service Worker
 
 // âš ï¸ Bump this on every release so the new version takes effect for all users.
-const CACHE_NAME = 'sidekick-v499';
+const CACHE_NAME = 'sidekick-v500';
 
 // Files to cache on install â€” the core app shell (relative paths)
 const PRECACHE = [
@@ -21,7 +21,9 @@ const PRECACHE = [
   './js/collection-shelf.js?v=16',
   './js/loot-shelf.js?v=5',
   './js/library.js',
+  './js/friends-screen.js',
   './css/library.css',
+  './css/friends.css',
   // App core + feature modules (split out of index.html; no ?v= needed, the worker revalidates them)
   './js/main.js',
   './js/account.js',
