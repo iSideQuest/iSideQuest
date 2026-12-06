@@ -195,10 +195,10 @@ export function renderWaitingLobbyView(players) {
 // down the LEFT side, the top row down the RIGHT side (column 1 at the top),
 // the left end seat sits at the TOP and the right end seat at the BOTTOM.
 // This is a 90-degree turn of the real table, so clockwise stays clockwise.
-const VT = { W: 300, H: 334, tableX: 130, tableY: 46, tableW: 40, tableH: 242 };
+const VT = { W: 300, H: 364, tableX: 130, tableY: 58, tableW: 40, tableH: 242 };
 function verticalSeatBox(seat) {
-  if (seat.kind === 'end') return { x: 94, y: seat.side === 'left' ? 4 : 294, w: 112, h: 36 };
-  return { x: seat.row === 1 ? 10 : 178, y: 46 + seat.col * 62, w: 112, h: 56 };
+  if (seat.kind === 'end') return { x: 94, y: seat.side === 'left' ? 2 : 310, w: 112, h: 50 };
+  return { x: seat.row === 1 ? 10 : 178, y: 58 + seat.col * 62, w: 112, h: 56 };
 }
 function verticalSeatBoxesForLayout(layout) {
   const g = normalizeTableGrid(layout && layout.grid);
@@ -302,12 +302,12 @@ export function renderLobbyTable(players, ids) {
           return g + '</g>';
         }
         const ink = isLightColor(color) ? '#000' : '#fff';
-        const ar = Math.min(18, box.h / 2 - 6);
-        const ax = box.x + 8 + ar, ay = box.y + box.h / 2;
+        const ar = box.h >= 56 ? 13 : 11;
+        const ax = box.x + box.w / 2, ay = box.y + 4 + ar;
         g += svgAvatar(ax, ay, ar, p.avatar, color);
         const name = p.name || 'Player';
-        const maxChars = box.w > 100 ? 9 : 7;
-        g += '<text x="' + (ax + ar + 6) + '" y="' + ay + '" text-anchor="start" dominant-baseline="central" fill="' + ink + '" font-family="Inter,sans-serif" font-size="13" font-weight="800" style="pointer-events:none;">' + esc(name.length > maxChars + 1 ? name.substring(0, maxChars) + '…' : name) + '</text>';
+        const maxChars = 12;
+        g += '<text x="' + ax + '" y="' + (box.y + box.h - 11) + '" text-anchor="middle" dominant-baseline="central" fill="' + ink + '" font-family="Inter,sans-serif" font-size="12" font-weight="800" style="pointer-events:none;">' + esc(name.length > maxChars + 1 ? name.substring(0, maxChars) + '…' : name) + '</text>';
         // Turn number (Pass Left/Right) or "1st" marker (both directions)
         const num = turn.numbers[p.id];
         const badge = num != null ? String(num) : (turn.firstId === p.id ? '1st' : '');
@@ -316,7 +316,7 @@ export function renderLobbyTable(players, ids) {
           g += '<rect x="' + (box.x - 5) + '" y="' + (box.y - 6) + '" width="' + bw + '" height="18" rx="9" ry="9" fill="#fff" stroke="rgba(0,0,0,0.25)" stroke-width="1" style="pointer-events:none;"/>';
           g += '<text x="' + (box.x - 5 + bw / 2) + '" y="' + (box.y + 3) + '" text-anchor="middle" dominant-baseline="central" fill="#2a1f45" font-family="Inter,sans-serif" font-size="11" font-weight="900" style="pointer-events:none;">' + badge + '</text>';
         }
-        if (first) g += '<text x="' + (box.x + box.w / 2) + '" y="' + (box.y + 1) + '" text-anchor="middle" dominant-baseline="central" font-size="12" style="pointer-events:none;">👑</text>';
+        if (first) g += '<text x="' + (ax + ar + 10) + '" y="' + ay + '" text-anchor="middle" dominant-baseline="central" font-size="12" style="pointer-events:none;">👑</text>';
         if (isHost && p.id !== myId) g += '<text x="' + (box.x + box.w - 9) + '" y="' + (box.y + 10) + '" text-anchor="middle" dominant-baseline="central" fill="#ff7777" font-size="15" font-weight="900" style="cursor:pointer;pointer-events:auto;" onclick="event.stopPropagation();kickPlayerLobby(\'' + p.id + '\',\'' + (p.name || 'Player').replace(/'/g, "\\'") + '\')">×</text>';
         return g + '</g>';
       };
