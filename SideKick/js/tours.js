@@ -417,7 +417,10 @@ function positionCoachForStep(s) {
   if (!coach) return;
   const ch = coach.offsetHeight || 320, gap = 12, minTop = 64;
   if (s.dock === 'bottom') {
-    const wiz = document.getElementById('join-wizard-btns');
+    // Dock above the keyboard space when it is reserved (it sits above the
+    // pinned Home button), otherwise above the Home button.
+    const kbBox = document.getElementById('join-kb');
+    const wiz = (kbBox && kbBox.offsetHeight > 0) ? kbBox : document.getElementById('join-wizard-btns');
     const wr = wiz && wiz.getBoundingClientRect ? wiz.getBoundingClientRect() : null;
     const top = (wr && wr.width > 0 && wr.height > 0) ? (wr.top - ch - gap) : (window.innerHeight - ch - 110);
     coach.style.top = Math.max(minTop, top) + 'px';
