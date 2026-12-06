@@ -5,7 +5,8 @@ import {
   registerFriendsScreen, getFriendsData, getFriendProfile, friendName, friendAvatar,
   sendFriendRequest, ensureFriendCode, _inviteStatus, MAX_FRIENDS,
 } from './friends.js';
-import { coverHTML } from './library.js';
+import { coverHTML, fitCoverNames } from './library.js';
+import { publicListsOf } from './lists-store.js';
 import { collectionState, loadCollection } from './collection-store.js?v=353';
 import { avatarHTML } from './avatars-profile.js';
 import { haptic } from './haptics.js';
@@ -16,6 +17,7 @@ const ICON = {
   back: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
   plus: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   qr: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M21 14v.01M17 21h4v-4M14 18v3"/></svg>',
+  sort: '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>',
   chevron: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
   check: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   x: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -25,7 +27,7 @@ const ICON = {
   search: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
 };
 
-const st = { open: false, view: 'list', profile: null, search: '', codeSheet: false, confirmRemove: null, add: { code: '', status: '', tone: '', busy: false, sent: null }, myCode: '', copied: false };
+const st = { open: false, view: 'list', profile: null, search: '', codeSheet: false, confirmRemove: null, row2: 'shelf', exp: null, sorts: {}, sortOpen: false, awardsOpen: false, pages: {}, add: { code: '', status: '', tone: '', busy: false, sent: null }, myCode: '', copied: false };
 const root = () => document.getElementById('friends-screen');
 
 // ── Helpers ──
@@ -164,44 +166,162 @@ function renderAdd() {
   return h + '</div>';
 }
 
+// ── Friend profile: one screen, rows you swipe; See all opens a bigger grid ──
+const SORTS = [['az', 'A–Z', 'Alphabetical (A–Z)'], ['high', 'Top rated', 'Rating: high to low'], ['low', 'Low rated', 'Rating: low to high'], ['new', 'Newest', 'Recently added']];
+function friendLists(uid) { return publicListsOf(getFriendProfile(uid)); }
+// key: 'shared' | 'shelf' | a list id → { label, games, ranked }
+function collectionFor(uid, key) {
+  const all = theirGames(uid);
+  if (key === 'shared') return { label: 'In common', games: sharedGames(uid), ranked: false };
+  if (key === 'shelf') return { label: 'Shelf', games: all, ranked: false };
+  const L = friendLists(uid).find(l => l.id === key);
+  if (!L) return null;
+  return { label: L.name, games: L.games.map(id => all.find(g => g.id === id)).filter(Boolean), ranked: L.ranked, list: L };
+}
+function sortOptionsFor(c) { return c && c.ranked ? [['rank', 'Ranked', 'Their ranking (#1 first)']].concat(SORTS) : SORTS; }
+function sortKeyFor(key, c) { const want = st.sorts[key]; const opts = sortOptionsFor(c); return want && opts.some(o => o[0] === want) ? want : opts[0][0]; }
+function sortedGames(key, c) {
+  const k = sortKeyFor(key, c);
+  const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' });
+  const rate = g => Number(g.rating) || 0;
+  const rank = c.list ? new Map(c.list.games.map((id, i) => [id, i])) : null;
+  const cmp = {
+    rank: (a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999), az: byName,
+    high: (a, b) => (rate(b) - rate(a)) || byName(a, b), low: (a, b) => ((rate(a) || 99) - (rate(b) || 99)) || byName(a, b),
+    new: (a, b) => ((Number(b.addedAt) || 0) - (Number(a.addedAt) || 0)) || byName(a, b),
+  }[k] || byName;
+  return c.games.slice().sort(cmp);
+}
+function tilesHTML(list, c, perPage, key) {
+  const pages = [];
+  for (let i = 0; i < list.length; i += perPage) pages.push(list.slice(i, i + perPage));
+  st.pages[key] = Math.min(st.pages[key] || 0, Math.max(0, pages.length - 1));
+  return pages.map((pg, i) => '<div class="fr-page" aria-label="Page ' + (i + 1) + ' of ' + pages.length + '">' + pg.map(g => {
+    const rank = c.list && c.ranked ? c.list.games.indexOf(g.id) + 1 : 0;
+    return '<div class="fr-cover" role="img" aria-label="' + esc((rank ? '#' + rank + ' ' : '') + g.name) + '">' + coverHTML(g, { rank }) + '</div>';
+  }).join('') + '</div>').join('');
+}
+function dotsHTML(key, count) {
+  if (count < 2) return '';
+  let h = '';
+  for (let i = 0; i < count; i++) h += '<span class="fr-dot' + (i === (st.pages[key] || 0) ? ' on' : '') + '"></span>';
+  return h;
+}
+
 function renderProfile() {
   const uid = st.profile;
   const v = getFriendsData()[uid];
   const p = getFriendProfile(uid) || {};
-  const games = theirGames(uid);
-  const shared = sharedGames(uid);
-  const awards = p.showAwards !== 'no' && Array.isArray(p.awards) ? p.awards.slice().reverse() : [];
-  let h = '<div class="fr-screen fr-slide">';
-  h += '<header class="fr-head"><button class="fr-icon" data-act="profile-back" aria-label="Back">' + ICON.back + '</button><div class="fr-title"></div></header>';
-  h += '<div class="fr-scroll">';
-  h += '<div class="fr-hero">' + avatar(uid, 104) + '<h1>' + esc(friendName(uid)) + '</h1>'
+  const name = friendName(uid);
+  const all = theirGames(uid);
+  const shared = collectionFor(uid, 'shared');
+  const lists = friendLists(uid);
+  if (st.row2 !== 'shelf' && !lists.some(l => l.id === st.row2)) st.row2 = 'shelf';
+  const row2 = collectionFor(uid, st.row2);
+  const awards = p.showAwards !== 'no' && Array.isArray(p.awards) ? p.awards.slice().reverse() : null;
+  const accepted = v && v.status === 'accepted';
+  let h = '<div class="fr-screen fr-locked fr-slide">';
+  h += '<header class="fr-head fr-head-tight"><button class="fr-icon" data-act="profile-back" aria-label="Back">' + ICON.back + '</button><div class="fr-title"></div>'
+    + (hosting() && accepted ? inviteButton(uid) : '') + '</header>';
+  h += '<div class="fr-hero fr-hero-tight">' + avatar(uid, 80) + '<h1>' + esc(name) + '</h1>'
     + (p.title ? '<span class="fr-badge">' + esc(p.title) + '</span>' : '')
-    + '<span class="fr-since">' + (v && v.status === 'accepted' ? since(v.addedAt) : 'Friend request pending') + '</span></div>';
-  h += '<div class="fr-stats"><div><strong>' + games.length + '</strong><span>' + (games.length === 1 ? 'game' : 'games') + '</span></div>'
-    + '<div><strong>' + shared.length + '</strong><span>in common</span></div>'
-    + (p.showAwards !== 'no' ? '<div><strong>' + awards.length + '</strong><span>' + (awards.length === 1 ? 'award' : 'awards') + '</span></div>' : '') + '</div>';
-  if (hosting() && v && v.status === 'accepted') h += '<div class="fr-hero-action">' + inviteButton(uid, true) + '</div>';
+    + '<span class="fr-since">' + (accepted ? since(v.addedAt) : 'Friend request pending') + '</span></div>';
+  h += '<div class="fr-stats fr-stats-tight"><div><strong>' + all.length + '</strong><span>' + (all.length === 1 ? 'game' : 'games') + '</span></div>'
+    + '<div><strong>' + shared.games.length + '</strong><span>in common</span></div>'
+    + (awards ? '<button data-act="awards"' + (awards.length ? '' : ' disabled') + '><strong>' + awards.length + '</strong><span>' + (awards.length === 1 ? 'award' : 'awards') + '</span></button>' : '') + '</div>';
 
-  if (shared.length) {
-    h += '<section class="fr-section"><h2>You both own</h2><div class="fr-strip">'
-      + shared.map(g => '<div class="fr-cover">' + coverHTML(g) + '</div>').join('') + '</div></section>';
+  const section = (key, c, headHTML) => {
+    const list = sortedGames(key, c);
+    return '<section class="fr-rows">' + headHTML
+      + (list.length ? '<div class="fr-pager fr-pager-row" data-pager="' + esc(key) + '">' + tilesHTML(list, c, 3, key) + '</div><div class="fr-dots" data-dots="' + esc(key) + '">' + dotsHTML(key, Math.ceil(list.length / 3)) + '</div>'
+        : '<div class="fr-row-empty">' + (key === 'shelf' ? esc(name) + ' hasn’t added any games yet.' : 'Nothing here yet.') + '</div>')
+      + '</section>';
+  };
+  if (shared.games.length) {
+    h += section('shared', shared, '<div class="fr-rows-head"><h2>You both own <span>· ' + shared.games.length + '</span></h2><button class="fr-link fr-see" data-act="see" data-v="shared">See all' + ICON.chevron + '</button></div>');
   }
-  h += '<section class="fr-section"><h2>' + esc(friendName(uid)) + '’s shelf</h2>';
-  h += games.length ? '<div class="fr-shelf">' + games.map(g => '<div class="fr-cover">' + coverHTML(g) + '</div>').join('') + '</div>'
-    : '<div class="fr-card fr-none">No games on their shelf yet.</div>';
-  h += '</section>';
-  if (awards.length) {
-    h += '<section class="fr-section"><h2>Awards</h2><div class="fr-card">' + awards.map(a => '<div class="fr-row"><span class="fr-trophy">' + esc(a.trophy || '🏆') + '</span><div class="fr-row-text"><strong>' + esc(a.category || 'Award') + '</strong>' + (a.stat ? '<span>' + esc(a.stat) + '</span>' : '') + '</div>'
-      + (a.date ? '<span class="fr-date">' + esc(new Date(a.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '</span>' : '') + '</div>').join('') + '</div></section>';
-  }
-  if (v && v.status === 'accepted') h += '<button class="fr-link fr-remove" data-act="remove" data-uid="' + uid + '">Remove friend</button>';
+  const chips = '<div class="fr-chips" role="tablist" aria-label="' + esc(name) + '’s games">'
+    + [['shelf', 'Shelf', all.length]].concat(lists.map(l => [l.id, l.name, collectionFor(uid, l.id).games.length]))
+      .map(([k, label, n]) => '<button class="fr-chip' + (st.row2 === k ? ' on' : '') + '" role="tab" aria-selected="' + (st.row2 === k) + '" data-act="row2" data-v="' + esc(k) + '">' + esc(label) + '<span>' + n + '</span></button>').join('')
+    + '</div>';
+  h += section(st.row2, row2, '<div class="fr-rows-head">' + chips + '<button class="fr-link fr-see" data-act="see" data-v="' + esc(st.row2) + '">See all' + ICON.chevron + '</button></div>');
+  if (accepted) h += '<button class="fr-link fr-remove" data-act="remove" data-uid="' + uid + '">Remove friend</button>';
   h += '</div>';
   if (st.confirmRemove) {
     h += '<div class="fr-sheet-back" data-act="remove-no"></div><div class="fr-sheet" role="alertdialog" aria-label="Remove friend">'
-      + '<div class="fr-grab"></div>' + avatar(uid, 64) + '<h2>Remove ' + esc(friendName(uid)) + '?</h2><p>You will both disappear from each other’s friends list. You can add each other again later.</p>'
+      + '<div class="fr-grab"></div>' + avatar(uid, 64) + '<h2>Remove ' + esc(name) + '?</h2><p>You will both disappear from each other’s friends list. You can add each other again later.</p>'
       + '<div class="fr-two"><button class="fr-secondary" data-act="remove-no">Keep</button><button class="fr-danger" data-act="remove-yes">Remove</button></div></div>';
   }
-  return h + '</div>';
+  if (st.awardsOpen && awards) {
+    h += '<div class="fr-sheet-back" data-act="awards-close"></div><div class="fr-sheet fr-sheet-left" role="dialog" aria-label="Awards"><div class="fr-grab"></div><h2>' + esc(name) + '’s awards</h2>'
+      + '<div class="fr-card fr-sheet-list">' + awards.map(a => '<div class="fr-row"><span class="fr-trophy">' + esc(a.trophy || '🏆') + '</span><div class="fr-row-text"><strong>' + esc(a.category || 'Award') + '</strong>' + (a.stat ? '<span>' + esc(a.stat) + '</span>' : '') + '</div>'
+        + (a.date ? '<span class="fr-date">' + esc(new Date(a.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '</span>' : '') + '</div>').join('') + '</div>'
+      + '<button class="fr-secondary" data-act="awards-close">Close</button></div>';
+  }
+  return h;
+}
+
+function renderExpanded() {
+  const uid = st.profile, key = st.exp;
+  const c = collectionFor(uid, key) || collectionFor(uid, 'shelf');
+  const lists = friendLists(uid);
+  const list = sortedGames(key, c);
+  const name = friendName(uid);
+  const title = key === 'shared' ? 'You both own' : key === 'shelf' ? name + '’s shelf' : c.label;
+  const perPage = st.expPerPage || 12;
+  let h = '<div class="fr-screen fr-locked fr-slide">';
+  h += '<header class="fr-head"><button class="fr-icon" data-act="exp-back" aria-label="Back to ' + esc(name) + '’s profile">' + ICON.back + '</button>'
+    + avatar(uid, 38) + '<div class="fr-title"><h1>' + esc(title) + '</h1><span>' + list.length + (list.length === 1 ? ' game' : ' games') + (c.ranked ? ' · ranked by ' + esc(name) : '') + '</span></div></header>';
+  const tabs = (sharedGames(uid).length ? [['shared', 'In common', sharedGames(uid).length]] : []).concat([['shelf', 'Shelf', theirGames(uid).length]])
+    .concat(lists.map(l => [l.id, l.name, collectionFor(uid, l.id).games.length]));
+  h += '<div class="fr-exp-bar"><div class="fr-chips" role="tablist" aria-label="Which games">' + tabs.map(([k, label, n]) => '<button class="fr-chip fr-chip-big' + (key === k ? ' on' : '') + '" role="tab" aria-selected="' + (key === k) + '" data-act="see" data-v="' + esc(k) + '">' + esc(label) + '<span>' + n + '</span></button>').join('') + '<span class="fr-chips-end"></span></div>'
+    + '<button class="fr-sortbtn" data-act="sort" aria-label="Sort: ' + esc((sortOptionsFor(c).find(o => o[0] === sortKeyFor(key, c)) || SORTS[0])[2]) + '">' + ICON.sort + esc((sortOptionsFor(c).find(o => o[0] === sortKeyFor(key, c)) || SORTS[0])[1]) + '</button></div>';
+  h += list.length ? '<div class="fr-pager fr-pager-grid" data-pager="exp:' + esc(key) + '">' + tilesHTML(list, c, perPage, 'exp:' + key) + '</div><div class="fr-dots fr-dots-big" data-dots="exp:' + esc(key) + '">' + dotsHTML('exp:' + key, Math.ceil(list.length / perPage)) + '</div>'
+    : '<div class="fr-empty"><p>No games here yet.</p></div>';
+  h += '</div>';
+  if (st.sortOpen) {
+    const cur = sortKeyFor(key, c);
+    h += '<div class="fr-sheet-back" data-act="sort-close"></div><div class="fr-sheet fr-sheet-left" role="dialog" aria-label="Sort by"><div class="fr-grab"></div><h2>Sort by</h2>'
+      + sortOptionsFor(c).map(([k, , label]) => '<button class="fr-radio' + (cur === k ? ' on' : '') + '" role="radio" aria-checked="' + (cur === k) + '" data-act="sort-pick" data-v="' + k + '"><span>' + label + '</span><span class="fr-radio-dot"></span></button>').join('') + '</div>';
+  }
+  return h;
+}
+
+// Size covers to the space the screen gives: rows of 3 on the profile, a 3 × 4 grid in See all.
+function sizePagers() {
+  const el = root();
+  if (!el) return;
+  el.querySelectorAll('.fr-pager').forEach(pg => {
+    const W = pg.clientWidth, H = pg.clientHeight;
+    if (!W || !H) return;
+    const tileW = (W - 40 - 20) / 3;
+    if (pg.classList.contains('fr-pager-row')) {
+      pg.style.setProperty('--tile-w', tileW.toFixed(1) + 'px');
+      pg.style.setProperty('--tile-h', Math.min(H - 2, tileW * 1.62).toFixed(1) + 'px');
+    } else {
+      const rows = Math.max(1, Math.min(4, Math.floor((H - 8 + 10) / (104 + 10))));
+      if (rows * 3 !== (st.expPerPage || 12)) { st.expPerPage = rows * 3; render(); return; }
+      pg.style.setProperty('--tile-w', tileW.toFixed(1) + 'px');
+      pg.style.setProperty('--tile-h', ((H - 8 - 10 * (rows - 1)) / rows).toFixed(1) + 'px');
+    }
+    const key = pg.getAttribute('data-pager');
+    pg.scrollLeft = (st.pages[key] || 0) * pg.clientWidth;
+  });
+  fitCoverNames(el);
+}
+let pagerRaf = 0;
+function onPagerScroll(e) {
+  const pg = e.target;
+  if (!pg || !pg.classList || !pg.classList.contains('fr-pager')) return;
+  cancelAnimationFrame(pagerRaf);
+  pagerRaf = requestAnimationFrame(() => {
+    const key = pg.getAttribute('data-pager');
+    const i = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth));
+    if (i === (st.pages[key] || 0)) return;
+    st.pages[key] = i;
+    const dots = root().querySelector('[data-dots="' + CSS.escape(key) + '"]');
+    if (dots) [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
+  });
 }
 
 function render() {
@@ -210,10 +330,12 @@ function render() {
   // Friend or request vanished (removed elsewhere): leave their profile
   if (st.view === 'profile' && !getFriendsData()[st.profile]) { st.view = 'list'; st.profile = null; st.confirmRemove = null; }
   const sc = el.querySelector('.fr-scroll');
-  const keep = sc ? sc.scrollTop : 0, sameView = el.getAttribute('data-view') === st.view;
+  const keep = sc ? sc.scrollTop : 0;
   const focusId = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
-  el.innerHTML = st.view === 'add' ? renderAdd() : st.view === 'profile' ? renderProfile() : renderList();
-  el.setAttribute('data-view', st.view);
+  const viewKey = st.view === 'profile' && st.exp ? 'exp' : st.view;
+  const sameView = el.getAttribute('data-view') === viewKey;
+  el.innerHTML = st.view === 'add' ? renderAdd() : st.view === 'profile' ? (st.exp ? renderExpanded() : renderProfile()) : renderList();
+  el.setAttribute('data-view', viewKey);
   if (!sameView) el.querySelectorAll('.fr-slide').forEach(n => n.classList.add('fr-in'));
   else el.querySelectorAll('.fr-slide').forEach(n => n.classList.remove('fr-slide'));
   const sc2 = el.querySelector('.fr-scroll');
@@ -221,6 +343,7 @@ function render() {
   if (focusId) { const f = document.getElementById(focusId); if (f) { f.focus(); if (f.setSelectionRange && f.value) f.setSelectionRange(f.value.length, f.value.length); } }
   if (st.view === 'list') filterRows();
   if (st.codeSheet) drawQR();
+  if (st.view === 'profile') sizePagers();
 }
 
 function drawQR() {
@@ -262,6 +385,7 @@ export function openFriendsScreen(opts) {
   if (!el) return;
   st.open = true; st.search = ''; st.codeSheet = false; st.confirmRemove = null; st.copied = false;
   st.view = opts && opts.profile ? 'profile' : 'list';
+  st.exp = null; st.row2 = 'shelf'; st.pages = {}; st.sortOpen = false; st.awardsOpen = false;
   st.profile = opts && opts.profile ? opts.profile : null;
   st.add = { code: '', status: '', tone: '', busy: false, sent: null };
   el.removeAttribute('data-view');
@@ -304,8 +428,16 @@ async function onClick(e) {
       return;
     case 'accept': t.disabled = true; haptic(20); await window.acceptFriend(uid); render(); return;
     case 'decline': case 'cancel': t.disabled = true; await window.declineFriend(uid); render(); return;
-    case 'profile': st.view = 'profile'; st.profile = uid; render(); return;
-    case 'profile-back': st.view = 'list'; st.profile = null; st.confirmRemove = null; render(); return;
+    case 'profile': st.view = 'profile'; st.profile = uid; st.exp = null; st.row2 = 'shelf'; st.pages = {}; render(); return;
+    case 'profile-back': st.view = 'list'; st.profile = null; st.confirmRemove = null; st.exp = null; st.awardsOpen = false; render(); return;
+    case 'row2': st.row2 = t.getAttribute('data-v'); st.pages[st.row2] = 0; render(); return;
+    case 'see': st.exp = t.getAttribute('data-v'); st.pages['exp:' + st.exp] = 0; st.sortOpen = false; render(); return;
+    case 'exp-back': st.exp = null; st.sortOpen = false; render(); return;
+    case 'sort': st.sortOpen = true; render(); return;
+    case 'sort-close': st.sortOpen = false; render(); return;
+    case 'sort-pick': st.sorts[st.exp] = t.getAttribute('data-v'); if (st.exp === st.row2) st.pages[st.row2] = 0; st.pages['exp:' + st.exp] = 0; st.sortOpen = false; haptic(8); render(); return;
+    case 'awards': st.awardsOpen = true; render(); return;
+    case 'awards-close': st.awardsOpen = false; render(); return;
     case 'invite': t.disabled = true; await window.inviteFriendToRoom(uid); render(); return;
     case 'remove': st.confirmRemove = uid; render(); return;
     case 'remove-no': st.confirmRemove = null; render(); return;
@@ -331,6 +463,9 @@ function onKey(e) {
   if (e.key === 'Escape') {
     if (st.codeSheet) st.codeSheet = false;
     else if (st.confirmRemove) st.confirmRemove = null;
+    else if (st.sortOpen) st.sortOpen = false;
+    else if (st.awardsOpen) st.awardsOpen = false;
+    else if (st.exp) st.exp = null;
     else if (st.view !== 'list') { st.view = 'list'; st.profile = null; }
     else { window.closeFriendsOverlay(); return; }
     render(); return;
@@ -347,6 +482,9 @@ function init() {
   if (!el) return;
   el.addEventListener('click', onClick);
   el.addEventListener('input', onInput);
+  el.addEventListener('scroll', onPagerScroll, true);
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (st.open && st.view === 'profile') sizePagers(); }, 120); });
   document.addEventListener('keydown', onKey);
   registerFriendsScreen({
     render,

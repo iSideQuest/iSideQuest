@@ -30,6 +30,7 @@ When something breaks, find the feature below and open only that file.
 | `game-notes.js` | Game notes |
 | `friends.js` | Friends, friend codes/QR, invites, friend profiles, friend-request popups |
 | `friends-screen.js` | Full-screen Friends UI: list, requests, add by code/QR, friend profile with their shelf (uses `coverHTML` from library.js). Styles in `css/friends.css`. friends.js keeps data, listeners and Firebase writes and calls the screen through `registerFriendsScreen` |
+| `lists-store.js` | Favorites, Top 10 and custom game lists. Private lists sync to `privatePhotos/<uid>/_lists` (owner-only), lists shown on the profile to `users/<uid>/lists` (friends can read). Used by library.js and friends-screen.js |
 | `lobby-render.js` | Lobby list and wheel rendering |
 | `scrollbars.js` | Custom side scrollbars, listener cleanup |
 | `victory-points.js` | VP entry, VP dial, calculator, nudge/rounds dials, per-round VP, VP-only ceremony |

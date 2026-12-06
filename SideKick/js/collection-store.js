@@ -120,3 +120,8 @@ export async function deleteCollectionRecord(id) {
   }
   return null;
 }
+
+// Shared with lists-store.js so lists sync with the same database helpers.
+export function getStoreServices() {
+  return collectionServices;
+}

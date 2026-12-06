@@ -1,0 +1,147 @@
+// lists-store.js — Favorites, Top 10 and custom game lists.
+//
+// A list is { id, name, kind: 'fav'|'top10'|'custom', ranked, public, games: [gameId…], createdAt }.
+// Every list starts private. Where it is saved decides who can read it:
+//   private → privatePhotos/<uid>/_lists/<id>  (only you; that path's rule is owner-only)
+//   public  → users/<uid>/lists/<id>           (you and your friends)
+// Switching "Show on my profile" moves the list from one place to the other.
+// Guests (and offline use) keep lists on this device only.
+import { getStoreServices } from './collection-store.js?v=353';
+
+export const TOP10_MAX = 10;
+export const listsState = { lists: [], loaded: false };
+
+const DEFAULTS = () => [
+  { id: 'fav', name: 'Favorites', kind: 'fav', ranked: false, public: false, games: [], createdAt: 1 },
+  { id: 'top10', name: 'Top 10', kind: 'top10', ranked: true, public: false, games: [], createdAt: 2 },
+];
+
+function svc() { return getStoreServices(); }
+function user() { const u = svc().getCurrentUser(); return u && u.uid ? u : null; }
+function uid() { const u = user(); return u ? u.uid : 'guest'; }
+function localKey() { return 'sk_lists_' + uid(); }
+function clean(l) {
+  return {
+    id: String(l.id), name: String(l.name || 'List').slice(0, 40),
+    kind: l.kind === 'fav' || l.kind === 'top10' ? l.kind : 'custom',
+    ranked: !!l.ranked, public: !!l.public,
+    games: Array.isArray(l.games) ? l.games.filter(Boolean).map(String) : (l.games && typeof l.games === 'object' ? Object.values(l.games).map(String) : []),
+    createdAt: Number(l.createdAt) || Date.now(),
+  };
+}
+function withDefaults(lists) {
+  const out = lists.map(clean);
+  DEFAULTS().forEach(d => { if (!out.some(l => l.id === d.id)) out.push(d); });
+  return out.sort((a, b) => a.createdAt - b.createdAt);
+}
+function saveLocal() {
+  try { localStorage.setItem(localKey(), JSON.stringify(listsState.lists)); } catch {}
+}
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem(localKey()) || '[]'); } catch { return []; }
+}
+
+export async function loadLists() {
+  let lists = loadLocal();
+  const u = user(), db = svc().getDb && svc().getDb();
+  if (u && db && svc().get) {
+    try {
+      const [pub, priv] = await Promise.all([
+        svc().get(svc().ref(db, 'users/' + u.uid + '/lists')),
+        svc().get(svc().ref(db, 'privatePhotos/' + u.uid + '/_lists')),
+      ]);
+      const remote = [];
+      const add = (snap, isPublic) => { const v = snap && snap.val ? snap.val() : null; if (v) Object.keys(v).forEach(k => remote.push(Object.assign({}, v[k], { id: k, public: isPublic }))); };
+      add(pub, true); add(priv, false);
+      if (remote.length) lists = remote;
+      else if (lists.length) lists.forEach(l => saveRemote(clean(l))); // first sign-in on this device: upload
+    } catch {}
+  }
+  listsState.lists = withDefaults(lists);
+  listsState.loaded = true;
+  saveLocal();
+  return listsState.lists;
+}
+
+async function saveRemote(list) {
+  const u = user(), db = svc().getDb && svc().getDb();
+  if (!u || !db) return null;
+  const pubPath = 'users/' + u.uid + '/lists/' + list.id, privPath = 'privatePhotos/' + u.uid + '/_lists/' + list.id;
+  const rec = { name: list.name, kind: list.kind, ranked: list.ranked, games: list.games, createdAt: list.createdAt };
+  try {
+    const updates = {};
+    updates[list.public ? pubPath : privPath] = rec;
+    updates[list.public ? privPath : pubPath] = null;
+    await svc().update(svc().ref(db), updates);
+    return null;
+  } catch (e) { return e; }
+}
+
+export function getList(id) { return listsState.lists.find(l => l.id === id) || null; }
+export function listsWith(gameId) { return listsState.lists.filter(l => l.games.includes(String(gameId))); }
+export function isFavorite(gameId) { const f = getList('fav'); return !!(f && f.games.includes(String(gameId))); }
+
+export async function saveList(list) {
+  const i = listsState.lists.findIndex(l => l.id === list.id);
+  const c = clean(list);
+  if (i >= 0) listsState.lists[i] = c; else listsState.lists.push(c);
+  saveLocal();
+  return saveRemote(c);
+}
+
+// Returns { ok, full } — Top 10 refuses an 11th game.
+export async function toggleInList(listId, gameId) {
+  const l = getList(listId);
+  if (!l) return { ok: false };
+  const id = String(gameId);
+  const has = l.games.includes(id);
+  if (!has && l.kind === 'top10' && l.games.length >= TOP10_MAX) return { ok: false, full: true };
+  const next = Object.assign({}, l, { games: has ? l.games.filter(g => g !== id) : l.games.concat(id) });
+  await saveList(next);
+  return { ok: true, added: !has };
+}
+export function toggleFavorite(gameId) { return toggleInList('fav', gameId); }
+
+export async function moveInList(listId, from, to) {
+  const l = getList(listId);
+  if (!l || from === to || from < 0 || to < 0 || from >= l.games.length || to >= l.games.length) return;
+  const games = l.games.slice();
+  const [g] = games.splice(from, 1);
+  games.splice(to, 0, g);
+  await saveList(Object.assign({}, l, { games }));
+}
+
+export async function createList(name, ranked) {
+  const list = { id: 'l_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: String(name || '').trim() || 'New list', kind: 'custom', ranked: !!ranked, public: false, games: [], createdAt: Date.now() };
+  await saveList(list);
+  return getList(list.id);
+}
+
+export async function deleteList(id) {
+  const l = getList(id);
+  if (!l || l.kind !== 'custom') return;
+  listsState.lists = listsState.lists.filter(x => x.id !== id);
+  saveLocal();
+  const u = user(), db = svc().getDb && svc().getDb();
+  if (u && db) {
+    const updates = {};
+    updates['users/' + u.uid + '/lists/' + id] = null;
+    updates['privatePhotos/' + u.uid + '/_lists/' + id] = null;
+    try { await svc().update(svc().ref(db), updates); } catch {}
+  }
+}
+
+// A game left the collection: take it out of every list too.
+export async function forgetGame(gameId) {
+  const id = String(gameId);
+  for (const l of listsState.lists.filter(x => x.games.includes(id))) {
+    await saveList(Object.assign({}, l, { games: l.games.filter(g => g !== id) }));
+  }
+}
+
+// A friend's profile data → their public lists (only public ones are stored there).
+export function publicListsOf(profile) {
+  const obj = profile && profile.lists && typeof profile.lists === 'object' ? profile.lists : {};
+  return Object.keys(obj).map(k => clean(Object.assign({}, obj[k], { id: k, public: true })))
+    .sort((a, b) => a.createdAt - b.createdAt);
+}
