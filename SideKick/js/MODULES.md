@@ -26,7 +26,7 @@ When something breaks, find the feature below and open only that file.
 | `ui-mode.js` | Classic/Wheel/Table mode and the in-game table render |
 | `lobby-table.js` | Lobby view toggle, table layout grid, drag-to-seat |
 | `manage-players.js` | Host Manage Players panel, skip, kick |
-| `duel.js` | Duel for first player |
+| `duel.js` | Duel for first player: full screen (`#duel-screen`, `css/duel.css`, reuses fr-* pieces from `css/friends.css`). Host creates `rooms/<code>/duel` `{ v:2, type, opt, seed, roster, status }`; each phone plays and times itself, writes `duel/entries/<id>`; host writes the winner when everyone is done. Duels: Blind Timer, Quick Draw, Bullseye, Lowest Unique, Tap Frenzy. |
 | `game-notes.js` | Game notes |
 | `friends.js` | Friends, friend codes/QR, invites, friend profiles, friend-request popups |
 | `friends-screen.js` | Full-screen Friends UI: list, requests, add by code/QR, friend profile with their shelf (uses `coverHTML` from library.js). Styles in `css/friends.css`. friends.js keeps data, listeners and Firebase writes and calls the screen through `registerFriendsScreen` |

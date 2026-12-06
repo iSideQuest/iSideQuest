@@ -1628,9 +1628,11 @@ function listenLobby() {
       set_duelWinnerId(null);
     } else if (room.duel && room.duel.winnerId) {
       set_duelWinnerId(room.duel.winnerId);
-    } else if (room.duel && room.duel.status === 'countdown') {
+    } else if (room.duel && (room.duel.status === 'countdown' || room.duel.status === 'open')) {
       set_duelWinnerId(null);
     }
+    // Duel screen: picks the duel back up if the host's page reloaded mid-duel
+    if (room.duel && room.duel.v === 2) handleDuelState(room.duel);
     // If duel was removed (Continue clicked), keep duelWinnerId for crown
 
     // Invite status lifecycle:
@@ -1696,7 +1698,7 @@ function listenWaitingLobby() {
 
     // Listen for duel in lobby
     if (room.duel && room.duel.status && room.duel.status !== 'finished') {
-      if (room.duel.status === 'countdown') set_duelWinnerId(null);
+      if (room.duel.status === 'countdown' || room.duel.status === 'open') set_duelWinnerId(null);
       handleDuelState(room.duel);
     } else if (room.tapFirstId) {
       set_duelWinnerId(null);

@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="css/styles.css?v=369">
 <link rel="stylesheet" href="css/library.css">
 <link rel="stylesheet" href="css/friends.css">
+<link rel="stylesheet" href="css/duel.css">
 </head>
 <body>
   <div class="uiverse-midnight-sky" style="display:none">
@@ -1899,85 +1900,12 @@
   </div>
 </div>
 
+<!-- Duel for 1st player: full screen (js/duel.js, css/duel.css) -->
+<div id="duel-screen" aria-hidden="true" role="region" aria-label="Duel"></div>
+
 <!-- ═══════════════════════════════════════════ -->
 <!--  PLAYER PICKER TOOL OVERLAY                 -->
 <!-- ═══════════════════════════════════════════ -->
-<!-- ═══════════════════════════════════════════ -->
-<!--  DUEL MODE SELECTION                       -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="duel-overlay" id="duel-mode-overlay">
-  <div class="duel-modal">
-    <div class="duel-modal-title">⚔️ Duel For 1st Player</div>
-    <div style="font-size:0.8rem;color:var(--muted);text-align:center;margin-bottom:0.5rem;">Choose a duel mode</div>
-    <div class="turn-mode-btns">
-      <button class="turn-mode-btn" onclick="selectDuelMode('fastest')">
-        <span class="tm-icon">⚡</span>
-        <span>Fastest</span>
-        <span>Tapper</span>
-      </button>
-      <button class="turn-mode-btn" onclick="selectDuelMode('timetap')">
-        <span class="tm-icon">⏱️</span>
-        <span>Time</span>
-        <span>Tap</span>
-      </button>
-    </div>
-      <button class="btn-secondary btn-sm" style="width:100%;" onclick="cancelDuelSetup()">Cancel</button>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!--  DUEL FOR 1ST PLAYER — HOST SETUP          -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="duel-overlay" id="duel-setup-overlay">
-  <div class="duel-modal">
-    <div class="duel-modal-title" id="duel-setup-title">⚔️ Duel For 1st Player</div>
-    <div style="font-size:0.8rem;color:var(--muted);text-align:center;" id="duel-setup-subtitle">Set the duel duration</div>
-    <div class="duel-timer-value" id="duel-timer-display">10s</div>
-    <div style="position:relative;width:11.25rem;height:11.25rem;">
-      <div id="duel-dial-outer" style="position:relative;width:11.25rem;height:11.25rem;border-radius:50%;background:#111;border:0.25rem solid #000;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;">
-        <div style="position:absolute;inset:0;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;">
-          <div id="duel-dial-center" style="position:relative;width:5.625rem;height:5.625rem;border-radius:50%;background:#000;display:flex;align-items:center;justify-content:center;z-index:2;border:0.1875rem solid #222;">
-            <span style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;" id="duel-dial-label">Seconds</span>
-          </div>
-        </div>
-        <div id="duel-dial-knob" style="position:absolute;width:2.25rem;height:2.25rem;border-radius:50%;background:#888;border:0.125rem solid #aaa;top:-1.125rem;left:50%;transform:translateX(-50%);z-index:3;box-shadow:0 0.125rem 0.5rem rgba(0,0,0,0.5);pointer-events:none;"></div>
-        <div style="position:absolute;right:0.5rem;top:50%;transform:translateY(-50%);font-size:1.5rem;font-weight:900;color:#4ade80;pointer-events:none;text-shadow:0 0 0.5rem rgba(74,222,128,0.5);">+</div>
-        <div style="position:absolute;left:0.5rem;top:50%;transform:translateY(-50%);font-size:1.5rem;font-weight:900;color:#e74c3c;pointer-events:none;text-shadow:0 0 0.5rem rgba(231,76,60,0.5);">−</div>
-      </div>
-    </div>
-    <input type="hidden" id="duel-duration-input" value="10">
-    <button class="btn-primary" style="width:100%;" onclick="startDuelFromSetup()">⚔️ Duel!</button>
-      <button class="btn-secondary btn-sm" style="width:100%;" onclick="cancelDuelSetup()">Cancel</button>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!--  DUEL FOR 1ST PLAYER — ALL PLAYERS         -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="duel-overlay" id="duel-live-overlay" style="z-index:9665;">
-  <div id="duel-live-content" style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;text-align:center;padding-bottom:6.25rem;">
-    <div id="duel-live-title" style="font-size:1.2rem;font-weight:800;color:var(--text);margin-bottom:0.5rem;">⚔️ DUEL!</div>
-    <div id="duel-live-main" style="font-size:5rem;font-weight:900;color:#fff;line-height:1;min-height:5rem;">3</div>
-    <div id="duel-live-sub" style="font-size:0.9rem;color:var(--muted);margin-top:0.5rem;min-height:1.2em;">Get Ready!</div>
-  </div>
-  <button class="nudge-btn" id="duel-tap-btn" style="display:none;position:absolute;bottom:3.125rem;left:50%;transform:translateX(-50%);outline-color:rgba(74,222,128,0.5);--primary:74,222,128;--secondary:22,101,52;" onpointerdown="onDuelTap(event)">
-    <div class="back"></div>
-    <div class="front">TAP</div>
-  </button>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!--  DUEL FOR 1ST PLAYER — SCOREBOARD          -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="duel-overlay" id="duel-score-overlay">
-  <div class="duel-modal">
-    <div class="duel-modal-title">🏆 Duel Results</div>
-    <div id="duel-score-winner" style="font-size:1.1rem;font-weight:800;color:#fbbf24;text-align:center;"></div>
-    <div id="duel-score-list" style="display:flex;flex-direction:column;gap:0.4rem;width:100%;"></div>
-    <button class="btn-primary" style="width:100%;margin-top:0.4rem;" id="duel-continue-btn" onclick="duelContinue()">Continue <span class="play-tri">▶</span></button>
-    <div id="duel-waiting-text" style="display:none;font-size:0.8rem;color:var(--muted);text-align:center;margin-top:0.3rem;">Waiting for host to continue...</div>
-  </div>
-</div>
 
 <div class="picker-overlay" id="picker-overlay">
   <div class="picker-modal">

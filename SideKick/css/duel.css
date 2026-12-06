@@ -1,0 +1,95 @@
+/* Duel screen (js/duel.js). Same look as the Friends screen and the Library:
+   it reuses the fr-* pieces from css/friends.css and adds the duel parts here. */
+#duel-screen { position: fixed; inset: 0; z-index: 9600; display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; }
+#duel-screen.show { display: block; animation: lib-in 0.22s ease-out; }
+
+/* Undo app-wide button styles here (low priority), same as the Friends screen */
+:where(#duel-screen) button { width: auto; padding: 0; margin: 0; border-radius: 0; font-size: inherit; font-weight: inherit; font-family: inherit; line-height: normal; box-shadow: none; text-transform: none; letter-spacing: normal; -webkit-tap-highlight-color: transparent; transition: transform 0.12s, background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s; }
+#duel-screen button:hover:not(:disabled):not(:active) { transform: none; }
+#duel-screen button:active:not(:disabled) { transform: scale(0.97); }
+#duel-screen button:focus-visible, #duel-screen [role="button"]:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+
+.dl-head-ic { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.dl-ic { width: 48px; height: 48px; flex: none; border-radius: 16px; background: color-mix(in srgb, var(--accent, #7c5cbf) 22%, transparent); display: inline-flex; align-items: center; justify-content: center; font-size: 26px; line-height: 1; }
+.dl-ic-big { width: 72px; height: 72px; border-radius: 24px; font-size: 40px; }
+.dl-len { flex: none; font-size: 12px; font-weight: 700; color: var(--muted, #9c9ab8); white-space: nowrap; }
+.dl-wide { width: 100%; }
+.dl-you { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 8px; margin-left: 4px; vertical-align: 2px; background: rgba(255,255,255,0.08); color: var(--muted, #c9c6e4); }
+
+/* Start sheet options */
+.dl-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.dl-opt > span { font-size: 13px; font-weight: 800; color: var(--muted, #9c9ab8); }
+.dl-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#duel-screen .dl-chip { height: 40px; min-width: 58px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: var(--text, #f0eeff); font-size: 15px; font-weight: 800; cursor: pointer; }
+#duel-screen .dl-chip.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+
+/* Ready card and locked-in banner */
+.dl-ready { align-items: center; text-align: center; padding: 22px 18px; }
+.dl-ready h2 { margin: 0; font-size: 22px; font-weight: 900; }
+.dl-ready p { margin: 0; max-width: 330px; font-size: 15px; line-height: 1.45; color: var(--muted, #9c9ab8); }
+.dl-ready .fr-primary { margin-top: 6px; }
+.dl-locked strong { display: inline-flex; align-items: center; gap: 6px; color: #4ade80; }
+
+/* Player status */
+.dl-row { min-height: 62px; }
+.dl-st { flex: none; height: 28px; padding: 0 11px; border-radius: 14px; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 800; background: rgba(255,255,255,0.06); color: var(--muted, #9c9ab8); white-space: nowrap; }
+.dl-st.play { background: color-mix(in srgb, var(--accent, #7c5cbf) 32%, transparent); color: #fff; animation: dl-pulse 1.2s ease-in-out infinite; }
+.dl-st.done { background: rgba(74,222,128,0.14); color: #4ade80; }
+@keyframes dl-pulse { 50% { opacity: 0.55; } }
+#duel-screen .dl-endnow { align-self: center; }
+
+/* The play area */
+.dl-stage { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; min-height: 100%; padding-bottom: 8px; user-select: none; -webkit-user-select: none; }
+.dl-meter { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dl-big { font-size: 76px; font-weight: 900; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; min-height: 76px; }
+.dl-mid { font-size: 52px; min-height: 56px; }
+.dl-big.dl-hidden { color: var(--muted, #9c9ab8); opacity: 0.6; }
+.dl-tick { animation: lib-pop 0.35s ease-out; }
+.dl-sub { font-size: 14px; font-weight: 700; color: var(--muted, #9c9ab8); }
+.dl-pad { width: 100%; min-height: 200px; box-sizing: border-box; border-radius: 28px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: var(--text, #f0eeff); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 26px; font-weight: 900; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background 0.08s, transform 0.08s; }
+.dl-pad:active { transform: scale(0.985); }
+.dl-pad-tall { min-height: 42vh; }
+.dl-pad.accent { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+.dl-pad.wait { background: #b4232a; border-color: transparent; color: #fff; }
+.dl-pad.go { background: #22c55e; border-color: transparent; color: #052e12; font-size: 40px; }
+.dl-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.dl-bar i { display: block; height: 100%; width: 100%; background: var(--accent-light, #b9a3ee); }
+
+/* Bullseye */
+.dl-track { position: relative; height: 72px; border-radius: 22px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); overflow: hidden; }
+.dl-track::before { content: ''; position: absolute; top: 0; bottom: 0; left: 46%; width: 8%; background: color-mix(in srgb, var(--accent, #7c5cbf) 38%, transparent); }
+.dl-track::after { content: ''; position: absolute; top: 10px; bottom: 10px; left: 50%; width: 2px; margin-left: -1px; background: var(--accent-light, #b9a3ee); border-radius: 1px; }
+.dl-mark { position: absolute; top: 8px; bottom: 8px; left: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.7); z-index: 1; }
+.dl-shots { display: flex; justify-content: center; gap: 8px; }
+.dl-shot { min-width: 62px; height: 30px; padding: 0 10px; box-sizing: border-box; border-radius: 15px; background: rgba(255,255,255,0.06); color: var(--muted, #9c9ab8); font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.dl-shot.on { background: color-mix(in srgb, var(--accent, #7c5cbf) 30%, transparent); color: #fff; }
+
+/* Lowest Unique */
+.dl-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; width: 100%; margin-top: 4px; }
+#duel-screen .dl-num { aspect-ratio: 1; border-radius: 18px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: var(--text, #f0eeff); font-size: 24px; font-weight: 900; cursor: pointer; }
+#duel-screen .dl-num.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; transform: scale(1.05); }
+
+/* Results */
+.dl-win { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 4px 0 2px; }
+.dl-win .fr-avatar { animation: lib-pop 0.45s ease-out; }
+.dl-crown { font-size: 30px; line-height: 1; margin-bottom: -14px; position: relative; z-index: 1; animation: lib-land 0.7s ease-out 0.2s both; }
+.dl-win h1 { margin: 6px 0 0; font-size: 27px; font-weight: 900; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.dl-win > span:last-child { font-size: 14px; color: var(--muted, #9c9ab8); }
+.dl-rank { width: 24px; flex: none; text-align: center; font-size: 16px; font-weight: 900; color: var(--muted, #9c9ab8); }
+.dl-rank.g { color: #fbbf24; } .dl-rank.s { color: #c9ccd6; } .dl-rank.b { color: #cd7f32; }
+.dl-score { flex: none; text-align: right; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.dl-score.win { color: var(--accent-light, #b9a3ee); }
+.dl-row-win { background: color-mix(in srgb, var(--accent, #7c5cbf) 14%, transparent); }
+.dl-row-in { animation: lib-in 0.35s ease-out both; }
+.dl-foot { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 8px 20px 16px; }
+.dl-wait { text-align: center; font-size: 14px; font-weight: 700; color: var(--muted, #9c9ab8); padding: 14px 0; }
+
+@media (max-width: 380px) {
+  .dl-foot { padding-left: 14px; padding-right: 14px; }
+  .dl-big { font-size: 64px; }
+  .dl-nums { gap: 8px; }
+}
+@media (max-height: 680px) {
+  .dl-pad-tall { min-height: 34vh; }
+  .dl-pad { min-height: 160px; }
+}
