@@ -1,5 +1,5 @@
 // Collection database search and barcode discovery. Editor/storage are injected modules.
-import { collectionState } from './collection-store.js?v=352';
+import { collectionState } from './collection-store.js?v=353';
 
 const collectionDiscoveryServices = {
   getDb: () => null,
@@ -17,7 +17,7 @@ export function configureCollectionDiscovery(services = {}) {
 let gameDatabaseCache = null;
 let gameDatabaseLoading = false;
 
-async function loadGameDatabase() {
+export async function loadGameDatabase() {
   if (gameDatabaseCache) return gameDatabaseCache;
   if (gameDatabaseLoading) return [];
   gameDatabaseLoading = true;

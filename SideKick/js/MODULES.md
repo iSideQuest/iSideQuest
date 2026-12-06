@@ -35,9 +35,17 @@ When something breaks, find the feature below and open only that file.
 | `drag-reorder.js` | Drag to reorder |
 | `dnd.js` | D&D turn components |
 | `dialog.js` | `showAlert` / `showConfirm` / `showPrompt` dialogs |
+| `library.js` (+ `css/library.css`) | The Library: the player's board game collection. Browse with Tonight filters, Shelf mode (covers only), swipe pages of whole covers, generated covers, game page, Add a game. Reuses `collection-store.js` (data), `collection-discovery.js` (database search, barcode) and `collection-editor.js` (editing, photos). Opened from the menu with `openLibrary()`. |
 
 Older extracted modules (sound, i18n-data, feature-data, theme, tours,
-collection-*, loot-shelf) work as before.
+collection-*, loot-shelf) work as before. My Collection, Collection Shelf and
+Loot Shelf are no longer in the menu (the Library replaces them) but their
+code is still here. Loot Shelf games are copied into the collection the first
+time someone opens the Library.
+
+Every file must import `collection-store.js` with the SAME `?v=` value. Two
+different values load two separate copies of the collection, and screens
+then disagree about which games exist.
 
 ## Rules that keep this working
 

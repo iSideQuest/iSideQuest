@@ -28,6 +28,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="css/styles.css?v=369">
+<link rel="stylesheet" href="css/library.css">
 </head>
 <body>
   <div class="uiverse-midnight-sky" style="display:none">
@@ -1337,14 +1338,8 @@
       <div class="profile-menu-item" onclick="openThemesOverlay()">
         <div class="profile-menu-title" data-i18n="themes">Themes</div>
       </div>
-      <div class="profile-menu-item" onclick="openMyCollection()">
-        <div class="profile-menu-title" data-i18n="myCollection">My Collection</div>
-      </div>
-      <div class="profile-menu-item" onclick="openCollectionShelf()">
-        <div class="profile-menu-title">Collection Shelf</div>
-      </div>
-      <div class="profile-menu-item" onclick="openLootShelf()">
-        <div class="profile-menu-title">Loot Shelf</div>
+      <div class="profile-menu-item" onclick="openLibrary()">
+        <div class="profile-menu-title">Library</div>
       </div>
       <div class="profile-menu-item" onclick="openToolsOverlay(true)">
         <div class="profile-menu-title" data-i18n="SideKick Tools">Game Features</div>
@@ -2827,5 +2822,7 @@ if ('serviceWorker' in navigator) {
 <div id="overlay-kb" class="custom-kb" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:100000;padding:0.25rem 0.2rem calc(0.5rem + env(safe-area-inset-bottom, 0));background:rgba(10,10,15,0.97);border-top:1px solid var(--border);box-sizing:border-box;"></div>
 
 
+<!-- Library: board game collection (js/library.js, css/library.css) -->
+<div id="library" aria-hidden="true" role="region" aria-label="Library"></div>
 </body>
 </html>

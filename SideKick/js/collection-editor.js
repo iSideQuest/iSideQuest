@@ -279,7 +279,12 @@ window.saveCollectionGame = async function() {
   const maxP = parseInt(document.getElementById('ce-max').value, 10) || minP;
   const photoDataUrl = collectionEditorServices.getPhotoData();
   const pendingUPC = collectionEditorServices.getPendingUPC();
+  // Keep fields this form doesn't manage (cover colour/pattern, order, added date).
+  const previous = collectionEditingId ? collectionState.games.find(g => g.id === collectionEditingId) : null;
+  const kept = {};
+  if (previous) Object.keys(previous).forEach(k => { if (/^(cover|order$|addedAt$)/.test(k)) kept[k] = previous[k]; });
   const game = {
+    ...kept,
     id: collectionEditingId || ('cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
     name: name,
     minPlayers: Math.min(minP, maxP),
@@ -290,7 +295,8 @@ window.saveCollectionGame = async function() {
     mechanics: [...collectionEditMechs],
     rating: collectionEditRating,
     ...(photoDataUrl ? { photo: photoDataUrl } : {}),
-    ...(pendingUPC ? { upc: pendingUPC } : {})
+    ...(pendingUPC ? { upc: pendingUPC } : {}),
+    ...(previous ? {} : { addedAt: Date.now() })
   };
   const syncError = await saveCollectionRecord(game, photoDataUrl);
   if (syncError) collectionEditorServices.showAlert('Could not sync this game to your account. It is saved on this device only.');
