@@ -48,7 +48,11 @@ body.lobby-v2 #lobby-bottom-bar { padding: 0 !important; }
 .lv2-seat { position: absolute; transform: translate(-50%, -50%); width: 64px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; display: flex !important; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--text, #f0eeff) !important; text-transform: none !important; letter-spacing: normal !important; }
 .lv2-seat-dot { position: relative; width: 46px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 3px solid var(--bg, #0a0a0f); box-sizing: border-box; overflow: visible; }
 .lv2-seat-dot img { width: 34px; height: 34px; border-radius: 17px; object-fit: cover; }
-.lv2-seat.sel .lv2-seat-dot { box-shadow: 0 0 0 3px #fff; }
+.lv2-seat { touch-action: none; -webkit-user-select: none; user-select: none; }
+.lv2-seat.lv2-dragging { opacity: 0.35; }
+.lv2-seat.lv2-drop .lv2-seat-dot { box-shadow: 0 0 0 3px #fff; }
+.lv2-ghost.lv2-drop { border-style: solid !important; border-color: #fff !important; }
+.lv2-drag-ghost .lv2-seat-dot { box-shadow: 0 8px 22px rgba(0,0,0,0.55); }
 .lv2-seat.first .lv2-seat-dot { border-color: #f2c14e; }
 .lv2-crown { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 14px; }
 .lv2-small .lv2-seat-dot { width: 36px; height: 36px; border-radius: 18px; font-size: 18px; }

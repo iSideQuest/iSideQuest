@@ -314,7 +314,7 @@ function drawChooser(mine) {
   }
   const label = mode === 'none' ? 'I didn’t bring any games' : mode === 'all' ? (isHost ? 'Use all ' + list.length + ' games' : 'I brought all ' + list.length) : 'I brought ' + (n === 1 ? 'this 1' : 'these ' + n);
   h += '<div class="pk-foot"><button class="pk-primary" data-act="bring-send"' + (mode === 'some' && !n ? ' disabled' : '') + '>' + label + '</button>'
-    + (st.editingBring ? '<button class="pk-secondary" data-act="bring-cancel">Cancel</button>' : '') + '</div>';
+    + '</div>';
   return h;
 }
 
@@ -409,7 +409,6 @@ async function onClick(e) {
       return;
     }
     case 'edit-bring': st.editingBring = true; st.bringMode = null; draw(); return;
-    case 'bring-cancel': st.editingBring = false; st.bringMode = null; draw(); return;
     case 'bring-mode': st.bringMode = v; draw(); return;
     case 'bring-toggle': if (st.bringSel.has(k)) st.bringSel.delete(k); else st.bringSel.add(k); draw(); return;
     case 'bring-send': {
@@ -419,8 +418,11 @@ async function onClick(e) {
       const entry = { state: mode };
       if (chosen.length) entry.games = packMany(chosen, myId);
       if (mode === 'some') { try { localStorage.setItem(LAST_KEY, JSON.stringify([...st.bringSel])); } catch {} }
+      st.editingBring = false; st.bringMode = null; st.bringSearch = '';
+      // Show "What's at the table?" right away; the room update follows
+      if (st.pick) { st.pick.bring = Object.assign({}, st.pick.bring, { [myId]: entry }); draw(); }
       await write('bring/' + myId, entry);
-      st.editingBring = false; st.busy = false;
+      st.busy = false;
       return;
     }
     case 'start-vote': await startVoting(); return;

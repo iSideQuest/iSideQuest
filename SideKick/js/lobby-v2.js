@@ -34,7 +34,8 @@ const CHEVRON = '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 
 
 let built = false;
 let room = null;           // latest room snapshot (from listenLobby)
-let swapFrom = null;       // Seats look: first seat tapped, waiting for the second
+let drag = null;           // Seats look: the seat being dragged
+let justDragged = false;   // swallow the click that follows a drag
 let editFirst = false;     // 1st player row expanded again after it was chosen
 let editGame = false;      // game row expanded again after a choice
 
@@ -112,7 +113,13 @@ function build() {
   card.addEventListener('click', onCardClick, true);
   document.getElementById('lv2-table-sheet').addEventListener('click', onTableSheetClick);
   const seatsEl = document.getElementById('lv2-seats');
-  if (seatsEl) seatsEl.addEventListener('click', onSeatClick);
+  if (seatsEl) {
+    seatsEl.addEventListener('click', onSeatClick);
+    seatsEl.addEventListener('pointerdown', onSeatDown);
+    document.addEventListener('pointermove', onSeatMove, { passive: false });
+    document.addEventListener('pointerup', onSeatUp);
+    document.addEventListener('pointercancel', onSeatUp);
+  }
 }
 
 function sheetEl(id, title, inner) {
@@ -208,8 +215,7 @@ function firstId() { return tapFirstId || roomTapFirstId || (!tapFirstId && duel
 function seatHTML(p, x, y, extra) {
   if (!p) return '';
   const first = p.id === firstId();
-  const sel = swapFrom === p.id;
-  return '<button type="button" class="lv2-seat' + (sel ? ' sel' : '') + (first ? ' first' : '') + '" data-pid="' + esc(p.id) + '" style="left:' + x + '%;top:' + y + '%;' + (extra || '') + '" aria-label="' + esc((p.name || 'Player') + (p.id === myId ? ' (you)' : '') + (first ? ', goes first' : '')) + '">'
+  return '<button type="button" class="lv2-seat' + (first ? ' first' : '') + '" data-pid="' + esc(p.id) + '"' + (extra && extra.slot != null ? ' data-slot="' + extra.slot + '"' : '') + ' style="left:' + x + '%;top:' + y + '%" aria-label="' + esc((p.name || 'Player') + (p.id === myId ? ' (you)' : '') + (first ? ', goes first' : '')) + '">'
     + '<span class="lv2-seat-dot" style="background:' + esc(p.color || '#7c5cbf') + '">' + avatarHTML(p.avatar || '👤', 28) + (first ? '<span class="lv2-crown" aria-hidden="true">👑</span>' : '') + '</span>'
     + '<span class="lv2-seat-name">' + esc(p.id === myId ? 'You' : (p.name || 'Player')) + '</span></button>';
 }
@@ -240,10 +246,11 @@ function squareSeatsHTML(ps) {
   let k = 0;
   seats.forEach(s => {
     if (s.on) {
-      const pid = slots[k++];
+      const slot = k++;
+      const pid = slots[slot];
       const p = pid && byId[pid];
-      if (p) h += seatHTML(p, s.x, s.y);
-      else h += '<button type="button" class="lv2-ghost lv2-empty" style="left:' + s.x + '%;top:' + s.y + '%" data-' + (s.kind === 'grid' ? 'cell="' + s.row + ',' + s.col + '"' : 'end="' + s.side + '"') + ' aria-label="Empty seat. Tap to remove it">Empty</button>';
+      if (p) h += seatHTML(p, s.x, s.y, { slot });
+      else h += '<button type="button" class="lv2-ghost lv2-empty" style="left:' + s.x + '%;top:' + s.y + '%" data-slot="' + slot + '" data-' + (s.kind === 'grid' ? 'cell="' + s.row + ',' + s.col + '"' : 'end="' + s.side + '"') + ' aria-label="Empty seat. Drag a player here, or tap to remove it">Empty</button>';
     } else {
       h += '<button type="button" class="lv2-ghost" style="left:' + s.x + '%;top:' + s.y + '%" data-' + (s.kind === 'grid' ? 'cell="' + s.row + ',' + s.col + '"' : 'end="' + s.side + '"') + ' aria-label="Add a seat here">+</button>';
     }
@@ -252,10 +259,10 @@ function squareSeatsHTML(ps) {
 }
 function hintText() {
   if (tapArmed && firstPlayerOption === 'spot1') return 'Tap who goes 1st';
-  if (swapFrom) return 'Now tap a seat to swap with';
-  return 'Tap two seats<br>to swap them';
+  return 'Drag a seat onto<br>another to swap';
 }
 async function onSeatClick(e) {
+  if (justDragged) { justDragged = false; return; }
   const ghost = e.target.closest('.lv2-ghost');
   if (ghost && isHost) {
     if (ghost.dataset.cell) { const [r, c] = ghost.dataset.cell.split(',').map(Number); window.toggleGridCell && window.toggleGridCell(r, c); }
@@ -265,14 +272,71 @@ async function onSeatClick(e) {
     return;
   }
   const seat = e.target.closest('.lv2-seat');
-  if (!seat) return;
-  const pid = seat.dataset.pid;
-  if (tapArmed && firstPlayerOption === 'spot1') { window.lobbyTableTapSeat && window.lobbyTableTapSeat(pid); afterRender(); return; }
-  if (!isHost) return;
-  if (!swapFrom) { swapFrom = pid; afterRender(); return; }
-  if (swapFrom === pid) { swapFrom = null; afterRender(); return; }
-  const a = swapFrom; swapFrom = null;
-  if (!swapTableSeats(a, pid)) await swapOrder(a, pid);
+  if (seat && tapArmed && firstPlayerOption === 'spot1') { window.lobbyTableTapSeat && window.lobbyTableTapSeat(seat.dataset.pid); afterRender(); }
+}
+
+// ── Drag and drop (Seats look) ────────────────
+function onSeatDown(e) {
+  const seat = e.target.closest('.lv2-seat');
+  if (!seat || !isHost || (tapArmed && firstPlayerOption === 'spot1')) return;
+  if (e.button != null && e.button !== 0) return;
+  drag = { pid: seat.dataset.pid, slot: seat.dataset.slot != null ? Number(seat.dataset.slot) : null, el: seat, x: e.clientX, y: e.clientY, pointerId: e.pointerId, moved: false, ghost: null };
+}
+function onSeatMove(e) {
+  if (!drag || (drag.pointerId != null && e.pointerId !== drag.pointerId)) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+  e.preventDefault();
+  if (!drag.moved) {
+    drag.moved = true;
+    const r = drag.el.getBoundingClientRect();
+    const g = drag.el.cloneNode(true);
+    g.classList.add('lv2-drag-ghost');
+    g.style.cssText = 'position:fixed;left:' + (r.left + r.width / 2) + 'px;top:' + (r.top + r.height / 2) + 'px;transform:translate(-50%,-50%) scale(1.12);z-index:9999;pointer-events:none;';
+    document.body.appendChild(g);
+    drag.ghost = g; drag.ox = r.left + r.width / 2 - e.clientX; drag.oy = r.top + r.height / 2 - e.clientY;
+    drag.el.classList.add('lv2-dragging');
+  }
+  drag.ghost.style.left = (e.clientX + drag.ox) + 'px';
+  drag.ghost.style.top = (e.clientY + drag.oy) + 'px';
+  document.querySelectorAll('.lv2-drop').forEach(el => el.classList.remove('lv2-drop'));
+  const t = dropTarget(e, drag);
+  if (t) t.classList.add('lv2-drop');
+}
+function dropTarget(e, d) {
+  // The seat (or empty seat) whose circle is nearest the finger, within reach
+  let best = null, bestDist = 52;
+  document.querySelectorAll('#lv2-seats .lv2-seat, #lv2-seats .lv2-empty').forEach(el => {
+    if (el === d.el) return;
+    const dot = el.querySelector('.lv2-seat-dot') || el;
+    const r = dot.getBoundingClientRect();
+    const dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    if (dist < bestDist) { bestDist = dist; best = el; }
+  });
+  return best;
+}
+async function onSeatUp(e) {
+  if (!drag || (drag.pointerId != null && e.pointerId !== drag.pointerId)) return;
+  const d = drag; drag = null;
+  if (d.ghost) d.ghost.remove();
+  d.el.classList.remove('lv2-dragging');
+  document.querySelectorAll('.lv2-drop').forEach(el => el.classList.remove('lv2-drop'));
+  if (!d.moved || e.type === 'pointercancel') return;
+  justDragged = true; setTimeout(() => { justDragged = false; }, 400);
+  const t = dropTarget(e, d);
+  if (!t) return;
+  if (t.classList.contains('lv2-seat')) {
+    if (!swapTableSeats(d.pid, t.dataset.pid)) await swapOrder(d.pid, t.dataset.pid);
+  } else if (t.classList.contains('lv2-empty') && d.slot != null) {
+    // Square table: move into an empty seat
+    const layout = window._tableLayout;
+    const to = Number(t.dataset.slot);
+    if (layout && Array.isArray(layout.slots) && Number.isInteger(to)) {
+      layout.slots[d.slot] = null;
+      layout.slots[to] = d.pid;
+      window._tableLayout = layout;
+      if (window.persistTableLayout) window.persistTableLayout(layout);
+    }
+  }
   try { if (window.haptic) window.haptic(10); } catch {}
   afterRender();
 }
