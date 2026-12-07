@@ -632,7 +632,7 @@ function renderOpen(d) {
     const mine = pid === myId;
     const canPlayFor = isHost && p.standin && !isDone(d, pid);
     h += '<div class="fr-row dl-row">' + avatar(p, 44)
-      + '<span class="fr-row-text"><strong>' + esc(p.name || 'Player') + (mine ? ' <em class="dl-you">You</em>' : '') + '</strong>'
+      + '<span class="fr-row-text"><strong>' + esc(p.name || 'Player') + '' + '</strong>'
       + (p.standin ? '<span>Plays on the host’s phone</span>' : '') + '</span>'
       + (canPlayFor ? '<button class="fr-pill fr-pill-accent" data-act="playas" data-pid="' + esc(pid) + '">' + ICON.play + 'Play</button>' : statusPill(d, pid))
       + '</div>';
@@ -670,7 +670,7 @@ function renderResults(d) {
     const isW = row.id === d.winnerId;
     h += '<div class="fr-row dl-row' + (isW ? ' dl-row-win' : '') + (firstReveal ? ' dl-row-in' : '') + '"' + (firstReveal ? ' style="animation-delay:' + (0.15 + i * 0.12) + 's"' : '') + '>'
       + '<span class="dl-rank' + medal + '">' + (ok ? row.rank : '–') + '</span>' + avatar(p, 40)
-      + '<span class="fr-row-text"><strong>' + esc(p.name || 'Player') + (row.id === myId ? ' <em class="dl-you">You</em>' : '') + '</strong><span>' + esc(shown.note) + '</span></span>'
+      + '<span class="fr-row-text"><strong>' + esc(p.name || 'Player') + '' + '</strong><span>' + esc(shown.note) + '</span></span>'
       + '<span class="dl-score' + (isW ? ' win' : '') + '">' + esc(shown.main) + '</span></div>';
   });
   h += '</div></section></div>';

@@ -237,7 +237,7 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
         if (si == null || !oriented[si]) return;
         const { x: sx, y: sy } = oriented[si];
         const color = p.color || '#7c5cbf';
-        const name = p.id === myIdParam ? 'You' : (p.name || 'Player');
+        const name = p.name || 'Player';
         const isActive = p.id === activePlayerId;
         const glow = isActive ? ' filter="url(#tableglow)"' : '';
         svgContent += '<rect x="' + (sx - AVATAR_R).toFixed(1) + '" y="' + (sy - AVATAR_R).toFixed(1) + '" width="' + (AVATAR_R * 2).toFixed(1) + '" height="' + (AVATAR_R * 2).toFixed(1) + '" rx="5" ry="5" fill="' + color + '" stroke="' + (isActive ? '#fff' : 'rgba(255,255,255,0.45)') + '" stroke-width="' + (isActive ? 3 : 1.5) + '"' + glow + '/>';
@@ -356,7 +356,7 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
       const sx = CX + (tableRx + 55) * Math.cos(midRad);
       const sy = CY + (tableRy + 55) * Math.sin(midRad);
       const color = p.color || '#7c5cbf';
-      const name = isSelf ? 'You' : (p.name || 'Player');
+      const name = p.name || 'Player';
       const initial = (name || '?').charAt(0).toUpperCase();
       const glow = isActive ? ' filter="url(#tableglow)"' : '';
 
@@ -440,8 +440,8 @@ function renderTablePassPanel(ctx, players, activePlayerId, myIdParam, passDir, 
   const idx = players.indexOf(activePlayer);
   const nextCW = players[(idx + 1) % N];
   const nextCCW = players[(idx - 1 + N) % N];
-  const leftName = nextCW ? (nextCW.id === myIdParam ? 'You' : (nextCW.name || '')) : '';
-  const rightName = nextCCW ? (nextCCW.id === myIdParam ? 'You' : (nextCCW.name || '')) : '';
+  const leftName = nextCW ? (nextCW.name || '') : '';
+  const rightName = nextCCW ? (nextCCW.name || '') : '';
   dirArea.innerHTML = '<div class="wheel-both-area">'
     + '<div class="wheel-both-half wheel-both-left"><div class="wheel-both-label">Pass Left</div><div class="wheel-both-arrow">&#8592;</div><div class="wheel-both-player">to ' + esc(leftName) + '</div></div>'
     + '<div class="wheel-both-half wheel-both-right"><div class="wheel-both-label">Pass Right</div><div class="wheel-both-arrow">&#8594;</div><div class="wheel-both-player">to ' + esc(rightName) + '</div></div>'

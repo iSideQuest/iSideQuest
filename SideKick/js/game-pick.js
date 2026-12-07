@@ -269,7 +269,7 @@ function drawBring() {
       badge = 'Ready'; cls = 'ok';
     }
     return '<div class="pk-row"><span class="pk-dot" style="background:' + esc(p.color || '#7c5cbf') + '" aria-hidden="true">' + esc((p.name || '?').slice(0, 1).toUpperCase()) + '</span>'
-      + '<span class="pk-row-text"><strong>' + esc(p.name || 'Player') + (p.id === myId ? ' (you)' : '') + '</strong><span>' + esc(what) + '</span></span>'
+      + '<span class="pk-row-text"><strong>' + esc(p.name || 'Player') + '</strong><span>' + esc(what) + '</span></span>'
       + (p.id === myId ? '<button class="pk-link" data-act="edit-bring">Edit</button>' : '') + '<span class="pk-badge ' + cls + '">' + badge + '</span></div>';
   }).join('');
   const waiting = ps.filter(p => !p.standin && !(pick.bring || {})[p.id]);

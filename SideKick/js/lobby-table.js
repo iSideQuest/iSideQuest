@@ -1111,7 +1111,7 @@ export function renderWheel(ctx, players, activePlayerId, myIdParam, passDir, is
   const GAP_DEG = 0;
   const SEG_DEG = 360 / N;
 
-  // "You" player is always at the bottom (90 degrees = 6 o'clock in SVG coords)
+  // This phone's player is always at the bottom (90 degrees = 6 o'clock in SVG coords)
   const myIdx = players.findIndex(p => p.id === myIdParam);
   const myAngleDeg = (myIdx >= 0 ? myIdx : 0) * SEG_DEG + SEG_DEG / 2;
   const rotationOffset = 90 - myAngleDeg;
@@ -1128,7 +1128,7 @@ export function renderWheel(ctx, players, activePlayerId, myIdParam, passDir, is
     const startDeg = rotationOffset + i * SEG_DEG;
     const endDeg   = rotationOffset + (i + 1) * SEG_DEG;
     const nameColor = p.color || '#aaa';
-    const displayName = isSelf ? 'You' : (p.name || 'Player');
+    const displayName = p.name || 'Player';
 
     const path = wheelArcPath(CX, CY, INNER_R, OUTER_R, startDeg, endDeg);
     const strokeColor = 'rgba(255,255,255,0.18)';
@@ -1193,8 +1193,8 @@ export function renderWheel(ctx, players, activePlayerId, myIdParam, passDir, is
       const nextCW  = players[(players.indexOf(activePlayer) + 1) % N];
       const nextCCW = players[(players.indexOf(activePlayer) - 1 + N) % N];
       if (passDir === 'both' || !passDir) {
-        const leftName  = nextCW  ? (nextCW.id === myIdParam ? 'You' : (nextCW.name || '')) : '';
-        const rightName = nextCCW ? (nextCCW.id === myIdParam ? 'You' : (nextCCW.name || '')) : '';
+        const leftName  = nextCW  ? (nextCW.name || '') : '';
+        const rightName = nextCCW ? (nextCCW.name || '') : '';
         dirArea.innerHTML = '<div class="wheel-both-area" id="wheel-tap-both-' + ctx + '">'
           + '<div class="wheel-both-half wheel-both-left"><div class="wheel-both-label">Pass Left</div><div class="wheel-both-arrow">&#8592;</div><div class="wheel-both-player">to ' + esc(leftName) + '</div></div>'
           + '<div class="wheel-both-half wheel-both-right"><div class="wheel-both-label">Pass Right</div><div class="wheel-both-arrow">&#8594;</div><div class="wheel-both-player">to ' + esc(rightName) + '</div></div>'
@@ -1217,7 +1217,7 @@ export function renderWheel(ctx, players, activePlayerId, myIdParam, passDir, is
       } else {
         const arrow = passDir === 'cw' ? '&#8635;' : '&#8634;';
         const nextP = passDir === 'cw' ? nextCW : nextCCW;
-        const nextName = nextP ? (nextP.id === myIdParam ? 'You' : (nextP.name || '')) : '';
+        const nextName = nextP ? (nextP.name || '') : '';
         dirArea.innerHTML = '<div class="wheel-tap-label">It\'s Your Turn</div>'
           + '<div class="wheel-pass-arrow">' + arrow + '</div>'
           + '<div class="wheel-pass-to">Pass to ' + esc(nextName) + '</div>';

@@ -10,6 +10,7 @@ import { get, ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.
 import { collectionState, loadCollection } from './collection-store.js?v=353';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { currentUser, db, isHost, myId, myName, roomCode, serverNow } from './main.js';
+import { getSavedName } from './account.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
@@ -73,6 +74,35 @@ export async function deletePlay(id) {
   window.dispatchEvent(new CustomEvent('sk-plays-changed'));
 }
 
+// Delete several plays at once (only this person's own copies)
+export async function deletePlays(ids) {
+  await loadPlays();
+  const gone = new Set(ids);
+  plays.list = plays.list.filter(p => !gone.has(p.id));
+  writeLocal();
+  if (db && currentUser && ids.length) {
+    const u = {};
+    ids.forEach(id => { u[id] = null; });
+    try { await update(ref(db, playsPath(currentUser.uid)), u); } catch {}
+  }
+  window.dispatchEvent(new CustomEvent('sk-plays-changed'));
+}
+
+// Profile → Settings → Erase all play history
+window.erasePlayHistory = async function() {
+  await loadPlays();
+  const n = plays.list.length;
+  if (!n) { if (window.showAlert) window.showAlert('Your play history is already empty.'); return; }
+  const msg = 'Erase all ' + n + (n === 1 ? ' play' : ' plays') + ' from your play history? This can\u2019t be undone. Friends you played with keep their own history.';
+  const ok = window.showConfirm ? await window.showConfirm(msg) : confirm(msg);
+  if (!ok) return;
+  plays.list = [];
+  writeLocal();
+  if (db && currentUser) { try { await set(ref(db, playsPath(currentUser.uid)), null); } catch {} }
+  window.dispatchEvent(new CustomEvent('sk-plays-changed'));
+  if (window.showAlert) window.showAlert('Your play history has been erased.');
+};
+
 // ── Matching plays to a collection game ──────────────
 export function playsFor(g) {
   if (!g) return [];
@@ -84,11 +114,13 @@ export function playsFor(g) {
   )).sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
 }
 
+// Your own name as you set it in your profile (older plays saved "You")
+function myDisplayName() { try { return (getSavedName() || myName || '').trim() || 'Me'; } catch { return myName || 'Me'; } }
 function winnerNames(p) {
   if (p.outcome === 'coop-won') return ['Everyone'];
-  if (Array.isArray(p.winnerNames)) return p.winnerNames;
+  if (Array.isArray(p.winnerNames)) return p.winnerNames.map(n => n === 'You' ? myDisplayName() : n);
   const ps = p.players || {};
-  return (p.winners || []).map(id => id === p.me ? 'You' : ((ps[id] && ps[id].name) || 'Someone'));
+  return (p.winners || []).map(id => (ps[id] && ps[id].name) || (id === p.me ? myDisplayName() : 'Someone'));
 }
 function playerCount(p) { return p.count || (p.players ? Object.keys(p.players).length : 0); }
 function minutesOf(p) {
@@ -112,7 +144,8 @@ const BAR_COLORS = ['var(--accent, #7c5cbf)', '#2d8a6e', '#c0662f', '#2f6fb0', '
 export function playHistoryHTML(g, showAll) {
   const list = playsFor(g);
   let h = '<section class="lib-card pl-history" aria-label="Play history"><div class="pl-head"><span class="lib-label">Play history</span>'
-    + '<button class="lib-link" data-act="log-play">+ Log a play</button></div>';
+    + '<span class="pl-head-acts"><button class="lib-link" data-act="log-play">+ Log a play</button>'
+    + (list.length ? '<button class="pl-more" data-act="plays-menu" aria-label="More play history options">\u22EF</button>' : '') + '</span></div>';
   if (!list.length) {
     return h + '<p class="lib-note">No plays yet. Pick this game in a room’s lobby and SideKick logs it when the game ends, or log one by hand.</p></section>';
   }
@@ -150,7 +183,7 @@ export function playHistoryHTML(g, showAll) {
     if (p.manual) bits.push('logged by hand');
     return '<li class="pl-item"><span class="pl-date"><span>' + MON[d.getMonth()] + '</span><strong>' + d.getDate() + '</strong></span>'
       + '<span class="pl-text"><strong>' + esc(head) + '</strong><span>' + esc(bits.join(' · ')) + '</span></span>'
-      + (p.manual ? '<button class="pl-del" data-act="play-delete" data-v="' + esc(p.id) + '" aria-label="Delete this play">' + X_ICON + '</button>' : '') + '</li>';
+      + '<button class="pl-del" data-act="play-delete" data-v="' + esc(p.id) + '" aria-label="Delete this play">' + X_ICON + '</button></li>';
   }).join('') + '</ul>';
   return h + '</section>';
 }
@@ -336,6 +369,23 @@ export async function finishUnrecorded() {
   } catch {}
 }
 
+// The ⋯ menu on a game's Play history card
+export function openPlaysMenu(g) {
+  const list = playsFor(g);
+  if (!list.length) return;
+  openSheet('<button class="sk-x" data-pl="close" aria-label="Close">' + X_ICON + '</button>'
+    + '<h2 class="pl-title">Play history</h2><p class="pl-hint">' + esc(g.name) + '</p>'
+    + '<button class="pl-danger" data-pl="clear-game">Clear history for this game (' + list.length + (list.length === 1 ? ' play' : ' plays') + ')</button>'
+    + '<p class="pl-hint pl-hint-small">Only your own history changes. Friends you played with keep theirs.</p>',
+  async act => {
+    if (act !== 'clear-game') return;
+    closeSheet();
+    const msg = 'Clear all ' + list.length + (list.length === 1 ? ' play' : ' plays') + ' of ' + g.name + ' from your history? This can\u2019t be undone.';
+    const ok = window.showConfirm ? await window.showConfirm(msg) : confirm(msg);
+    if (ok) await deletePlays(list.map(p => p.id));
+  });
+}
+
 // ── Log a play by hand (from a game page) ────────────
 export function openLogPlay(g) {
   if (!g) return;
@@ -346,7 +396,7 @@ export function openLogPlay(g) {
       + '<h2 class="pl-title">Log a play</h2><p class="pl-hint">' + esc(g.name) + '</p>'
       + '<label class="pl-field"><span>When</span><input id="pl-date" type="date" value="' + st.date + '" max="' + new Date().toISOString().slice(0, 10) + '"></label>'
       + '<div class="pl-field"><span>Players</span><div class="pl-chips">' + [1, 2, 3, 4, 5, 6, 7, 8].map(n => chip(st.count === n, 'count', n, n === 8 ? '8+' : String(n))).join('') + '</div></div>'
-      + '<div class="pl-field"><span>Who won?</span><div class="pl-chips">' + chip(st.win === 'me', 'win', 'me', 'Me') + chip(st.win === 'other', 'win', 'other', 'Someone else') + chip(st.win === 'coop-won', 'win', 'coop-won', 'We all won') + chip(st.win === 'coop-lost', 'win', 'coop-lost', 'We all lost') + chip(st.win === 'none', 'win', 'none', 'Skip') + '</div>'
+      + '<div class="pl-field"><span>Who won?</span><div class="pl-chips">' + chip(st.win === 'me', 'win', 'me', esc(myDisplayName())) + chip(st.win === 'other', 'win', 'other', 'Someone else') + chip(st.win === 'coop-won', 'win', 'coop-won', 'We all won') + chip(st.win === 'coop-lost', 'win', 'coop-lost', 'We all lost') + chip(st.win === 'none', 'win', 'none', 'Skip') + '</div>'
       + (st.win === 'other' ? '<input id="pl-other" class="pl-input" type="text" maxlength="20" placeholder="Winner’s name" value="' + esc(st.other) + '">' : '') + '</div>'
       + '<div class="pl-field"><span>How long? <em>optional</em></span><div class="pl-chips">' + [[30, '30m'], [45, '45m'], [60, '1h'], [90, '1.5h'], [120, '2h'], [180, '3h+']].map(([v, l]) => chip(st.minutes === v, 'min', v, l)).join('') + '</div></div>'
       + '<button class="pl-primary" data-pl="save">Save play</button>';
@@ -361,7 +411,7 @@ export function openLogPlay(g) {
       const day = new Date(st.date + 'T20:00:00');
       const ts = isNaN(day) ? Date.now() : Math.min(day.getTime(), Date.now());
       const outcome = st.win === 'me' || st.win === 'other' ? 'win' : st.win;
-      const names = st.win === 'me' ? ['You'] : st.win === 'other' && st.other.trim() ? [st.other.trim().slice(0, 20)] : [];
+      const names = st.win === 'me' ? [myDisplayName()] : st.win === 'other' && st.other.trim() ? [st.other.trim().slice(0, 20)] : [];
       const play = { id: 'm' + Date.now(), manual: true, game: { name: g.name, cid: g.id, dbId: g.dbId || null }, endedAt: ts, count: st.count, outcome: names.length || outcome !== 'win' ? outcome : 'none', winnerNames: names };
       if (st.minutes) play.minutes = st.minutes;
       await storePlay(play);

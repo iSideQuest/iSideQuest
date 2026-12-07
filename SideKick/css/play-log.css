@@ -62,6 +62,10 @@
 
 /* Game page section (inside the Library) */
 .pl-history .pl-head, .pl-history .pl-sub-row { display: flex; align-items: center; justify-content: space-between; }
+.pl-head-acts { display: flex; align-items: center; gap: 6px; }
+#library .pl-more { width: 36px; height: 36px; flex: none; border-radius: 18px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: var(--text, #f0eeff); font-size: 18px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.pl-danger { height: 50px; border: 1px solid rgba(255,107,107,0.5) !important; border-radius: 25px !important; background: rgba(255,107,107,0.12) !important; color: #ff8a8a !important; font-size: 15px !important; font-weight: 900 !important; cursor: pointer; padding: 0 16px !important; }
+.pl-hint-small { margin: 0; font-size: 12px; }
 .pl-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pl-stats > div { padding: 10px 6px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .pl-stats strong { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }

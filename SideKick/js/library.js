@@ -6,7 +6,7 @@
 import { collectionState, loadCollection, saveCollectionRecord, deleteCollectionRecord } from './collection-store.js?v=353';
 import { loadGameDatabase, learnBarcode, shareHandAddedGame, findGameByName, findGameByBarcode } from './collection-discovery.js?v=353';
 import { haptic } from './haptics.js';
-import { deletePlay, loadPlays, openLogPlay, playHistoryHTML, setMiniCover } from './play-log.js';
+import { deletePlay, loadPlays, openLogPlay, openPlaysMenu, playHistoryHTML, setMiniCover } from './play-log.js';
 import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, moveInList, createList, deleteList, saveList, forgetGame, TOP10_MAX } from './lists-store.js';
 
 // ── Cover design ──
@@ -1370,8 +1370,9 @@ async function onClick(e) {
     case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; st.playsAll = false; try { haptic(5); } catch {} break;
     case 'log-play': openLogPlay(games().find(x => x.id === st.gameId)); return;
     case 'plays-all': st.playsAll = !st.playsAll; break;
+    case 'plays-menu': openPlaysMenu(games().find(x => x.id === st.gameId)); return;
     case 'play-delete': {
-      const ok = window.showConfirm ? await window.showConfirm('Delete this play from your history?') : true;
+      const ok = window.showConfirm ? await window.showConfirm('Delete this play from your history? Friends you played with keep theirs.') : true;
       if (!ok) return;
       await deletePlay(v);
       break;

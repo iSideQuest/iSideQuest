@@ -215,9 +215,9 @@ function firstId() { return tapFirstId || roomTapFirstId || (!tapFirstId && duel
 function seatHTML(p, x, y, extra) {
   if (!p) return '';
   const first = p.id === firstId();
-  return '<button type="button" class="lv2-seat' + (first ? ' first' : '') + '" data-pid="' + esc(p.id) + '"' + (extra && extra.slot != null ? ' data-slot="' + extra.slot + '"' : '') + ' style="left:' + x + '%;top:' + y + '%" aria-label="' + esc((p.name || 'Player') + (p.id === myId ? ' (you)' : '') + (first ? ', goes first' : '')) + '">'
+  return '<button type="button" class="lv2-seat' + (first ? ' first' : '') + '" data-pid="' + esc(p.id) + '"' + (extra && extra.slot != null ? ' data-slot="' + extra.slot + '"' : '') + ' style="left:' + x + '%;top:' + y + '%" aria-label="' + esc((p.name || 'Player') + (first ? ', goes first' : '')) + '">'
     + '<span class="lv2-seat-dot" style="background:' + esc(p.color || '#7c5cbf') + '">' + avatarHTML(p.avatar || '👤', 28) + (first ? '<span class="lv2-crown" aria-hidden="true">👑</span>' : '') + '</span>'
-    + '<span class="lv2-seat-name">' + esc(p.id === myId ? 'You' : (p.name || 'Player')) + '</span></button>';
+    + '<span class="lv2-seat-name">' + esc(p.name || 'Player') + '</span></button>';
 }
 function circleSeatsHTML(ps) {
   const selfIdx = ps.findIndex(p => p.id === myId);
