@@ -82,6 +82,9 @@ body.lib-open { overflow: hidden; }
 .lib-cover-photo .lib-cover-mid { align-items: flex-end; }
 .lib-cover-photo .lib-cover-name { font-size: clamp(12px, 12cqi, 19px); text-shadow: 0 1px 6px rgba(0,0,0,0.6); }
 .lib-picked { outline: 3px solid var(--text, #f0eeff); outline-offset: -3px; animation: lib-picked 0.45s ease-out; }
+.lib-cover-bare { padding: clamp(5px, 5cqmin, 9px); }
+.lib-cover-photo.lib-cover-bare { border-color: rgba(255,255,255,0.12); }
+.lib-rank-badge { position: absolute; top: 6px; left: 6px; z-index: 1; min-width: 20px; height: 20px; border-radius: 10px; font-size: 11px; box-shadow: 0 1px 4px rgba(0,0,0,0.45); }
 .lib-cover-big { width: 156px; height: 208px; flex: none; border-radius: 18px; }
 .lib-cover-big { container-type: normal; }
 .lib-cover-big .lib-cover-name { font-size: 24px; }

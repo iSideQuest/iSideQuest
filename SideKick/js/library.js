@@ -21,7 +21,7 @@ const COVER_PATTERNS = {
 };
 const PATTERN_FOR_TYPE = { coop: 'circles', party: 'dots', teams: 'grid', solo: 'grid', competitive: 'stripes', '': 'stripes' };
 const TYPE_LABEL = { coop: 'Co-op', party: 'Party', teams: 'Teams', solo: 'Solo', competitive: 'Versus', '': '' };
-const CATS = [['coop', 'Co-op'], ['competitive', 'Competitive'], ['teams', 'Teams'], ['solo', 'Solo'], ['party', 'Party']];
+const CATS = [['coop', 'Co-op'], ['competitive', 'Versus'], ['teams', 'Teams'], ['solo', 'Solo'], ['party', 'Party']];
 const MECHS = [['engine-building', 'Engine building'], ['deck-builder', 'Deck building'], ['drafting', 'Drafting'], ['worker-placement', 'Worker placement'], ['area-control', 'Area control'], ['card-game', 'Card game'], ['dice', 'Dice'], ['deduction', 'Deduction']];
 
 function hashName(name) {
@@ -78,6 +78,12 @@ export function coverHTML(g, opts = {}) {
   const type = gameType(g);
   const chips = [playersLabel(g), timeLabel(g)].filter(Boolean).map(x => '<span class="lib-chip">' + esc(x) + '</span>').join('');
   const cls = 'lib-cover' + (opts.big ? ' lib-cover-big' : '') + (opts.picked ? ' lib-picked' : '');
+  if (opts.bare) {
+    // Shelf: the cover art on its own. Photos show only the photo; designed covers keep the name.
+    const badge = opts.rank ? '<span class="lib-rank lib-rank-badge">#' + opts.rank + '</span>' : '';
+    if (usesPhoto(g)) return '<div class="' + cls + ' lib-cover-photo lib-cover-bare"><img src="' + esc(g.photo) + '" alt="">' + badge + '</div>';
+    return '<div class="' + cls + ' lib-cover-bare" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '"><span class="lib-cover-mid"><span class="lib-cover-name">' + esc(g.name) + '</span></span>' + badge + '</div>';
+  }
   const r = ratingNum(g);
   const top = '<div class="lib-cover-top">'
     + (opts.rank ? '<span class="lib-rank">#' + opts.rank + '</span>' : '<span class="lib-cover-type">' + esc(TYPE_LABEL[type]) + '</span>')
@@ -440,7 +446,7 @@ function layoutPages() {
   const tpl = 'grid-template-columns:repeat(' + cols + ',' + tileW.toFixed(1) + 'px);grid-auto-rows:' + tileH.toFixed(1) + 'px;gap:' + gap + 'px;padding:' + padY + 'px ' + padX + 'px;';
   watchPager(pager);
   pager.innerHTML = pages.map((pg, i) => '<div class="lib-page" style="' + tpl + '" aria-label="Page ' + (i + 1) + ' of ' + pages.length + '">'
-    + pg.map(g => { const rk = rankOf(g); return '<button class="lib-tile" data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id) }) + '</button>'; }).join('')
+    + pg.map(g => { const rk = rankOf(g); return '<button class="lib-tile" data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id), bare: st.view === 'shelf' }) + '</button>'; }).join('')
     + '</div>').join('');
   fitCoverNames(pager);
   st.page = Math.min(st.page, pages.length - 1);
