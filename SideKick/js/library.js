@@ -453,13 +453,17 @@ function layoutPages() {
     rememberTileShape(tileW, tileH, st.view);
   }
   const perPage = rows * cols;
+  // Top 10 in ranked order: #1 sits alone in the top middle, the rest follow
+  // from the next row (10 games = exactly one 3 × 4 page).
+  const L10 = currentList();
+  const crown = !browse && cols === 3 && rows >= 2 && L10 && L10.kind === 'top10' && currentSort() === 'rank';
   const pages = [];
-  for (let i = 0; i < list.length; i += perPage) pages.push(list.slice(i, i + perPage));
+  for (let i = 0; i < list.length;) { const n = crown && !i ? perPage - 2 : perPage; pages.push(list.slice(i, i + n)); i += n; }
   pageCount = pages.length;
   const tpl = 'grid-template-columns:repeat(' + cols + ',' + tileW.toFixed(1) + 'px);grid-auto-rows:' + tileH.toFixed(1) + 'px;gap:' + gap + 'px;padding:' + padY + 'px ' + padX + 'px;' + (browse ? 'align-content:center;' : '');
   watchPager(pager);
   pager.innerHTML = pages.map((pg, i) => '<div class="lib-page" style="' + tpl + '" aria-label="Page ' + (i + 1) + ' of ' + pages.length + '">'
-    + pg.map(g => { const rk = rankOf(g); return '<button class="lib-tile" data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id), bare: st.view === 'shelf' }) + '</button>'; }).join('')
+    + pg.map((g, j) => { const rk = rankOf(g); const place = crown && !i ? (j === 0 ? ' style="grid-column:2"' : j === 1 ? ' style="grid-column-start:1"' : '') : ''; return '<button class="lib-tile"' + place + ' data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id), bare: st.view === 'shelf' }) + '</button>'; }).join('')
     + '</div>').join('');
   fitCoverNames(pager);
   st.page = Math.min(st.page, pages.length - 1);
