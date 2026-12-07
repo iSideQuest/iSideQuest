@@ -1,0 +1,372 @@
+// play-log.js — Play history.
+// A room can name the board game it is playing (rooms/<code>/boardGame, set by
+// the host in the lobby). When the game ends the host records who won, the
+// result goes to rooms/<code>/result, and every signed-in player's phone saves
+// its own copy to privatePhotos/<uid>/_plays/<id> (owner-only, like lists).
+// Guests who are not signed in keep their plays in localStorage.
+// Plays logged by hand from a game page are stored the same way.
+// The Library's game page shows the history (playHistoryHTML).
+import { get, ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { collectionState, loadCollection } from './collection-store.js?v=353';
+import { buildOrderedPlayers } from './lobby-render.js';
+import { currentUser, db, isHost, myId, myName, roomCode, serverNow } from './main.js';
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
+const X_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+// Library registers a small cover drawer so lists here look like the Library.
+let miniCover = g => '<span class="pl-mini" aria-hidden="true">' + esc((g.name || '?').slice(0, 1)) + '</span>';
+export function setMiniCover(fn) { if (typeof fn === 'function') miniCover = fn; }
+
+// ── Stored plays ─────────────────────────────────────
+const plays = { list: [], uid: undefined, loading: null };
+const localKey = () => 'sk_plays_' + (currentUser ? currentUser.uid : 'guest');
+function readLocal() { try { return JSON.parse(localStorage.getItem(localKey()) || '[]') || []; } catch { return []; } }
+function writeLocal() { try { localStorage.setItem(localKey(), JSON.stringify(plays.list)); } catch {} }
+function playsPath(uid, id) { return 'privatePhotos/' + uid + '/_plays' + (id ? '/' + id : ''); }
+
+// Loads once per signed-in user; resolves true when the list changed.
+export function loadPlays() {
+  const uid = currentUser ? currentUser.uid : null;
+  if (plays.uid === uid && !plays.loading) return Promise.resolve(false);
+  if (plays.loading) return plays.loading;
+  plays.uid = uid;
+  plays.list = readLocal();
+  const job = (async () => {
+    if (db && uid) {
+      try {
+        const snap = await get(ref(db, playsPath(uid)));
+        const obj = (snap && snap.val()) || {};
+        const byId = {};
+        plays.list.forEach(p => { if (p && p.id) byId[p.id] = p; });
+        // Plays saved while offline go up now
+        for (const p of plays.list) if (p && p.id && !obj[p.id]) { try { await set(ref(db, playsPath(uid, p.id)), p); } catch {} }
+        Object.keys(obj).forEach(k => { byId[k] = Object.assign({ id: k }, obj[k]); });
+        plays.list = Object.values(byId);
+        writeLocal();
+      } catch {}
+    }
+    return true;
+  })();
+  plays.loading = job;
+  job.then(() => { if (plays.loading === job) plays.loading = null; });
+  return job;
+}
+
+async function storePlay(play) {
+  if (!play || !play.id) return false;
+  await loadPlays();
+  if (plays.list.some(p => p.id === play.id)) return false;
+  plays.list.push(play);
+  writeLocal();
+  if (db && currentUser) { try { await set(ref(db, playsPath(currentUser.uid, play.id)), play); } catch {} }
+  window.dispatchEvent(new CustomEvent('sk-plays-changed'));
+  return true;
+}
+
+export async function deletePlay(id) {
+  await loadPlays();
+  plays.list = plays.list.filter(p => p.id !== id);
+  writeLocal();
+  if (db && currentUser) { try { await set(ref(db, playsPath(currentUser.uid, id)), null); } catch {} }
+  window.dispatchEvent(new CustomEvent('sk-plays-changed'));
+}
+
+// ── Matching plays to a collection game ──────────────
+export function playsFor(g) {
+  if (!g) return [];
+  const n = norm(g.name);
+  return plays.list.filter(p => p && p.game && (
+    (p.game.cid && p.game.cid === g.id) ||
+    (p.game.dbId && g.dbId && p.game.dbId === g.dbId) ||
+    (n && norm(p.game.name) === n)
+  )).sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
+}
+
+function winnerNames(p) {
+  if (p.outcome === 'coop-won') return ['Everyone'];
+  if (Array.isArray(p.winnerNames)) return p.winnerNames;
+  const ps = p.players || {};
+  return (p.winners || []).map(id => id === p.me ? 'You' : ((ps[id] && ps[id].name) || 'Someone'));
+}
+function playerCount(p) { return p.count || (p.players ? Object.keys(p.players).length : 0); }
+function minutesOf(p) {
+  if (p.minutes) return p.minutes;
+  if (p.startedAt && p.endedAt) { const m = Math.round((p.endedAt - p.startedAt) / 60000); if (m >= 3 && m <= 600) return m; }
+  return 0;
+}
+function fmtMinutes(m) { return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm'; }
+function sinceLabel(ts) {
+  const days = Math.floor((Date.now() - ts) / 86400000);
+  if (days < 1) return ['Today', 'last played'];
+  if (days < 14) return [days + (days === 1 ? ' day' : ' days'), 'since last play'];
+  if (days < 60) return [Math.round(days / 7) + ' wks', 'since last play'];
+  if (days < 365) return [Math.round(days / 30) + ' mo', 'since last play'];
+  return [(days / 365).toFixed(days < 730 ? 1 : 0).replace('.0', '') + ' yr', 'since last play'];
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const BAR_COLORS = ['var(--accent, #7c5cbf)', '#2d8a6e', '#c0662f', '#2f6fb0', '#a3477a'];
+
+// The game page section. showAll lists every play instead of the latest 3.
+export function playHistoryHTML(g, showAll) {
+  const list = playsFor(g);
+  let h = '<section class="lib-card pl-history" aria-label="Play history"><div class="pl-head"><span class="lib-label">Play history</span>'
+    + '<button class="lib-link" data-act="log-play">+ Log a play</button></div>';
+  if (!list.length) {
+    return h + '<p class="lib-note">No plays yet. Pick this game in a room’s lobby and SideKick logs it when the game ends, or log one by hand.</p></section>';
+  }
+  const mins = list.map(minutesOf).filter(Boolean);
+  const since = sinceLabel(list[0].endedAt || Date.now());
+  h += '<div class="pl-stats">'
+    + '<div><strong>' + list.length + '</strong><span>' + (list.length === 1 ? 'play' : 'plays') + '</span></div>'
+    + '<div><strong>' + since[0] + '</strong><span>' + since[1] + '</span></div>'
+    + '<div><strong>' + (mins.length ? fmtMinutes(Math.round(mins.reduce((a, b) => a + b, 0) / mins.length)) : '–') + '</strong><span>average game</span></div></div>';
+  // Who wins
+  const wins = {};
+  list.forEach(p => { if (p.outcome === 'win') winnerNames(p).forEach(n => { const k = n.toLowerCase(); wins[k] = wins[k] || { name: n, n: 0 }; wins[k].n++; }); });
+  const top = Object.values(wins).sort((a, b) => b.n - a.n).slice(0, 4);
+  const coop = list.filter(p => p.outcome === 'coop-won' || p.outcome === 'coop-lost');
+  if (top.length) {
+    const max = top[0].n;
+    h += '<div class="pl-wins"><span class="pl-sub">Who wins</span>' + top.map((w, i) => '<div class="pl-win-row"><span class="pl-dot" style="background:' + BAR_COLORS[i] + '" aria-hidden="true">' + esc(w.name.slice(0, 1).toUpperCase()) + '</span><span class="pl-win-name">' + esc(w.name) + '</span>'
+      + '<span class="pl-bar"><span style="width:' + Math.round(w.n / max * 100) + '%;background:' + BAR_COLORS[i] + '"></span></span><span class="pl-win-n">' + w.n + (w.n === 1 ? ' win' : ' wins') + '</span></div>').join('') + '</div>';
+  }
+  if (coop.length) {
+    const won = coop.filter(p => p.outcome === 'coop-won').length;
+    h += '<p class="pl-coop">Team record: <strong>' + won + ' won</strong> · ' + (coop.length - won) + ' lost</p>';
+  }
+  const shown = showAll ? list : list.slice(0, 3);
+  h += '<div class="pl-sub-row"><span class="pl-sub">' + (showAll ? 'All plays' : 'Recent plays') + '</span>'
+    + (list.length > 3 ? '<button class="lib-link" data-act="plays-all">' + (showAll ? 'Show less' : 'See all ' + list.length) + '</button>' : '') + '</div>';
+  h += '<ul class="pl-list">' + shown.map(p => {
+    const d = new Date(p.endedAt || Date.now());
+    const w = winnerNames(p);
+    const head = p.outcome === 'coop-won' ? 'Everyone won' : p.outcome === 'coop-lost' ? 'Everyone lost' : w.length ? w.join(' & ') + ' won' : 'No winner recorded';
+    const bits = [];
+    const c = playerCount(p); if (c) bits.push(c + (c === 1 ? ' player' : ' players'));
+    const m = minutesOf(p); if (m) bits.push(fmtMinutes(m));
+    if (p.place) bits.push('at ' + p.place);
+    if (p.manual) bits.push('logged by hand');
+    return '<li class="pl-item"><span class="pl-date"><span>' + MON[d.getMonth()] + '</span><strong>' + d.getDate() + '</strong></span>'
+      + '<span class="pl-text"><strong>' + esc(head) + '</strong><span>' + esc(bits.join(' · ')) + '</span></span>'
+      + (p.manual ? '<button class="pl-del" data-act="play-delete" data-v="' + esc(p.id) + '" aria-label="Delete this play">' + X_ICON + '</button>' : '') + '</li>';
+  }).join('') + '</ul>';
+  return h + '</section>';
+}
+
+// ── Sheet helper (own layer above the Library) ───────
+function openSheet(html, onClick, onInput) {
+  closeSheet();
+  const el = document.createElement('div');
+  el.id = 'pl-layer';
+  el.className = 'pl-layer';
+  el.innerHTML = '<div class="pl-scrim" data-pl="close"></div><div class="pl-sheet sk-has-x" role="dialog" aria-modal="true">' + html + '</div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', e => { const t = e.target.closest('[data-pl]'); if (!t) return; if (t.dataset.pl === 'close') { closeSheet(); return; } onClick(t.dataset.pl, t.dataset.v, t); });
+  if (onInput) el.addEventListener('input', onInput);
+  const first = el.querySelector('input, button.sk-x');
+  if (first) setTimeout(() => { try { first.focus(); } catch {} }, 60);
+  return el;
+}
+export function closeSheet() { const el = document.getElementById('pl-layer'); if (el) el.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('pl-layer')) { e.stopPropagation(); closeSheet(); } }, true);
+
+// ── Lobby: which game is this room playing? ──────────
+let roomGame = null;
+export function renderRoomGame(room) {
+  roomGame = (room && room.boardGame && room.boardGame.name) ? room.boardGame : null;
+  const btn = document.getElementById('lobby-game-btn');
+  if (btn) {
+    btn.classList.toggle('set', !!roomGame);
+    btn.innerHTML = roomGame
+      ? '<span class="pl-row-label">Playing</span><strong>' + esc(roomGame.name) + '</strong><span class="pl-row-act">Change</span>'
+      : '<span class="pl-row-icon" aria-hidden="true">🎲</span><strong>What are we playing?</strong><span class="pl-row-act">Pick</span>';
+  }
+  const wl = document.getElementById('wl-game');
+  if (wl) { wl.style.display = roomGame ? '' : 'none'; wl.innerHTML = roomGame ? 'Tonight: <strong>' + esc(roomGame.name) + '</strong>' : ''; }
+}
+
+window.openRoomGamePicker = async function() {
+  if (!isHost || !db || !roomCode) return;
+  try { await loadCollection(); } catch {}
+  let count = 0;
+  try { const s = await get(ref(db, 'rooms/' + roomCode + '/players')); count = Object.keys(s.val() || {}).length; } catch {}
+  const all = (collectionState.games || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const fits = g => count && (g.minPlayers || 1) <= count && count <= (g.maxPlayers || 99);
+  const listHTML = q => {
+    const nq = norm(q);
+    const match = all.filter(g => !nq || norm(g.name).includes(nq));
+    const ordered = match.filter(fits).concat(match.filter(g => !fits(g)));
+    let h = ordered.slice(0, 60).map(g => '<button class="pl-pick-row" data-pl="pick" data-v="' + esc(g.id) + '">' + miniCover(g)
+      + '<span class="pl-pick-text"><strong>' + esc(g.name) + '</strong><span>' + esc([g.minPlayers && g.maxPlayers ? (g.minPlayers === g.maxPlayers ? g.minPlayers : g.minPlayers + '–' + g.maxPlayers) + ' players' : '', g.playTime ? g.playTime + 'm' : ''].filter(Boolean).join(' · ')) + '</span></span>'
+      + (fits(g) ? '<span class="pl-fit">Fits ' + count + '</span>' : '') + '</button>').join('');
+    if (q.trim() && !all.some(g => norm(g.name) === nq)) h += '<button class="pl-pick-row pl-pick-other" data-pl="other"><span class="pl-mini pl-mini-plus" aria-hidden="true">+</span><span class="pl-pick-text"><strong>Use “' + esc(q.trim()) + '”</strong><span>A game that isn’t in your collection</span></span></button>';
+    if (!h) h = '<p class="lib-note pl-empty">' + (all.length ? 'No game by that name. Type the full name to use it anyway.' : 'Your collection is empty. Type the game’s name to use it.') + '</p>';
+    return h;
+  };
+  const el = openSheet('<button class="sk-x" data-pl="close" aria-label="Close">' + X_ICON + '</button>'
+    + '<h2 class="pl-title">What are we playing?</h2><p class="pl-hint">' + (count ? count + (count === 1 ? ' player' : ' players') + ' in the room · games that fit come first' : 'Pick from your collection') + '</p>'
+    + '<label class="pl-search"><span class="pl-sr">Search your games</span><input id="pl-search" type="search" placeholder="Search or type a game" autocomplete="off"></label>'
+    + '<div class="pl-pick-list" id="pl-pick-list">' + listHTML('') + '</div>'
+    + (roomGame ? '<button class="pl-secondary" data-pl="clear">Don’t log this game</button>' : ''),
+  async (act, v) => {
+    let game = null;
+    if (act === 'pick') { const g = all.find(x => x.id === v); if (g) game = { name: g.name, cid: g.id, dbId: g.dbId || null }; }
+    else if (act === 'other') { const q = (document.getElementById('pl-search') || {}).value || ''; if (q.trim()) game = { name: q.trim().slice(0, 60), cid: null, dbId: null }; }
+    else if (act !== 'clear') return;
+    try { await set(ref(db, 'rooms/' + roomCode + '/boardGame'), game); } catch {}
+    renderRoomGame({ boardGame: game });
+    closeSheet();
+  },
+  e => { if (e.target.id === 'pl-search') document.getElementById('pl-pick-list').innerHTML = listHTML(e.target.value); });
+  return el;
+};
+
+// Called with the room data when a new game starts (host) — fresh clock, no old result.
+export function startUpdates(code) {
+  const u = {};
+  u['rooms/' + code + '/startedAt'] = serverNow();
+  u['rooms/' + code + '/result'] = null;
+  return u;
+}
+
+// ── Game over ────────────────────────────────────────
+function vpWinners(room, players) {
+  const vp = room.vpScores || {};
+  if (!Object.keys(vp).length) return null;
+  let best = -Infinity, ids = [];
+  players.forEach(p => { const s = Number(vp[p.id]) || 0; if (s > best) { best = s; ids = [p.id]; } else if (s === best) ids.push(p.id); });
+  return ids;
+}
+function buildResult(room, outcome, winners) {
+  const players = buildOrderedPlayers(room.players || {});
+  const ps = {};
+  players.forEach(p => { ps[p.id] = { name: p.name || 'Player', uid: p.authUid || null }; });
+  const host = players.find(p => p.id === myId);
+  const hostName = String((host && host.name) || myName || '').slice(0, 20);
+  const res = {
+    id: 'r' + (room.startedAt || Date.now()) + '_' + roomCode,
+    game: { name: room.boardGame.name, cid: room.boardGame.cid || null, dbId: room.boardGame.dbId || null },
+    startedAt: room.startedAt || null,
+    endedAt: serverNow(),
+    place: hostName ? hostName + '’s' : null,
+    players: ps,
+    winners: winners || [],
+    outcome,
+  };
+  if (room.vpScores) res.scores = room.vpScores;
+  return res;
+}
+async function writeResult(room, outcome, winners) {
+  if (!db || !roomCode || !room || !room.boardGame) return;
+  const res = buildResult(room, outcome, winners);
+  try { await set(ref(db, 'rooms/' + roomCode + '/result'), res); } catch {}
+  savePlayCopy(res);
+}
+
+// Every phone: keep my own copy of a finished room's result.
+export function savePlayCopy(res) {
+  if (!res || !res.id || !res.game) return;
+  const ps = res.players || {};
+  let me = null;
+  if (currentUser) me = Object.keys(ps).find(id => ps[id] && ps[id].uid === currentUser.uid) || null;
+  if (!me && ps[myId]) me = myId;
+  if (!me) return;
+  const copy = Object.assign({}, res, { me });
+  storePlay(copy).then(added => { if (added) showSavedNote(res); });
+}
+function showSavedNote(res) {
+  const box = document.getElementById('pl-gameover');
+  if (box && !isHost) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history · ' + esc(res.game.name) + '</p>';
+}
+
+let askedFor = null;
+// listenGameState calls this on every room update while the status is gameover.
+export function onGameOver(room) {
+  const wrap = document.getElementById('awards-gameover');
+  if (!wrap || !room) return;
+  let box = document.getElementById('pl-gameover');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'pl-gameover';
+    box.className = 'pl-gameover';
+    const opts = document.getElementById('awards-host-options');
+    wrap.insertBefore(box, opts || null);
+  }
+  if (!room.boardGame || !room.boardGame.name) { box.innerHTML = ''; return; }
+  if (room.result) {
+    savePlayCopy(room.result);
+    const r = room.result;
+    const w = r.outcome === 'coop-won' ? 'Everyone won' : r.outcome === 'coop-lost' ? 'Everyone lost' : (r.winners || []).length ? (r.winners.map(id => (r.players[id] || {}).name || 'Someone').join(' & ') + ' won') : 'No winner recorded';
+    box.innerHTML = '<p class="pl-saved">✓ ' + esc(r.game.name) + ' · ' + esc(w) + '<br><span>Saved to play history</span></p>';
+    return;
+  }
+  if (!isHost) { box.innerHTML = '<p class="pl-wait">The host is recording who won ' + esc(room.boardGame.name) + '…</p>'; return; }
+  const players = buildOrderedPlayers(room.players || {});
+  const vpw = vpWinners(room, players);
+  if (vpw && vpw.length) { if (askedFor !== room.startedAt) { askedFor = room.startedAt; writeResult(room, 'win', vpw); } return; }
+  // Host picks the winner
+  box.innerHTML = '<h3 class="pl-q">Who won ' + esc(room.boardGame.name) + '?</h3>'
+    + '<div class="pl-chips">' + players.map(p => '<button class="pl-chip" data-win="' + esc(p.id) + '" style="--pc:' + esc(p.color || '#7c5cbf') + '">' + esc(p.name || 'Player') + '</button>').join('') + '</div>'
+    + '<div class="pl-chips pl-chips-quiet"><button class="pl-chip" data-win="@coop-won">We all won</button><button class="pl-chip" data-win="@coop-lost">We all lost</button><button class="pl-chip" data-win="@none">Skip</button></div>';
+  box.onclick = e => {
+    const b = e.target.closest('[data-win]'); if (!b) return;
+    const v = b.dataset.win;
+    box.onclick = null;
+    if (v === '@coop-won') writeResult(room, 'coop-won', []);
+    else if (v === '@coop-lost') writeResult(room, 'coop-lost', []);
+    else if (v === '@none') writeResult(room, 'none', []);
+    else writeResult(room, 'win', [v]);
+  };
+}
+
+// Before Play Again / Close Room: log the play even if nobody picked a winner.
+export async function finishUnrecorded() {
+  if (!isHost || !db || !roomCode) return;
+  try {
+    const s = await get(ref(db, 'rooms/' + roomCode));
+    const room = s.val();
+    if (!room || !room.boardGame || room.result || !room.startedAt) return;
+    const players = buildOrderedPlayers(room.players || {});
+    const vpw = vpWinners(room, players);
+    await writeResult(room, vpw && vpw.length ? 'win' : 'none', vpw || []);
+  } catch {}
+}
+
+// ── Log a play by hand (from a game page) ────────────
+export function openLogPlay(g) {
+  if (!g) return;
+  const st = { date: new Date().toISOString().slice(0, 10), count: Math.max(2, Number(g.minPlayers) || 2), win: 'me', other: '', minutes: 0 };
+  const draw = () => {
+    const chip = (on, act, v, label) => '<button class="pl-chip' + (on ? ' on' : '') + '" data-pl="' + act + '" data-v="' + v + '" aria-pressed="' + on + '">' + label + '</button>';
+    return '<button class="sk-x" data-pl="close" aria-label="Close">' + X_ICON + '</button>'
+      + '<h2 class="pl-title">Log a play</h2><p class="pl-hint">' + esc(g.name) + '</p>'
+      + '<label class="pl-field"><span>When</span><input id="pl-date" type="date" value="' + st.date + '" max="' + new Date().toISOString().slice(0, 10) + '"></label>'
+      + '<div class="pl-field"><span>Players</span><div class="pl-chips">' + [1, 2, 3, 4, 5, 6, 7, 8].map(n => chip(st.count === n, 'count', n, n === 8 ? '8+' : String(n))).join('') + '</div></div>'
+      + '<div class="pl-field"><span>Who won?</span><div class="pl-chips">' + chip(st.win === 'me', 'win', 'me', 'Me') + chip(st.win === 'other', 'win', 'other', 'Someone else') + chip(st.win === 'coop-won', 'win', 'coop-won', 'We all won') + chip(st.win === 'coop-lost', 'win', 'coop-lost', 'We all lost') + chip(st.win === 'none', 'win', 'none', 'Skip') + '</div>'
+      + (st.win === 'other' ? '<input id="pl-other" class="pl-input" type="text" maxlength="20" placeholder="Winner’s name" value="' + esc(st.other) + '">' : '') + '</div>'
+      + '<div class="pl-field"><span>How long? <em>optional</em></span><div class="pl-chips">' + [[30, '30m'], [45, '45m'], [60, '1h'], [90, '1.5h'], [120, '2h'], [180, '3h+']].map(([v, l]) => chip(st.minutes === v, 'min', v, l)).join('') + '</div></div>'
+      + '<button class="pl-primary" data-pl="save">Save play</button>';
+  };
+  const el = openSheet(draw(), async (act, v) => {
+    const keep = () => { const d = document.getElementById('pl-date'); if (d && d.value) st.date = d.value; const o = document.getElementById('pl-other'); if (o) st.other = o.value; };
+    keep();
+    if (act === 'count') st.count = Number(v);
+    else if (act === 'win') st.win = v;
+    else if (act === 'min') st.minutes = st.minutes === Number(v) ? 0 : Number(v);
+    else if (act === 'save') {
+      const day = new Date(st.date + 'T20:00:00');
+      const ts = isNaN(day) ? Date.now() : Math.min(day.getTime(), Date.now());
+      const outcome = st.win === 'me' || st.win === 'other' ? 'win' : st.win;
+      const names = st.win === 'me' ? ['You'] : st.win === 'other' && st.other.trim() ? [st.other.trim().slice(0, 20)] : [];
+      const play = { id: 'm' + Date.now(), manual: true, game: { name: g.name, cid: g.id, dbId: g.dbId || null }, endedAt: ts, count: st.count, outcome: names.length || outcome !== 'win' ? outcome : 'none', winnerNames: names };
+      if (st.minutes) play.minutes = st.minutes;
+      await storePlay(play);
+      closeSheet();
+      return;
+    }
+    const sheet = el.querySelector('.pl-sheet');
+    if (sheet) sheet.innerHTML = draw();
+  });
+}

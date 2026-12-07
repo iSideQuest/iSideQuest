@@ -10,6 +10,7 @@ import { configureCollectionEditor } from './collection-editor.js?v=352';
 import { closeCollectionPhoto, configureCollectionPhoto, getCollectionPhotoData, setCollectionPhotoData, updateCollectionPhotoPreview } from './collection-photo.js?v=354';
 import { configureCollectionDiscovery } from './collection-discovery.js?v=353';
 import './library.js';
+import { onGameOver, renderRoomGame, savePlayCopy, startUpdates } from './play-log.js';
 import './friends-screen.js';
 import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=350';
 import { NAMED_THEMES, applyFullTheme, applyTheme, closeMyAwards, closeThemesOverlay, openMyAwards, openThemesOverlay, resetThemeToDefault, selectTheme, toggleTheme, updateDirArrows } from './theme.js?v=359';
@@ -1667,6 +1668,7 @@ function listenLobby() {
 
     renderLobbyList(localPlayers);
     updateStartButton();
+    renderRoomGame(room);
   });
   unsubscribers.push(() => unsub());
 }
@@ -1716,6 +1718,7 @@ function listenWaitingLobby() {
     // Keep duelWinnerId for crown even after duel removed
 
     renderWaitingLobbyList(localPlayers);
+    renderRoomGame(room);
   });
   unsubscribers.push(() => unsub());
 }
@@ -1841,6 +1844,7 @@ window.startGame = async function() {
   const updates = {};
   localPlayers.forEach((p, i) => { updates[`rooms/${roomCode}/players/${p.id}/order`] = i; });
   updates[`rooms/${roomCode}/status`] = 'playing';
+  Object.assign(updates, startUpdates(roomCode)); // play history: fresh start time, no old result
   updates[`rooms/${roomCode}/activePlayerIndex`] = actualFirstIdx;
   // Who went first: anchors the turn numbers shown on the Square table
   updates[`rooms/${roomCode}/firstPlayerId`] = localPlayers[actualFirstIdx] ? localPlayers[actualFirstIdx].id : null;
@@ -2039,6 +2043,8 @@ export function listenGameState() {
       return;
     }
     const room = snap.val();
+    // Play history: keep my copy of the finished game (also when the host closes the room)
+    if (room.result) { try { savePlayCopy(room.result); } catch (e) { console.error('[SK] savePlayCopy', e); } }
     // Room closed by host — send everyone home immediately
     if (room.status === 'closed') { hideAllAwardOverlays(); showScreen('home'); return; }
     // Shared tool reveals (host RNG / picker results) — show for 3s
@@ -2057,7 +2063,7 @@ export function listenGameState() {
       return;
     }
     // Gameover — show the end screen
-    if (room.status === 'gameover') { showGameOver(); return; }
+    if (room.status === 'gameover') { showGameOver(); try { onGameOver(room); } catch (e) { console.error('[SK] onGameOver', e); } return; }
     if (room.status === 'playing') {
       hideAllAwardOverlays();
       // fall through to normal game rendering below

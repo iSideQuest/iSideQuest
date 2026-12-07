@@ -7,6 +7,7 @@ import { speakText, startFireworks, stopFireworks } from './effects.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { cleanupListeners } from './scrollbars.js';
 import { runVPCeremonyAsHost } from './victory-points.js';
+import { finishUnrecorded, startUpdates } from './play-log.js';
 import { ceremonyAborted, clearSession, currentUser, db, featureAwardsEnabled, featureNudgeEnabled, featureRoundsEnabled, featureTimersEnabled, featureVPEnabled, isHost, lastActivePlayerId, localPlayers, myId, roomCode, serverNow, set_ceremonyAborted, set_featureAwardsEnabled, set_featureNudgeEnabled, set_featureTimersEnabled, set_lastActivePlayerId, set_myId, set_roomCode, showScreen, timerCfg } from './main.js';
 
 // Timer runtime state (all in seconds)
@@ -498,6 +499,7 @@ function showStandby() {
 // Play Again — resets nudge stats, keeps players & order, goes back to playing
 window.playAgain = async function() {
   if (!db || !roomCode || !isHost) return;
+  await finishUnrecorded(); // play history: log the game even if no winner was picked
   hideAllAwardOverlays();
   stopFireworks();
   window.speechSynthesis && window.speechSynthesis.cancel();
@@ -527,6 +529,7 @@ window.playAgain = async function() {
   updates[`rooms/${roomCode}/timerGame`] = 0;
   updates[`rooms/${roomCode}/ceremonyStep`] = null;
   updates[`rooms/${roomCode}/ceremonyAward`] = null;
+  Object.assign(updates, startUpdates(roomCode)); // play history: the next game gets its own start time
 
   // Reset speed round buzz state so scores don't carry over
   const roomFeatures = room.features || {};
@@ -548,6 +551,8 @@ window.playAgain = async function() {
 // Close Room — deletes room, everyone goes to game over then home
 window.closeRoomFinal = async function() {
   if (!db || !roomCode || !isHost) return;
+  // Play history: log the game if no winner was picked, and give phones a moment to save it
+  try { const s = await get(ref(db, `rooms/${roomCode}/result`)); if (!s.exists()) { await finishUnrecorded(); await new Promise(r => setTimeout(r, 800)); } } catch {}
   hideAllAwardOverlays();
   stopFireworks();
   window.speechSynthesis && window.speechSynthesis.cancel();

@@ -29,6 +29,7 @@
 
 <link rel="stylesheet" href="css/styles.css?v=369">
 <link rel="stylesheet" href="css/library.css">
+<link rel="stylesheet" href="css/play-log.css">
 <link rel="stylesheet" href="css/friends.css">
 <link rel="stylesheet" href="css/duel.css">
 <link rel="stylesheet" href="css/nav.css">
@@ -502,6 +503,8 @@
     <div style="flex:none;">
       <!-- Page header -->
       <div class="logo" style="font-size:2rem;letter-spacing:0.04em;margin-bottom:0.2rem;text-align:center;" data-i18n="playerLobby">Player Lobby</div>
+      <!-- Play history: which board game this room is playing (js/play-log.js) -->
+      <button type="button" id="lobby-game-btn" onclick="openRoomGamePicker()"><span class="pl-row-icon" aria-hidden="true">🎲</span><strong>What are we playing?</strong><span class="pl-row-act">Pick</span></button>
 
       <div class="card lobby-table-select-card" id="lobby-table-select-card" style="display:none;margin-bottom:0.2rem;">
         <div class="lobby-table-select-title">Select Your Table</div>
@@ -579,6 +582,7 @@
     <div class="room-code" id="wl-code">----</div>
     <div class="spinner"></div>
     <p style="color:var(--muted); font-size:0.9rem;" data-i18n="waitingHost">Waiting for host to start…</p>
+    <p id="wl-game" class="pl-wl-game" style="display:none;"></p>
     <div id="wl-wheel-wrap" class="lobby-wheel-wrap" style="margin-top:1rem;">
       <svg id="wl-wheel-svg" viewBox="0 0 400 400"></svg>
       <svg id="wl-table-svg" viewBox="0 0 200 100" style="display:none;"></svg>

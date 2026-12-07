@@ -6,6 +6,7 @@
 import { collectionState, loadCollection, saveCollectionRecord, deleteCollectionRecord } from './collection-store.js?v=353';
 import { loadGameDatabase, learnBarcode, shareHandAddedGame, findGameByName, findGameByBarcode } from './collection-discovery.js?v=353';
 import { haptic } from './haptics.js';
+import { deletePlay, loadPlays, openLogPlay, playHistoryHTML, setMiniCover } from './play-log.js';
 import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, moveInList, createList, deleteList, saveList, forgetGame, TOP10_MAX } from './lists-store.js';
 
 // ── Cover design ──
@@ -340,7 +341,7 @@ function render() {
   if (st.edit && st.crop) { el.innerHTML = renderCrop(); afterCrop(); return; }
   if (st.edit) { el.innerHTML = renderEditor(); afterEditor(); return; }
   if (st.add) { el.innerHTML = renderAdd(); afterAdd(); return; }
-  if (st.gameId) { el.innerHTML = renderGame() + renderSheets(); afterSheets(); fitCoverNames(el); return; }
+  if (st.gameId) { el.innerHTML = renderGame() + renderSheets(); afterSheets(); fitCoverNames(el); loadPlays().then(changed => { if (changed && st.open && st.gameId) render(); }); return; }
   if (st.listView) { el.innerHTML = renderListScreen() + renderSheets(); afterSheets(); return; }
   const shelf = st.view === 'shelf';
   const L = currentList();
@@ -527,6 +528,7 @@ function renderGame() {
     + '<div><span>Players</span><strong>' + esc(playersLabel(g).replace('p', '') || '–') + '</strong></div>'
     + '<div><span>Time</span><strong>' + esc(timeLabel(g) || '–') + '</strong></div>'
     + '<div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(g)] || '–') + '</strong></div></div>';
+  h += playHistoryHTML(g, st.playsAll);
   h += '<button class="lib-lists-card" data-act="game-scan"><span class="lib-lists-icon">' + ICON.barcode + '</span><span class="lib-lists-text"><strong>'
     + (g.upc ? 'Barcode ' + esc(g.upc) : 'Add its barcode') + '</strong><span>' + (g.upc ? 'Scanning it finds this game. Tap to scan again.' : 'Scan the box so the next scan finds this game') + '</span></span>' + ICON.plus + '</button>';
   if (g.notes) h += '<section class="lib-card"><span class="lib-label">Your notes</span><p class="lib-notes">' + esc(g.notes) + '</p></section>';
@@ -1365,7 +1367,15 @@ async function onClick(e) {
       try { haptic(15); } catch {}
       break;
     }
-    case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; try { haptic(5); } catch {} break;
+    case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; st.playsAll = false; try { haptic(5); } catch {} break;
+    case 'log-play': openLogPlay(games().find(x => x.id === st.gameId)); return;
+    case 'plays-all': st.playsAll = !st.playsAll; break;
+    case 'play-delete': {
+      const ok = window.showConfirm ? await window.showConfirm('Delete this play from your history?') : true;
+      if (!ok) return;
+      await deletePlay(v);
+      break;
+    }
     case 'game-back': st.gameId = null; st.saveSheet = false; break;
     case 'edit': openEditor(st.gameId); return;
     case 'game-scan': window._skBarcodeFor = st.gameId; if (window.openBarcodeScanner) window.openBarcodeScanner(); return;
@@ -1501,3 +1511,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 window.openLibrary = () => { setup(); return openLibrary(); };
 window.closeLibrary = closeLibrary;
+
+// Play history (play-log.js): small covers in its lists, and refresh the game page when a play is saved.
+setMiniCover(g => usesPhoto(g)
+  ? '<span class="pl-mini" aria-hidden="true" style="background-image:url(\'' + String(g.photo).replace(/'/g, '%27') + '\')"></span>'
+  : '<span class="pl-mini" aria-hidden="true" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '">' + esc(String(g.name || '?').slice(0, 1)) + '</span>');
+window.addEventListener('sk-plays-changed', () => { if (st.open && st.gameId && !st.edit) render(); });
