@@ -4,7 +4,7 @@
 // unless the owner picks their own photo. Uses the existing collection
 // store, game database search, barcode scanner and editor; see MODULES.md.
 import { collectionState, loadCollection, saveCollectionRecord, deleteCollectionRecord } from './collection-store.js?v=353';
-import { loadGameDatabase } from './collection-discovery.js?v=353';
+import { loadGameDatabase, learnBarcode } from './collection-discovery.js?v=353';
 import { haptic } from './haptics.js';
 import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, moveInList, createList, deleteList, saveList, forgetGame, TOP10_MAX } from './lists-store.js';
 
@@ -520,7 +520,10 @@ function renderAdd() {
   if (a.step === 'search') {
     h += '<div class="lib-add">'
       + '<label class="lib-search lib-search-big"><span class="lib-sr">Game name</span>' + ICON.search + '<input id="lib-add-input" type="search" placeholder="Type a game’s name" value="' + esc(a.query) + '" autocomplete="off"></label>'
-      + '<div class="lib-two"><button class="lib-option" data-act="scan">' + ICON.barcode + 'Scan barcode</button><button class="lib-option" data-act="by-hand">' + ICON.pencil + 'Add by hand</button></div>'
+      + (a.unknownUpc
+        ? '<div class="lib-new-code">' + ICON.barcode + '<div><strong>New barcode</strong><span>Search for the game and pick it. SideKick will remember this barcode, so the next scan fills everything in. Not listed? Use Add by hand.</span></div></div>'
+        : '')
+      + '<div class="lib-two"><button class="lib-option" data-act="scan">' + ICON.barcode + (a.unknownUpc ? 'Scan again' : 'Scan barcode') + '</button><button class="lib-option" data-act="by-hand">' + ICON.pencil + 'Add by hand</button></div>'
       + '<span class="lib-label" id="lib-add-label"></span><div class="lib-results" id="lib-add-results"></div></div>';
   } else if (a.step === 'confirm') {
     const d = a.draft;
@@ -548,14 +551,26 @@ async function renderAddResults() {
   if (!a || a.step !== 'search') return;
   const box = document.getElementById('lib-add-results'), label = document.getElementById('lib-add-label');
   if (!box) return;
-  if (!dbCache) { try { dbCache = await loadGameDatabase(); } catch { dbCache = []; } }
-  const q = a.query.trim().toLowerCase();
+  if (!dbCache || !dbCache.length) { try { dbCache = await loadGameDatabase(); } catch { dbCache = []; } }
+  if (st.add !== a || a.step !== 'search') return; // the screen changed while loading
+  const q = normSearch(a.query);
   const owned = new Set(games().map(g => String(g.name || '').toLowerCase()));
   let list = dbCache || [];
-  if (q) list = list.filter(g => String(g.name || '').toLowerCase().includes(q))
-    .sort((x, y) => (String(x.name).toLowerCase().startsWith(q) ? 0 : 1) - (String(y.name).toLowerCase().startsWith(q) ? 0 : 1));
+  if (q) {
+    const words = q.split(' ');
+    list = list.map(g => {
+      const names = [g.name].concat(g.aliases || []).map(normSearch);
+      if (!names.some(n => words.every(w => n.includes(w)))) return null;
+      // Best first: exact name, then names that start with the search, then the rest
+      const score = names.some(n => n === q) ? 0 : names.some(n => n.startsWith(q)) ? 1 : names.some(n => (' ' + n).includes(' ' + q)) ? 2 : 3;
+      return { g, score };
+    }).filter(Boolean).sort((x, y) => x.score - y.score || x.g.name.length - y.g.name.length).map(x => x.g);
+  } else {
+    // Empty search: well-known games first
+    list = list.slice().sort((x, y) => (x.featured || 999) - (y.featured || 999));
+  }
   list = list.slice(0, 30);
-  if (label) label.textContent = !q ? (list.length ? 'Games you might have' : '') : (list.length ? list.length + (list.length === 30 ? '+' : '') + ' matches' : 'No matches. Try Add by hand.');
+  if (label) label.textContent = !q ? (list.length ? (a.unknownUpc ? 'Which game is it?' : 'Games you might have') : '') : (list.length ? list.length + (list.length === 30 ? '+' : '') + ' matches' : 'No matches. Try Add by hand.');
   box.innerHTML = list.map(g => {
     const draft = draftFromDb(g);
     const isOwned = owned.has(String(g.name || '').toLowerCase());
@@ -574,8 +589,23 @@ function afterAdd() {
   }
   renderAddResults();
 }
+// Search text: lower case, no accents or punctuation ("Pokémon" = "pokemon", "Tzolk'in" = "tzolkin")
+function normSearch(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/&/g, ' and ').replace(/['’!.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
 // Game database entry → collection record (same mapping the editor uses)
 function draftFromDb(g) {
+  const CAT_IDS = CATS.map(c => c[0]), MECH_IDS = MECHS.map(m => m[0]);
+  const draft = draftFromDbLegacy(g);
+  // Current database: categories and mechanics already use the Library's names
+  (g.categories || []).forEach(c => { if (CAT_IDS.includes(c) && !draft.categories.includes(c)) draft.categories.push(c); });
+  (g.mechanics || []).forEach(m => { if (MECH_IDS.includes(m) && !draft.mechanics.includes(m)) draft.mechanics.push(m); });
+  if (g.id) draft.dbId = String(g.id);
+  ['year', 'publisher', 'bestPlayers', 'minAge', 'weight'].forEach(k => { if (g[k] !== undefined && g[k] !== '') draft[k] = g[k]; });
+  return draft;
+}
+function draftFromDbLegacy(g) {
   const catMap = { 'cooperative': 'coop', 'co-op': 'coop', 'competitive': 'competitive', 'party': 'party', 'solo': 'solo', 'teams': 'teams' };
   const mechMap = { 'deck-building': 'deck-builder', 'deck builder': 'deck-builder', 'worker-placement': 'worker-placement', 'worker placement': 'worker-placement', 'area-control': 'area-control', 'area control': 'area-control', 'drafting': 'drafting', 'card-game': 'card-game', 'card game': 'card-game', 'dice': 'dice', 'engine-building': 'engine-building', 'engine building': 'engine-building', 'deduction': 'deduction' };
   const cats = new Set(), mechs = new Set();
@@ -595,8 +625,22 @@ function hookEditor() {
   // Barcode matches and database picks land on the Library's confirm step.
   const origAdd = window.addGameFromDatabase;
   window.addGameFromDatabase = function(game) {
-    if (st.open && st.add) { startConfirm(draftFromDb(game || {})); return; }
+    if (st.open && st.add) {
+      const upc = window._skPendingUPC ? String(window._skPendingUPC) : '';
+      startConfirm(draftFromDb(game || {}));
+      st.add.upc = upc; st.add.unknownUpc = '';
+      return;
+    }
     return origAdd && origAdd.apply(this, arguments);
+  };
+  // A barcode nobody has taught SideKick yet: ask which game it is.
+  // Picking one saves the barcode for everyone (learnBarcode on add).
+  window._skLibUnknownBarcode = function(code) {
+    if (!st.open) return false;
+    st.edit = null; st.crop = null;
+    st.add = { step: 'search', query: '', draft: null, coverMode: 'designed', upc: String(code), unknownUpc: String(code) };
+    render();
+    return true;
   };
   const origDetail = window.openCollectionDetail;
   window.openCollectionDetail = function(id) {
@@ -667,7 +711,7 @@ export function closeLibrary() {
   document.body.classList.remove('lib-open');
   if (returnFocus && returnFocus.focus) try { returnFocus.focus(); } catch {}
 }
-function startAdd() { st.add = { step: 'search', query: '', draft: null, coverMode: 'designed' }; render(); }
+function startAdd() { window._skPendingUPC = ''; st.add = { step: 'search', query: '', draft: null, coverMode: 'designed' }; render(); }
 function startConfirm(draft) { st.add = st.add || { query: '' }; st.add.step = 'confirm'; st.add.draft = draft; st.add.coverMode = 'designed'; render(); }
 
 async function updateGame(id, patch) {
@@ -1263,7 +1307,7 @@ async function onClick(e) {
       break;
     }
     case 'add': startAdd(); return;
-    case 'add-close': st.add = null; break;
+    case 'add-close': st.add = null; window._skPendingUPC = ''; break;
     case 'add-back': st.add.step = 'search'; break;
     case 'scan': if (window.openBarcodeScanner) window.openBarcodeScanner(); return;
     case 'by-hand': openEditor(null); return;
@@ -1279,6 +1323,12 @@ async function onClick(e) {
     case 'add-save': {
       const d = st.add.draft;
       const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: st.add.coverMode === 'photo' ? 'photo' : 'designed' }, d);
+      if (st.add.upc) {
+        game.upc = st.add.upc;
+        // A barcode that was new: teach it to SideKick for everyone
+        if (st.add.unknownUpc && d.dbId) learnBarcode(st.add.upc, d.dbId);
+      }
+      window._skPendingUPC = '';
       const err = await saveCollectionRecord(game, '');
       if (err && window.showAlert) window.showAlert('Could not sync this game to your account. It is saved on this device only.');
       try { haptic(20); } catch {}

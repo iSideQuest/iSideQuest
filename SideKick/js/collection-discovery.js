@@ -1,5 +1,8 @@
 // Collection database search and barcode discovery. Editor/storage are injected modules.
+// The game database ships with the app (data/games.json, built from BoardGameDatabase/).
+// Barcodes are learned from players: Firebase gameUpcs/<barcode> = game id.
 import { collectionState } from './collection-store.js?v=353';
+import { ref as fbRef, set as fbSet, get as fbGet } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
 const collectionDiscoveryServices = {
   getDb: () => null,
@@ -15,27 +18,57 @@ export function configureCollectionDiscovery(services = {}) {
 }
 
 let gameDatabaseCache = null;
-let gameDatabaseLoading = false;
+let gameDatabasePromise = null;
 
-export async function loadGameDatabase() {
-  if (gameDatabaseCache) return gameDatabaseCache;
-  if (gameDatabaseLoading) return [];
-  gameDatabaseLoading = true;
+// Barcodes players have taught SideKick: normalized barcode → game id
+async function loadLearnedBarcodes() {
+  const db = collectionDiscoveryServices.getDb();
+  if (!db) return {};
   try {
-    if (!collectionDiscoveryServices.getDb()) { gameDatabaseCache = []; gameDatabaseLoading = false; return []; }
-    const snap = await collectionDiscoveryServices.get(collectionDiscoveryServices.ref(collectionDiscoveryServices.getDb(), 'games'));
-    if (snap.exists()) {
-      const obj = snap.val();
-      gameDatabaseCache = Object.entries(obj).map(([id, g]) => ({ id, ...g }));
-    } else {
-      gameDatabaseCache = [];
+    const snap = await fbGet(fbRef(db, 'gameUpcs'));
+    return snap.exists() ? (snap.val() || {}) : {};
+  } catch (e) { return {}; }
+}
+
+export function loadGameDatabase() {
+  if (gameDatabaseCache) return Promise.resolve(gameDatabaseCache);
+  if (gameDatabasePromise) return gameDatabasePromise; // everyone waits for the same load
+  gameDatabasePromise = (async () => {
+    let list = [];
+    try {
+      const res = await fetch('data/games.json');
+      const data = await res.json();
+      list = Object.entries(data.games || {}).map(([id, g]) => ({ id, ...g, upcs: [] }));
+    } catch (e) {
+      console.warn('Could not load game database:', e.message);
     }
-  } catch (e) {
-    console.warn('Could not load game database:', e.message);
-    gameDatabaseCache = [];
-  }
-  gameDatabaseLoading = false;
-  return gameDatabaseCache;
+    const byId = new Map(list.map(g => [g.id, g]));
+    const learned = await loadLearnedBarcodes();
+    Object.entries(learned).forEach(([code, id]) => { const g = byId.get(String(id)); if (g) g.upcs.push(code); });
+    gameDatabaseCache = list;
+    gameDatabasePromise = null;
+    return list;
+  })();
+  return gameDatabasePromise;
+}
+
+// Remember a barcode for everyone, the first time someone matches it to a game.
+// Rule (database.rules.json): signed-in players may add a barcode, never change one.
+export async function learnBarcode(rawCode, gameId) {
+  const code = normUPC(rawCode);
+  const db = collectionDiscoveryServices.getDb();
+  if (!code || code.length < 6 || !gameId || !db) return false;
+  const g = (gameDatabaseCache || []).find(x => x.id === gameId);
+  if (g && g.upcs.includes(code)) return true;
+  try {
+    await fbSet(fbRef(db, 'gameUpcs/' + code), String(gameId));
+    if (g) g.upcs.push(code);
+    return true;
+  } catch (e) { return false; } // already taught, or not signed in
+}
+export function findGameByBarcode(rawCode) {
+  const code = normUPC(rawCode);
+  return (gameDatabaseCache || []).find(g => (g.upcs || []).includes(code) || (g.upc && normUPC(g.upc) === code)) || null;
 }
 
 // ── BARCODE SCAN TO ADD (EAN-13 / UPC-A via Quagga) ──
@@ -144,15 +177,19 @@ async function handleScannedUPC(rawCode) {
     window.openCollectionDetail(owned.id);
     return;
   }
-  // 2) Match the shared game database
+  // 2) Match the shared game database (including barcodes other players taught it)
   try { await loadGameDatabase(); } catch {}
-  const match = (gameDatabaseCache || []).find(g => g.upc && normUPC(g.upc) === normUPC(code));
+  const match = findGameByBarcode(code);
   if (match) {
     collectionDiscoveryServices.setPendingUPC(code);
+    window._skPendingUPC = code;
     collectionDiscoveryServices.addGameFromDatabase(match);
     return;
   }
-  // 3) Unknown barcode — open the manual form with the UPC stored
+  // 3) Unknown barcode: the Library asks which game it is, then learns it for everyone
+  window._skPendingUPC = code;
+  if (typeof window._skLibUnknownBarcode === 'function' && window._skLibUnknownBarcode(code)) return;
+  // (older screens) open the manual form with the UPC stored
   window.openCollectionEdit();
   collectionDiscoveryServices.setPendingUPC(code);
   collectionDiscoveryServices.showAlert('No match found — enter the details (barcode saved).');

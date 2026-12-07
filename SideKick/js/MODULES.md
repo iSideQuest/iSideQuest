@@ -39,6 +39,7 @@ When something breaks, find the feature below and open only that file.
 | `dnd.js` | D&D turn components |
 | `dialog.js` | `showAlert` / `showConfirm` / `showPrompt` dialogs |
 | `library.js` (+ `css/library.css`) | The Library: the player's board game collection. Browse with Tonight filters, Shelf mode (covers only), swipe pages of whole covers, generated covers, game page, Add a game. Reuses `collection-store.js` (data), `collection-discovery.js` (database search, barcode) and `collection-editor.js` (editing, photos). Opened from the menu with `openLibrary()`. |
+| `collection-discovery.js` | Game database and barcodes. `loadGameDatabase()` loads `data/games.json` (639 games, built from `BoardGameDatabase/source/`) plus barcodes players taught it from Firebase `gameUpcs/<barcode> = game id`; `learnBarcode()` saves a new one (create-only rule). Barcode scanning (Quagga): known barcode → Library "Looks right?"; unknown → Library asks "Which game is it?" and learns it on add. |
 
 Older extracted modules (sound, i18n-data, feature-data, theme, tours,
 collection-*, loot-shelf) work as before. My Collection, Collection Shelf and

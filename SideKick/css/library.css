@@ -316,3 +316,9 @@ body.lib-open { overflow: hidden; }
 @media (max-height: 700px) {
   .lib-crop-foot { gap: 10px; padding-top: 10px; }
 }
+
+/* Add a game: a barcode SideKick doesn't know yet */
+.lib-new-code { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--accent, #7c5cbf) 16%, transparent); border: 1px solid color-mix(in srgb, var(--accent, #7c5cbf) 45%, transparent); }
+.lib-new-code > svg { flex: none; width: 22px; height: 22px; margin-top: 1px; color: var(--accent-light, #b9a3ee); }
+.lib-new-code strong { display: block; font-size: 15px; font-weight: 800; margin-bottom: 2px; }
+.lib-new-code span { display: block; font-size: 13px; line-height: 1.45; color: var(--muted, #9c9ab8); }
