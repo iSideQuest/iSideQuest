@@ -2,7 +2,10 @@
 //
 // It re-arranges the existing lobby markup instead of replacing it, so all of
 // the classic lobby code keeps working underneath:
-//   • header: title + room code button (opens the QR / invite sheet)
+//   • header: the title, centred
+//   • the invite bar: Room code (opens the big QR), Invite Friends, Create Player.
+//     This is the ONLY place those two buttons appear in the new lobby (the
+//     Wheel's middle, the Square table and the QR card don't show them).
 //   • a row with the players' faces, the count and the table button
 //     (the table button opens "Choose your table": Circle or Square, and a
 //     look for each: Classic = your Wheel / Table, or Seats = simple dots)
@@ -54,16 +57,22 @@ function build() {
   // Header row + faces/table row
   const head = document.createElement('div');
   head.className = 'lv2-head';
-  head.innerHTML = '<h1 class="lv2-title">Player Lobby</h1><button type="button" class="lv2-code" id="lv2-code" aria-label="Room code. Show the QR code and invite options">' + QR_ICON + '<span id="lv2-code-text">----</span></button>';
+  head.innerHTML = '<h1 class="lv2-title">Player Lobby</h1>';
+  const bar = document.createElement('div');
+  bar.className = 'lv2-invite'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Get people in');
+  bar.innerHTML = '<button type="button" class="lv2-inv lv2-inv-code" id="lv2-code" aria-label="Room code. Show the QR code"><span class="lv2-inv-big">' + QR_ICON + '<span id="lv2-code-text">----</span></span><span class="lv2-inv-sub">Room code · QR</span></button>'
+    + '<button type="button" class="lv2-inv" onclick="openInviteFriendsOverlay()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M18 8v6M15 11h6"/></svg><span>Invite Friends</span></button>'
+    + '<button type="button" class="lv2-inv" onclick="openStandinOverlay()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg><span>Create Player</span></button>';
   const row = document.createElement('div');
   row.className = 'lv2-row';
   row.innerHTML = '<div class="lv2-faces" id="lv2-faces"></div><button type="button" class="lv2-table-btn" id="lv2-table-btn"></button>';
   top.insertBefore(row, top.firstChild);
+  top.insertBefore(bar, top.firstChild);
   top.insertBefore(head, top.firstChild);
 
   // QR sheet: the classic QR + code + Invite / Create card moves in here
   const qrCard = document.getElementById('qr-code-lobby') && document.getElementById('qr-code-lobby').closest('.card');
-  const qrSheet = sheetEl('lv2-qr-sheet', 'Invite players', '<p class="lv2-hint">Friends scan the code, or type it on the Join screen.</p><div id="lv2-qr-slot"></div><p class="lv2-hint lv2-small">Create Player = someone without a phone. They play on yours.</p><button type="button" class="lv2-primary" data-lv2="close">Done</button>');
+  const qrSheet = sheetEl('lv2-qr-sheet', 'Room code', '<p class="lv2-hint">Friends scan this, or type the code on the Join screen.</p><div id="lv2-qr-slot"></div><button type="button" class="lv2-primary" data-lv2="close">Done</button>');
   if (qrCard) qrSheet.querySelector('#lv2-qr-slot').appendChild(qrCard);
 
   // Seats look (drawn by us) lives next to the classic wheel / table
@@ -72,11 +81,6 @@ function build() {
     const seats = document.createElement('div');
     seats.id = 'lv2-seats'; seats.className = 'lv2-seats'; seats.style.display = 'none';
     wrap.parentElement.insertBefore(seats, wrap.nextSibling);
-    // Invite / Create on the classic Square table (the Wheel already has them in the middle)
-    const tb = document.createElement('div');
-    tb.id = 'lv2-table-actions'; tb.className = 'lv2-table-actions'; tb.style.display = 'none';
-    tb.innerHTML = '<button type="button" aria-label="Invite Friends" onclick="openInviteFriendsOverlay()"><span aria-hidden="true">👥</span></button><button type="button" aria-label="Create Player" onclick="openStandinOverlay()"><span aria-hidden="true">＋</span></button>';
-    wrap.appendChild(tb);
   }
 
   // Ready-to-start checklist (the classic 1st-player buttons and Start button move in)
@@ -175,7 +179,6 @@ function afterRender() {
   const center = document.getElementById('lobby-wheel-center'), kicks = document.getElementById('lobby-wheel-kicks');
   const wrap = document.getElementById('lobby-wheel-wrap'), seats = document.getElementById('lv2-seats');
   const tray = document.getElementById('lobby-table-unseated');
-  const actions = document.getElementById('lv2-table-actions');
   if (look === 'seats') {
     if (wrap) wrap.style.display = 'none';
     if (tray) tray.style.display = 'none';
@@ -183,7 +186,6 @@ function afterRender() {
   } else {
     if (wrap) wrap.style.display = '';
     if (seats) { seats.style.display = 'none'; seats.innerHTML = ''; }
-    if (actions) actions.style.display = shape === 'square' && tableSvg && tableSvg.style.display !== 'none' ? '' : 'none';
   }
   void wheelSvg; void center; void kicks;
   drawChecklist(ps);
