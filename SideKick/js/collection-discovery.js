@@ -1,7 +1,10 @@
 // Collection database search and barcode discovery. Editor/storage are injected modules.
 // The game database ships with the app (data/games.json, built from BoardGameDatabase/).
 // Barcodes are learned from players: Firebase gameUpcs/<barcode> = game id.
-import { collectionState } from './collection-store.js?v=353';
+// Games the database doesn't have yet, added with a barcode, become shared
+// community entries (communityGames/<slug>, id 'c:<slug>') so the next scan finds them.
+// Games added by hand without a barcode are noted privately (missingGames) for the developer.
+import { collectionState, getStoreServices } from './collection-store.js?v=353';
 import { ref as fbRef, set as fbSet, get as fbGet } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
 const collectionDiscoveryServices = {
@@ -21,14 +24,28 @@ let gameDatabaseCache = null;
 let gameDatabasePromise = null;
 
 // Barcodes players have taught SideKick: normalized barcode → game id
-async function loadLearnedBarcodes() {
+async function loadShared(path) {
   const db = collectionDiscoveryServices.getDb();
   if (!db) return {};
   try {
-    const snap = await fbGet(fbRef(db, 'gameUpcs'));
+    const snap = await fbGet(fbRef(db, path));
     return snap.exists() ? (snap.val() || {}) : {};
   } catch (e) { return {}; }
 }
+const COMMUNITY_FIELDS = ['name', 'year', 'publisher', 'minPlayers', 'maxPlayers', 'playTime', 'categories', 'mechanics'];
+function communityEntry(slug, c) {
+  const g = { id: 'c:' + slug, community: true, upcs: [] };
+  COMMUNITY_FIELDS.forEach(k => { if (c[k] !== undefined && c[k] !== '') g[k] = c[k]; });
+  if (!Array.isArray(g.categories)) g.categories = [];
+  if (!Array.isArray(g.mechanics)) g.mechanics = [];
+  return g;
+}
+// Same text rules as the Library search ("Pokémon" = "pokemon")
+export function normName(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/&/g, ' and ').replace(/['’!.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function slugOf(name) { return normName(name).replace(/ /g, '-').slice(0, 60).replace(/-+$/, ''); }
 
 export function loadGameDatabase() {
   if (gameDatabaseCache) return Promise.resolve(gameDatabaseCache);
@@ -42,8 +59,21 @@ export function loadGameDatabase() {
     } catch (e) {
       console.warn('Could not load game database:', e.message);
     }
+    const [community, learned] = await Promise.all([loadShared('communityGames'), loadShared('gameUpcs')]);
+    // Community entries only fill gaps: a name the database already has is skipped
+    const known = new Map();
+    list.forEach(g => [g.name].concat(g.aliases || []).forEach(n => { if (!known.has(normName(n))) known.set(normName(n), g); }));
+    const redirect = new Map(); // community id → the database game that now has that name
+    Object.entries(community).forEach(([slug, c]) => {
+      if (!c || !c.name) return;
+      const same = known.get(normName(c.name));
+      if (same) { redirect.set('c:' + slug, same); return; }
+      const g = communityEntry(slug, c);
+      known.set(normName(c.name), g);
+      list.push(g);
+    });
     const byId = new Map(list.map(g => [g.id, g]));
-    const learned = await loadLearnedBarcodes();
+    redirect.forEach((g, id) => byId.set(id, g));
     Object.entries(learned).forEach(([code, id]) => { const g = byId.get(String(id)); if (g) g.upcs.push(code); });
     gameDatabaseCache = list;
     gameDatabasePromise = null;
@@ -66,6 +96,60 @@ export async function learnBarcode(rawCode, gameId) {
     return true;
   } catch (e) { return false; } // already taught, or not signed in
 }
+// Find a game by name in the database (including aliases and community entries)
+export function findGameByName(name) {
+  const n = normName(name);
+  if (!n) return null;
+  return (gameDatabaseCache || []).find(g => [g.name].concat(g.aliases || []).some(x => normName(x) === n)) || null;
+}
+
+// A game saved by hand (not picked from the database).
+// With a barcode: share it so the next scan of that barcode fills it in.
+// Without one: note the name privately so it can be added to the database.
+export async function shareHandAddedGame(game, rawCode) {
+  const db = collectionDiscoveryServices.getDb();
+  const services = getStoreServices();
+  const user = services.getCurrentUser ? services.getCurrentUser() : null;
+  const uid = user && user.uid;
+  const name = String(game && game.name || '').trim().slice(0, 80);
+  const slug = slugOf(name);
+  const code = normUPC(rawCode);
+  if (!db || !uid || !slug) return null;
+  try { await loadGameDatabase(); } catch {}
+  // Already in the database under this name: just teach it the barcode
+  const existing = findGameByName(name);
+  if (existing) {
+    if (code) await learnBarcode(code, existing.id);
+    return existing.id;
+  }
+  if (!code) {
+    try { await fbSet(fbRef(db, 'missingGames/' + slug + '/' + uid), name); } catch (e) {}
+    return null;
+  }
+  const entry = { name, createdBy: uid, createdAt: Date.now() };
+  const a = Math.max(1, Math.min(99, Number(game.minPlayers) || 1));
+  const b = Math.max(a, Math.min(99, Number(game.maxPlayers) || a));
+  entry.minPlayers = a; entry.maxPlayers = b;
+  if (game.playTime) entry.playTime = String(game.playTime).slice(0, 20);
+  if (game.year && Number(game.year) > 1800) entry.year = Number(game.year);
+  if (game.publisher) entry.publisher = String(game.publisher).slice(0, 60);
+  ['categories', 'mechanics'].forEach(k => { if (Array.isArray(game[k]) && game[k].length) entry[k] = game[k].slice(0, 10).map(String); });
+  // Someone may already use this name for a different game: add a short suffix
+  let key = slug;
+  for (let i = 0; i < 3; i++) {
+    try {
+      await fbSet(fbRef(db, 'communityGames/' + key), entry);
+      const g = communityEntry(key, entry);
+      if (gameDatabaseCache) gameDatabaseCache.push(g);
+      await learnBarcode(code, g.id);
+      return g.id;
+    } catch (e) {
+      key = (slug.slice(0, 54) + '-' + Math.random().toString(36).slice(2, 7));
+    }
+  }
+  return null;
+}
+
 export function findGameByBarcode(rawCode) {
   const code = normUPC(rawCode);
   return (gameDatabaseCache || []).find(g => (g.upcs || []).includes(code) || (g.upc && normUPC(g.upc) === code)) || null;

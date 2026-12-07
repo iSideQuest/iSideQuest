@@ -4,7 +4,7 @@
 // unless the owner picks their own photo. Uses the existing collection
 // store, game database search, barcode scanner and editor; see MODULES.md.
 import { collectionState, loadCollection, saveCollectionRecord, deleteCollectionRecord } from './collection-store.js?v=353';
-import { loadGameDatabase, learnBarcode } from './collection-discovery.js?v=353';
+import { loadGameDatabase, learnBarcode, shareHandAddedGame } from './collection-discovery.js?v=353';
 import { haptic } from './haptics.js';
 import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, moveInList, createList, deleteList, saveList, forgetGame, TOP10_MAX } from './lists-store.js';
 
@@ -521,9 +521,9 @@ function renderAdd() {
     h += '<div class="lib-add">'
       + '<label class="lib-search lib-search-big"><span class="lib-sr">Game name</span>' + ICON.search + '<input id="lib-add-input" type="search" placeholder="Type a game’s name" value="' + esc(a.query) + '" autocomplete="off"></label>'
       + (a.unknownUpc
-        ? '<div class="lib-new-code">' + ICON.barcode + '<div><strong>New barcode</strong><span>Search for the game and pick it. SideKick will remember this barcode, so the next scan fills everything in. Not listed? Use Add by hand.</span></div></div>'
+        ? '<div class="lib-new-code">' + ICON.barcode + '<div><strong>New barcode</strong><span>Pick the game below if it’s listed. If not, create it. Either way SideKick remembers this barcode, so the next scan by anyone fills everything in.</span></div></div>'
         : '')
-      + '<div class="lib-two"><button class="lib-option" data-act="scan">' + ICON.barcode + (a.unknownUpc ? 'Scan again' : 'Scan barcode') + '</button><button class="lib-option" data-act="by-hand">' + ICON.pencil + 'Add by hand</button></div>'
+      + '<div class="lib-two"><button class="lib-option" data-act="scan">' + ICON.barcode + (a.unknownUpc ? 'Scan again' : 'Scan barcode') + '</button><button class="lib-option" data-act="by-hand">' + ICON.pencil + (a.unknownUpc ? 'Create new game' : 'Add by hand') + '</button></div>'
       + '<span class="lib-label" id="lib-add-label"></span><div class="lib-results" id="lib-add-results"></div></div>';
   } else if (a.step === 'confirm') {
     const d = a.draft;
@@ -564,20 +564,21 @@ async function renderAddResults() {
       // Best first: exact name, then names that start with the search, then the rest
       const score = names.some(n => n === q) ? 0 : names.some(n => n.startsWith(q)) ? 1 : names.some(n => (' ' + n).includes(' ' + q)) ? 2 : 3;
       return { g, score };
-    }).filter(Boolean).sort((x, y) => x.score - y.score || x.g.name.length - y.g.name.length).map(x => x.g);
+    }).filter(Boolean).sort((x, y) => x.score - y.score || (x.g.expansionOf ? 1 : 0) - (y.g.expansionOf ? 1 : 0) || (x.g.community ? 1 : 0) - (y.g.community ? 1 : 0) || x.g.name.length - y.g.name.length).map(x => x.g);
   } else {
     // Empty search: well-known games first
-    list = list.slice().sort((x, y) => (x.featured || 999) - (y.featured || 999));
+    list = list.filter(g => !g.expansionOf).sort((x, y) => (x.featured || 999) - (y.featured || 999));
   }
   list = list.slice(0, 30);
-  if (label) label.textContent = !q ? (list.length ? (a.unknownUpc ? 'Which game is it?' : 'Games you might have') : '') : (list.length ? list.length + (list.length === 30 ? '+' : '') + ' matches' : 'No matches. Try Add by hand.');
+  if (label) label.textContent = !q ? (list.length ? (a.unknownUpc ? 'Which game is it?' : 'Games you might have') : '') : (list.length ? list.length + (list.length === 30 ? '+' : '') + ' matches' : (a.unknownUpc ? 'Not listed. Tap Create new game.' : 'No matches. Try Add by hand.'));
   box.innerHTML = list.map(g => {
     const draft = draftFromDb(g);
     const isOwned = owned.has(String(g.name || '').toLowerCase());
-    const meta = [playersLabel(draft), timeLabel(draft), TYPE_LABEL[gameType(draft)]].filter(Boolean).join(' · ');
+    const base = g.expansionOf ? (dbCache || []).find(x => x.id === g.expansionOf) : null;
+    const meta = (base ? ['Expansion · ' + base.name] : g.community ? ['Added by players', playersLabel(draft)] : [playersLabel(draft), timeLabel(draft), TYPE_LABEL[gameType(draft)]]).filter(Boolean).join(' · ');
     return '<button class="lib-result" data-act="add-pick" data-id="' + esc(g.id) + '"' + (isOwned ? ' aria-disabled="true"' : '') + '>'
       + '<span class="lib-mini" style="background:' + COVER_PATTERNS[coverPattern(draft)] + ', ' + coverColor(draft) + '"></span>'
-      + '<span class="lib-result-text"><strong>' + esc(g.name) + '</strong><span>' + esc(meta) + '</span></span>'
+      + '<span class="lib-result-text"><strong>' + esc(base ? shortExpansionName(g.name, base.name) : g.name) + '</strong><span>' + esc(meta) + '</span></span>'
       + (isOwned ? '<span class="lib-owned">On shelf</span>' : '<span class="lib-result-add">' + ICON.plus + '</span>') + '</button>';
   }).join('');
 }
@@ -588,6 +589,15 @@ function afterAdd() {
     if (!st.add.query) setTimeout(() => input.focus(), 50);
   }
   renderAddResults();
+}
+// "Root: The Riverfolk Expansion" → "The Riverfolk Expansion" (the base game is shown underneath)
+function shortExpansionName(name, baseName) {
+  const n = String(name || ''), b = String(baseName || '');
+  if (b && n.toLowerCase().startsWith(b.toLowerCase())) {
+    const rest = n.slice(b.length).replace(/^\s*[:–—-]\s*/, '').trim();
+    if (rest) return rest;
+  }
+  return n;
 }
 // Search text: lower case, no accents or punctuation ("Pokémon" = "pokemon", "Tzolk'in" = "tzolkin")
 function normSearch(s) {
@@ -602,7 +612,7 @@ function draftFromDb(g) {
   (g.categories || []).forEach(c => { if (CAT_IDS.includes(c) && !draft.categories.includes(c)) draft.categories.push(c); });
   (g.mechanics || []).forEach(m => { if (MECH_IDS.includes(m) && !draft.mechanics.includes(m)) draft.mechanics.push(m); });
   if (g.id) draft.dbId = String(g.id);
-  ['year', 'publisher', 'bestPlayers', 'minAge', 'weight'].forEach(k => { if (g[k] !== undefined && g[k] !== '') draft[k] = g[k]; });
+  ['year', 'publisher', 'bestPlayers', 'minAge', 'weight', 'expansionOf'].forEach(k => { if (g[k] !== undefined && g[k] !== '') draft[k] = g[k]; });
   return draft;
 }
 function draftFromDbLegacy(g) {
@@ -1149,6 +1159,12 @@ async function saveEditor() {
   if (!e.id) game.addedAt = Date.now();
   if (pendingUPC && !game.upc) game.upc = pendingUPC;
   window._skPendingUPC = '';
+  // New game typed in by hand: share it (with a barcode) or note it for the database (without)
+  if (!e.id && !game.dbId) shareHandAddedGame(game, game.upc || '').then(id => {
+    if (!id) return;
+    const saved = games().find(x => x.id === game.id);
+    if (saved && !saved.dbId) saveCollectionRecord(Object.assign({}, saved, { dbId: id }), saved.photo || '');
+  }).catch(() => {});
   if (game.coverMode === 'photo' && !game.photo) game.coverMode = 'designed';
   if (!game.photo) delete game.photo;
   const err = await saveCollectionRecord(game, game.photo || '');
@@ -1310,7 +1326,12 @@ async function onClick(e) {
     case 'add-close': st.add = null; window._skPendingUPC = ''; break;
     case 'add-back': st.add.step = 'search'; break;
     case 'scan': if (window.openBarcodeScanner) window.openBarcodeScanner(); return;
-    case 'by-hand': openEditor(null); return;
+    case 'by-hand': {
+      const typed = st.add && st.add.query ? st.add.query.trim() : '';
+      openEditor(null);
+      if (typed && st.edit) { st.edit.draft.name = typed; render(); }
+      return;
+    }
     case 'add-pick': {
       if (t.getAttribute('aria-disabled') === 'true') { const g = games().find(x => String(x.name).toLowerCase() === t.querySelector('strong').textContent.toLowerCase()); if (g) { st.add = null; st.gameId = g.id; break; } return; }
       const g = (dbCache || []).find(x => String(x.id) === t.getAttribute('data-id'));

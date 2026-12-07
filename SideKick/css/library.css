@@ -135,7 +135,7 @@ body.lib-open { overflow: hidden; }
 .lib-mini { width: 44px; height: 58px; border-radius: 8px; flex: none; }
 .lib-result-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .lib-result-text strong { font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lib-result-text span { font-size: 12px; color: var(--muted, #9c9ab8); font-weight: 600; }
+.lib-result-text span { font-size: 12px; color: var(--muted, #9c9ab8); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-owned { font-size: 11px; font-weight: 800; color: var(--muted, #9c9ab8); padding: 4px 8px; border-radius: 10px; background: rgba(255,255,255,0.06); }
 .lib-result-add { color: var(--accent-light, #b9a3ee); display: flex; }
 .lib-center { display: flex; justify-content: center; padding: 4px 0; }
