@@ -11,6 +11,7 @@ import { closeCollectionPhoto, configureCollectionPhoto, getCollectionPhotoData,
 import { configureCollectionDiscovery } from './collection-discovery.js?v=353';
 import './library.js';
 import { onGameOver, renderRoomGame, savePlayCopy, startUpdates } from './play-log.js';
+import { renderPick } from './game-pick.js';
 import './friends-screen.js';
 import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=350';
 import { NAMED_THEMES, applyFullTheme, applyTheme, closeMyAwards, closeThemesOverlay, openMyAwards, openThemesOverlay, resetThemeToDefault, selectTheme, toggleTheme, updateDirArrows } from './theme.js?v=359';
@@ -1669,6 +1670,7 @@ function listenLobby() {
     renderLobbyList(localPlayers);
     updateStartButton();
     renderRoomGame(room);
+    renderPick(room);
   });
   unsubscribers.push(() => unsub());
 }
@@ -1719,6 +1721,7 @@ function listenWaitingLobby() {
 
     renderWaitingLobbyList(localPlayers);
     renderRoomGame(room);
+    renderPick(room);
   });
   unsubscribers.push(() => unsub());
 }
@@ -1844,6 +1847,7 @@ window.startGame = async function() {
   const updates = {};
   localPlayers.forEach((p, i) => { updates[`rooms/${roomCode}/players/${p.id}/order`] = i; });
   updates[`rooms/${roomCode}/status`] = 'playing';
+  updates[`rooms/${roomCode}/pick`] = null; // Game Night Pick ends when the game starts
   Object.assign(updates, startUpdates(roomCode)); // play history: fresh start time, no old result
   updates[`rooms/${roomCode}/activePlayerIndex`] = actualFirstIdx;
   // Who went first: anchors the turn numbers shown on the Square table

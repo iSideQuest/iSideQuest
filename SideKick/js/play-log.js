@@ -207,10 +207,12 @@ window.openRoomGamePicker = async function() {
   };
   const el = openSheet('<button class="sk-x" data-pl="close" aria-label="Close">' + X_ICON + '</button>'
     + '<h2 class="pl-title">What are we playing?</h2><p class="pl-hint">' + (count ? count + (count === 1 ? ' player' : ' players') + ' in the room · games that fit come first' : 'Pick from your collection') + '</p>'
+    + (window.startGameNightPick ? '<button class="pl-vote-row" data-pl="vote"><span class="pl-vote-icon" aria-hidden="true">\uD83D\uDDF3\uFE0F</span><span class="pl-pick-text"><strong>Let everyone vote</strong><span>Game Night Pick: only games at the table</span></span></button>' : '')
     + '<label class="pl-search"><span class="pl-sr">Search your games</span><input id="pl-search" type="search" placeholder="Search or type a game" autocomplete="off"></label>'
     + '<div class="pl-pick-list" id="pl-pick-list">' + listHTML('') + '</div>'
     + (roomGame ? '<button class="pl-secondary" data-pl="clear">Don’t log this game</button>' : ''),
   async (act, v) => {
+    if (act === 'vote') { closeSheet(); window.startGameNightPick(); return; }
     let game = null;
     if (act === 'pick') { const g = all.find(x => x.id === v); if (g) game = { name: g.name, cid: g.id, dbId: g.dbId || null }; }
     else if (act === 'other') { const q = (document.getElementById('pl-search') || {}).value || ''; if (q.trim()) game = { name: q.trim().slice(0, 60), cid: null, dbId: null }; }
