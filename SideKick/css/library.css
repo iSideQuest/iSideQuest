@@ -39,6 +39,10 @@ body.lib-open { overflow: hidden; }
 .lib-search-big { flex: none; height: 52px; border-radius: 16px; }
 
 /* Tonight filters */
+.lib-views { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 20px 10px; padding: 4px; border-radius: 24px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); flex: none; }
+.lib-views button { height: 42px; border: 0; border-radius: 20px; background: transparent; color: var(--muted, #c9c6e4); font: inherit; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; padding: 0 8px; white-space: nowrap; }
+.lib-views button.on { background: var(--accent, #7c5cbf); color: #fff; font-weight: 900; }
+.lib-views svg { width: 17px; height: 17px; flex: none; }
 .lib-tonight { margin: 0 20px 8px; padding: 12px; border-radius: 18px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px; flex: none; }
 .lib-row { display: flex; align-items: center; gap: 8px; }
 .lib-row > span { width: 54px; flex: none; font-size: 12px; font-weight: 700; color: var(--muted, #9c9ab8); }

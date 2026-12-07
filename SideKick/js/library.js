@@ -355,15 +355,16 @@ function render() {
       + '<button class="lib-icon" data-act="search-close" aria-label="Close search">' + ICON.close + '</button>';
   } else {
     const n = L ? list.length : all.length;
-    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : shelf ? 'My Shelf' : 'Library') + '</h1><span>' + n + (n === 1 ? ' game' : ' games') + (L && L.public ? ' · on profile' : L && L.ranked ? ' · ranked' : '') + '</span></div>';
+    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : 'My Collection') + '</h1><span>' + n + (n === 1 ? ' game' : ' games') + (L && L.public ? ' · on profile' : L && L.ranked ? ' · ranked' : '') + '</span></div>';
     if (!shelf) h += '<button class="lib-icon" data-act="search" aria-label="Search your games">' + ICON.search + '</button>';
     if (L) h += '<button class="lib-icon" data-act="list-open" aria-label="' + esc(L.name) + ' settings">' + ICON.list + '</button>';
     h += '<button class="lib-icon lib-icon-accent" data-act="add" aria-label="Add a game">' + ICON.plus + '</button>';
-    h += '<div class="lib-toggle" role="group" aria-label="View">'
-      + '<button data-act="view" data-v="browse" aria-label="Browse with filters" aria-pressed="' + !shelf + '" class="' + (shelf ? '' : 'on') + '">' + ICON.filters + '</button>'
-      + '<button data-act="view" data-v="shelf" aria-label="Shelf, covers only" aria-pressed="' + shelf + '" class="' + (shelf ? 'on' : '') + '">' + ICON.grid + '</button></div>';
   }
   h += '</header>';
+  // The two ways to see your collection: a big switch under the header.
+  h += '<div class="lib-views" role="group" aria-label="View">'
+    + '<button data-act="view" data-v="browse" aria-pressed="' + !shelf + '" class="' + (shelf ? '' : 'on') + '">' + ICON.filters + '<span>Find a Game</span></button>'
+    + '<button data-act="view" data-v="shelf" aria-pressed="' + shelf + '" class="' + (shelf ? 'on' : '') + '">' + ICON.grid + '<span>Display Shelf</span></button></div>';
   if (!shelf) {
     h += '<section class="lib-tonight" aria-label="Tonight filters">'
       + '<div class="lib-row"><span>Players</span><div>' + pills([[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6+']], st.players, 'players') + '</div></div>'
@@ -431,19 +432,31 @@ function layoutPages() {
   }
   const W = pager.clientWidth, H = pager.clientHeight;
   if (!W || !H) return; // not laid out yet; the resize observer calls again
-  // Same page on every device: 3 columns; Browse shows 3 rows and the Shelf,
-  // which has more room, 4 — so covers come out about the same size in both.
-  // Only a very short screen (e.g. a phone on its side) drops to fewer rows.
+  // Same page on every device: 3 columns. Find a Game shows 2 rows at the fixed
+  // tile shape; the Shelf shows 4. A very short screen drops to fewer rows.
   const padX = 20, padY = 4, gap = 10, cols = 3, minTileH = 104;
-  const rows = Math.max(1, Math.min(st.view === 'shelf' ? 4 : 3, Math.floor((H - padY * 2 + gap) / (minTileH + gap))));
-  const tileW = (W - padX * 2 - gap * (cols - 1)) / cols;
-  const tileH = (H - padY * 2 - gap * (rows - 1)) / rows;
-  rememberTileShape(tileW, tileH, st.view);
+  const browse = st.view !== 'shelf';
+  let tileW = (W - padX * 2 - gap * (cols - 1)) / cols;
+  let rows, tileH;
+  if (browse) {
+    // Find a Game keeps the tile shape photos are cropped to: 2 rows, centred.
+    // On a short phone the tiles get a little smaller (same shape) to fit 2 rows.
+    const ratio = tileShape.h / tileShape.w;
+    const twoRowH = (H - padY * 2 - gap) / 2;
+    rows = twoRowH >= 90 ? 2 : 1;
+    tileH = Math.min(tileW * ratio, rows === 2 ? twoRowH : H - padY * 2);
+    tileW = tileH / ratio;
+  } else {
+    // The Shelf fills its space with 4 rows.
+    rows = Math.max(1, Math.min(4, Math.floor((H - padY * 2 + gap) / (minTileH + gap))));
+    tileH = (H - padY * 2 - gap * (rows - 1)) / rows;
+    rememberTileShape(tileW, tileH, st.view);
+  }
   const perPage = rows * cols;
   const pages = [];
   for (let i = 0; i < list.length; i += perPage) pages.push(list.slice(i, i + perPage));
   pageCount = pages.length;
-  const tpl = 'grid-template-columns:repeat(' + cols + ',' + tileW.toFixed(1) + 'px);grid-auto-rows:' + tileH.toFixed(1) + 'px;gap:' + gap + 'px;padding:' + padY + 'px ' + padX + 'px;';
+  const tpl = 'grid-template-columns:repeat(' + cols + ',' + tileW.toFixed(1) + 'px);grid-auto-rows:' + tileH.toFixed(1) + 'px;gap:' + gap + 'px;padding:' + padY + 'px ' + padX + 'px;' + (browse ? 'align-content:center;' : '');
   watchPager(pager);
   pager.innerHTML = pages.map((pg, i) => '<div class="lib-page" style="' + tpl + '" aria-label="Page ' + (i + 1) + ' of ' + pages.length + '">'
     + pg.map(g => { const rk = rankOf(g); return '<button class="lib-tile" data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id), bare: st.view === 'shelf' }) + '</button>'; }).join('')
@@ -967,8 +980,9 @@ let tileShape = (() => {
 })();
 function rememberTileShape(w, h, view) {
   if (!(w > 40 && h > 40)) return;
-  // Browse is the main view; only use the Shelf shape if Browse was never measured
-  if (view !== 'browse' && tileShape.from === 'browse') return;
+  // The shape measured from the old 3-row Browse grid is kept for good; the
+  // Shelf shape is only used on a phone that never measured Browse.
+  if (tileShape.from === 'browse' || tileShape.from === 'shelf') return;
   tileShape = { w: Math.round(w), h: Math.round(h), from: view };
   try { localStorage.setItem('sk_lib_tile', JSON.stringify(tileShape)); } catch {}
 }
