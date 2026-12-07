@@ -74,6 +74,7 @@ export function loadGameDatabase() {
     });
     const byId = new Map(list.map(g => [g.id, g]));
     redirect.forEach((g, id) => byId.set(id, g));
+    Object.entries(localLearned()).forEach(([code, id]) => { if (!learned[code]) learned[code] = id; });
     Object.entries(learned).forEach(([code, id]) => { const g = byId.get(String(id)); if (g) g.upcs.push(code); });
     gameDatabaseCache = list;
     gameDatabasePromise = null;
@@ -82,17 +83,31 @@ export function loadGameDatabase() {
   return gameDatabasePromise;
 }
 
+// This phone's own copy of barcodes it learned (works offline and before the rules are published)
+const LOCAL_UPCS = 'sk_learned_upcs';
+function localLearned() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_UPCS) || '{}') || {}; } catch { return {}; }
+}
+function rememberLocally(code, gameId) {
+  try { const m = localLearned(); m[code] = String(gameId); localStorage.setItem(LOCAL_UPCS, JSON.stringify(m)); } catch {}
+}
+
 // Remember a barcode for everyone, the first time someone matches it to a game.
 // Rule (database.rules.json): signed-in players may add a barcode, never change one.
 export async function learnBarcode(rawCode, gameId) {
   const code = normUPC(rawCode);
-  const db = collectionDiscoveryServices.getDb();
-  if (!code || code.length < 6 || !gameId || !db) return false;
+  if (!code || code.length < 6 || !gameId) return false;
+  try { await loadGameDatabase(); } catch {}
   const g = (gameDatabaseCache || []).find(x => x.id === gameId);
-  if (g && g.upcs.includes(code)) return true;
+  // Another game already owns this barcode: leave it
+  const other = findGameByBarcode(code);
+  if (other && other !== g) return false;
+  rememberLocally(code, gameId);
+  if (g && !g.upcs.includes(code)) g.upcs.push(code);
+  const db = collectionDiscoveryServices.getDb();
+  if (!db) return false;
   try {
     await fbSet(fbRef(db, 'gameUpcs/' + code), String(gameId));
-    if (g) g.upcs.push(code);
     return true;
   } catch (e) { return false; } // already taught, or not signed in
 }
@@ -220,6 +235,7 @@ function stopBarcodeScanner() {
 }
 window.closeBarcodeScanner = function() {
   stopBarcodeScanner();
+  window._skBarcodeFor = '';
   document.getElementById('barcode-scanner-overlay').classList.remove('show');
   const f = document.getElementById('barcode-file');
   if (f) f.value = '';
@@ -252,8 +268,10 @@ window.handleBarcodePhoto = function(input) {
 };
 async function handleScannedUPC(rawCode) {
   const code = String(rawCode || '').replace(/\D/g, '');
+  const forGame = window._skBarcodeFor; // scanning to add a barcode to one game
   window.closeBarcodeScanner();
   if (!code) return;
+  if (forGame && typeof window._skLibAttachBarcode === 'function') { window._skLibAttachBarcode(forGame, code); return; }
   // 1) Already in your library?
   const owned = collectionState.games.find(g => g.upc && normUPC(g.upc) === normUPC(code));
   if (owned) {

@@ -322,3 +322,10 @@ body.lib-open { overflow: hidden; }
 .lib-new-code > svg { flex: none; width: 22px; height: 22px; margin-top: 1px; color: var(--accent-light, #b9a3ee); }
 .lib-new-code strong { display: block; font-size: 15px; font-weight: 800; margin-bottom: 2px; }
 .lib-new-code span { display: block; font-size: 13px; line-height: 1.45; color: var(--muted, #9c9ab8); }
+
+/* Barcode field in the editor: number box + scan button */
+.lib-upc-row { display: flex; gap: 10px; align-items: stretch; }
+.lib-upc-row .lib-input { flex: 1; min-width: 0; letter-spacing: 0.04em; }
+#library .lib-upc-scan { flex: 0 0 48px; width: 48px; height: 48px; padding: 0; justify-content: center; }
+.lib-upc-row + .lib-note { margin-top: 8px; font-size: 12px; }
+.lib-owned.lib-owned-link { color: var(--accent-light, #b9a3ee); background: rgba(124,92,191,0.18); }

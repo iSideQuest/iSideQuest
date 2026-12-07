@@ -4,7 +4,7 @@
 // unless the owner picks their own photo. Uses the existing collection
 // store, game database search, barcode scanner and editor; see MODULES.md.
 import { collectionState, loadCollection, saveCollectionRecord, deleteCollectionRecord } from './collection-store.js?v=353';
-import { loadGameDatabase, learnBarcode, shareHandAddedGame } from './collection-discovery.js?v=353';
+import { loadGameDatabase, learnBarcode, shareHandAddedGame, findGameByName, findGameByBarcode } from './collection-discovery.js?v=353';
 import { haptic } from './haptics.js';
 import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, moveInList, createList, deleteList, saveList, forgetGame, TOP10_MAX } from './lists-store.js';
 
@@ -504,6 +504,8 @@ function renderGame() {
     + '<div><span>Players</span><strong>' + esc(playersLabel(g).replace('p', '') || '–') + '</strong></div>'
     + '<div><span>Time</span><strong>' + esc(timeLabel(g) || '–') + '</strong></div>'
     + '<div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(g)] || '–') + '</strong></div></div>';
+  h += '<button class="lib-lists-card" data-act="game-scan"><span class="lib-lists-icon">' + ICON.barcode + '</span><span class="lib-lists-text"><strong>'
+    + (g.upc ? 'Barcode ' + esc(g.upc) : 'Add its barcode') + '</strong><span>' + (g.upc ? 'Scanning it finds this game. Tap to scan again.' : 'Scan the box so the next scan finds this game') + '</span></span>' + ICON.plus + '</button>';
   if (g.notes) h += '<section class="lib-card"><span class="lib-label">Your notes</span><p class="lib-notes">' + esc(g.notes) + '</p></section>';
   h += '<button class="lib-danger" data-act="remove">Remove from my collection</button>';
   h += '</div></div>';
@@ -576,10 +578,10 @@ async function renderAddResults() {
     const isOwned = owned.has(String(g.name || '').toLowerCase());
     const base = g.expansionOf ? (dbCache || []).find(x => x.id === g.expansionOf) : null;
     const meta = (base ? ['Expansion · ' + base.name] : g.community ? ['Added by players', playersLabel(draft)] : [playersLabel(draft), timeLabel(draft), TYPE_LABEL[gameType(draft)]]).filter(Boolean).join(' · ');
-    return '<button class="lib-result" data-act="add-pick" data-id="' + esc(g.id) + '"' + (isOwned ? ' aria-disabled="true"' : '') + '>'
+    return '<button class="lib-result" data-act="add-pick" data-id="' + esc(g.id) + '"' + (isOwned ? ' data-owned="1"' + (a.unknownUpc ? '' : ' aria-disabled="true"') : '') + '>'
       + '<span class="lib-mini" style="background:' + COVER_PATTERNS[coverPattern(draft)] + ', ' + coverColor(draft) + '"></span>'
       + '<span class="lib-result-text"><strong>' + esc(base ? shortExpansionName(g.name, base.name) : g.name) + '</strong><span>' + esc(meta) + '</span></span>'
-      + (isOwned ? '<span class="lib-owned">On shelf</span>' : '<span class="lib-result-add">' + ICON.plus + '</span>') + '</button>';
+      + (isOwned ? '<span class="lib-owned' + (a.unknownUpc ? ' lib-owned-link' : '') + '">' + (a.unknownUpc ? 'Link barcode' : 'On shelf') + '</span>' : '<span class="lib-result-add">' + ICON.plus + '</span>') + '</button>';
   }).join('');
 }
 function afterAdd() {
@@ -722,6 +724,33 @@ export function closeLibrary() {
   if (returnFocus && returnFocus.focus) try { returnFocus.focus(); } catch {}
 }
 function startAdd() { window._skPendingUPC = ''; st.add = { step: 'search', query: '', draft: null, coverMode: 'designed' }; render(); }
+// Put a scanned barcode on a game you own and teach it to SideKick
+async function attachBarcode(id, rawCode, dbId) {
+  const code = String(rawCode || '').replace(/\D/g, '');
+  if (id === 'editor') { // scanning from the editor fills the field
+    if (st.edit) { st.edit.draft.upc = code; keepEditorScroll(render); }
+    return;
+  }
+  const g = games().find(x => x.id === id);
+  if (!g || !code) return;
+  const norm = c => String(c || '').replace(/\D/g, '').replace(/^0+/, '');
+  const clash = games().find(x => x.id !== id && x.upc && norm(x.upc) === norm(code));
+  if (clash) { if (window.showAlert) window.showAlert('That barcode is already on ' + clash.name + '.'); st.gameId = id; render(); return; }
+  try { await loadGameDatabase(); } catch {}
+  const known = findGameByBarcode(code);
+  const target = dbId || g.dbId || (findGameByName(g.name) || {}).id;
+  if (known && target && known.id !== target && window.showAlert) {
+    window.showAlert('Heads up: SideKick already knows this barcode as ' + known.name + '. It is saved on your copy anyway.');
+  }
+  await updateGame(id, Object.assign({ upc: code }, target && !g.dbId ? { dbId: target } : {}));
+  if (target) learnBarcode(code, target);
+  else shareHandAddedGame(Object.assign({}, g, { upc: code }), code).then(newId => { if (newId) updateGame(id, { dbId: newId }); }).catch(() => {});
+  try { haptic(20); } catch {}
+  st.add = null; st.gameId = id; render();
+  if (window.showAlert && !(known && target && known.id !== target)) window.showAlert('Barcode saved. Scanning this box now finds ' + g.name + '.');
+}
+window._skLibAttachBarcode = (id, code) => attachBarcode(id, code);
+
 function startConfirm(draft) { st.add = st.add || { query: '' }; st.add.step = 'confirm'; st.add.draft = draft; st.add.coverMode = 'designed'; render(); }
 
 async function updateGame(id, patch) {
@@ -858,6 +887,10 @@ function renderEditor() {
     + '<div class="lib-wrap">' + [['15 min', '15m'], ['30 min', '30m'], ['45 min', '45m'], ['60 min', '1h'], ['60-90 min', '1–1.5h'], ['120 min', '2h']].map(([v, l]) => '<button class="lib-pill lib-pill-small" data-act="ed-time" data-v="' + v + '">' + l + '</button>').join('') + '</div></section>';
   h += '<section class="lib-card"><span class="lib-label">How you play</span><div class="lib-wrap">' + CATS.map(([v, l]) => chip((d.categories || []).includes(v), 'ed-cat', v, l)).join('') + '</div>'
     + '<span class="lib-label">Style of game</span><div class="lib-wrap">' + MECHS.map(([v, l]) => chip((d.mechanics || []).includes(v), 'ed-mech', v, l)).join('') + '</div></section>';
+  h += '<section class="lib-card"><label class="lib-label" for="ed-upc">Barcode</label><div class="lib-upc-row">'
+    + '<input id="ed-upc" class="lib-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Numbers under the bars" value="' + esc(d.upc || '') + '">'
+    + '<button class="lib-option lib-upc-scan" data-act="ed-scan" aria-label="Scan barcode">' + ICON.barcode + '</button></div>'
+    + '<p class="lib-note">Saved for everyone: the next scan of this box fills the game in.</p></section>';
   h += '<section class="lib-card"><label class="lib-label" for="ed-notes">Notes</label><textarea id="ed-notes" class="lib-input lib-textarea" rows="3" placeholder="House rules, which expansions to add, who wins too often…">' + esc(d.notes || '') + '</textarea></section>';
   h += '</div><div class="lib-edit-foot"><button class="lib-primary" data-act="ed-save">' + (isNew ? 'Add to my shelf' : 'Save changes') + '</button></div>';
   h += '<input type="file" id="ed-file-camera" accept="image/*" capture="environment" hidden><input type="file" id="ed-file-gallery" accept="image/*" hidden>';
@@ -879,6 +912,8 @@ function afterEditor() {
   if (time) time.addEventListener('input', () => { st.edit.draft.playTime = time.value; refreshEditorCover(); });
   const notes = document.getElementById('ed-notes');
   if (notes) notes.addEventListener('input', () => { st.edit.draft.notes = notes.value; });
+  const upc = document.getElementById('ed-upc');
+  if (upc) upc.addEventListener('input', () => { st.edit.draft.upc = upc.value.replace(/\D/g, '').slice(0, 14); });
   ['camera', 'gallery'].forEach(k => {
     const f = document.getElementById('ed-file-' + k);
     if (f) f.addEventListener('change', async () => { const file = f.files && f.files[0]; f.value = ''; if (file) await useEditorPhoto(file); });
@@ -1149,6 +1184,8 @@ async function saveEditor() {
   }
   const a = Math.max(1, Number(d.minPlayers) || 1), b = Math.max(a, Number(d.maxPlayers) || a);
   const pendingUPC = !e.id && window._skPendingUPC ? String(window._skPendingUPC) : '';
+  const before = e.id ? games().find(x => x.id === e.id) : null;
+  if (!d.upc) delete d.upc;
   const game = Object.assign({}, d, {
     id: e.id || ('cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
     minPlayers: a, maxPlayers: b,
@@ -1159,8 +1196,10 @@ async function saveEditor() {
   if (!e.id) game.addedAt = Date.now();
   if (pendingUPC && !game.upc) game.upc = pendingUPC;
   window._skPendingUPC = '';
-  // New game typed in by hand: share it (with a barcode) or note it for the database (without)
-  if (!e.id && !game.dbId) shareHandAddedGame(game, game.upc || '').then(id => {
+  const upcChanged = !!game.upc && (!before || String(before.upc || '') !== String(game.upc));
+  if (upcChanged && game.dbId) learnBarcode(game.upc, game.dbId);
+  // New game typed in by hand (or a barcode added to one): share it, or note it for the database
+  else if ((!e.id && !game.dbId) || upcChanged) shareHandAddedGame(game, game.upc || '').then(id => {
     if (!id) return;
     const saved = games().find(x => x.id === game.id);
     if (saved && !saved.dbId) saveCollectionRecord(Object.assign({}, saved, { dbId: id }), saved.photo || '');
@@ -1184,6 +1223,7 @@ async function onEditorClick(t, act, v) {
       render(); return true;
     }
     case 'ed-save': await saveEditor(); return true;
+    case 'ed-scan': window._skBarcodeFor = 'editor'; if (window.openBarcodeScanner) window.openBarcodeScanner(); return true;
     case 'ed-step': {
       const k = t.getAttribute('data-k');
       d[k] = Math.max(1, Math.min(99, (Number(d[k]) || 1) + Number(v)));
@@ -1304,6 +1344,7 @@ async function onClick(e) {
     case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; try { haptic(5); } catch {} break;
     case 'game-back': st.gameId = null; st.saveSheet = false; break;
     case 'edit': openEditor(st.gameId); return;
+    case 'game-scan': window._skBarcodeFor = st.gameId; if (window.openBarcodeScanner) window.openBarcodeScanner(); return;
     case 'cover-mode': {
       const g = games().find(x => x.id === st.gameId);
       if (v === 'photo' && g && !g.photo) { openEditor(st.gameId, { coverMode: 'photo' }); return; }
@@ -1333,8 +1374,15 @@ async function onClick(e) {
       return;
     }
     case 'add-pick': {
-      if (t.getAttribute('aria-disabled') === 'true') { const g = games().find(x => String(x.name).toLowerCase() === t.querySelector('strong').textContent.toLowerCase()); if (g) { st.add = null; st.gameId = g.id; break; } return; }
       const g = (dbCache || []).find(x => String(x.id) === t.getAttribute('data-id'));
+      if (t.getAttribute('data-owned') === '1') {
+        const mine = g && games().find(x => String(x.name).toLowerCase() === String(g.name).toLowerCase());
+        if (!mine) return;
+        const code = st.add.unknownUpc;
+        st.add = null; window._skPendingUPC = '';
+        if (code) { await attachBarcode(mine.id, code, g.id); return; } // the barcode goes on the copy you own
+        st.gameId = mine.id; break;
+      }
       if (g) startConfirm(draftFromDb(g));
       return;
     }
