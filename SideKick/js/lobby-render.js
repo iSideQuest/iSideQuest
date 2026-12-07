@@ -21,6 +21,8 @@ export function renderLobbyList(players) {
   } catch (e) {
     console.error('[SK] renderLobbyList error:', e);
   }
+  // New lobby layout (lobby-v2.js) redraws its parts after the classic render
+  try { if (window.__lobbyAfterRender) window.__lobbyAfterRender(); } catch {}
   requestAnimationFrame(rescaleCurrentScreen);
 }
 

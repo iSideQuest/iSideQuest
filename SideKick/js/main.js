@@ -12,6 +12,7 @@ import { configureCollectionDiscovery } from './collection-discovery.js?v=353';
 import './library.js';
 import { onGameOver, renderRoomGame, savePlayCopy, startUpdates } from './play-log.js';
 import { renderPick } from './game-pick.js';
+import { clearSkipIfGame, renderLobbyV2 } from './lobby-v2.js';
 import './friends-screen.js';
 import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=350';
 import { NAMED_THEMES, applyFullTheme, applyTheme, closeMyAwards, closeThemesOverlay, openMyAwards, openThemesOverlay, resetThemeToDefault, selectTheme, toggleTheme, updateDirArrows } from './theme.js?v=359';
@@ -1671,6 +1672,8 @@ function listenLobby() {
     updateStartButton();
     renderRoomGame(room);
     renderPick(room);
+    renderLobbyV2(room);
+    clearSkipIfGame(room);
   });
   unsubscribers.push(() => unsub());
 }

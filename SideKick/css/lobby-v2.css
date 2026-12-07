@@ -1,0 +1,96 @@
+/* lobby-v2.css — the tidy host lobby (js/lobby-v2.js). Everything here only
+   applies while body has .lobby-v2, so the classic lobby is unchanged when the
+   new one is switched off. */
+
+/* Classic pieces the new layout replaces (kept in the page, just hidden) */
+body.lobby-v2 #screen-lobby .logo,
+body.lobby-v2 #lobby-table-select-card,
+body.lobby-v2 #lobby-player-list-label,
+body.lobby-v2 #first-opt-card,
+body.lobby-v2 #lobby-game-btn { display: none !important; }
+body.lobby-v2 #scaler-lobby { padding-top: 0 !important; }
+
+/* Header: title + room code button (leaves room for the top-left Back button) */
+.lv2-head { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 0 6px 3.3rem; }
+.lv2-title { flex: 1; min-width: 0; margin: 0; font-size: 1.35rem; font-weight: 900; color: var(--text, #f0eeff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv2-code { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; height: 44px; margin: 0 !important; padding: 0 14px !important; border-radius: 22px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(124,92,191,0.16) !important; color: var(--text, #f0eeff) !important; font-size: 1.1rem !important; font-weight: 900 !important; letter-spacing: 0.12em; box-shadow: none !important; text-transform: none !important; cursor: pointer; }
+.lv2-code svg { color: var(--accent-light, #b9a3ee); flex: none; }
+
+/* Faces + count + table button */
+.lv2-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.lv2-faces { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; padding-left: 9px; }
+.lv2-face { width: 30px; height: 30px; flex: none; margin-left: -9px; border-radius: 15px; border: 2px solid var(--bg, #0a0a0f); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 15px; color: #fff; }
+.lv2-face img { width: 100%; height: 100%; object-fit: cover; }
+.lv2-more { background: rgba(255,255,255,0.12); font-size: 11px; font-weight: 900; }
+.lv2-count { min-width: 0; margin-left: 8px; font-size: 0.82rem; font-weight: 800; color: var(--muted, #c9c6e4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv2-table-btn { display: inline-flex !important; align-items: center; gap: 6px; flex: none; width: auto !important; height: 38px; margin: 0 !important; padding: 0 12px !important; border-radius: 19px !important; border: 1px solid var(--accent, #7c5cbf) !important; background: rgba(124,92,191,0.2) !important; color: var(--text, #f0eeff) !important; font-size: 0.78rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
+
+/* Invite / Create on the classic Square table */
+.lv2-table-actions { position: absolute; left: 50%; top: 49%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 8px; z-index: 3; }
+.lv2-table-actions button { width: 38px !important; height: 38px; margin: 0 !important; padding: 0 !important; border-radius: 19px !important; border: 1px solid var(--border, #3a3157) !important; background: var(--card-bg, #1e1a2e) !important; color: var(--text, #f0eeff) !important; font-size: 17px !important; display: flex !important; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.35) !important; cursor: pointer; }
+
+/* Seats look */
+.lv2-seats { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.lv2-area { position: relative; flex: none; }
+.lv2-ring { position: absolute; inset: 27%; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.72rem; font-weight: 800; color: var(--muted, #9c9ab8); padding: 8px; box-sizing: border-box; }
+.lv2-tablebox { position: absolute; left: 36%; right: 36%; top: 14%; bottom: 14%; border-radius: 12px; background: rgba(124,92,191,0.14); border: 1.5px solid rgba(124,92,191,0.45); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.7rem; font-weight: 800; color: var(--accent-light, #b9a3ee); padding: 4px; box-sizing: border-box; }
+.lv2-seat { position: absolute; transform: translate(-50%, -50%); width: 64px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; display: flex !important; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--text, #f0eeff) !important; text-transform: none !important; letter-spacing: normal !important; }
+.lv2-seat-dot { position: relative; width: 46px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 3px solid var(--bg, #0a0a0f); box-sizing: border-box; overflow: visible; }
+.lv2-seat-dot img { width: 34px; height: 34px; border-radius: 17px; object-fit: cover; }
+.lv2-seat.sel .lv2-seat-dot { box-shadow: 0 0 0 3px #fff; }
+.lv2-seat.first .lv2-seat-dot { border-color: #f2c14e; }
+.lv2-crown { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 14px; }
+.lv2-small .lv2-seat-dot { width: 36px; height: 36px; border-radius: 18px; font-size: 18px; }
+.lv2-small .lv2-seat-dot img { width: 26px; height: 26px; }
+.lv2-small .lv2-seat-name { font-size: 0.62rem; }
+.lv2-small .lv2-ghost { width: 34px !important; height: 34px; }
+.lv2-small .lv2-ring, .lv2-small .lv2-tablebox { font-size: 0.6rem; }
+.lv2-seat-name { max-width: 64px; font-size: 0.7rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv2-ghost { position: absolute; transform: translate(-50%, -50%); width: 44px !important; height: 44px; margin: 0 !important; padding: 0 !important; border-radius: 22px !important; border: 1.5px dashed rgba(190,160,255,0.45) !important; background: transparent !important; color: rgba(185,163,238,0.8) !important; font-size: 18px !important; font-weight: 700 !important; box-shadow: none !important; cursor: pointer; }
+.lv2-ghost.lv2-empty { font-size: 9px !important; font-weight: 800 !important; border-color: rgba(190,160,255,0.75) !important; }
+
+/* Ready-to-start checklist */
+.lv2-card { width: 100%; max-width: 30rem; box-sizing: border-box; margin: 0.2rem auto 0.2rem; padding: 12px 14px 14px; border-radius: 22px; background: var(--lobby-list-bg, #15141d); border: 1px solid var(--border, #2c2b3d); display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.lv2-card-title { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, #9c9ab8); }
+.lv2-item { display: flex; align-items: flex-start; gap: 10px; }
+.lv2-mark { width: 24px; height: 24px; flex: none; border-radius: 12px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; }
+.lv2-mark.ok { background: #4ade80; color: #0a2a14; }
+.lv2-mark.todo { border: 2px solid #f2c14e; color: #f2c14e; }
+.lv2-mark.opt, .lv2-mark.skip { border: 2px solid #4a4766; color: var(--muted, #9c9ab8); }
+.lv2-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.lv2-line { display: flex; align-items: center; min-height: 24px; font-size: 0.9rem; color: var(--text, #f0eeff); }
+.lv2-line strong { font-weight: 800; }
+.lv2-line > span { flex: 1; min-width: 0; color: var(--muted, #9c9ab8); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv2-line .lv2-nudge { color: #f2c14e; }
+.lv2-change { flex: none; width: auto !important; margin: 0 !important; padding: 6px 2px !important; border: 0 !important; background: transparent !important; color: var(--accent-light, #b9a3ee) !important; font-size: 0.8rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; cursor: pointer; }
+.lv2-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lv2-btn, .lv2-btns .first-opt-btn { width: 100% !important; height: 38px; margin: 0 !important; padding: 0 6px !important; border-radius: 19px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(255,255,255,0.05) !important; color: var(--text, #fff) !important; font-size: 0.8rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; white-space: nowrap; }
+.lv2-btns .first-opt-btn.selected { background: var(--accent, #7c5cbf) !important; border-color: var(--accent-light, #a07ee0) !important; color: #fff !important; }
+.lv2-btn-vote { background: rgba(124,92,191,0.28) !important; border-color: var(--accent, #7c5cbf) !important; }
+.lv2-card #start-btn { width: 100% !important; margin: 2px 0 0 !important; }
+.lv2-card #table-capacity-warning { margin: 0 !important; }
+
+/* Sheets (QR / invite, and Choose your table) */
+.lv2-layer { position: fixed; inset: 0; z-index: 9400; display: none; flex-direction: column; justify-content: flex-end; font-family: Inter, system-ui, sans-serif; }
+.lv2-layer.show { display: flex; }
+.lv2-scrim { position: absolute; inset: 0; background: rgba(0,0,0,0.6); }
+.lv2-sheet { position: relative; width: 100%; max-width: 560px; margin: 0 auto; max-height: 90vh; overflow-y: auto; box-sizing: border-box; padding: 14px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; background: var(--bg, #15141d); border-top: 1px solid var(--border, #2c2b3d); display: flex; flex-direction: column; gap: 12px; color: var(--text, #f0eeff); animation: lv2-up 0.22s ease-out; }
+.lv2-sheet > * { flex: none; }
+@keyframes lv2-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lv2-sheet { animation: none; } }
+.lv2-sheet-title { margin: 0; font-size: 1.2rem; font-weight: 900; }
+.lv2-hint { margin: -6px 0 0; text-align: center; font-size: 0.82rem; color: var(--muted, #9c9ab8); }
+.lv2-small { margin: 0; font-size: 0.75rem; }
+#lv2-qr-slot .card { margin: 0 auto !important; }
+.lv2-primary { width: 100% !important; height: 50px; margin: 4px 0 0 !important; border: 0 !important; border-radius: 25px !important; background: var(--accent, #7c5cbf) !important; color: #fff !important; font-size: 1rem !important; font-weight: 900 !important; box-shadow: none !important; text-transform: none !important; cursor: pointer; }
+.lv2-sub { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, #9c9ab8); margin: 4px 0 -4px; }
+.lv2-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lv2-opt { display: flex !important; flex-direction: column; align-items: center; gap: 3px; width: 100% !important; margin: 0 !important; padding: 10px 8px 12px !important; border-radius: 18px !important; border: 2px solid var(--border, #2c2b3d) !important; background: rgba(255,255,255,0.03) !important; color: var(--text, #f0eeff) !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
+.lv2-opt.on { border-color: var(--accent-light, #a07ee0) !important; background: rgba(124,92,191,0.18) !important; }
+.lv2-opt strong { font-size: 0.9rem; font-weight: 900; }
+.lv2-opt > span:last-child { font-size: 0.7rem; color: var(--muted, #9c9ab8); text-align: center; }
+.lv2-prev { width: 96px; height: 74px; margin-bottom: 4px; }
+.lv2-prev-circle-classic { width: 74px; border-radius: 50%; background: radial-gradient(circle, var(--bg, #15141d) 0 30%, transparent 31%), conic-gradient(from -45deg, #3b6fc4 0 25%, #7c5cbf 0 50%, #2d8a6e 0 75%, #c0662f 0); }
+.lv2-prev-circle-seats { width: 74px; background: radial-gradient(circle at 50% 8px, #2d8a6e 0 8px, transparent 9px), radial-gradient(circle at 66px 50%, #c0662f 0 8px, transparent 9px), radial-gradient(circle at 50% 66px, #7c5cbf 0 8px, transparent 9px), radial-gradient(circle at 8px 50%, #3b6fc4 0 8px, transparent 9px), radial-gradient(circle, transparent 0 22px, rgba(255,255,255,0.2) 23px 24px, transparent 25px); }
+.lv2-prev-square-classic { background: linear-gradient(#2d8a6e, #2d8a6e) 10px 10px / 22px 14px no-repeat, linear-gradient(#c0662f, #c0662f) 10px 30px / 22px 14px no-repeat, linear-gradient(#7c5cbf, #7c5cbf) 64px 10px / 22px 14px no-repeat, linear-gradient(#3b6fc4, #3b6fc4) 64px 30px / 22px 14px no-repeat, linear-gradient(rgba(124,92,191,0.3), rgba(124,92,191,0.3)) 38px 6px / 20px 62px no-repeat; }
+.lv2-prev-square-seats { background: radial-gradient(circle at 18px 20px, #2d8a6e 0 8px, transparent 9px), radial-gradient(circle at 18px 50px, #c0662f 0 8px, transparent 9px), radial-gradient(circle at 78px 20px, #7c5cbf 0 8px, transparent 9px), radial-gradient(circle at 78px 50px, #3b6fc4 0 8px, transparent 9px), linear-gradient(rgba(124,92,191,0.25), rgba(124,92,191,0.25)) 36px 6px / 24px 62px no-repeat; }

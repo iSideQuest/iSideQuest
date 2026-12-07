@@ -1,0 +1,353 @@
+// lobby-v2.js — the tidy host lobby (Dec 2026, "Option B2").
+//
+// It re-arranges the existing lobby markup instead of replacing it, so all of
+// the classic lobby code keeps working underneath:
+//   • header: title + room code button (opens the QR / invite sheet)
+//   • a row with the players' faces, the count and the table button
+//     (the table button opens "Choose your table": Circle or Square, and a
+//     look for each: Classic = your Wheel / Table, or Seats = simple dots)
+//   • the seats in the middle (the classic Wheel / Table, or the Seats look)
+//   • a "Ready to start" checklist: Players, Game (Pick / Vote / Skip),
+//     Who goes 1st, and the Start button.
+//
+// TO GO BACK TO THE CLASSIC LOBBY: set USE_NEW_LOBBY to false below (or run
+// localStorage.setItem('sk_lobby_classic','1') on one phone to try it there).
+// Nothing else needs to change: the classic markup and code are untouched.
+import { ref, set, update, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { avatarHTML } from './avatars-profile.js';
+import { duelWinnerId } from './duel.js';
+import { buildOrderedPlayers } from './lobby-render.js';
+import { normalizeTableGrid, resizeTableSlots, swapTableSeats, tableLayoutEndSeatSides } from './lobby-table.js';
+import { db, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, tapArmed, tapFirstId } from './main.js';
+
+const USE_NEW_LOBBY = true;
+export const lobbyV2On = () => { try { if (localStorage.getItem('sk_lobby_classic') === '1') return false; } catch {} return USE_NEW_LOBBY; };
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const X_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const QR_ICON = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>';
+const SHAPE_ICON = { circle: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="8"/></svg>', square: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>' };
+const CHEVRON = '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
+
+let built = false;
+let room = null;           // latest room snapshot (from listenLobby)
+let swapFrom = null;       // Seats look: first seat tapped, waiting for the second
+let editFirst = false;     // 1st player row expanded again after it was chosen
+let editGame = false;      // game row expanded again after a choice
+
+const lookKey = shape => 'sk_lobby_look_' + shape;
+function lookFor(shape) { try { return localStorage.getItem(lookKey(shape)) === 'seats' ? 'seats' : 'classic'; } catch { return 'classic'; } }
+function shapeNow() { return (room && room.tableMode === 'square') ? 'square' : 'circle'; }
+function players() { return (localPlayers && localPlayers.length) ? localPlayers : buildOrderedPlayers((room && room.players) || {}); }
+
+// ── Build once: move the classic pieces into the new layout ──
+function build() {
+  if (built || !lobbyV2On()) return;
+  const screen = document.getElementById('screen-lobby');
+  const scaler = document.getElementById('scaler-lobby');
+  if (!screen || !scaler) return;
+  const top = scaler.children[0], middle = scaler.children[1], bottom = scaler.children[2];
+  if (!top || !middle || !bottom) return;
+  built = true;
+  document.body.classList.add('lobby-v2');
+
+  // Header row + faces/table row
+  const head = document.createElement('div');
+  head.className = 'lv2-head';
+  head.innerHTML = '<h1 class="lv2-title">Player Lobby</h1><button type="button" class="lv2-code" id="lv2-code" aria-label="Room code. Show the QR code and invite options">' + QR_ICON + '<span id="lv2-code-text">----</span></button>';
+  const row = document.createElement('div');
+  row.className = 'lv2-row';
+  row.innerHTML = '<div class="lv2-faces" id="lv2-faces"></div><button type="button" class="lv2-table-btn" id="lv2-table-btn"></button>';
+  top.insertBefore(row, top.firstChild);
+  top.insertBefore(head, top.firstChild);
+
+  // QR sheet: the classic QR + code + Invite / Create card moves in here
+  const qrCard = document.getElementById('qr-code-lobby') && document.getElementById('qr-code-lobby').closest('.card');
+  const qrSheet = sheetEl('lv2-qr-sheet', 'Invite players', '<p class="lv2-hint">Friends scan the code, or type it on the Join screen.</p><div id="lv2-qr-slot"></div><p class="lv2-hint lv2-small">Create Player = someone without a phone. They play on yours.</p><button type="button" class="lv2-primary" data-lv2="close">Done</button>');
+  if (qrCard) qrSheet.querySelector('#lv2-qr-slot').appendChild(qrCard);
+
+  // Seats look (drawn by us) lives next to the classic wheel / table
+  const wrap = document.getElementById('lobby-wheel-wrap');
+  if (wrap) {
+    const seats = document.createElement('div');
+    seats.id = 'lv2-seats'; seats.className = 'lv2-seats'; seats.style.display = 'none';
+    wrap.parentElement.insertBefore(seats, wrap.nextSibling);
+    // Invite / Create on the classic Square table (the Wheel already has them in the middle)
+    const tb = document.createElement('div');
+    tb.id = 'lv2-table-actions'; tb.className = 'lv2-table-actions'; tb.style.display = 'none';
+    tb.innerHTML = '<button type="button" aria-label="Invite Friends" onclick="openInviteFriendsOverlay()"><span aria-hidden="true">👥</span></button><button type="button" aria-label="Create Player" onclick="openStandinOverlay()"><span aria-hidden="true">＋</span></button>';
+    wrap.appendChild(tb);
+  }
+
+  // Ready-to-start checklist (the classic 1st-player buttons and Start button move in)
+  const card = document.createElement('section');
+  card.className = 'lv2-card'; card.id = 'lv2-card'; card.setAttribute('aria-label', 'Ready to start');
+  card.innerHTML = '<span class="lv2-card-title">Ready to start</span>'
+    + '<div class="lv2-item" id="lv2-players"></div>'
+    + '<div class="lv2-item" id="lv2-game"></div>'
+    + '<div class="lv2-item" id="lv2-first"><span class="lv2-mark" id="lv2-first-mark">3</span><div class="lv2-body"><div class="lv2-line" id="lv2-first-line"></div><div class="lv2-btns" id="lv2-first-btns"></div></div></div>';
+  const firstBtns = card.querySelector('#lv2-first-btns');
+  ['spot1', 'random', 'duel'].forEach(o => { const b = document.getElementById('first-opt-' + o); if (b) firstBtns.appendChild(b); });
+  const start = document.getElementById('start-btn');
+  if (start) {
+    card.appendChild(start);
+    // The classic code enables/disables Start; keep its label in step
+    try { new MutationObserver(() => drawChecklist(players())).observe(start, { attributes: true, attributeFilter: ['disabled'] }); } catch {}
+  }
+  const warn = document.getElementById('table-capacity-warning');
+  if (warn) card.insertBefore(warn, start || null);
+  const oldCard = document.getElementById('first-opt-card');
+  bottom.insertBefore(card, oldCard || bottom.firstChild);
+
+  // Table sheet
+  sheetEl('lv2-table-sheet', 'Choose your table', '<p class="lv2-hint">Pick a shape and how it looks. Seats work the same either way.</p><div id="lv2-table-opts"></div><button type="button" class="lv2-primary" data-lv2="close">Done</button>');
+
+  // Clicks
+  document.getElementById('lv2-code').addEventListener('click', () => openSheet('lv2-qr-sheet'));
+  document.getElementById('lv2-table-btn').addEventListener('click', () => { drawTableOpts(); openSheet('lv2-table-sheet'); });
+  card.addEventListener('click', onCardClick, true);
+  document.getElementById('lv2-table-sheet').addEventListener('click', onTableSheetClick);
+  const seatsEl = document.getElementById('lv2-seats');
+  if (seatsEl) seatsEl.addEventListener('click', onSeatClick);
+}
+
+function sheetEl(id, title, inner) {
+  const el = document.createElement('div');
+  el.id = id; el.className = 'lv2-layer';
+  el.innerHTML = '<div class="lv2-scrim" data-lv2="close"></div><div class="lv2-sheet sk-has-x" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><button type="button" class="sk-x" data-lv2="close" aria-label="Close">' + X_ICON + '</button><h2 class="lv2-sheet-title">' + esc(title) + '</h2>' + inner + '</div>';
+  el.addEventListener('click', e => { const t = e.target.closest('[data-lv2="close"]'); if (t) closeSheet(id); });
+  document.body.appendChild(el);
+  return el;
+}
+function openSheet(id) { const el = document.getElementById(id); if (el) el.classList.add('show'); }
+function closeSheet(id) { const el = document.getElementById(id); if (el) el.classList.remove('show'); }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  ['lv2-table-sheet', 'lv2-qr-sheet'].forEach(id => { const el = document.getElementById(id); if (el && el.classList.contains('show')) { el.classList.remove('show'); e.stopPropagation(); } });
+}, true);
+
+// ── Table sheet ───────────────────────────────
+function drawTableOpts() {
+  const box = document.getElementById('lv2-table-opts');
+  if (!box) return;
+  const cur = shapeNow();
+  const opt = (shape, look, name, desc) => {
+    const on = cur === shape && lookFor(shape) === look;
+    return '<button type="button" class="lv2-opt' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-shape="' + shape + '" data-look="' + look + '"><span class="lv2-prev lv2-prev-' + shape + '-' + look + '" aria-hidden="true"></span><strong>' + name + '</strong><span>' + desc + '</span></button>';
+  };
+  box.innerHTML = '<span class="lv2-sub">Circle</span><div class="lv2-opts" role="radiogroup" aria-label="Circle">' + opt('circle', 'classic', 'Wheel', 'Classic · colors fill each seat') + opt('circle', 'seats', 'Seats', 'Simple seats round the table') + '</div>'
+    + '<span class="lv2-sub">Square</span><div class="lv2-opts" role="radiogroup" aria-label="Square">' + opt('square', 'classic', 'Table', 'Classic · seats on each side') + opt('square', 'seats', 'Seats', 'Simple seats round the table') + '</div>';
+}
+function onTableSheetClick(e) {
+  const b = e.target.closest('.lv2-opt');
+  if (!b) return;
+  const shape = b.dataset.shape, look = b.dataset.look;
+  try { localStorage.setItem(lookKey(shape), look); } catch {}
+  if (shape !== shapeNow() && window.selectLobbyTableType) window.selectLobbyTableType(shape);
+  if (room) room.tableMode = shape;
+  drawTableOpts();
+  afterRender();
+}
+
+// ── Called after every classic lobby render (lobby-render.js) and room update ──
+export function renderLobbyV2(r) {
+  if (!lobbyV2On()) return;
+  build();
+  if (r) room = r;
+  afterRender();
+}
+function afterRender() {
+  if (!built || !isHost) return;
+  const ps = players();
+  // code
+  const code = document.getElementById('lv2-code-text'); if (code && roomCode) code.textContent = roomCode;
+  // faces
+  const faces = document.getElementById('lv2-faces');
+  if (faces) faces.innerHTML = ps.slice(0, 4).map((p, i) => '<span class="lv2-face" style="background:' + esc(p.color || '#7c5cbf') + ';' + (i ? '' : 'margin-left:0') + '" aria-hidden="true">' + avatarHTML(p.avatar || '👤', 20) + '</span>').join('')
+    + (ps.length > 4 ? '<span class="lv2-face lv2-more" aria-hidden="true">+' + (ps.length - 4) + '</span>' : '')
+    + '<span class="lv2-count">' + ps.length + ' here</span>';
+  // table button
+  const shape = shapeNow(), look = lookFor(shape);
+  const tb = document.getElementById('lv2-table-btn');
+  if (tb) { tb.innerHTML = SHAPE_ICON[shape] + '<span>' + (shape === 'square' ? 'Square' : 'Circle') + ' · ' + (look === 'seats' ? 'Seats' : (shape === 'square' ? 'Table' : 'Wheel')) + '</span>' + CHEVRON; tb.setAttribute('aria-label', 'Table: ' + shape + ', ' + (look === 'seats' ? 'Seats' : 'classic') + ' look. Tap to change'); }
+  // seats: classic or ours
+  const wheelSvg = document.getElementById('lobby-wheel-svg'), tableSvg = document.getElementById('lobby-table-svg');
+  const center = document.getElementById('lobby-wheel-center'), kicks = document.getElementById('lobby-wheel-kicks');
+  const wrap = document.getElementById('lobby-wheel-wrap'), seats = document.getElementById('lv2-seats');
+  const tray = document.getElementById('lobby-table-unseated');
+  const actions = document.getElementById('lv2-table-actions');
+  if (look === 'seats') {
+    if (wrap) wrap.style.display = 'none';
+    if (tray) tray.style.display = 'none';
+    if (seats) { seats.style.display = ''; seats.innerHTML = shape === 'square' ? squareSeatsHTML(ps) : circleSeatsHTML(ps); sizeArea(seats); }
+  } else {
+    if (wrap) wrap.style.display = '';
+    if (seats) { seats.style.display = 'none'; seats.innerHTML = ''; }
+    if (actions) actions.style.display = shape === 'square' && tableSvg && tableSvg.style.display !== 'none' ? '' : 'none';
+  }
+  void wheelSvg; void center; void kicks;
+  drawChecklist(ps);
+}
+
+// ── Seats look ────────────────────────────────
+// Keep the drawing's shape: as big as the space allows, never stretched
+function sizeArea(seats) {
+  const area = seats.querySelector('.lv2-area');
+  if (!area) return;
+  const box = seats.getBoundingClientRect();
+  const ratio = area.classList.contains('lv2-area-square') && !area.querySelector('.lv2-ring') ? 300 / 364 : 1;
+  const w = Math.max(160, Math.min(box.width, box.height * ratio, 420));
+  area.style.width = w + 'px';
+  area.style.height = (w / ratio) + 'px';
+  area.classList.toggle('lv2-small', w < 280);
+}
+window.addEventListener('resize', () => { const s = document.getElementById('lv2-seats'); if (s && s.style.display !== 'none') sizeArea(s); });
+function firstId() { return tapFirstId || roomTapFirstId || (!tapFirstId && duelWinnerId) || null; }
+function seatHTML(p, x, y, extra) {
+  if (!p) return '';
+  const first = p.id === firstId();
+  const sel = swapFrom === p.id;
+  return '<button type="button" class="lv2-seat' + (sel ? ' sel' : '') + (first ? ' first' : '') + '" data-pid="' + esc(p.id) + '" style="left:' + x + '%;top:' + y + '%;' + (extra || '') + '" aria-label="' + esc((p.name || 'Player') + (p.id === myId ? ' (you)' : '') + (first ? ', goes first' : '')) + '">'
+    + '<span class="lv2-seat-dot" style="background:' + esc(p.color || '#7c5cbf') + '">' + avatarHTML(p.avatar || '👤', 28) + (first ? '<span class="lv2-crown" aria-hidden="true">👑</span>' : '') + '</span>'
+    + '<span class="lv2-seat-name">' + esc(p.id === myId ? 'You' : (p.name || 'Player')) + '</span></button>';
+}
+function circleSeatsHTML(ps) {
+  const selfIdx = ps.findIndex(p => p.id === myId);
+  const ordered = selfIdx >= 0 ? ps.slice(selfIdx).concat(ps.slice(0, selfIdx)) : ps;
+  const n = Math.max(ordered.length, 1);
+  let h = '<div class="lv2-area lv2-area-circle"><div class="lv2-ring" aria-hidden="true"><span>' + hintText() + '</span></div>';
+  ordered.forEach((p, i) => {
+    const a = (90 + i * 360 / n) * Math.PI / 180; // viewer at the bottom, then clockwise
+    h += seatHTML(p, 50 + 38 * Math.cos(a), 50 + 38 * Math.sin(a));
+  });
+  return h + '</div>';
+}
+function squareSeatsHTML(ps) {
+  const layout = window._tableLayout;
+  if (!layout || layout.template !== 'grid') return circleSeatsHTML(ps);
+  const grid = normalizeTableGrid(layout.grid);
+  const ends = tableLayoutEndSeatSides(layout);
+  const seats = [];
+  // Same positions as the classic Square table: two long sides of 4 (standing up), one seat at each end
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) seats.push({ on: grid[r * 4 + c], x: r === 0 ? 20 : 80, y: 22 + c * 19, row: r, col: c, kind: 'grid' });
+  ['left', 'right'].forEach(side => seats.push({ on: ends.includes(side), x: 50, y: side === 'left' ? 4 : 96, side, kind: 'end' }));
+  const live = seats.filter(s => s.on);
+  const slots = resizeTableSlots(layout.slots, live.length);
+  const byId = Object.fromEntries(ps.map(p => [p.id, p]));
+  let h = '<div class="lv2-area lv2-area-square"><div class="lv2-tablebox" aria-hidden="true"><span>' + hintText() + '</span></div>';
+  let k = 0;
+  seats.forEach(s => {
+    if (s.on) {
+      const pid = slots[k++];
+      const p = pid && byId[pid];
+      if (p) h += seatHTML(p, s.x, s.y);
+      else h += '<button type="button" class="lv2-ghost lv2-empty" style="left:' + s.x + '%;top:' + s.y + '%" data-' + (s.kind === 'grid' ? 'cell="' + s.row + ',' + s.col + '"' : 'end="' + s.side + '"') + ' aria-label="Empty seat. Tap to remove it">Empty</button>';
+    } else {
+      h += '<button type="button" class="lv2-ghost" style="left:' + s.x + '%;top:' + s.y + '%" data-' + (s.kind === 'grid' ? 'cell="' + s.row + ',' + s.col + '"' : 'end="' + s.side + '"') + ' aria-label="Add a seat here">+</button>';
+    }
+  });
+  return h + '</div>';
+}
+function hintText() {
+  if (tapArmed && firstPlayerOption === 'spot1') return 'Tap who goes 1st';
+  if (swapFrom) return 'Now tap a seat to swap with';
+  return 'Tap two seats<br>to swap them';
+}
+async function onSeatClick(e) {
+  const ghost = e.target.closest('.lv2-ghost');
+  if (ghost && isHost) {
+    if (ghost.dataset.cell) { const [r, c] = ghost.dataset.cell.split(',').map(Number); window.toggleGridCell && window.toggleGridCell(r, c); }
+    else if (ghost.dataset.end === 'left') window.toggleLeftEndSeat && window.toggleLeftEndSeat();
+    else if (ghost.dataset.end === 'right') window.toggleRightEndSeat && window.toggleRightEndSeat();
+    afterRender();
+    return;
+  }
+  const seat = e.target.closest('.lv2-seat');
+  if (!seat) return;
+  const pid = seat.dataset.pid;
+  if (tapArmed && firstPlayerOption === 'spot1') { window.lobbyTableTapSeat && window.lobbyTableTapSeat(pid); afterRender(); return; }
+  if (!isHost) return;
+  if (!swapFrom) { swapFrom = pid; afterRender(); return; }
+  if (swapFrom === pid) { swapFrom = null; afterRender(); return; }
+  const a = swapFrom; swapFrom = null;
+  if (!swapTableSeats(a, pid)) await swapOrder(a, pid);
+  try { if (window.haptic) window.haptic(10); } catch {}
+  afterRender();
+}
+async function swapOrder(a, b) {
+  if (!db || !roomCode) return;
+  try {
+    const snap = await get(ref(db, 'rooms/' + roomCode + '/players'));
+    const ps = buildOrderedPlayers(snap.val() || {});
+    const ia = ps.findIndex(p => p.id === a), ib = ps.findIndex(p => p.id === b);
+    if (ia < 0 || ib < 0) return;
+    const u = {};
+    u['rooms/' + roomCode + '/players/' + a + '/order'] = ib;
+    u['rooms/' + roomCode + '/players/' + b + '/order'] = ia;
+    await update(ref(db), u);
+  } catch (err) { console.error('[SK] lobby swap', err); }
+}
+
+// ── Ready-to-start checklist ──────────────────
+function mark(state, n) { return '<span class="lv2-mark ' + state + '" aria-hidden="true">' + (state === 'ok' ? '✓' : state === 'skip' ? '–' : n) + '</span>'; }
+function firstDone() {
+  if (firstPlayerOption === 'random') return 'Random';
+  if (firstPlayerOption === 'spot1' && tapFirstId) { const p = players().find(x => x.id === tapFirstId); return p ? p.name + ' (tapped)' : 'Tapped'; }
+  if (firstPlayerOption === 'duel' && duelWinnerId) { const p = players().find(x => x.id === duelWinnerId); return p ? p.name + ' won the duel' : 'Duel winner'; }
+  return null;
+}
+function drawChecklist(ps) {
+  const pl = document.getElementById('lv2-players');
+  const warn = document.getElementById('table-capacity-warning');
+  const short = warn && warn.style.display !== 'none' && warn.textContent;
+  if (pl) pl.innerHTML = mark(ps.length >= 2 && !short ? 'ok' : 'todo', 1) + '<div class="lv2-body"><div class="lv2-line"><strong>Players</strong><span>' + (ps.length < 2 ? ' · waiting for a 2nd player' : ' · ' + ps.length + ' here' + (short ? '' : (shapeNow() === 'square' ? ', all seated' : ''))) + '</span></div></div>';
+  // Game
+  const gm = document.getElementById('lv2-game');
+  const game = room && room.boardGame && room.boardGame.name;
+  const skipped = room && room.gameSkipped;
+  const picking = room && room.pick;
+  if (gm) {
+    if ((game || skipped) && !editGame) {
+      gm.innerHTML = mark(game ? 'ok' : 'skip', 2) + '<div class="lv2-body"><div class="lv2-line"><strong>Game</strong><span> · ' + esc(game || 'Skipped') + '</span><button type="button" class="lv2-change" data-lv2-act="game-change">Change</button></div></div>';
+    } else {
+      gm.innerHTML = mark('opt', 2) + '<div class="lv2-body"><div class="lv2-line"><strong>Game</strong><span> · optional</span>' + (editGame ? '<button type="button" class="lv2-change" data-lv2-act="game-cancel">Cancel</button>' : '') + '</div>'
+        + '<div class="lv2-btns"><button type="button" class="lv2-btn" data-lv2-act="game-pick">Pick</button><button type="button" class="lv2-btn lv2-btn-vote" data-lv2-act="game-vote">' + (picking ? 'Voting…' : 'Vote') + '</button><button type="button" class="lv2-btn" data-lv2-act="game-skip">Skip</button></div></div>';
+    }
+  }
+  // 1st player
+  const done = firstDone();
+  const fm = document.getElementById('lv2-first-mark');
+  const fl = document.getElementById('lv2-first-line');
+  const fb = document.getElementById('lv2-first-btns');
+  if (fm) { fm.className = 'lv2-mark ' + (done ? 'ok' : 'todo'); fm.textContent = done ? '✓' : '3'; }
+  const collapsed = !!done && !editFirst;
+  if (fl) fl.innerHTML = '<strong>Who goes 1st?</strong>' + (collapsed ? '<span> · ' + esc(done) + '</span><button type="button" class="lv2-change" data-lv2-act="first-change">Change</button>' : (firstPlayerOption === 'spot1' && !tapFirstId ? '<span class="lv2-nudge"> · tap a seat</span>' : firstPlayerOption === 'duel' && !duelWinnerId ? '<span class="lv2-nudge"> · duel running</span>' : ''));
+  if (fb) fb.style.display = collapsed ? 'none' : '';
+  const start = document.getElementById('start-btn');
+  if (start) start.textContent = start.disabled ? (ps.length < 2 ? 'Waiting for players' : short ? 'Add seats first' : 'Choose who goes 1st') : 'Start Game ▶';
+}
+async function onCardClick(e) {
+  const t = e.target.closest('[data-lv2-act]');
+  if (t) {
+    e.stopPropagation();
+    const act = t.dataset.lv2Act;
+    if (act === 'game-pick') { editGame = false; if (window.openRoomGamePicker) await window.openRoomGamePicker(); }
+    else if (act === 'game-vote') { editGame = false; if (room && room.pick) { const b = document.getElementById('pick-banner-lobby-game-btn'); if (b) b.click(); } else if (window.startGameNightPick) await window.startGameNightPick(); }
+    else if (act === 'game-skip') { editGame = false; try { await update(ref(db, 'rooms/' + roomCode), { gameSkipped: true, boardGame: null }); } catch {} if (room) { room.gameSkipped = true; room.boardGame = null; } }
+    else if (act === 'game-change') editGame = true;
+    else if (act === 'game-cancel') editGame = false;
+    else if (act === 'first-change') editFirst = true;
+    afterRender();
+    return;
+  }
+  // a 1st-player choice collapses the row again
+  if (e.target.closest('.first-opt-btn')) setTimeout(() => { editFirst = false; afterRender(); }, 0);
+}
+// A game chosen later (picker or vote) clears "Skipped"
+export function clearSkipIfGame(r) {
+  if (isHost && r && r.boardGame && r.boardGame.name && r.gameSkipped && db && roomCode) set(ref(db, 'rooms/' + roomCode + '/gameSkipped'), null).catch(() => {});
+}
+
+window.__lobbyAfterRender = () => { try { if (lobbyV2On()) { build(); afterRender(); } } catch (e) { console.error('[SK] lobby v2', e); } };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { if (lobbyV2On()) build(); });
+else if (lobbyV2On()) build();
