@@ -343,8 +343,8 @@ body.lib-open { overflow: hidden; }
 /* Add a game: one-tap + on each result, then "N added · Undo · Done" (Dec 2026) */
 .lib-result-wrap { position: relative; display: flex; }
 .lib-result-wrap .lib-result { flex: 1; min-width: 0; padding-right: 66px; }
-.lib-quick { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(124,92,191,0.55); background: rgba(124,92,191,0.16); color: var(--accent-light, #b9a3ee); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
-.lib-quick:active { transform: translateY(-50%) scale(0.92); }
+.lib-quick { position: absolute; right: 10px; top: 0; bottom: 0; margin: auto 0; width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(124,92,191,0.55); background: rgba(124,92,191,0.16); color: var(--accent-light, #b9a3ee); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.lib-quick:active { transform: scale(0.92); }
 .lib-quick.on { background: #4ade80; border-color: #4ade80; color: #0a2a14; }
 .lib-quick:disabled { opacity: 0.6; }
 .lib-added-bar { flex: none; display: flex; align-items: center; gap: 12px; margin: 0 20px 16px; padding: 10px 10px 10px 16px; border-radius: 20px; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.4); }

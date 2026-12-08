@@ -221,7 +221,11 @@ function usePendingGame(room) {
   if (Date.now() - p.at > 30 * 60 * 1000 || (room.boardGame && room.boardGame.name)) return room;
   const game = { name: p.name, cid: p.cid || null, dbId: p.dbId || null };
   set(ref(db, 'rooms/' + roomCode + '/boardGame'), game).catch(() => {});
-  return Object.assign({}, room, { boardGame: game, gameSkipped: null });
+  // Change the room object itself: the lobby checklist (lobby-v2) draws from this
+  // same object right after, so it shows the game straight away.
+  room.boardGame = game;
+  room.gameSkipped = null;
+  return room;
 }
 export function renderRoomGame(room) {
   room = usePendingGame(room);
