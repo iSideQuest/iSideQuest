@@ -20,6 +20,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { get, getDatabase, goOffline, goOnline, onValue, ref, remove, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { EmailAuthProvider, getAuth, isSignInWithEmailLink, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { haptic } from './haptics.js';
+import { isCreatorUser, CREATOR_UIDS } from './creators.js'; // CREATOR_UIDS kept for any older code that reads it
 import { getSavedAvatar, getSavedColor, getSavedName, renderAccountMode } from './account.js';
 import { deleteVoicePreset, getVoicePresets, loadVoicePresetsFromFirebase, normalizePhrase, saveVoicePreset, syncProfileFromFirebase } from './profile-sync.js';
 import './info-overlays.js';
@@ -146,11 +147,8 @@ function applyLang() {
 }
 
 // ── CREATOR / USER ROLE ──────────────────────────
-// Add your Firebase Auth UIDs here to grant Creator access.
+// Who counts as a Creator lives in js/creators.js (UIDs and emails).
 // Creator accounts see all features; User accounts see a stripped-down UI.
-const CREATOR_UIDS = [
-  'VD8hwPkOLTUN2Dsn1KsIBvUD65p1',
-];
 export let isCreator = false;
 // ── ACCOUNT TIERS ──────────────────────────────
 // guest   = not signed in ("SideKick") — limited features, no account needed
@@ -746,7 +744,7 @@ function initFirebase(cfg) {
         return;
       }
       currentUser = user;
-      isCreator = user ? (CREATOR_UIDS.includes(user.uid) || user.email === 'isidequestcontact@gmail.com') : false;
+      isCreator = isCreatorUser(user);
       document.body.classList.toggle('user-mode', !!user && !isCreator);
       document.body.classList.toggle('creator-mode', !!user && isCreator);
       updateAccountButtonUI();
@@ -2236,7 +2234,7 @@ export function listenGameState() {
       // Undo is also offered here: as host covering a stand-in (e.g. practice),
       // the previous player can be you while this screen is showing.
       const undoBtnA = document.getElementById('undo-turn-btn-active');
-      if (undoBtnA) undoBtnA.classList.toggle('visible', featureUndoEnabled && room.previousPlayerId === myId);
+      if (undoBtnA) undoBtnA.classList.toggle('visible', canUndoFor(room));
       showScreen('active');
       const activeRC = document.getElementById('active-room-code-val');
       if (activeRC && roomCode) activeRC.textContent = roomCode;
@@ -2262,7 +2260,9 @@ export function listenGameState() {
       const skipBtnA = document.getElementById('active-skip-btn');
       if (skipBtnA) {
         skipBtnA.style.display = featurePlayerSkipEnabled ? '' : 'none';
-        const myKnockedOut = !!(room.players && room.players[myId] && room.players[myId].knockedOut);
+        // On a stand-in's turn the host's Skip button is for that stand-in (manage-players.js toggleSelfSkip)
+        const skipFor = isHost && activePlayer && activePlayer.id !== myId && room.players && room.players[activePlayer.id] && room.players[activePlayer.id].standin ? activePlayer.id : myId;
+        const myKnockedOut = !!(room.players && room.players[skipFor] && room.players[skipFor].knockedOut);
         skipBtnA.textContent = myKnockedOut ? t('unskip') : t('skip');
       }
     } else {
@@ -2298,7 +2298,7 @@ export function listenGameState() {
       // too, since previousPlayerId moves on at that point.
       const undoBtn = document.getElementById('undo-turn-btn');
       if (undoBtn) {
-        const canUndo = featureUndoEnabled && room.previousPlayerId === myId;
+        const canUndo = canUndoFor(room);
         undoBtn.classList.toggle('visible', canUndo);
         const hostBtnVisible = isHost && document.getElementById('host-manage-btn-wait')?.classList.contains('visible');
         undoBtn.classList.toggle('stacked', canUndo && hostBtnVisible);
@@ -2307,7 +2307,8 @@ export function listenGameState() {
       const skipBtnW = document.getElementById('active-skip-btn-wait');
       if (skipBtnW) {
         skipBtnW.style.display = featurePlayerSkipEnabled ? '' : 'none';
-        const myKnockedOut2 = !!(room.players && room.players[myId] && room.players[myId].knockedOut);
+        const skipFor2 = isHost && activePlayer && activePlayer.id !== myId && room.players && room.players[activePlayer.id] && room.players[activePlayer.id].standin ? activePlayer.id : myId;
+        const myKnockedOut2 = !!(room.players && room.players[skipFor2] && room.players[skipFor2].knockedOut);
         skipBtnW.textContent = myKnockedOut2 ? t('unskip') : t('skip');
       }
       // Timers: sync from Firebase (don't tick locally on waiting screen)
@@ -2378,12 +2379,20 @@ window.passTurn = async function(direction) {
 // available to them. Works identically regardless of pass direction
 // (CW/CCW/Both), since it restores by player ID rather than replaying
 // any direction-specific math.
+// Who may undo: the player who just passed, on their own phone, or the host
+// when that player was a stand-in the host plays for on this phone.
+function canUndoFor(room) {
+  const prev = room && room.previousPlayerId;
+  if (!featureUndoEnabled || !prev) return false;
+  if (prev === myId) return true;
+  return isHost && !!(room.players && room.players[prev] && room.players[prev].standin);
+}
 window.undoTurn = async function() {
   if (!db || !roomCode || !featureUndoEnabled) return;
   const snap = await get(ref(db, `rooms/${roomCode}`));
   if (!snap.exists()) return;
   const room = snap.val();
-  if (!room.previousPlayerId || room.previousPlayerId !== myId) return;
+  if (!canUndoFor(room)) return;
 
   const allPlayers = buildOrderedPlayers(room.players || {});
   const restoredIdx = allPlayers.findIndex(p => p.id === room.previousPlayerId);
