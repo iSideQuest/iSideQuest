@@ -11,7 +11,8 @@ export const FEATURE_DEFS_GRID = [
   { key: 'playerSkip', icon: '⏭️', name: 'Player Skip', hasSettings: false, var: 'featurePlayerSkipEnabled' }
 ];
 // Shelved for now — hidden from Step 3 and presets for every account
-export const HIDDEN_FEATURES = ['timers', 'dnd'];
+// undo + playerSkip are built in since v524: always on, no tile in Step 3 / mid-game / presets
+export const HIDDEN_FEATURES = ['timers', 'dnd', 'undo', 'playerSkip'];
 
 export const FEATURE_INFO = {
   nudge: {

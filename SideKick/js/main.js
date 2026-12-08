@@ -14,7 +14,7 @@ import { onGameOver, renderRoomGame, savePlayCopy, startUpdates } from './play-l
 import { renderPick } from './game-pick.js';
 import { clearSkipIfGame, renderLobbyV2 } from './lobby-v2.js';
 import './friends-screen.js';
-import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=350';
+import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=351';
 import { NAMED_THEMES, applyFullTheme, applyTheme, closeMyAwards, closeThemesOverlay, openMyAwards, openThemesOverlay, resetThemeToDefault, selectTheme, toggleTheme, updateDirArrows } from './theme.js?v=359';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { get, getDatabase, goOffline, goOnline, onValue, ref, remove, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
@@ -356,13 +356,13 @@ export let featureVPEnabled = false;
 export let vpHighestWins = true; // true = highest wins, false = lowest wins
 export let featureDndEnabled = false;
 export let featureRoundsEnabled = false;
-export let featureUndoEnabled = false;
-export let roundsTotal = 3;     // total rounds configured by host
+export let featureUndoEnabled = true;   // built in since v524 (no longer a Step 3 feature)
+export let roundsTotal = 3;    // total rounds configured by host
 export let currentRound = 1;    // current round, stored in Firebase as rooms/{code}/currentRound
 export let passDirection = '';         // 'ccw' | 'both' | 'cw' — mandatory before room creation
 export let ceremonyAborted = false;    // set by host Skip Awards button
 export let featureTimersEnabled = false;
-export let featurePlayerSkipEnabled = false;
+export let featurePlayerSkipEnabled = true; // built in since v524 (no longer a Step 3 feature)
 
 // ── SPEED ROUND state ─────────────────────────
 let turnMode = 'classic';       // 'classic' | 'speedRound'
@@ -994,10 +994,11 @@ function resetCreateWizardState() {
   featureDndEnabled    = false;
   featureTimersEnabled = false;
   featureRoundsEnabled = false;
-  featureUndoEnabled   = false;
-  featurePlayerSkipEnabled = false;
+  featureUndoEnabled   = true;  // Undo Pass and Skip Player are always on
+  featurePlayerSkipEnabled = true;
   // isFeatureEnabled() reads these from window — clear the window mirrors too
-  FEATURE_DEFS_GRID.forEach(def => { window[def.var] = false; });
+  // (Undo Pass and Skip Player stay on: these window names write the real switches)
+  FEATURE_DEFS_GRID.forEach(def => { window[def.var] = def.key === 'undo' || def.key === 'playerSkip'; });
   const tmTxt = document.getElementById('tm-summary');
   if (tmTxt) tmTxt.innerHTML = 'No direction selected';
   const tmNote = document.getElementById('tm-required-note');
@@ -2100,8 +2101,8 @@ export function listenGameState() {
     featureTimersEnabled          = !!roomFeatures.timers;
     featureRoundsEnabled          = !!roomFeatures.rounds;
     roundsTotal                   = roomFeatures.roundsTotal || 3;
-    featureUndoEnabled            = !!roomFeatures.undo;
-    featurePlayerSkipEnabled      = !!roomFeatures.playerSkip;
+    featureUndoEnabled            = true; // built in, even in rooms made before v524
+    featurePlayerSkipEnabled      = true;
     currentRound                  = room.currentRound || 1;
     passDirection = roomFeatures.passDirection || 'both';
     turnMode      = roomFeatures.turnMode      || 'classic';

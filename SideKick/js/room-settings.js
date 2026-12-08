@@ -1,6 +1,6 @@
 // room-settings.js — Host game menu, mid-game settings, feature grids, feature info
 // Extracted from the main script. Shared state and helpers come from ./main.js.
-import { FEATURE_DEFS_GRID, FEATURE_INFO, HIDDEN_FEATURES } from './feature-data.js?v=350';
+import { FEATURE_DEFS_GRID, FEATURE_INFO, HIDDEN_FEATURES } from './feature-data.js?v=351';
 import { ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
 import { renderTimers, set_timerRound, timerRound, triggerEndGame } from './timers-ceremony.js';
@@ -279,7 +279,6 @@ window.saveMidGameSettings = async function() {
   const timersOn      = featureTimersEnabled;
   const dndOn         = featureDndEnabled;
   const roundsOn      = featureRoundsEnabled;
-  const undoOn        = featureUndoEnabled;
   const roundsTotalMg = roundsOn ? (parseInt(document.getElementById('mg-rounds-total').value) || 3) : 0;
   const countdownOn   = timersOn && timerCfg.countdown;
   const countdownNewlyEnabled = countdownOn && !mgCountdownWasActive;
@@ -295,8 +294,8 @@ window.saveMidGameSettings = async function() {
     rounds:                roundsOn,
     roundsTotal:           roundsTotalMg,
     timers:                timersOn,
-    undo:                  undoOn,
-    playerSkip:            featurePlayerSkipEnabled,
+    undo:                  true, // built in
+    playerSkip:            true,
     timerTurnOn:           timersOn && timerCfg.turn,
     timerTurnVisible:      timerCfg.turnVisible,
     timerRoundOn:          timersOn && timerCfg.round,
@@ -491,8 +490,6 @@ export function updateFeaturesSummary() {
   if (featureVPEnabled)            active.push(t('featVP'));
   if (featureDndEnabled)           active.push(t('featDnD'));
   if (featureRoundsEnabled)        active.push(t('featRounds'));
-  if (featureUndoEnabled)          active.push(t('featUndo'));
-  if (featurePlayerSkipEnabled)    active.push(t('featPlayerSkip'));
   el.textContent = active.length ? active.join(' · ') : t('allFeaturesOff');
   // Also update the Step 3 grid if it exists
   if (document.getElementById('features-available-grid')) renderFeatureGrid();

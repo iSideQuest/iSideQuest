@@ -957,8 +957,8 @@ async function createRoomFromPreset(preset) {
     window.featureVPEnabled = !!preset.features.vp;
     window.featureDndEnabled = !!preset.features.dnd;
     window.featureRoundsEnabled = !!preset.features.rounds;
-    window.featureUndoEnabled = !!preset.features.undo;
-    window.featurePlayerSkipEnabled = !!preset.features.playerSkip;
+    window.featureUndoEnabled = true;       // built in since v524
+    window.featurePlayerSkipEnabled = true;
   }
   // Use existing create-room flow but skip wizard — directly create lobby
   // Reuse the same logic as showCreateRoom's final step: generate code and set room
