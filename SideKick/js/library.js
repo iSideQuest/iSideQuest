@@ -523,7 +523,7 @@ function renderGame() {
     + '<div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(g)] || '–') + '</strong></div></div>';
   h += playHistoryHTML(g, st.playsAll);
   h += '<button class="lib-lists-card" data-act="edit"><span class="lib-lists-icon">' + ICON.pencil + '</span><span class="lib-lists-text"><strong>Cover, barcode + details</strong><span>'
-    + esc([usesPhoto(g) ? 'Your photo' : 'Designed cover', g.upc ? 'barcode saved' : 'no barcode yet'].join(' · ')) + '</span></span>' + ICON.chevron + '</button>';
+    + esc([usesPhoto(g) ? 'Your photo' : 'Designed cover', codesOf(g).length > 1 ? codesOf(g).length + ' barcodes saved' : g.upc ? 'barcode saved' : 'no barcode yet'].join(' · ')) + '</span></span>' + ICON.chevron + '</button>';
   if (g.notes) h += '<section class="lib-card"><span class="lib-label">Your notes</span><p class="lib-notes">' + esc(g.notes) + '</p></section>';
   h += '<button class="lib-danger" data-act="remove">Remove from my collection</button>';
   h += '</div></div>';
@@ -646,7 +646,20 @@ function renderAddBar() {
 
 // ── Scan a stack (v525): the camera stays open; each box goes straight onto the shelf ──
 const normCode = c => String(c || '').replace(/\D/g, '').replace(/^0+/, '');
-let stackCam = false, stackRead = { code: '', n: 0, t: 0 }, stackBusy = Promise.resolve(), beepCtx = null;
+// A game can have several barcodes (old and new printings): g.upc plus g.upcs
+function codesOf(g) { return [g.upc].concat(g.upcs || []).filter(Boolean); }
+function hasCode(g, code) { const k = normCode(code); return !!k && codesOf(g).some(c => normCode(c) === k); }
+// EAN-13 / UPC-A / EAN-8 check digit: drops most one-digit misreads
+function validCode(code) {
+  const d = String(code || '').replace(/\D/g, '');
+  if (![8, 12, 13].includes(d.length)) return false;
+  const digits = d.split('').map(Number), check = digits.pop();
+  let sum = 0;
+  digits.reverse().forEach((n, i) => { sum += n * (i % 2 === 0 ? 3 : 1); });
+  return (10 - (sum % 10)) % 10 === check;
+}
+const STACK_PAUSE = 2000; // after each box, wait before reading the next one
+let stackCam = false, stackRead = { code: '', n: 0, t: 0 }, stackPauseUntil = 0, stackBusy = Promise.resolve(), beepCtx = null;
 function setStackStatus(msg, kind) {
   const el = document.getElementById('lib-stack-status');
   if (el) { el.textContent = msg; el.className = 'lib-stack-status' + (kind ? ' ' + kind : ''); }
@@ -699,15 +712,25 @@ function beep() {
 function onStackDetected(result) {
   const code = String((result && result.codeResult && result.codeResult.code) || '').replace(/\D/g, '');
   const a = st.add;
-  if (!code || code.length < 8 || !a || a.step !== 'stack') return;
+  if (!code || !a || a.step !== 'stack') return;
   const now = Date.now();
+  if (now < stackPauseUntil) { stackRead = { code: '', n: 0, t: 0 }; return; } // pause after the last box
+  if (!validCode(code)) return;
   if (stackRead.code === code && now - stackRead.t < 1500) stackRead.n++; else stackRead = { code, n: 1, t: now };
   stackRead.t = now;
-  if (stackRead.n < 2) return;
+  if (stackRead.n < 3) return; // the same code three times in a row
+  stackRead = { code: '', n: 0, t: 0 };
+  stackPauseUntil = now + STACK_PAUSE;
   const key = normCode(code);
-  if (a.seen[key]) { if (now - (a.seen[key] || 0) > 2500) { a.seen[key] = now; setStackStatus('Already scanned that one. Next box!'); } return; }
+  if (a.seen[key]) { setStackStatus('Already scanned that one. Next box in a moment…'); setTimeout(stackReady, STACK_PAUSE); return; }
   a.seen[key] = now;
-  stackBusy = stackBusy.then(() => stackScanned(code)).catch(() => {});
+  stackBusy = stackBusy.then(() => stackScanned(code)).then(() => setTimeout(stackReady, Math.max(0, stackPauseUntil - Date.now()))).catch(() => {});
+}
+function stackReady() {
+  const a = st.add;
+  if (!a || a.step !== 'stack' || Date.now() < stackPauseUntil) return;
+  const el = document.getElementById('lib-stack-status');
+  if (el && !/^Camera|^The scanner/.test(el.textContent)) setStackStatus('Ready for the next box.');
 }
 async function stackScanned(code) {
   const a = st.add;
@@ -716,14 +739,16 @@ async function stackScanned(code) {
   beep();
   const key = normCode(code);
   let item;
-  const ownedByCode = games().find(g => g.upc && normCode(g.upc) === key);
+  const ownedByCode = games().find(g => hasCode(g, key));
   if (ownedByCode) item = { code, kind: 'owned', name: ownedByCode.name };
   else {
     try { await loadGameDatabase(); } catch {}
     const match = findGameByBarcode(code);
-    const ownedByName = match && games().find(g => String(g.name || '').toLowerCase() === String(match.name || '').toLowerCase());
-    if (ownedByName) item = { code, kind: 'owned', name: ownedByName.name };
-    else if (match) {
+    const ownedByName = match && games().find(g => g.dbId === String(match.id) || String(g.name || '').toLowerCase() === String(match.name || '').toLowerCase());
+    if (ownedByName) { // another printing of a game you own: keep this barcode on it too
+      await addCodeTo(ownedByName, code);
+      item = { code, kind: 'owned', name: ownedByName.name, extra: true };
+    } else if (match) {
       const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: 'designed' }, draftFromDb(match), { upc: code });
       const err = await saveCollectionRecord(game, '');
       if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
@@ -742,7 +767,7 @@ function renderStackList() {
   if (!box || !a) return;
   box.innerHTML = (a.stackItems || []).map(it => {
     const cover = it.draft ? '<span class="lib-mini" style="background:' + COVER_PATTERNS[coverPattern(it.draft)] + ', ' + coverColor(it.draft) + '"></span>' : '<span class="lib-mini lib-mini-code" aria-hidden="true">' + ICON.barcode + '</span>';
-    const sub = it.kind === 'added' ? 'Added to your shelf' : it.kind === 'undone' ? 'Taken off again' : it.kind === 'owned' ? 'Already on your shelf' : 'Name it when you tap Done';
+    const sub = it.kind === 'added' ? 'Added to your shelf' : it.kind === 'undone' ? 'Taken off again' : it.kind === 'owned' ? (it.extra ? 'On your shelf · this barcode saved too' : 'Already on your shelf') : 'Name it when you tap Done';
     const right = it.kind === 'added' ? '<button class="lib-quick on" data-act="stack-undo" data-v="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' added. Tap to undo">' + ICON.check + '</button>' : '';
     return '<div class="lib-result-wrap"><div class="lib-result lib-stack-row' + (right ? ' lib-result-quick' : '') + (it.kind === 'undone' ? ' lib-stack-off' : '') + '">' + cover
       + '<span class="lib-result-text"><strong>' + esc(it.name || 'New barcode') + '</strong><span>' + esc(sub) + '</span></span></div>' + right + '</div>';
@@ -757,6 +782,12 @@ async function undoAdded(id) {
   await deleteCollectionRecord(id);
   await forgetGame(id);
   try { haptic(8); } catch {}
+}
+// Save one more barcode on a game you own (first one goes in upc, the rest in upcs)
+async function addCodeTo(g, code) {
+  if (!g || !code || hasCode(g, code)) return;
+  const patch = g.upc ? { upcs: (g.upcs || []).concat([String(code)]) } : { upc: String(code) };
+  await updateGame(g.id, patch);
 }
 function stackNeeds(a) { return (a.stackItems || []).filter(x => x.kind === 'new').map(x => x.code).reverse(); }
 function toShelf() { st.add = null; window._skPendingUPC = ''; st.view = 'shelf'; st.list = 'all'; st.page = 0; try { localStorage.setItem(PREF_KEY, 'shelf'); } catch {} saveSorts(); }
@@ -914,7 +945,7 @@ async function attachBarcode(id, rawCode, dbId) {
   const g = games().find(x => x.id === id);
   if (!g || !code) return;
   const norm = c => String(c || '').replace(/\D/g, '').replace(/^0+/, '');
-  const clash = games().find(x => x.id !== id && x.upc && norm(x.upc) === norm(code));
+  const clash = games().find(x => x.id !== id && hasCode(x, code));
   if (clash) { if (window.showAlert) window.showAlert('That barcode is already on ' + clash.name + '.'); st.gameId = id; render(); return; }
   try { await loadGameDatabase(); } catch {}
   const known = findGameByBarcode(code);
@@ -922,7 +953,9 @@ async function attachBarcode(id, rawCode, dbId) {
   if (known && target && known.id !== target && window.showAlert) {
     window.showAlert('Heads up: SideKick already knows this barcode as ' + known.name + '. It is saved on your copy anyway.');
   }
-  await updateGame(id, Object.assign({ upc: code }, target && !g.dbId ? { dbId: target } : {}));
+  // A game can have several barcodes (old and new printings): keep the first, add this one
+  const codePatch = !g.upc || norm(g.upc) === norm(code) ? { upc: code } : hasCode(g, code) ? {} : { upcs: (g.upcs || []).concat([code]) };
+  await updateGame(id, Object.assign(codePatch, target && !g.dbId ? { dbId: target } : {}));
   if (target) learnBarcode(code, target);
   else shareHandAddedGame(Object.assign({}, g, { upc: code }), code).then(newId => { if (newId) updateGame(id, { dbId: newId }); }).catch(() => {});
   try { haptic(20); } catch {}
@@ -1562,7 +1595,7 @@ async function onClick(e) {
       if (st.add && st.add.unknownUpc) { if (window.openBarcodeScanner) window.openBarcodeScanner(); return; }
       const a = st.add || {};
       st.add = { step: 'stack', query: '', draft: null, coverMode: 'designed', added: a.added || [], stackItems: [], seen: {} };
-      stackRead = { code: '', n: 0, t: 0 };
+      stackRead = { code: '', n: 0, t: 0 }; stackPauseUntil = 0;
       break;
     }
     case 'by-hand': {

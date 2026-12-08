@@ -189,6 +189,21 @@ window.togglePlayerSkip = async function(playerId, playerName, currentlySkipped)
 // ── SELF SKIP (player toggles own skip) ──────
 window.toggleSelfSkip = async function() {
   if (!db || !roomCode || !myId || !isHost && !featurePlayerSkipEnabled) return;
+  // The host's phone also plays for the stand-in players it created: on one of
+  // their turns, Skip means that player, not the host.
+  if (isHost) {
+    const rs = await get(ref(db, `rooms/${roomCode}`));
+    if (rs.exists()) {
+      const room = rs.val();
+      const all = buildOrderedPlayers(room.players || {});
+      const active = all[room.activePlayerIndex ?? 0];
+      const rec = active && (room.players || {})[active.id];
+      if (active && active.id !== myId && rec && rec.standin) {
+        await togglePlayerSkip(active.id, rec.name || active.name, !!rec.knockedOut);
+        return;
+      }
+    }
+  }
   const snap = await get(ref(db, `rooms/${roomCode}/players/${myId}`));
   if (!snap.exists()) return;
   const currentlySkipped = !!snap.val().knockedOut;

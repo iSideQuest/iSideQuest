@@ -273,7 +273,7 @@ async function handleScannedUPC(rawCode) {
   if (!code) return;
   if (forGame && typeof window._skLibAttachBarcode === 'function') { window._skLibAttachBarcode(forGame, code); return; }
   // 1) Already in your library?
-  const owned = collectionState.games.find(g => g.upc && normUPC(g.upc) === normUPC(code));
+  const owned = collectionState.games.find(g => [g.upc].concat(g.upcs || []).some(c => c && normUPC(c) === normUPC(code)));
   if (owned) {
     collectionDiscoveryServices.showAlert('You already own this game.');
     window.openCollectionDetail(owned.id);
