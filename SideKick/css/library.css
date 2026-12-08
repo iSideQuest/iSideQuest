@@ -355,3 +355,18 @@ body.lib-open { overflow: hidden; }
 /* Create Room: "Tonight: <game>" note from Play this tonight */
 .create-game-note { display: inline-flex; align-items: center; gap: 8px; align-self: center; margin: 0.25rem auto 0.5rem; padding: 4px 4px 4px 14px; border-radius: 999px; background: rgba(124,92,191,0.18); border: 1px solid var(--accent, #7c5cbf); color: var(--text, #f0eeff); font-size: 0.95rem; }
 .create-game-note-x { width: 34px; height: 34px; border-radius: 17px; border: 0; background: rgba(255,255,255,0.08); color: inherit; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+
+/* Scan a stack (v525): camera stays open, each box goes onto the shelf */
+.lib-stack-cam { position: relative; flex: none; height: 232px; border-radius: 20px; overflow: hidden; background: #000; border: 1px solid rgba(255,255,255,0.12); }
+.lib-stack-cam video, .lib-stack-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lib-stack-cam canvas.drawingBuffer { display: none; }
+.lib-stack-aim { position: absolute; z-index: 2; left: 12%; right: 12%; top: 50%; height: 34%; transform: translateY(-50%); border: 3px solid rgba(255,255,255,0.85); border-radius: 14px; box-shadow: 0 0 0 999px rgba(0,0,0,0.28); pointer-events: none; }
+.lib-stack-status { margin: 0; min-height: 20px; font-size: 14px; font-weight: 700; color: var(--muted, #9c9ab8); text-align: center; }
+.lib-stack-status.ok { color: #4ade80; }
+.lib-stack-status.warn { color: #f2c14e; }
+.lib-stack-row { cursor: default; }
+.lib-stack-off { opacity: 0.55; }
+.lib-mini-code { display: flex; align-items: center; justify-content: center; color: var(--accent-light, #b9a3ee); background: rgba(124,92,191,0.16); }
+.lib-mini-code svg { width: 20px; height: 20px; }
+.lib-find { position: absolute; right: 10px; top: 0; bottom: 0; margin: auto 0; height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: var(--accent, #7c5cbf); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; }
+.lib-result-wrap:has(.lib-find) .lib-result { padding-right: 126px; }

@@ -340,6 +340,7 @@ function pills(list, current, act) {
 function render() {
   const el = root();
   if (!el) return;
+  stopStackCamera();
   if (st.edit && st.crop) { el.innerHTML = renderCrop(); afterCrop(); return; }
   if (st.edit) { el.innerHTML = renderEditor(); afterEditor(); return; }
   if (st.add) { el.innerHTML = renderAdd(); afterAdd(); return; }
@@ -532,7 +533,26 @@ function renderGame() {
 function renderAdd() {
   const a = st.add;
   let h = '<div class="lib-screen lib-slide">';
-  const heading = a.step === 'search' ? 'Add a game' : a.step === 'confirm' ? 'Looks right?' : 'Added';
+  const heading = a.step === 'search' ? 'Add a game' : a.step === 'confirm' ? 'Looks right?' : a.step === 'stack' ? 'Scan a stack' : a.step === 'needs' ? 'New barcodes' : 'Added';
+  if (a.step === 'stack' || a.step === 'needs') {
+    h += '<header class="lib-head"><button class="lib-icon" data-act="' + (a.step === 'stack' ? 'stack-close' : 'needs-close') + '" aria-label="' + (a.step === 'stack' ? 'Stop scanning' : 'Close') + '">' + ICON.close + '</button>'
+      + '<div class="lib-title"><h1>' + heading + '</h1></div></header>';
+    if (a.step === 'stack') {
+      h += '<div class="lib-add lib-stack">'
+        + '<div class="lib-stack-cam" id="lib-stack-cam"><span class="lib-stack-aim" aria-hidden="true"></span></div>'
+        + '<p class="lib-stack-status" id="lib-stack-status" role="status" aria-live="polite"></p>'
+        + '<div class="lib-results" id="lib-stack-list"></div></div>'
+        + '<div class="lib-added-bar" id="lib-add-bar"></div>';
+    } else {
+      const left = a.needs || [];
+      h += '<div class="lib-add"><p class="lib-note">SideKick doesn’t know ' + (left.length === 1 ? 'this barcode' : 'these barcodes') + ' yet. Find the game for each one and every player’s next scan of that box fills it in.</p>'
+        + '<div class="lib-results">' + left.map(c => '<div class="lib-result-wrap"><div class="lib-result lib-result-quick lib-stack-row"><span class="lib-mini lib-mini-code" aria-hidden="true">' + ICON.barcode + '</span>'
+          + '<span class="lib-result-text"><strong>New barcode</strong><span>' + esc(c) + '</span></span></div>'
+          + '<button class="lib-find" data-act="needs-find" data-v="' + esc(c) + '">Find game</button></div>').join('') + '</div>'
+        + '<div class="lib-grow"></div><button class="lib-secondary" data-act="needs-skip">Skip for now</button></div>';
+    }
+    return h + '</div>';
+  }
   h += '<header class="lib-head">'
     + (a.step === 'confirm' ? '<button class="lib-icon" data-act="add-back" aria-label="Back to search">' + ICON.back + '</button>' : '<button class="lib-icon" data-act="add-close" aria-label="Close">' + ICON.close + '</button>')
     + '<div class="lib-title"><h1>' + heading + '</h1></div></header>';
@@ -542,7 +562,7 @@ function renderAdd() {
       + (a.unknownUpc
         ? '<div class="lib-new-code">' + ICON.barcode + '<div><strong>New barcode</strong><span>Pick the game below if it’s listed. If not, create it. Either way SideKick remembers this barcode, so the next scan by anyone fills everything in.</span></div></div>'
         : '')
-      + '<div class="lib-two"><button class="lib-option" data-act="scan">' + ICON.barcode + (a.unknownUpc ? 'Scan again' : 'Scan barcode') + '</button><button class="lib-option" data-act="by-hand">' + ICON.pencil + (a.unknownUpc ? 'Create new game' : 'Add by hand') + '</button></div>'
+      + '<div class="lib-two"><button class="lib-option" data-act="scan">' + ICON.barcode + (a.unknownUpc ? 'Scan again' : 'Scan barcodes') + '</button><button class="lib-option" data-act="by-hand">' + ICON.pencil + (a.unknownUpc ? 'Create new game' : 'Add by hand') + '</button></div>'
       + '<span class="lib-label" id="lib-add-label"></span><div class="lib-results" id="lib-add-results"></div></div>'
       + '<div class="lib-added-bar" id="lib-add-bar" hidden></div>';
   } else if (a.step === 'confirm') {
@@ -613,11 +633,136 @@ function renderAddBar() {
   const bar = document.getElementById('lib-add-bar'), a = st.add;
   if (!bar || !a) return;
   const n = (a.added || []).length;
+  if (a.step === 'stack') {
+    bar.hidden = false;
+    bar.innerHTML = '<span class="lib-added-text">' + (n ? n + (n === 1 ? ' game' : ' games') + ' added' : 'Scan a box to add it') + '</span>'
+      + (n ? '<button class="lib-link" data-act="add-undo">Undo</button>' : '') + '<button class="lib-added-done" data-act="stack-done">Done</button>';
+    return;
+  }
   bar.hidden = !n;
   bar.innerHTML = n ? '<span class="lib-added-text" role="status">' + n + (n === 1 ? ' game' : ' games') + ' added to your shelf</span>'
     + '<button class="lib-link" data-act="add-undo">Undo</button><button class="lib-added-done" data-act="add-done">Done</button>' : '';
 }
+
+// ── Scan a stack (v525): the camera stays open; each box goes straight onto the shelf ──
+const normCode = c => String(c || '').replace(/\D/g, '').replace(/^0+/, '');
+let stackCam = false, stackRead = { code: '', n: 0, t: 0 }, stackBusy = Promise.resolve(), beepCtx = null;
+function setStackStatus(msg, kind) {
+  const el = document.getElementById('lib-stack-status');
+  if (el) { el.textContent = msg; el.className = 'lib-stack-status' + (kind ? ' ' + kind : ''); }
+}
+function stopStackCamera() {
+  if (!stackCam) return;
+  stackCam = false;
+  try { window.Quagga.offDetected(onStackDetected); } catch {}
+  try { window.Quagga.stop(); } catch {}
+}
+function fitStackVideo() {
+  const vp = document.getElementById('lib-stack-cam');
+  if (vp) vp.querySelectorAll('video,canvas').forEach(el => { el.style.position = 'absolute'; el.style.inset = '0'; el.style.width = '100%'; el.style.height = '100%'; el.style.objectFit = 'cover'; });
+}
+function startStackCamera() {
+  const vp = document.getElementById('lib-stack-cam');
+  if (!vp || stackCam) return;
+  const Q = window.Quagga;
+  if (!Q) { setStackStatus('The scanner needs internet the first time. Check your connection, or add games by name.', 'warn'); return; }
+  setStackStatus('Starting camera…');
+  try {
+    Q.init({
+      inputStream: { name: 'Live', type: 'LiveStream', target: vp, constraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } },
+      decoder: { readers: ['ean_reader', 'upc_reader'] },
+      locate: true
+    }, err => {
+      if (err) { setStackStatus('Camera unavailable. Allow camera access for SideKick, or add games by name.', 'warn'); return; }
+      // The screen may have changed while the camera was starting
+      if (!st.add || st.add.step !== 'stack' || document.getElementById('lib-stack-cam') !== vp) { try { Q.stop(); } catch {} return; }
+      stackCam = true;
+      try { Q.offDetected(onStackDetected); } catch {}
+      Q.onDetected(onStackDetected);
+      Q.start();
+      fitStackVideo(); setTimeout(fitStackVideo, 500);
+      setStackStatus('Point at a barcode. Scan one box after another.');
+    });
+  } catch (e) { setStackStatus('Camera unavailable. Allow camera access for SideKick, or add games by name.', 'warn'); }
+}
+function beep() {
+  try {
+    beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = beepCtx.createOscillator(), g = beepCtx.createGain();
+    o.frequency.value = 1320; g.gain.value = 0.06;
+    o.connect(g); g.connect(beepCtx.destination);
+    o.start(); o.stop(beepCtx.currentTime + 0.08);
+  } catch {}
+}
+// The camera reports the same code many times a second, and sometimes misreads one
+// digit: a code counts once it is read twice in a row, and each box only once.
+function onStackDetected(result) {
+  const code = String((result && result.codeResult && result.codeResult.code) || '').replace(/\D/g, '');
+  const a = st.add;
+  if (!code || code.length < 8 || !a || a.step !== 'stack') return;
+  const now = Date.now();
+  if (stackRead.code === code && now - stackRead.t < 1500) stackRead.n++; else stackRead = { code, n: 1, t: now };
+  stackRead.t = now;
+  if (stackRead.n < 2) return;
+  const key = normCode(code);
+  if (a.seen[key]) { if (now - (a.seen[key] || 0) > 2500) { a.seen[key] = now; setStackStatus('Already scanned that one. Next box!'); } return; }
+  a.seen[key] = now;
+  stackBusy = stackBusy.then(() => stackScanned(code)).catch(() => {});
+}
+async function stackScanned(code) {
+  const a = st.add;
+  if (!a || a.step !== 'stack') return;
+  try { haptic(25); } catch {}
+  beep();
+  const key = normCode(code);
+  let item;
+  const ownedByCode = games().find(g => g.upc && normCode(g.upc) === key);
+  if (ownedByCode) item = { code, kind: 'owned', name: ownedByCode.name };
+  else {
+    try { await loadGameDatabase(); } catch {}
+    const match = findGameByBarcode(code);
+    const ownedByName = match && games().find(g => String(g.name || '').toLowerCase() === String(match.name || '').toLowerCase());
+    if (ownedByName) item = { code, kind: 'owned', name: ownedByName.name };
+    else if (match) {
+      const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: 'designed' }, draftFromDb(match), { upc: code });
+      const err = await saveCollectionRecord(game, '');
+      if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
+      if (st.add !== a) return;
+      a.added = (a.added || []).concat([{ id: game.id, dbId: String(match.id) }]);
+      item = { code, kind: 'added', name: game.name, id: game.id, draft: game };
+    } else item = { code, kind: 'new' };
+  }
+  if (st.add !== a) return;
+  a.stackItems.unshift(item);
+  setStackStatus(item.kind === 'added' ? 'Added ' + item.name + '. Next box!' : item.kind === 'owned' ? item.name + ' is already on your shelf.' : 'New barcode. You can name it when you tap Done.', item.kind === 'added' ? 'ok' : '');
+  renderStackList(); renderAddBar();
+}
+function renderStackList() {
+  const box = document.getElementById('lib-stack-list'), a = st.add;
+  if (!box || !a) return;
+  box.innerHTML = (a.stackItems || []).map(it => {
+    const cover = it.draft ? '<span class="lib-mini" style="background:' + COVER_PATTERNS[coverPattern(it.draft)] + ', ' + coverColor(it.draft) + '"></span>' : '<span class="lib-mini lib-mini-code" aria-hidden="true">' + ICON.barcode + '</span>';
+    const sub = it.kind === 'added' ? 'Added to your shelf' : it.kind === 'undone' ? 'Taken off again' : it.kind === 'owned' ? 'Already on your shelf' : 'Name it when you tap Done';
+    const right = it.kind === 'added' ? '<button class="lib-quick on" data-act="stack-undo" data-v="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' added. Tap to undo">' + ICON.check + '</button>' : '';
+    return '<div class="lib-result-wrap"><div class="lib-result lib-stack-row' + (right ? ' lib-result-quick' : '') + (it.kind === 'undone' ? ' lib-stack-off' : '') + '">' + cover
+      + '<span class="lib-result-text"><strong>' + esc(it.name || 'New barcode') + '</strong><span>' + esc(sub) + '</span></span></div>' + right + '</div>';
+  }).join('');
+}
+async function undoAdded(id) {
+  const a = st.add;
+  if (!a || !id) return;
+  a.added = (a.added || []).filter(x => x.id !== id);
+  const it = (a.stackItems || []).find(x => x.id === id && x.kind === 'added');
+  if (it) { it.kind = 'undone'; if (a.seen) delete a.seen[normCode(it.code)]; } // scanning it again adds it back
+  await deleteCollectionRecord(id);
+  await forgetGame(id);
+  try { haptic(8); } catch {}
+}
+function stackNeeds(a) { return (a.stackItems || []).filter(x => x.kind === 'new').map(x => x.code).reverse(); }
+function toShelf() { st.add = null; window._skPendingUPC = ''; st.view = 'shelf'; st.list = 'all'; st.page = 0; try { localStorage.setItem(PREF_KEY, 'shelf'); } catch {} saveSorts(); }
 function afterAdd() {
+  if (st.add && st.add.step === 'stack') { renderStackList(); renderAddBar(); startStackCamera(); return; }
+  if (st.add && st.add.step === 'needs') return;
   const input = document.getElementById('lib-add-input');
   if (input) {
     input.addEventListener('input', () => { st.add.query = input.value; renderAddResults(); });
@@ -751,6 +896,7 @@ export async function openLibrary() {
   render();
 }
 export function closeLibrary() {
+  stopStackCamera();
   const el = root();
   st.open = false;
   if (el) { el.classList.remove('show'); el.setAttribute('aria-hidden', 'true'); el.innerHTML = ''; }
@@ -1408,9 +1554,17 @@ async function onClick(e) {
       break;
     }
     case 'add': startAdd(); return;
-    case 'add-close': st.add = null; window._skPendingUPC = ''; break;
+    case 'add-close':
+      if (st.add && st.add.needs && st.add.needs.length) { st.add = { step: 'needs', needs: st.add.needs, added: [] }; window._skPendingUPC = ''; break; }
+      st.add = null; window._skPendingUPC = ''; break;
     case 'add-back': st.add.step = 'search'; break;
-    case 'scan': if (window.openBarcodeScanner) window.openBarcodeScanner(); return;
+    case 'scan': {
+      if (st.add && st.add.unknownUpc) { if (window.openBarcodeScanner) window.openBarcodeScanner(); return; }
+      const a = st.add || {};
+      st.add = { step: 'stack', query: '', draft: null, coverMode: 'designed', added: a.added || [], stackItems: [], seen: {} };
+      stackRead = { code: '', n: 0, t: 0 };
+      break;
+    }
     case 'by-hand': {
       const typed = st.add && st.add.query ? st.add.query.trim() : '';
       openEditor(null);
@@ -1430,16 +1584,31 @@ async function onClick(e) {
       renderAddResults(); renderAddBar();
       return;
     }
-    case 'add-unquick': case 'add-undo': {
+    case 'add-unquick': case 'add-undo': case 'stack-undo': {
       const a = st.add;
       if (!a || !(a.added || []).length) return;
       const id = act === 'add-undo' ? a.added[a.added.length - 1].id : v;
-      a.added = a.added.filter(x => x.id !== id);
-      await deleteCollectionRecord(id);
-      await forgetGame(id);
-      try { haptic(8); } catch {}
-      renderAddResults(); renderAddBar();
+      await undoAdded(id);
+      if (a.step === 'stack') { renderStackList(); setStackStatus('Taken off your shelf. Scan it again to add it back.'); } else renderAddResults();
+      renderAddBar();
       return;
+    }
+    case 'stack-close': { // back to Add a game; what was added stays added
+      const a = st.add;
+      st.add = { step: 'search', query: '', draft: null, coverMode: 'designed', added: (a && a.added) || [] };
+      break;
+    }
+    case 'stack-done': {
+      const a = st.add, needs = a ? stackNeeds(a) : [];
+      if (needs.length) { st.add = { step: 'needs', needs, added: [] }; break; }
+      toShelf(); break;
+    }
+    case 'needs-close': case 'needs-skip': toShelf(); break;
+    case 'needs-find': {
+      const needs = (st.add && st.add.needs) || [];
+      window._skPendingUPC = v;
+      st.add = { step: 'search', query: '', draft: null, coverMode: 'designed', added: [], upc: v, unknownUpc: v, needs };
+      break;
     }
     case 'add-done': st.add = null; window._skPendingUPC = ''; st.view = 'shelf'; st.list = 'all'; st.page = 0; try { localStorage.setItem(PREF_KEY, 'shelf'); } catch {} saveSorts(); break;
     case 'play-tonight': {
@@ -1460,9 +1629,13 @@ async function onClick(e) {
       if (t.getAttribute('data-owned') === '1') {
         const mine = g && games().find(x => String(x.name).toLowerCase() === String(g.name).toLowerCase());
         if (!mine) return;
-        const code = st.add.unknownUpc;
+        const code = st.add.unknownUpc, rest = (st.add.needs || []).filter(c => c !== code);
         st.add = null; window._skPendingUPC = '';
-        if (code) { await attachBarcode(mine.id, code, g.id); return; } // the barcode goes on the copy you own
+        if (code) { // the barcode goes on the copy you own
+          await attachBarcode(mine.id, code, g.id);
+          if (rest.length) { st.gameId = null; st.add = { step: 'needs', needs: rest, added: [] }; render(); }
+          return;
+        }
         st.gameId = mine.id; break;
       }
       if (g) startConfirm(draftFromDb(g));
@@ -1484,6 +1657,11 @@ async function onClick(e) {
       if (err && window.showAlert) window.showAlert('Could not sync this game to your account. It is saved on this device only.');
       try { haptic(20); } catch {}
       if (st.add.coverMode === 'photo') { st.add = null; st.gameId = game.id; render(); openEditor(game.id, { coverMode: 'photo' }); return; }
+      if (st.add.needs) {
+        const rest = st.add.needs.filter(c => c !== st.add.unknownUpc);
+        if (rest.length) { st.add = { step: 'needs', needs: rest, added: [] }; break; }
+        toShelf(); break;
+      }
       st.add.draft = game; st.add.step = 'done';
       break;
     }
