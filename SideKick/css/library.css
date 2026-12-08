@@ -370,3 +370,14 @@ body.lib-open { overflow: hidden; }
 .lib-mini-code svg { width: 20px; height: 20px; }
 .lib-find { position: absolute; right: 10px; top: 0; bottom: 0; margin: auto 0; height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: var(--accent, #7c5cbf); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; }
 .lib-result-wrap:has(.lib-find) .lib-result { padding-right: 126px; }
+
+/* Shared barcodes you can trust (v530) */
+.lib-trust { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.lib-trust-chip { padding: 5px 12px; border-radius: 14px; background: rgba(242,193,78,0.14); border: 1px solid rgba(242,193,78,0.5); color: #f5c46a; font-size: 13px; font-weight: 800; text-align: center; }
+.lib-stack-check .lib-result { padding-right: 124px; border-color: rgba(242,193,78,0.5); }
+.lib-yesno { position: absolute; top: 0; bottom: 0; margin: auto 0; right: 10px; width: 50px; height: 44px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.18); background: transparent; color: var(--text, #f0eeff); font-weight: 800; font-size: 14px; cursor: pointer; padding: 0; }
+.lib-yesno.lib-yes { right: 66px; border: 0; background: rgba(74,222,128,0.18); color: #4ade80; }
+.lib-yesno:active { transform: scale(0.94); }
+.lib-report-link { align-self: center; margin-top: 10px; min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--muted, #9c9ab8); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#library .lib-textarea { height: 84px; padding: 12px 14px; resize: none; font-weight: 500; font-size: 15px; line-height: 1.4; }
+#library .lib-primary:disabled { opacity: 0.45; cursor: default; }

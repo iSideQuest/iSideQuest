@@ -4,7 +4,8 @@
 // unless the owner picks their own photo. Uses the existing collection
 // store, game database search, barcode scanner and editor; see MODULES.md.
 import { collectionState, loadCollection, saveCollectionRecord, deleteCollectionRecord } from './collection-store.js?v=353';
-import { loadGameDatabase, learnBarcode, shareHandAddedGame, findGameByName, findGameByBarcode } from './collection-discovery.js?v=353';
+import { loadGameDatabase, learnBarcode, shareHandAddedGame, findGameByName, findGameByBarcode, barcodeInfo, sendReport, markCommunityAdd } from './collection-discovery.js?v=353';
+import { statusLabel, REPORT_REASONS } from './barcode-trust.js';
 import { haptic } from './haptics.js';
 import { deletePlay, loadPlays, openLogPlay, openPlaysMenu, playHistoryHTML, setMiniCover } from './play-log.js';
 import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, moveInList, createList, deleteList, saveList, forgetGame, TOP10_MAX } from './lists-store.js';
@@ -125,6 +126,7 @@ const st = {
   sortOpen: false,
   sorts: {},          // { browse, shelf, 'list:<id>' } → sort key
   saveSheet: false,   // game page: Save to lists
+  report: null,       // game page: Something wrong? { reason, note }
   newList: null,      // { name, ranked, forGame, renameId }
   listView: null,     // list settings / ranking screen
   pickFor: null,      // add games to a list
@@ -226,6 +228,18 @@ function renderSheets() {
       + '<button class="lib-check-row lib-new-row" data-act="new-list" data-v="game">' + ICON.plus + '<span><strong>New list</strong></span></button>'
       + '<button class="lib-primary" data-act="save-close">Done</button></section>';
   }
+  if (st.report && st.gameId) {
+    const g = games().find(x => x.id === st.gameId);
+    if (!g) return '';
+    const r = st.report;
+    return sheetHead('Something wrong?', 'report-close')
+      + '<p class="lib-note">What’s off with <strong>' + esc(g.name) + '</strong>?</p>'
+      + '<div role="radiogroup" aria-label="What’s wrong">' + REPORT_REASONS.map(([k, label]) => '<button class="lib-radio' + (r.reason === k ? ' on' : '') + '" role="radio" aria-checked="' + (r.reason === k) + '" data-act="report-reason" data-v="' + k + '"><span>' + label + '</span><span class="lib-radio-dot"></span></button>').join('') + '</div>'
+      + '<label class="lib-label" for="lib-report-note">Tell us more (optional)</label>'
+      + '<textarea id="lib-report-note" class="lib-input lib-textarea" maxlength="300" placeholder="e.g. It’s the Seafarers expansion">' + esc(r.note) + '</textarea>'
+      + '<p class="lib-note lib-center-text">Your own shelf stays as it is. If enough players report a barcode, it goes back to “check this”.</p>'
+      + '<button class="lib-primary" data-act="report-send"' + (r.reason ? '' : ' disabled') + '>Send report</button></section>';
+  }
   if (st.pickFor) {
     const L = getList(st.pickFor);
     if (!L) return '';
@@ -236,6 +250,8 @@ function renderSheets() {
   return '';
 }
 function afterSheets() {
+  const note = document.getElementById('lib-report-note');
+  if (note) note.addEventListener('input', () => { if (st.report) st.report.note = note.value; });
   const input = document.getElementById('lib-list-name');
   if (input) { input.addEventListener('input', () => { st.newList.name = input.value; }); setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 60); }
 }
@@ -525,6 +541,7 @@ function renderGame() {
   h += '<button class="lib-lists-card" data-act="edit"><span class="lib-lists-icon">' + ICON.pencil + '</span><span class="lib-lists-text"><strong>Cover, barcode + details</strong><span>'
     + esc([usesPhoto(g) ? 'Your photo' : 'Designed cover', codesOf(g).length > 1 ? codesOf(g).length + ' barcodes saved' : g.upc ? 'barcode saved' : 'no barcode yet'].join(' · ')) + '</span></span>' + ICON.chevron + '</button>';
   if (g.notes) h += '<section class="lib-card"><span class="lib-label">Your notes</span><p class="lib-notes">' + esc(g.notes) + '</p></section>';
+  if (g.dbId || codesOf(g).length) h += '<button class="lib-report-link" data-act="report-open">Something wrong with this game or its barcode?</button>';
   h += '<button class="lib-danger" data-act="remove">Remove from my collection</button>';
   h += '</div></div>';
   return h;
@@ -533,7 +550,10 @@ function renderGame() {
 function renderAdd() {
   const a = st.add;
   let h = '<div class="lib-screen lib-slide">';
-  const heading = a.step === 'search' ? 'Add a game' : a.step === 'confirm' ? 'Looks right?' : a.step === 'stack' ? 'Scan a stack' : a.step === 'needs' ? 'New barcodes' : 'Added';
+  // A scanned barcode that players haven't confirmed yet: ask before trusting it
+  const info = a.step === 'confirm' && a.upc && !a.unknownUpc ? barcodeInfo(a.upc) : null;
+  const unsure = !!(info && !info.confirmed && a.draft && a.draft.dbId && String(info.id) === String(a.draft.dbId));
+  const heading = a.step === 'search' ? 'Add a game' : a.step === 'confirm' ? (unsure ? 'Is this your game?' : 'Looks right?') : a.step === 'stack' ? 'Scan a stack' : a.step === 'needs' ? 'New barcodes' : 'Added';
   if (a.step === 'stack' || a.step === 'needs') {
     h += '<header class="lib-head"><button class="lib-icon" data-act="' + (a.step === 'stack' ? 'stack-close' : 'needs-close') + '" aria-label="' + (a.step === 'stack' ? 'Stop scanning' : 'Close') + '">' + ICON.close + '</button>'
       + '<div class="lib-title"><h1>' + heading + '</h1></div></header>';
@@ -573,8 +593,11 @@ function renderAdd() {
       + '<div class="lib-seg"><button class="' + (a.coverMode === 'photo' ? '' : 'on') + '" data-act="add-cover" data-v="designed">Designed cover</button><button class="' + (a.coverMode === 'photo' ? 'on' : '') + '" data-act="add-cover" data-v="photo">My photo</button></div>';
     if (a.coverMode !== 'photo') h += '<div class="lib-swatches-center">' + COVER_COLORS.slice(0, 6).map(([c, l]) => '<button class="lib-swatch' + (coverColor(d) === c ? ' on' : '') + '" style="background:' + c + '" data-act="add-color" data-v="' + c + '" aria-label="' + l + '"></button>').join('') + '</div>';
     h += '<div class="lib-stats"><div><span>Players</span><strong>' + esc(playersLabel(d).replace('p', '') || '–') + '</strong></div><div><span>Time</span><strong>' + esc(timeLabel(d) || '–') + '</strong></div><div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(d)] || '–') + '</strong></div></div>'
-      + '<p class="lib-note lib-center-text">You can change any detail later from the game’s page.</p><div class="lib-grow"></div>'
-      + '<button class="lib-primary" data-act="add-save">Add to my shelf</button></div>';
+      + (unsure
+        ? '<div class="lib-trust"><span class="lib-trust-chip">' + esc(statusLabel(info)) + '</span><p class="lib-note lib-center-text">This barcode isn’t confirmed yet. Check the box, then tell us. Your answer helps everyone who scans it.</p></div><div class="lib-grow"></div>'
+          + '<button class="lib-primary" data-act="add-save">Yes, add ' + esc(d.name) + '</button><button class="lib-secondary" data-act="add-notit">No, find the right game</button></div>'
+        : '<p class="lib-note lib-center-text">You can change any detail later from the game’s page.</p><div class="lib-grow"></div>'
+          + '<button class="lib-primary" data-act="add-save">Add to my shelf</button></div>');
   } else {
     const d = a.draft;
     h += '<div class="lib-add lib-done"><div class="lib-land">' + coverHTML(d, { big: true }) + '<span class="lib-badge">' + ICON.check + '</span></div>'
@@ -634,8 +657,9 @@ function renderAddBar() {
   if (!bar || !a) return;
   const n = (a.added || []).length;
   if (a.step === 'stack') {
+    const checks = (a.stackItems || []).filter(x => x.kind === 'check').length;
     bar.hidden = false;
-    bar.innerHTML = '<span class="lib-added-text">' + (n ? n + (n === 1 ? ' game' : ' games') + ' added' : 'Scan a box to add it') + '</span>'
+    bar.innerHTML = '<span class="lib-added-text">' + (n || checks ? [n ? n + (n === 1 ? ' game' : ' games') + ' added' : '', checks ? checks + ' to check' : ''].filter(Boolean).join(' · ') : 'Scan a box to add it') + '</span>'
       + (n ? '<button class="lib-link" data-act="add-undo">Undo</button>' : '') + '<button class="lib-added-done" data-act="stack-done">Done</button>';
     return;
   }
@@ -744,8 +768,11 @@ async function stackScanned(code) {
   else {
     try { await loadGameDatabase(); } catch {}
     const match = findGameByBarcode(code);
+    const info = match ? barcodeInfo(code) : null;
     const ownedByName = match && games().find(g => g.dbId === String(match.id) || String(g.name || '').toLowerCase() === String(match.name || '').toLowerCase());
-    if (ownedByName) { // another printing of a game you own: keep this barcode on it too
+    if (match && info && !info.confirmed) { // players haven't confirmed this barcode: ask
+      item = { code, kind: 'check', name: match.name, dbId: String(match.id), draft: draftFromDb(match), ownedId: ownedByName ? ownedByName.id : '', label: statusLabel(info) };
+    } else if (ownedByName) { // another printing of a game you own: keep this barcode on it too
       await addCodeTo(ownedByName, code);
       item = { code, kind: 'owned', name: ownedByName.name, extra: true };
     } else if (match) {
@@ -754,23 +781,32 @@ async function stackScanned(code) {
       if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
       if (st.add !== a) return;
       a.added = (a.added || []).concat([{ id: game.id, dbId: String(match.id) }]);
+      markCommunityAdd(match.id);
       item = { code, kind: 'added', name: game.name, id: game.id, draft: game };
     } else item = { code, kind: 'new' };
   }
   if (st.add !== a) return;
   a.stackItems.unshift(item);
-  setStackStatus(item.kind === 'added' ? 'Added ' + item.name + '. Next box!' : item.kind === 'owned' ? item.name + ' is already on your shelf.' : 'New barcode. You can name it when you tap Done.', item.kind === 'added' ? 'ok' : '');
+  setStackStatus(item.kind === 'added' ? 'Added ' + item.name + '. Next box!' : item.kind === 'owned' ? item.name + ' is already on your shelf.' : item.kind === 'check' ? 'Is it ' + item.name + '? Tap Yes or No below.' : 'New barcode. You can name it when you tap Done.', item.kind === 'added' ? 'ok' : item.kind === 'check' ? 'warn' : '');
   renderStackList(); renderAddBar();
 }
 function renderStackList() {
   const box = document.getElementById('lib-stack-list'), a = st.add;
   if (!box || !a) return;
-  box.innerHTML = (a.stackItems || []).map(it => {
-    const cover = it.draft ? '<span class="lib-mini" style="background:' + COVER_PATTERNS[coverPattern(it.draft)] + ', ' + coverColor(it.draft) + '"></span>' : '<span class="lib-mini lib-mini-code" aria-hidden="true">' + ICON.barcode + '</span>';
+  // Boxes waiting for Yes / No come first
+  const items = (a.stackItems || []).filter(x => x.kind === 'check').concat((a.stackItems || []).filter(x => x.kind !== 'check'));
+  box.innerHTML = items.map(it => {
+    const cover = it.draft && it.kind !== 'new' ? '<span class="lib-mini" style="background:' + COVER_PATTERNS[coverPattern(it.draft)] + ', ' + coverColor(it.draft) + '"></span>' : '<span class="lib-mini lib-mini-code" aria-hidden="true">' + ICON.barcode + '</span>';
+    if (it.kind === 'check') {
+      return '<div class="lib-result-wrap lib-stack-check"><div class="lib-result lib-stack-row">' + cover
+        + '<span class="lib-result-text"><strong>' + esc(it.name) + '?</strong><span>' + esc(it.label || 'Not confirmed yet') + '</span></span></div>'
+        + '<button class="lib-yesno lib-yes" data-act="stack-yes" data-v="' + esc(it.code) + '" aria-label="Yes, it is ' + esc(it.name) + '">Yes</button>'
+        + '<button class="lib-yesno" data-act="stack-no" data-v="' + esc(it.code) + '" aria-label="No, it is not ' + esc(it.name) + '">No</button></div>';
+    }
     const sub = it.kind === 'added' ? 'Added to your shelf' : it.kind === 'undone' ? 'Taken off again' : it.kind === 'owned' ? (it.extra ? 'On your shelf · this barcode saved too' : 'Already on your shelf') : 'Name it when you tap Done';
     const right = it.kind === 'added' ? '<button class="lib-quick on" data-act="stack-undo" data-v="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' added. Tap to undo">' + ICON.check + '</button>' : '';
     return '<div class="lib-result-wrap"><div class="lib-result lib-stack-row' + (right ? ' lib-result-quick' : '') + (it.kind === 'undone' ? ' lib-stack-off' : '') + '">' + cover
-      + '<span class="lib-result-text"><strong>' + esc(it.name || 'New barcode') + '</strong><span>' + esc(sub) + '</span></span></div>' + right + '</div>';
+      + '<span class="lib-result-text"><strong>' + esc(it.kind === 'new' ? 'New barcode' : it.name || 'New barcode') + '</strong><span>' + esc(sub) + '</span></span></div>' + right + '</div>';
   }).join('');
 }
 async function undoAdded(id) {
@@ -789,7 +825,36 @@ async function addCodeTo(g, code) {
   const patch = g.upc ? { upcs: (g.upcs || []).concat([String(code)]) } : { upc: String(code) };
   await updateGame(g.id, patch);
 }
-function stackNeeds(a) { return (a.stackItems || []).filter(x => x.kind === 'new').map(x => x.code).reverse(); }
+// Boxes still to name: new barcodes, and ones left unanswered (Yes / No)
+function stackNeeds(a) { return (a.stackItems || []).filter(x => x.kind === 'new' || x.kind === 'check').map(x => x.code).reverse(); }
+// Yes on a "check" row: add it (or save the barcode on your copy) and count your answer
+async function stackAnswer(code, yes) {
+  const a = st.add;
+  const it = a && (a.stackItems || []).find(x => x.code === code && x.kind === 'check');
+  if (!it) return;
+  if (!yes) {
+    it.kind = 'new';
+    setStackStatus('OK. You can name that one when you tap Done.');
+  } else {
+    const mine = it.ownedId && games().find(g => g.id === it.ownedId);
+    if (mine) {
+      await addCodeTo(mine, code);
+      Object.assign(it, { kind: 'owned', name: mine.name, extra: true });
+    } else {
+      const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: 'designed' }, it.draft, { upc: code });
+      const err = await saveCollectionRecord(game, '');
+      if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
+      if (st.add !== a) return;
+      a.added = (a.added || []).concat([{ id: game.id, dbId: it.dbId }]);
+      Object.assign(it, { kind: 'added', id: game.id, draft: game });
+    }
+    learnBarcode(code, it.dbId);
+    markCommunityAdd(it.dbId);
+    try { haptic(15); } catch {}
+    setStackStatus('Thanks! ' + it.name + (it.kind === 'added' ? ' is on your shelf.' : ' has this barcode now.'), 'ok');
+  }
+  renderStackList(); renderAddBar();
+}
 function toShelf() { st.add = null; window._skPendingUPC = ''; st.view = 'shelf'; st.list = 'all'; st.page = 0; try { localStorage.setItem(PREF_KEY, 'shelf'); } catch {} saveSorts(); }
 function afterAdd() {
   if (st.add && st.add.step === 'stack') { renderStackList(); renderAddBar(); startStackCamera(); return; }
@@ -849,8 +914,9 @@ function hookEditor() {
   window.addGameFromDatabase = function(game) {
     if (st.open && st.add) {
       const upc = window._skPendingUPC ? String(window._skPendingUPC) : '';
-      startConfirm(draftFromDb(game || {}));
+      // Set the barcode first: the confirm step shows whether players have confirmed it
       st.add.upc = upc; st.add.unknownUpc = '';
+      startConfirm(draftFromDb(game || {}));
       return;
     }
     return origAdd && origAdd.apply(this, arguments);
@@ -913,7 +979,7 @@ export async function openLibrary() {
   if (!el) return;
   try { st.view = localStorage.getItem(PREF_KEY) === 'shelf' ? 'shelf' : 'browse'; } catch {}
   st.open = true; st.gameId = null; st.add = null; st.edit = null; st.crop = null; st.filtersOpen = false; st.page = 0; st.picked = null;
-  st.sortOpen = false; st.saveSheet = false; st.newList = null; st.listView = null; st.pickFor = null;
+  st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null;
   try { st.sorts = JSON.parse(localStorage.getItem(SORT_KEY) || '{}') || {}; } catch { st.sorts = {}; }
   try { st.list = localStorage.getItem(LIST_KEY) || 'all'; } catch { st.list = 'all'; }
   el.classList.add('show');
@@ -1555,7 +1621,7 @@ async function onClick(e) {
       try { haptic(15); } catch {}
       break;
     }
-    case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; st.playsAll = false; try { haptic(5); } catch {} break;
+    case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; st.report = null; st.playsAll = false; try { haptic(5); } catch {} break;
     case 'log-play': openLogPlay(games().find(x => x.id === st.gameId)); return;
     case 'plays-all': st.playsAll = !st.playsAll; break;
     case 'plays-menu': openPlaysMenu(games().find(x => x.id === st.gameId)); return;
@@ -1565,7 +1631,22 @@ async function onClick(e) {
       await deletePlay(v);
       break;
     }
-    case 'game-back': st.gameId = null; st.saveSheet = false; break;
+    case 'game-back': st.gameId = null; st.saveSheet = false; st.report = null; break;
+    case 'report-open': st.report = { reason: '', note: '' }; break;
+    case 'report-close': st.report = null; break;
+    case 'report-reason': if (!st.report) return; st.report.reason = v; break;
+    case 'report-send': {
+      const g = games().find(x => x.id === st.gameId), r = st.report;
+      if (!g || !r || !r.reason) return;
+      t.disabled = true;
+      const ok = await sendReport(g, r.reason, r.note);
+      if (ok === 'limit') { t.disabled = false; return; }
+      if (!ok) { t.disabled = false; if (window.showAlert) window.showAlert('Could not send that. Make sure you’re signed in and online, then try again.'); return; }
+      st.report = null;
+      try { haptic(15); } catch {}
+      if (window.showAlert) window.showAlert('Thanks! We’ll take a look. Your shelf stays as it is.');
+      break;
+    }
     case 'edit': openEditor(st.gameId); return;
     case 'game-scan': window._skBarcodeFor = st.gameId; if (window.openBarcodeScanner) window.openBarcodeScanner(); return;
     case 'cover-mode': {
@@ -1591,6 +1672,13 @@ async function onClick(e) {
       if (st.add && st.add.needs && st.add.needs.length) { st.add = { step: 'needs', needs: st.add.needs, added: [] }; window._skPendingUPC = ''; break; }
       st.add = null; window._skPendingUPC = ''; break;
     case 'add-back': st.add.step = 'search'; break;
+    case 'add-notit': { // the scanned barcode is a different game: pick the right one
+      const a = st.add, code = a && a.upc;
+      if (!code) return;
+      window._skPendingUPC = code;
+      st.add = { step: 'search', query: '', draft: null, coverMode: 'designed', added: [], upc: code, unknownUpc: code, needs: a.needs };
+      break;
+    }
     case 'scan': {
       if (st.add && st.add.unknownUpc) { if (window.openBarcodeScanner) window.openBarcodeScanner(); return; }
       const a = st.add || {};
@@ -1613,6 +1701,7 @@ async function onClick(e) {
       if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
       if (!st.add) return;
       st.add.added = (st.add.added || []).concat([{ id: game.id, dbId: String(g.id) }]);
+      markCommunityAdd(g.id);
       try { haptic(15); } catch {}
       renderAddResults(); renderAddBar();
       return;
@@ -1626,6 +1715,7 @@ async function onClick(e) {
       renderAddBar();
       return;
     }
+    case 'stack-yes': case 'stack-no': await stackAnswer(v, act === 'stack-yes'); return;
     case 'stack-close': { // back to Add a game; what was added stays added
       const a = st.add;
       st.add = { step: 'search', query: '', draft: null, coverMode: 'designed', added: (a && a.added) || [] };
@@ -1682,9 +1772,10 @@ async function onClick(e) {
       const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: st.add.coverMode === 'photo' ? 'photo' : 'designed' }, d);
       if (st.add.upc) {
         game.upc = st.add.upc;
-        // A barcode that was new: teach it to SideKick for everyone
-        if (st.add.unknownUpc && d.dbId) learnBarcode(st.add.upc, d.dbId);
+        // Your answer for this barcode counts as a vote (new, unconfirmed or confirmed)
+        if (d.dbId) learnBarcode(st.add.upc, d.dbId);
       }
+      if (d.dbId) markCommunityAdd(d.dbId);
       window._skPendingUPC = '';
       const err = await saveCollectionRecord(game, '');
       if (err && window.showAlert) window.showAlert('Could not sync this game to your account. It is saved on this device only.');
@@ -1733,6 +1824,7 @@ function onKey(e) {
     else if (st.newList) st.newList = null;
     else if (st.sortOpen) st.sortOpen = false;
     else if (st.saveSheet) st.saveSheet = false;
+    else if (st.report) st.report = null;
     else if (st.pickFor) st.pickFor = null;
     else if (st.crop) st.crop = null;
     else if (st.edit) st.edit = null;
