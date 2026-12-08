@@ -102,8 +102,22 @@ window.openDonateOverlay = function() {
 window.closeDonateOverlay = function() {
   document.getElementById('donate-overlay').classList.remove('show');
 };
+// The contact address lives in data/contact.json ({ "email": "…" }), not in the
+// app's code. The service worker keeps a copy after the first load, so it also
+// shows offline once it has been opened online.
+let contactEmail = '';
+async function fillContactEmail() {
+  const link = document.getElementById('contact-email-link');
+  if (!link) return;
+  if (!contactEmail) {
+    try { const r = await fetch('data/contact.json'); if (r.ok) contactEmail = String((await r.json()).email || '').trim(); } catch {}
+  }
+  if (contactEmail) { link.href = 'mailto:' + contactEmail; link.textContent = contactEmail; link.removeAttribute('aria-disabled'); }
+  else { link.removeAttribute('href'); link.textContent = 'Connect to the internet to see our email'; link.setAttribute('aria-disabled', 'true'); }
+}
 window.openContactOverlay = function() {
   document.getElementById('contact-overlay').classList.add('show');
+  fillContactEmail();
   haptic(5);
 };
 window.closeContactOverlay = function() {

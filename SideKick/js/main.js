@@ -20,7 +20,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { get, getDatabase, goOffline, goOnline, onValue, ref, remove, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { EmailAuthProvider, getAuth, isSignInWithEmailLink, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { haptic } from './haptics.js';
-import { isCreatorUser, CREATOR_UIDS } from './creators.js'; // CREATOR_UIDS kept for any older code that reads it
+import { isCreatorUser, isCreatorByEmail, CREATOR_UIDS } from './creators.js'; // CREATOR_UIDS kept for any older code that reads it
 import { getSavedAvatar, getSavedColor, getSavedName, renderAccountMode } from './account.js';
 import { deleteVoicePreset, getVoicePresets, loadVoicePresetsFromFirebase, normalizePhrase, saveVoicePreset, syncProfileFromFirebase } from './profile-sync.js';
 import './info-overlays.js';
@@ -747,6 +747,14 @@ function initFirebase(cfg) {
       isCreator = isCreatorUser(user);
       document.body.classList.toggle('user-mode', !!user && !isCreator);
       document.body.classList.toggle('creator-mode', !!user && isCreator);
+      // Creator by sign-in email (checked by fingerprint in creators.js; takes a moment)
+      if (user && !isCreator) isCreatorByEmail(user).then(yes => {
+        if (!yes || currentUser !== user) return;
+        isCreator = true;
+        document.body.classList.toggle('user-mode', false);
+        document.body.classList.toggle('creator-mode', true);
+        updateAccountButtonUI();
+      });
       updateAccountButtonUI();
       try { if (document.getElementById('screen-lobby')?.classList.contains('active')) renderLobbyList(localPlayers || []); } catch {}
       try { if (document.getElementById('screen-lobby')?.classList.contains('active')) renderLobbyList(localPlayers || []); } catch {}
