@@ -1,6 +1,6 @@
 // avatars-profile.js — Avatar categories/picker, name overlay, edit profile
 // Extracted from the main script. Shared state and helpers come from ./main.js.
-import { getShowAwards, getVibrateMode, haptic, updateProfileTrophy, updateShowAwardsUI, updateTapFeedbackUI } from './haptics.js';
+import { getShowAwards, getShowStats, getVibrateMode, haptic, updateProfileTrophy, updateShowAwardsUI, updateShowStatsUI, updateTapFeedbackUI } from './haptics.js';
 import { applyProfileRingColor, editProfileTitleSelection, getSavedAvatar, getSavedColor, getSavedName, getSavedTitle, saveAvatar, saveColor, saveName, saveTitle, set_editProfileTitleSelection, updateEditProfileTitleButton, updateProfileTitle } from './account.js';
 import { _avatarPickerContext, _editProfileDirectEntry, _standinAvatar, set__avatarPickerContext, set__editProfileDirectEntry, set__standinAvatar, updateStandinAvatarBtn } from './info-overlays.js';
 import { PLAYER_COLORS } from './colors-settings.js';
@@ -569,6 +569,8 @@ window.openProfileScreen = function() {
 
   updateProfileTrophy();
   updateShowAwardsUI(getShowAwards() ? 'yes' : 'no');
+  updateShowStatsUI(getShowStats() ? 'yes' : 'no');
+  if (window.renderProfileStats) window.renderProfileStats(); // play-log.js
 
   showScreen('profile');
 };

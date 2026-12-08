@@ -33,6 +33,7 @@ export async function syncProfileFromFirebase() {
     if (profile.color) localStorage.setItem('sk_color_' + uid, profile.color);
     if (profile.vibrateMode && !localStorage.getItem('sk_vibrate_mode')) localStorage.setItem('sk_vibrate_mode', profile.vibrateMode);
     if (profile.showAwards && !localStorage.getItem('sk_show_awards')) localStorage.setItem('sk_show_awards', profile.showAwards);
+    if (profile.showStats && !localStorage.getItem('sk_show_stats')) localStorage.setItem('sk_show_stats', profile.showStats);
     // Only a view the player actually picked follows them between devices.
     // Older profiles saved Circle automatically, so a saved Circle without
     // uiModeChosen is treated as "no pick" and the host's choice applies.

@@ -73,6 +73,33 @@ export function updateShowAwardsUI(val) {
     y.style.background = 'rgba(255,255,255,0.04)'; y.style.color = 'var(--text)'; y.style.borderColor = 'var(--border)';
   }
 }
+// Show Stats setting (games played / win rate / in collection on the Profile card)
+const SHOW_STATS_KEY = 'sk_show_stats';
+export function getShowStats() {
+  try { return localStorage.getItem(SHOW_STATS_KEY) !== 'no'; } catch { return true; }
+}
+function setShowStats(val) {
+  const norm = val ? 'yes' : 'no';
+  try { localStorage.setItem(SHOW_STATS_KEY, norm); } catch {}
+  const uid = currentUser?.uid;
+  if (uid && db) set(ref(db, `users/${uid}/showStats`), norm).catch(()=>{});
+  updateShowStatsUI(norm);
+  if (window.renderProfileStats) window.renderProfileStats();
+}
+export function updateShowStatsUI(val) {
+  const y = document.getElementById('show-stats-yes');
+  const n = document.getElementById('show-stats-no');
+  if (!y || !n) return;
+  const on = val === 'yes', a = on ? y : n, b = on ? n : y;
+  a.style.background = 'var(--accent)'; a.style.color = '#fff'; a.style.borderColor = 'var(--accent)';
+  b.style.background = 'rgba(255,255,255,0.04)'; b.style.color = 'var(--text)'; b.style.borderColor = 'var(--border)';
+}
+(function() {
+  const y = document.getElementById('show-stats-yes');
+  const n = document.getElementById('show-stats-no');
+  if (y) y.addEventListener('click', () => setShowStats(true), { passive: true });
+  if (n) n.addEventListener('click', () => setShowStats(false), { passive: true });
+})();
 export function updateProfileTrophy() {
   const el = document.getElementById('profile-awards-trophy');
   if (el) el.style.display = getShowAwards() ? 'block' : 'none';

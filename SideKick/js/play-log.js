@@ -114,6 +114,43 @@ export function playsFor(g) {
   )).sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
 }
 
+// ── Profile card stats (v529): games played · win rate · games in collection ──
+// Win rate counts games with a recorded result: you were among the winners,
+// or a co-op game everyone won. Games logged with no winner don't count.
+export function myPlayStats() {
+  let played = 0, decided = 0, wins = 0;
+  plays.list.forEach(p => {
+    if (!p) return;
+    played++;
+    const coop = p.outcome === 'coop-won' || p.outcome === 'coop-lost';
+    const winners = Array.isArray(p.winners) ? p.winners : [];
+    if (!coop && !winners.length) return;
+    decided++;
+    if (p.outcome === 'coop-won' || (p.me && winners.includes(p.me))) wins++;
+  });
+  return { played, decided, wins };
+}
+function drawProfileStats() {
+  const s = myPlayStats();
+  const put = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  put('pstat-played', String(s.played));
+  put('pstat-win', s.decided ? Math.round(s.wins / s.decided * 100) + '%' : '–');
+  put('pstat-coll', String((collectionState.games || []).length));
+}
+window.renderProfileStats = async function() {
+  const box = document.getElementById('profile-stats');
+  if (!box) return;
+  let show = true;
+  try { show = localStorage.getItem('sk_show_stats') !== 'no'; } catch {}
+  box.hidden = !show;
+  if (!show) return;
+  drawProfileStats();
+  try { await loadPlays(); } catch {}
+  try { if (!(collectionState.games || []).length) await loadCollection(); } catch {}
+  drawProfileStats();
+};
+window.addEventListener('sk-plays-changed', () => { if (document.getElementById('profile-stats') && !document.getElementById('profile-stats').hidden) drawProfileStats(); });
+
 // Your own name as you set it in your profile (older plays saved "You")
 function myDisplayName() { try { return (getSavedName() || myName || '').trim() || 'Me'; } catch { return myName || 'Me'; } }
 function winnerNames(p) {
