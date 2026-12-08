@@ -329,6 +329,8 @@ const ICON = {
   heart: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 22.7 8.4 21.2 11.4 19 15.6 12 20 12 20z"/></svg>',
   list: '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
   grip: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
+  play: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>',
+  chevron: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
   check: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg>',
 };
 function pills(list, current, act) {
@@ -500,7 +502,6 @@ function renderFilters(count) {
 function renderGame() {
   const g = games().find(x => x.id === st.gameId);
   if (!g) { st.gameId = null; return ''; }
-  const photoMode = usesPhoto(g);
   const tags = (g.categories || []).map(c => (CATS.find(x => x[0] === c) || [0, c])[1])
     .concat((g.mechanics || []).map(m => (MECHS.find(x => x[0] === m) || [0, m])[1]));
   let h = '<div class="lib-screen lib-slide">';
@@ -512,25 +513,16 @@ function renderGame() {
   h += '<div class="lib-game-top">' + coverHTML(g, { big: true })
     + '<div class="lib-game-info"><h1>' + esc(g.name) + '</h1>' + ratingHTML(starsOf(g), 'game', true)
     + (tags.length ? '<div class="lib-tags">' + tags.slice(0, 4).map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') + '</div></div>';
+  h += '<button class="lib-primary lib-play-btn" data-act="play-tonight">' + ICON.play + 'Play this tonight</button>';
   const inLists = listsWith(g.id).filter(l => l.kind !== 'fav');
   h += '<button class="lib-lists-card" data-act="save-sheet"><span class="lib-lists-icon">' + ICON.list + '</span><span class="lib-lists-text"><strong>' + (inLists.length ? 'In ' + inLists.map(l => esc(l.name)).join(', ') : 'Save to a list') + '</strong><span>' + (inLists.length ? 'Tap to change' : 'Top 10, or lists you make') + '</span></span>' + ICON.plus + '</button>';
-  h += '<section class="lib-card"><div class="lib-seg">'
-    + '<button class="' + (photoMode ? '' : 'on') + '" data-act="cover-mode" data-v="designed">Designed cover</button>'
-    + '<button class="' + (photoMode ? 'on' : '') + '" data-act="cover-mode" data-v="photo">My photo</button></div>';
-  if (!photoMode) {
-    h += '<div class="lib-swatch-row"><span>Color</span><div>' + COVER_COLORS.map(([c, l]) => '<button class="lib-swatch' + (coverColor(g) === c ? ' on' : '') + '" style="background:' + c + '" data-act="cover-color" data-v="' + c + '" aria-label="' + l + '"></button>').join('') + '</div></div>';
-    h += '<div class="lib-swatch-row"><span>Pattern</span><div>' + Object.keys(COVER_PATTERNS).map(k => '<button class="lib-swatch lib-swatch-wide' + (coverPattern(g) === k ? ' on' : '') + '" style="background:' + COVER_PATTERNS[k] + ', ' + coverColor(g) + '" data-act="cover-pattern" data-v="' + k + '" aria-label="' + k + ' pattern"></button>').join('') + '</div></div>';
-  } else {
-    h += '<p class="lib-note">Your photo is used everywhere this game appears. <button class="lib-link" data-act="edit">Change photo</button></p>';
-  }
-  h += '</section>';
   h += '<div class="lib-stats">'
     + '<div><span>Players</span><strong>' + esc(playersLabel(g).replace('p', '') || '–') + '</strong></div>'
     + '<div><span>Time</span><strong>' + esc(timeLabel(g) || '–') + '</strong></div>'
     + '<div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(g)] || '–') + '</strong></div></div>';
   h += playHistoryHTML(g, st.playsAll);
-  h += '<button class="lib-lists-card" data-act="game-scan"><span class="lib-lists-icon">' + ICON.barcode + '</span><span class="lib-lists-text"><strong>'
-    + (g.upc ? 'Barcode ' + esc(g.upc) : 'Add its barcode') + '</strong><span>' + (g.upc ? 'Scanning it finds this game. Tap to scan again.' : 'Scan the box so the next scan finds this game') + '</span></span>' + ICON.plus + '</button>';
+  h += '<button class="lib-lists-card" data-act="edit"><span class="lib-lists-icon">' + ICON.pencil + '</span><span class="lib-lists-text"><strong>Cover, barcode + details</strong><span>'
+    + esc([usesPhoto(g) ? 'Your photo' : 'Designed cover', g.upc ? 'barcode saved' : 'no barcode yet'].join(' · ')) + '</span></span>' + ICON.chevron + '</button>';
   if (g.notes) h += '<section class="lib-card"><span class="lib-label">Your notes</span><p class="lib-notes">' + esc(g.notes) + '</p></section>';
   h += '<button class="lib-danger" data-act="remove">Remove from my collection</button>';
   h += '</div></div>';
@@ -542,8 +534,8 @@ function renderAdd() {
   let h = '<div class="lib-screen lib-slide">';
   const heading = a.step === 'search' ? 'Add a game' : a.step === 'confirm' ? 'Looks right?' : 'Added';
   h += '<header class="lib-head">'
-    + (a.step === 'confirm' ? '<button class="lib-icon" data-act="add-back" aria-label="Back to search">' + ICON.back + '</button>' : '')
-    + '<div class="lib-title"><h1>' + heading + '</h1></div><button class="lib-icon" data-act="add-close" aria-label="Close">' + ICON.close + '</button></header>';
+    + (a.step === 'confirm' ? '<button class="lib-icon" data-act="add-back" aria-label="Back to search">' + ICON.back + '</button>' : '<button class="lib-icon" data-act="add-close" aria-label="Close">' + ICON.close + '</button>')
+    + '<div class="lib-title"><h1>' + heading + '</h1></div></header>';
   if (a.step === 'search') {
     h += '<div class="lib-add">'
       + '<label class="lib-search lib-search-big"><span class="lib-sr">Game name</span>' + ICON.search + '<input id="lib-add-input" type="search" placeholder="Type a game’s name" value="' + esc(a.query) + '" autocomplete="off"></label>'
@@ -551,7 +543,8 @@ function renderAdd() {
         ? '<div class="lib-new-code">' + ICON.barcode + '<div><strong>New barcode</strong><span>Pick the game below if it’s listed. If not, create it. Either way SideKick remembers this barcode, so the next scan by anyone fills everything in.</span></div></div>'
         : '')
       + '<div class="lib-two"><button class="lib-option" data-act="scan">' + ICON.barcode + (a.unknownUpc ? 'Scan again' : 'Scan barcode') + '</button><button class="lib-option" data-act="by-hand">' + ICON.pencil + (a.unknownUpc ? 'Create new game' : 'Add by hand') + '</button></div>'
-      + '<span class="lib-label" id="lib-add-label"></span><div class="lib-results" id="lib-add-results"></div></div>';
+      + '<span class="lib-label" id="lib-add-label"></span><div class="lib-results" id="lib-add-results"></div></div>'
+      + '<div class="lib-added-bar" id="lib-add-bar" hidden></div>';
   } else if (a.step === 'confirm') {
     const d = a.draft;
     h += '<div class="lib-add"><div class="lib-center">' + (a.coverMode === 'photo'
@@ -565,7 +558,7 @@ function renderAdd() {
   } else {
     const d = a.draft;
     h += '<div class="lib-add lib-done"><div class="lib-land">' + coverHTML(d, { big: true }) + '<span class="lib-badge">' + ICON.check + '</span></div>'
-      + '<strong class="lib-done-title">' + esc(d.name) + ' is on your shelf</strong><span class="lib-note">That makes ' + games().length + ' games in your collection.</span><div class="lib-grow"></div>'
+      + '<strong class="lib-done-title">' + esc(d.name) + ' is on your shelf</strong><span class="lib-note">That makes ' + games().length + (games().length === 1 ? ' game' : ' games') + ' in your collection.</span><div class="lib-grow"></div>'
       + '<div class="lib-two"><button class="lib-secondary" data-act="add-again">Add another</button><button class="lib-primary" data-act="add-shelf">See my shelf</button></div></div>';
   }
   return h + '</div>';
@@ -597,17 +590,32 @@ async function renderAddResults() {
     list = list.filter(g => !g.expansionOf).sort((x, y) => (x.featured || 999) - (y.featured || 999));
   }
   list = list.slice(0, 30);
-  if (label) label.textContent = !q ? (list.length ? (a.unknownUpc ? 'Which game is it?' : 'Games you might have') : '') : (list.length ? list.length + (list.length === 30 ? '+' : '') + ' matches' : (a.unknownUpc ? 'Not listed. Tap Create new game.' : 'No matches. Try Add by hand.'));
+  if (label) label.textContent = !q ? (list.length ? (a.unknownUpc ? 'Which game is it?' : 'Games you might have · tap + to add') : '') : (list.length ? list.length + (list.length === 30 ? '+' : '') + ' matches' : (a.unknownUpc ? 'Not listed. Tap Create new game.' : 'No matches. Try Add by hand.'));
   box.innerHTML = list.map(g => {
     const draft = draftFromDb(g);
     const isOwned = owned.has(String(g.name || '').toLowerCase());
     const base = g.expansionOf ? (dbCache || []).find(x => x.id === g.expansionOf) : null;
     const meta = (base ? ['Expansion · ' + base.name] : g.community ? ['Added by players', playersLabel(draft)] : [playersLabel(draft), timeLabel(draft), TYPE_LABEL[gameType(draft)]]).filter(Boolean).join(' · ');
-    return '<button class="lib-result" data-act="add-pick" data-id="' + esc(g.id) + '"' + (isOwned ? ' data-owned="1"' + (a.unknownUpc ? '' : ' aria-disabled="true"') : '') + '>'
+    const shownName = base ? shortExpansionName(g.name, base.name) : g.name;
+    const just = (a.added || []).find(x => x.dbId === String(g.id));
+    const quick = !a.unknownUpc && (just || !isOwned);
+    const row = '<button class="lib-result' + (quick ? ' lib-result-quick' : '') + '" data-act="add-pick" data-id="' + esc(g.id) + '"' + (isOwned && !just ? ' data-owned="1"' + (a.unknownUpc ? '' : ' aria-disabled="true"') : '') + (just ? ' data-just="' + esc(just.id) + '"' : '') + '>'
       + '<span class="lib-mini" style="background:' + COVER_PATTERNS[coverPattern(draft)] + ', ' + coverColor(draft) + '"></span>'
-      + '<span class="lib-result-text"><strong>' + esc(base ? shortExpansionName(g.name, base.name) : g.name) + '</strong><span>' + esc(meta) + '</span></span>'
-      + (isOwned ? '<span class="lib-owned' + (a.unknownUpc ? ' lib-owned-link' : '') + '">' + (a.unknownUpc ? 'Link barcode' : 'On shelf') + '</span>' : '<span class="lib-result-add">' + ICON.plus + '</span>') + '</button>';
+      + '<span class="lib-result-text"><strong>' + esc(shownName) + '</strong><span>' + esc(meta) + '</span></span>'
+      + (quick ? '' : isOwned ? '<span class="lib-owned' + (a.unknownUpc ? ' lib-owned-link' : '') + '">' + (a.unknownUpc ? 'Link barcode' : 'On shelf') + '</span>' : '<span class="lib-result-add">' + ICON.plus + '</span>') + '</button>';
+    if (!quick) return row;
+    return '<div class="lib-result-wrap">' + row + (just
+      ? '<button class="lib-quick on" data-act="add-unquick" data-v="' + esc(just.id) + '" aria-label="' + esc(shownName) + ' added. Tap to undo">' + ICON.check + '</button>'
+      : '<button class="lib-quick" data-act="add-quick" data-id="' + esc(g.id) + '" aria-label="Add ' + esc(shownName) + ' to your shelf">' + ICON.plus + '</button>') + '</div>';
   }).join('');
+}
+function renderAddBar() {
+  const bar = document.getElementById('lib-add-bar'), a = st.add;
+  if (!bar || !a) return;
+  const n = (a.added || []).length;
+  bar.hidden = !n;
+  bar.innerHTML = n ? '<span class="lib-added-text" role="status">' + n + (n === 1 ? ' game' : ' games') + ' added to your shelf</span>'
+    + '<button class="lib-link" data-act="add-undo">Undo</button><button class="lib-added-done" data-act="add-done">Done</button>' : '';
 }
 function afterAdd() {
   const input = document.getElementById('lib-add-input');
@@ -616,6 +624,7 @@ function afterAdd() {
     if (!st.add.query) setTimeout(() => input.focus(), 50);
   }
   renderAddResults();
+  renderAddBar();
 }
 // "Root: The Riverfolk Expansion" → "The Riverfolk Expansion" (the base game is shown underneath)
 function shortExpansionName(name, baseName) {
@@ -748,7 +757,7 @@ export function closeLibrary() {
   document.body.classList.remove('lib-open');
   if (returnFocus && returnFocus.focus) try { returnFocus.focus(); } catch {}
 }
-function startAdd() { window._skPendingUPC = ''; st.add = { step: 'search', query: '', draft: null, coverMode: 'designed' }; render(); }
+function startAdd() { window._skPendingUPC = ''; st.add = { step: 'search', query: '', draft: null, coverMode: 'designed', added: [] }; render(); }
 // Put a scanned barcode on a game you own and teach it to SideKick
 async function attachBarcode(id, rawCode, dbId) {
   const code = String(rawCode || '').replace(/\D/g, '');
@@ -1408,7 +1417,45 @@ async function onClick(e) {
       if (typed && st.edit) { st.edit.draft.name = typed; render(); }
       return;
     }
+    case 'add-quick': {
+      const g = (dbCache || []).find(x => String(x.id) === t.getAttribute('data-id'));
+      if (!g || !st.add) return;
+      t.disabled = true;
+      const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: 'designed' }, draftFromDb(g));
+      const err = await saveCollectionRecord(game, '');
+      if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
+      if (!st.add) return;
+      st.add.added = (st.add.added || []).concat([{ id: game.id, dbId: String(g.id) }]);
+      try { haptic(15); } catch {}
+      renderAddResults(); renderAddBar();
+      return;
+    }
+    case 'add-unquick': case 'add-undo': {
+      const a = st.add;
+      if (!a || !(a.added || []).length) return;
+      const id = act === 'add-undo' ? a.added[a.added.length - 1].id : v;
+      a.added = a.added.filter(x => x.id !== id);
+      await deleteCollectionRecord(id);
+      await forgetGame(id);
+      try { haptic(8); } catch {}
+      renderAddResults(); renderAddBar();
+      return;
+    }
+    case 'add-done': st.add = null; window._skPendingUPC = ''; st.view = 'shelf'; st.list = 'all'; st.page = 0; try { localStorage.setItem(PREF_KEY, 'shelf'); } catch {} saveSorts(); break;
+    case 'play-tonight': {
+      const g = games().find(x => x.id === st.gameId);
+      if (!g || !window.showCreateRoom) return;
+      const pending = { name: String(g.name || '').slice(0, 60), cid: g.id, dbId: g.dbId || null };
+      try { haptic(15); } catch {}
+      closeLibrary();
+      window.showCreateRoom();
+      pending.at = Date.now();
+      window._skPendingRoomGame = pending; // play-log.js saves it on the new room
+      showHostGameNote(pending.name);
+      return;
+    }
     case 'add-pick': {
+      if (t.getAttribute('data-just')) { st.add = null; st.gameId = t.getAttribute('data-just'); break; }
       const g = (dbCache || []).find(x => String(x.id) === t.getAttribute('data-id'));
       if (t.getAttribute('data-owned') === '1') {
         const mine = g && games().find(x => String(x.name).toLowerCase() === String(g.name).toLowerCase());
@@ -1509,6 +1556,31 @@ function setup() {
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (st.open && st.crop) layoutCrop(); else if (st.open && !st.add && !st.edit && !st.gameId && !st.listView) layoutPages(); }, 120); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+
+// "Play this tonight": a note on Create Room says which game the new room gets.
+// Leaving Create Room, or starting a fresh Host New Room, forgets the game.
+function clearPendingRoomGame() {
+  window._skPendingRoomGame = null;
+  const note = document.getElementById('create-game-note');
+  if (note) note.remove();
+}
+function showHostGameNote(name) {
+  const logo = document.getElementById('create-logo');
+  if (!logo) return;
+  let note = document.getElementById('create-game-note');
+  if (!note) {
+    note = document.createElement('div');
+    note.id = 'create-game-note';
+    note.className = 'create-game-note';
+    logo.insertAdjacentElement('afterend', note);
+  }
+  note.innerHTML = '<span>Tonight: <strong>' + esc(name) + '</strong></span><button type="button" class="create-game-note-x" aria-label="Don’t set a game">' + ICON.close + '</button>';
+  note.querySelector('button').addEventListener('click', clearPendingRoomGame);
+}
+document.addEventListener('click', e => {
+  if (!window._skPendingRoomGame || !e.target || !e.target.closest) return;
+  if (e.target.closest('#screen-create .sk-back, [onclick^="showCreateRoom"]')) clearPendingRoomGame();
+}, true);
 
 window.openLibrary = () => { setup(); return openLibrary(); };
 window.closeLibrary = closeLibrary;

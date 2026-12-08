@@ -207,7 +207,24 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.g
 
 // ── Lobby: which game is this room playing? ──────────
 let roomGame = null;
+// "Play this tonight" on a game page (library.js) leaves the game in
+// window._skPendingRoomGame and opens Create Room. The first lobby update of the
+// room the host creates after that saves it as the room's game.
+function usePendingGame(room) {
+  const p = window._skPendingRoomGame;
+  if (!p || !isHost || !db || !roomCode || !room || room.status !== 'lobby') return room;
+  const me = room.players && room.players[myId];
+  if (!me || !(Number(me.joinedAt) >= p.at)) return room; // an older room, not the one just created
+  window._skPendingRoomGame = null;
+  const note = document.getElementById('create-game-note');
+  if (note) note.remove();
+  if (Date.now() - p.at > 30 * 60 * 1000 || (room.boardGame && room.boardGame.name)) return room;
+  const game = { name: p.name, cid: p.cid || null, dbId: p.dbId || null };
+  set(ref(db, 'rooms/' + roomCode + '/boardGame'), game).catch(() => {});
+  return Object.assign({}, room, { boardGame: game, gameSkipped: null });
+}
 export function renderRoomGame(room) {
+  room = usePendingGame(room);
   roomGame = (room && room.boardGame && room.boardGame.name) ? room.boardGame : null;
   const btn = document.getElementById('lobby-game-btn');
   if (btn) {

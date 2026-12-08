@@ -336,3 +336,22 @@ body.lib-open { overflow: hidden; }
 #library .lib-upc-scan { flex: 0 0 48px; width: 48px; height: 48px; padding: 0; justify-content: center; }
 .lib-upc-row + .lib-note { margin-top: 8px; font-size: 12px; }
 .lib-owned.lib-owned-link { color: var(--accent-light, #b9a3ee); background: rgba(124,92,191,0.18); }
+
+/* Game page: "Play this tonight" (Dec 2026) */
+.lib-play-btn { width: 100%; height: 56px; min-height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; }
+
+/* Add a game: one-tap + on each result, then "N added · Undo · Done" (Dec 2026) */
+.lib-result-wrap { position: relative; display: flex; }
+.lib-result-wrap .lib-result { flex: 1; min-width: 0; padding-right: 66px; }
+.lib-quick { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(124,92,191,0.55); background: rgba(124,92,191,0.16); color: var(--accent-light, #b9a3ee); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.lib-quick:active { transform: translateY(-50%) scale(0.92); }
+.lib-quick.on { background: #4ade80; border-color: #4ade80; color: #0a2a14; }
+.lib-quick:disabled { opacity: 0.6; }
+.lib-added-bar { flex: none; display: flex; align-items: center; gap: 12px; margin: 0 20px 16px; padding: 10px 10px 10px 16px; border-radius: 20px; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.4); }
+.lib-added-bar[hidden] { display: none; }
+.lib-added-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; }
+.lib-added-done { height: 40px; padding: 0 18px; border-radius: 20px; border: 0; background: var(--text, #f0eeff); color: var(--bg, #15141d); font-weight: 900; font-size: 14px; cursor: pointer; }
+
+/* Create Room: "Tonight: <game>" note from Play this tonight */
+.create-game-note { display: inline-flex; align-items: center; gap: 8px; align-self: center; margin: 0.25rem auto 0.5rem; padding: 4px 4px 4px 14px; border-radius: 999px; background: rgba(124,92,191,0.18); border: 1px solid var(--accent, #7c5cbf); color: var(--text, #f0eeff); font-size: 0.95rem; }
+.create-game-note-x { width: 34px; height: 34px; border-radius: 17px; border: 0; background: rgba(255,255,255,0.08); color: inherit; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
