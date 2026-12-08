@@ -7,7 +7,7 @@ import {
 } from './friends.js';
 import { coverHTML, fitCoverNames } from './library.js';
 import { publicListsOf } from './lists-store.js';
-import { collectionState, loadCollection } from './collection-store.js?v=353';
+import { collectionState, loadCollection, ensureCollection } from './collection-store.js?v=353';
 import { avatarHTML } from './avatars-profile.js';
 import { haptic } from './haptics.js';
 import { currentUser, isHost, roomCode } from './main.js';
@@ -393,7 +393,8 @@ export function openFriendsScreen(opts) {
   document.body.classList.add('fr-open');
   render();
   ensureFriendCode().then(code => { st.myCode = code || ''; render(); });
-  if (!collectionState.games || !collectionState.games.length) Promise.resolve(loadCollection && loadCollection()).then(() => render()).catch(() => {});
+  // Your games (for "you have this too"): reload if they belong to another account
+  Promise.resolve(ensureCollection()).then(() => render()).catch(() => {});
 }
 export function closeFriendsScreen() {
   const el = root();

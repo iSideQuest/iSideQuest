@@ -7,7 +7,7 @@
 // Plays logged by hand from a game page are stored the same way.
 // The Library's game page shows the history (playHistoryHTML).
 import { get, ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
-import { collectionState, loadCollection } from './collection-store.js?v=353';
+import { collectionState, loadCollection, ensureCollection, collectionIsCurrent } from './collection-store.js?v=353';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { currentUser, db, isHost, myId, myName, roomCode, serverNow } from './main.js';
 import { getSavedName } from './account.js';
@@ -144,9 +144,11 @@ window.renderProfileStats = async function() {
   try { show = localStorage.getItem('sk_show_stats') !== 'no'; } catch {}
   box.hidden = !show;
   if (!show) return;
-  drawProfileStats();
+  // The collection in memory may belong to the account used before: count this account's games
+  if (collectionIsCurrent()) drawProfileStats();
+  else { drawProfileStats(); const el = document.getElementById('pstat-coll'); if (el) el.textContent = '–'; }
   try { await loadPlays(); } catch {}
-  try { if (!(collectionState.games || []).length) await loadCollection(); } catch {}
+  try { await ensureCollection(); } catch {}
   drawProfileStats();
 };
 window.addEventListener('sk-plays-changed', () => { if (document.getElementById('profile-stats') && !document.getElementById('profile-stats').hidden) drawProfileStats(); });

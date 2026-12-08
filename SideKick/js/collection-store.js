@@ -1,5 +1,6 @@
 ﻿// Collection persistence/cache boundary. UI and Firebase initialization stay in index.html.
-export const collectionState = { games: [] };
+// uid: whose games these are. Switching accounts makes it stale (see ensureCollection).
+export const collectionState = { games: [], uid: undefined };
 
 let collectionServices = {
   getDb: () => null,
@@ -36,6 +37,7 @@ export function saveCollectionLocal(list) {
 export async function loadCollection() {
   const user = collectionServices.getCurrentUser();
   const uid = user && user.uid ? user.uid : 'guest';
+  collectionState.uid = uid;
   const db = collectionServices.getDb();
   const { get, ref, set, update } = collectionServices;
   if (db && user) {
@@ -83,7 +85,18 @@ export async function loadCollection() {
   return collectionState.games;
 }
 
+// True when the games in memory are this account's
+export function collectionIsCurrent() { return collectionState.uid === currentUid(); }
+
+// Load the collection only if what's in memory isn't this account's (or nothing is loaded yet)
+export async function ensureCollection() {
+  if (collectionState.uid !== currentUid()) await loadCollection();
+  return collectionState.games;
+}
+
 export async function saveCollectionRecord(game, photoDataUrl) {
+  // Never save into another account's list after switching accounts
+  if (collectionState.uid !== undefined && collectionState.uid !== currentUid()) await loadCollection();
   const index = collectionState.games.findIndex(item => item.id === game.id);
   if (index === -1) collectionState.games.push(game);
   else collectionState.games[index] = game;
@@ -106,6 +119,7 @@ export async function saveCollectionRecord(game, photoDataUrl) {
 }
 
 export async function deleteCollectionRecord(id) {
+  if (collectionState.uid !== undefined && collectionState.uid !== currentUid()) await loadCollection();
   collectionState.games = collectionState.games.filter(game => game.id !== id);
   saveCollectionLocal(collectionState.games);
   const user = collectionServices.getCurrentUser();
