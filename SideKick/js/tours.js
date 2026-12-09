@@ -495,7 +495,7 @@ function tourJoinOpenAvatars() {
   try { openRoomAvatarOverlay(); } catch {}
   try {
     const tabs = Array.prototype.slice.call(document.querySelectorAll('#room-avatar-tabs .avatar-tab'));
-    const sp = tabs.find(b => (b.textContent || '').trim() === 'Special');
+    const sp = tabs.find(b => (b.textContent || '').trim() === 'Legendary');
     if (sp) sp.click();
   } catch {}
 }
@@ -507,7 +507,7 @@ function tourJoinMockLobby() {
     if (code) code.textContent = '1234';
     renderWaitingLobbyList([
       { id: 'tour-dante', name: 'Dante', color: '#005ee7', avatar: 'img/Dante2.png' },
-      { id: 'tour-you', name: 'You', color: '#e74c3c', avatar: '\uD83D\uDE00' }
+      { id: 'tour-you', name: 'You', color: '#e74c3c', avatar: 'img/avatars/sidekick-set/png/sk-fox.png' }
     ]);
   } catch {}
 }
@@ -565,7 +565,7 @@ function quickLobby() {
     if (code) code.textContent = '1234';
     renderWaitingLobbyList([
       { id: 'tour-dante', name: 'Dante', color: '#005ee7', avatar: 'img/Dante2.png' },
-      { id: 'tour-you', name: 'You', color: '#e74c3c', avatar: '\uD83D\uDE00' }
+      { id: 'tour-you', name: 'You', color: '#e74c3c', avatar: 'img/avatars/sidekick-set/png/sk-fox.png' }
     ]);
   } catch {}
 }

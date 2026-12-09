@@ -7,71 +7,32 @@ import { PLAYER_COLORS } from './colors-settings.js';
 import { currentUser, isLightColor, lang, showScreen, t } from './main.js';
 
 // ── AVATAR CATEGORIES ────────────────────────────
-// Image sets referenced in multiple categories
-const AVATAR_IMG_SET = [
+// No emoji avatars: they look different on every phone. Every avatar is an image.
+// Free: the SideKick set (img/avatars/sidekick-set), anyone can pick them.
+const FREE_AVATARS = ['wizard', 'knight', 'ranger', 'pirate', 'robot', 'alien', 'dragon', 'viking',
+  'ninja', 'astronaut', 'fox', 'owl', 'witch', 'ghost', 'meeple', 'dice']
+  .map(k => 'img/avatars/sidekick-set/png/sk-' + k + '.png');
+// Legendary: needs a signed-in account. Shown locked to everyone else.
+const LEGENDARY_AVATARS = [
   'img/avatars/1.png', 'img/avatars/2.png', 'img/avatars/3.png', 'img/avatars/4.png',
   'img/avatars/A1.png', 'img/avatars/A2.png', 'img/avatars/A3.png', 'img/avatars/A4.png', 'img/avatars/A5.png', 'img/avatars/A6.png',
   'img/avatars/B1.png', 'img/avatars/B2.png', 'img/avatars/B3.png', 'img/avatars/B4.png',
-  'img/avatars/Barbarian.png'
+  'img/avatars/Barbarian.png',
+  'img/Dante2.png'
 ];
+const LEGENDARY_SET = new Set(LEGENDARY_AVATARS);
+// Shown when a player has no avatar yet (was the 👤 emoji)
+export const DEFAULT_AVATAR = 'img/avatars/sidekick-set/png/sk-meeple.png';
 
 const AVATAR_CATEGORIES = [
-  {
-    key: 'free', label: 'Free',
-    avatars: ['😀', '😄', '😊', '😎', '🦊', '🐼', '🌟', '🎲']
-  },
-  {
-    key: 'fantasy', label: 'Fantasy',
-    avatars: [
-      '🧙', '🧝', '🧛', '🧜', '🧞', '🐉', '🦄', '🐺', '⚔️', '🛡️', '🏹', '🔮', '🗡️', '👑'
-    ]
-  },
-  {
-    key: 'scifi', label: 'Sci-Fi',
-    avatars: [
-      '👽', '🤖', '🛸', '🚀', '👾', '🧬', '⚙️', '💫', '🌌'
-    ]
-  },
-  {
-    key: 'nature', label: 'Nature',
-    avatars: [
-      '🌲', '🌳', '🌵', '🍄', '🌸', '🌻', '🍀', '🐻', '🦅', '🦉', '🐸', '🦋', '🌊', '⛰️'
-    ]
-  },
-  {
-    key: 'modern', label: 'Modern',
-    avatars: [
-      '😎', '🧢', '🕶️', '💼', '📱', '💻', '🎧', '⌚', '🏃', '🚗'
-    ]
-  },
-  {
-    key: 'special', label: 'Special',
-    avatars: [
-      '💎', '🌟', '🔥', '🎲', '🏆', '⚡', '🎁', '🎯', '💰', '🍀',
-      ...AVATAR_IMG_SET,
-      'img/Dante2.png'
-    ]
-  },
-  {
-    key: 'emoji', label: 'Emoji',
-    avatars: [
-      '😀', '😃', '😄', '😁', '😆', '😊', '😍', '🤩', '😎', '🥳', '😜', '🤪', '😈', '👻', '💀', '🤡',
-      '🙂', '😇', '🤠', '🤑', '🤗', '😺', '🙈', '💩'
-    ]
-  }
+  { key: 'all', label: 'All', avatars: FREE_AVATARS.concat(LEGENDARY_AVATARS) },
+  { key: 'free', label: 'Free', avatars: FREE_AVATARS },
+  { key: 'legendary', label: 'Legendary', avatars: LEGENDARY_AVATARS },
 ];
 
-// "All" category = every unique avatar across all categories
-(function() {
-  const seen = new Set();
-  const all = [];
-  AVATAR_CATEGORIES.forEach(cat => {
-    cat.avatars.forEach(a => {
-      if (!seen.has(a)) { seen.add(a); all.push(a); }
-    });
-  });
-  AVATAR_CATEGORIES.push({ key: 'all', label: 'All', avatars: all });
-})();
+export function isLegendaryAvatar(val) { return LEGENDARY_SET.has(val); }
+// Legendary avatars unlock with a real (not anonymous) account
+function hasAccount() { return !!(currentUser && !currentUser.isAnonymous); }
 
 // Preload all avatar images once so tab switching is instant
 (function() {
@@ -92,7 +53,7 @@ export function isImageAvatar(val) {
 }
 
 export function avatarHTML(val, size) {
-  if (!val) val = '👤';
+  if (!val || val === '👤') val = DEFAULT_AVATAR;
   size = size || 28;
   if (isImageAvatar(val)) {
     return '<img src="' + val + '" alt="avatar" style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;object-fit:cover;display:inline-block;vertical-align:middle;">';
@@ -102,7 +63,7 @@ export function avatarHTML(val, size) {
 
 export function setAvatarEl(el, val, size) {
   if (!el) return;
-  if (!val) val = '👤';
+  if (!val || val === '👤') val = DEFAULT_AVATAR;
   size = size || parseInt(el.style.fontSize) || 28;
   if (isImageAvatar(val)) {
     el.innerHTML = '';
@@ -144,7 +105,7 @@ function renderAvatarPicker(pickerId, current, onPick) {
   const tabsEl = document.getElementById(pickerId + '-tabs');
   const gridEl = document.getElementById(pickerId + '-grid');
   if (!tabsEl || !gridEl) return;
-  if (!avatarTabState[pickerId]) avatarTabState[pickerId] = 'free';
+  if (!avatarTabState[pickerId] || !AVATAR_CATEGORIES.some(c => c.key === avatarTabState[pickerId])) avatarTabState[pickerId] = 'all';
 
   const activeKey = avatarTabState[pickerId];
 
@@ -162,10 +123,15 @@ function renderAvatarPicker(pickerId, current, onPick) {
     tabsEl.appendChild(tab);
   });
 
-  // Grid — every avatar is pickable, signed in or not
+  // Grid — Legendary avatars are locked until the player signs in
   gridEl.innerHTML = '';
+  const unlocked = hasAccount();
   getCategoryAvatars(activeKey).forEach(avatar => {
-    gridEl.appendChild(makeAvatarOption(avatar, avatar === current, () => onPick(avatar), false));
+    const locked = !unlocked && isLegendaryAvatar(avatar);
+    const pick = locked
+      ? () => { haptic(10); if (window.showToast) window.showToast('Legendary avatar · sign in to use it'); }
+      : () => onPick(avatar);
+    gridEl.appendChild(makeAvatarOption(avatar, avatar === current, pick, locked));
   });
 }
 

@@ -13,7 +13,7 @@ When something breaks, find the feature below and open only that file.
 | `profile-sync.js` | Firebase profile sync, voice presets |
 | `info-overlays.js` | Host preset room, upgrade/lock, SideKick info, video, donate, contact, stand-in players |
 | `practice.js` | Practice Solo mode |
-| `avatars-profile.js` | Avatar categories and picker, name overlay, global overlay keyboard handler, edit profile, room avatar picker |
+| `avatars-profile.js` | Avatar categories and picker, name overlay, global overlay keyboard handler, edit profile, room avatar picker. v535: no emoji avatars. Tabs All / Free / Legendary: Free = the 16 SideKick avatars in `img/avatars/sidekick-set/png/`; Legendary = the older image avatars + Dante2, locked (tap shows a sign-in toast) unless `currentUser` is a real account. `DEFAULT_AVATAR` (sk-meeple) replaces the 👤 fallback in `avatarHTML` / `setAvatarEl`. Old saved emoji avatars still display. |
 | `speed-round.js` | Speed Round (buzzer) engine and its state |
 | `keyboard.js` | Custom on-screen keyboard and caret |
 | `tools.js` | Tools list, shared host reveal, tutorial, RNG, timer/countdown/stopwatch/lap, score tracker, player picker |
