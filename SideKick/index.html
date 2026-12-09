@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="css/duel.css">
 <link rel="stylesheet" href="css/nav.css">
 <link rel="stylesheet" href="css/review.css">
+<link rel="stylesheet" href="css/demo-tour.css">
 <link rel="stylesheet" href="css/home.css">
 </head>
 <body>
@@ -197,7 +198,7 @@
       <i></i><span data-i18n="startHere">Start Here</span><i></i>
     </div>
     <div class="home-start-row">
-      <button class="home-start-btn" onclick="openSidekickInfo()"><svg class="home-ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Tour</span></button>
+      <button class="home-start-btn" onclick="openSidekickInfo()"><svg class="home-ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span id="home-tour-label">Tour</span></button>
       <button class="home-start-btn home-start-donate" onclick="openDonateOverlay()"><svg class="home-ic home-heart" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3.2 4.5 6.9 4.5c2.1 0 3.6 1.1 5.1 2.9 1.5-1.8 3-2.9 5.1-2.9 3.7 0 6.1 3.7 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg><span data-i18n="donate">Donate</span></button>
       <button class="home-start-btn" onclick="openContactOverlay()"><svg class="home-ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span data-i18n="contact">Contact</span></button>
     </div>
@@ -1955,6 +1956,7 @@
 <script type="module" src="./js/main.js"></script>
 <script type="module" src="./js/back-nav.js"></script>
 <script type="module" src="./js/review.js"></script>
+<script type="module" src="./js/demo-tour.js"></script>
 
 <script>
 // Password gate — classic script runs during parse for instant hide
