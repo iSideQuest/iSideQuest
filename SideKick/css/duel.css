@@ -81,13 +81,28 @@
 .dl-score.win { color: var(--accent-light, #b9a3ee); }
 .dl-row-win { background: color-mix(in srgb, var(--accent, #7c5cbf) 14%, transparent); }
 .dl-row-in { animation: lib-in 0.35s ease-out both; }
+#duel-screen .dl-foot .fr-two button { white-space: nowrap; }
 .dl-foot { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 8px 20px 16px; }
 .dl-wait { text-align: center; font-size: 14px; font-weight: 700; color: var(--muted, #9c9ab8); padding: 14px 0; }
+
+/* Cards keep their full height; the page scrolls instead of squeezing them */
+#duel-screen .fr-scroll > .dl-q, #duel-screen .fr-scroll > .dl-ready, #duel-screen .fr-scroll > .fr-section, #duel-screen .fr-scroll > .fr-banner { flex-shrink: 0; }
+/* Random Question + Popular Vote: the question card */
+.dl-q { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 22px 20px; border-radius: 22px; background: color-mix(in srgb, var(--accent, #7c5cbf) 18%, transparent); border: 1px solid color-mix(in srgb, var(--accent, #7c5cbf) 45%, transparent); animation: lib-in 0.3s ease-out; }
+.dl-q-label { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-light, #b9a3ee); }
+.dl-q p { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 900; letter-spacing: -0.01em; text-wrap: balance; }
+.dl-crown-pill { background: rgba(251,191,36,0.14); color: #fcd34d; }
+/* Popular Vote: pick a player */
+.dl-vote { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: 4px; }
+#duel-screen .dl-vote-btn { min-height: 56px; padding: 8px 10px; box-sizing: border-box; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: var(--text, #f0eeff); display: flex; align-items: center; gap: 10px; text-align: left; font-size: 15px; font-weight: 800; cursor: pointer; min-width: 0; }
+#duel-screen .dl-vote-btn span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#duel-screen .dl-vote-btn.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
 
 @media (max-width: 380px) {
   .dl-foot { padding-left: 14px; padding-right: 14px; }
   .dl-big { font-size: 64px; }
   .dl-nums { gap: 8px; }
+  .dl-q p { font-size: 20px; }
 }
 @media (max-height: 680px) {
   .dl-pad-tall { min-height: 34vh; }

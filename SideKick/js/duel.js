@@ -48,6 +48,226 @@ function tapTime(e) {
 }
 const secs = ms => (ms / 1000).toFixed(2) + 's';
 
+// ── Question lists (all ages) ──
+// Random Question: everyone answers out loud, the host picks the winner.
+const RANDOM_QUESTIONS = [
+  'Who was the last person to go on a walk?',
+  'Who most recently ate a vegetable?',
+  'Who woke up the earliest today?',
+  'Who went to bed the latest last night?',
+  'Who was the last person to read a book?',
+  'Who most recently drank a glass of water?',
+  'Who was the last person to sing out loud?',
+  'Who has the most letters in their full name?',
+  'Who was the last person to ride a bike?',
+  'Who most recently visited a zoo or aquarium?',
+  'Who was the last person to make their bed?',
+  'Who most recently ate pizza?',
+  'Who was the last person to dance?',
+  'Who has the birthday coming up soonest?',
+  'Who was the last person to bake something?',
+  'Who most recently saw a rainbow?',
+  'Who was the last person to go swimming?',
+  'Who has traveled the farthest from home?',
+  'Who most recently went to a movie theater?',
+  'Who was the last person to plant something?',
+  'Who most recently wrote a letter or card by hand?',
+  'Who was the last person to pet a dog?',
+  'Who was the last person to pet a cat?',
+  'Who most recently climbed a tree?',
+  'Who was the last person to laugh so hard they cried?',
+  'Who most recently built something with blocks or LEGO?',
+  'Who was the last person to go camping?',
+  'Who most recently ate ice cream?',
+  'Who was the last person to clean their room?',
+  'Who has the most siblings?',
+  'Who most recently learned a new word?',
+  'Who was the last person to watch a sunrise?',
+  'Who most recently went to a library?',
+  'Who was the last person to draw a picture?',
+  'Who most recently played outside in the rain?',
+  'Who was the last person to tie their shoes?',
+  'Who most recently had a picnic?',
+  'Who was the last person to win a game?',
+  'Who most recently ate breakfast for dinner?',
+  'Who was the last person to go bowling?',
+  'Who most recently saw a shooting star?',
+  'Who was the last person to fly in an airplane?',
+  'Who most recently rode a train or bus?',
+  'Who was the last person to visit a farm?',
+  'Who most recently made someone else laugh?',
+  'Who was the last person to give someone a hug?',
+  'Who most recently tried a new food?',
+  'Who was the last person to go to a beach?',
+  'Who most recently built a snowman or sandcastle?',
+  'Who was the last person to whistle a tune?',
+  'Who most recently played a musical instrument?',
+  'Who was the last person to feed a pet?',
+  'Who most recently went down a slide?',
+  'Who was the last person to jump on a trampoline?',
+  'Who most recently helped cook a meal?',
+  'Who was the last person to see a deer?',
+  'Who most recently caught a fish?',
+  'Who was the last person to fly a kite?',
+  'Who most recently did a puzzle?',
+  'Who was the last person to wash a car?',
+  'Who most recently went to a birthday party?',
+  'Who was the last person to lose a tooth?',
+  'Who most recently got a haircut?',
+  'Who was the last person to wear a costume?',
+  'Who most recently went to a museum?',
+  'Who was the last person to roast a marshmallow?',
+  'Who most recently played a sport?',
+  'Who was the last person to do a cartwheel?',
+  'Who most recently sent a thank-you note?',
+  'Who was the last person to eat a piece of fruit?',
+  'Who most recently watched the clouds?',
+  'Who was the last person to go to a park?',
+  'Who most recently heard a funny joke?',
+  'Who was the last person to wear something orange?',
+  'Who most recently found a coin on the ground?',
+  'Who was the last person to visit a grandparent?',
+  'Who most recently did a good deed?',
+  'Who was the last person to catch a bug?',
+  'Who most recently ate a sandwich?',
+  'Who was the last person to go ice skating or roller skating?',
+  'Who most recently picked a flower?',
+  'Who was the last person to ride a horse?',
+  'Who most recently stayed up past midnight?',
+  'Who was the last person to take a nap?',
+  'Who most recently watched a cartoon?',
+  'Who was the last person to sneeze?',
+  'Who most recently got a new pair of shoes?',
+  'Who was the last person to go to a fair or carnival?',
+  'Who most recently splashed in a puddle?',
+  'Who was the last person to play this game?',
+  'Who most recently made a paper airplane?',
+  'Who was the last person to see a frog?',
+  'Who most recently played hide and seek?',
+  'Who was the last person to eat popcorn?',
+  'Who most recently got a letter in the mail?',
+  'Who was the last person to go on a boat?',
+  'Who most recently said something nice to a stranger?',
+  'Who was the last person to try a new hobby?',
+  'Who most recently walked a dog?',
+  'Who was the last person to eat cereal?',
+];
+// Popular Vote: everyone votes in secret for the player who fits best.
+const VOTE_QUESTIONS = [
+  'Who is most likely to be the life of the party?',
+  'Who is most likely to win a dance-off?',
+  'Who is most likely to become famous?',
+  'Who is most likely to adopt ten pets?',
+  'Who is most likely to laugh at their own joke?',
+  'Who is most likely to win a pie-eating contest?',
+  'Who is most likely to get lost in a grocery store?',
+  'Who is most likely to become a superhero?',
+  'Who is most likely to sing in the shower?',
+  'Who is most likely to forget their own birthday?',
+  'Who is most likely to win a game show?',
+  'Who is most likely to travel the whole world?',
+  'Who is most likely to write a best-selling book?',
+  'Who is most likely to start a band?',
+  'Who is most likely to fall asleep during a movie?',
+  'Who is most likely to make everyone smile?',
+  'Who is most likely to survive on a desert island?',
+  'Who is most likely to invent something amazing?',
+  'Who is most likely to eat dessert first?',
+  'Who is most likely to be late to their own party?',
+  'Who is most likely to win a staring contest?',
+  'Who is most likely to talk to animals?',
+  'Who is most likely to become an astronaut?',
+  'Who is most likely to cry at a happy movie?',
+  'Who is most likely to win a spelling bee?',
+  'Who is most likely to have the best costume?',
+  'Who is most likely to get the hiccups?',
+  'Who is most likely to break a world record?',
+  'Who is most likely to cook the best dinner?',
+  'Who is most likely to start a water balloon fight?',
+  'Who is most likely to know the answer to anything?',
+  'Who is most likely to wear mismatched socks?',
+  'Who is most likely to win a race?',
+  'Who is most likely to make a new friend anywhere?',
+  'Who is most likely to tell the best story?',
+  'Who is most likely to build the best fort?',
+  'Who is most likely to be a game show host?',
+  'Who is most likely to remember everyone’s name?',
+  'Who is most likely to try the spiciest food?',
+  'Who is most likely to give the best hugs?',
+  'Who is most likely to become a famous chef?',
+  'Who is most likely to win the lottery and give it all away?',
+  'Who is most likely to sleep in the latest?',
+  'Who is most likely to be the first one up in the morning?',
+  'Who is most likely to win at hide and seek?',
+  'Who is most likely to make up a new game?',
+  'Who is most likely to have the loudest laugh?',
+  'Who is most likely to climb a mountain?',
+  'Who is most likely to become a teacher?',
+  'Who is most likely to keep a secret?',
+  'Who is most likely to win a pillow fight?',
+  'Who is most likely to be a movie star?',
+  'Who is most likely to always have snacks?',
+  'Who is most likely to win a talent show?',
+  'Who is most likely to get the giggles at the wrong time?',
+  'Who is most likely to explore a haunted house?',
+  'Who is most likely to become a detective?',
+  'Who is most likely to plan the best vacation?',
+  'Who is most likely to be the best at charades?',
+  'Who is most likely to stay calm in a crisis?',
+  'Who is most likely to win a video game tournament?',
+  'Who is most likely to have the most creative ideas?',
+  'Who is most likely to start a business?',
+  'Who is most likely to fix anything that breaks?',
+  'Who is most likely to win a baking contest?',
+  'Who is most likely to break into song randomly?',
+  'Who is most likely to become a zookeeper?',
+  'Who is most likely to win at rock, paper, scissors?',
+  'Who is most likely to wear a crazy hat?',
+  'Who is most likely to be the bravest?',
+  'Who is most likely to cheer everyone up?',
+  'Who is most likely to win a sandcastle contest?',
+  'Who is most likely to read the instructions first?',
+  'Who is most likely to skip the instructions completely?',
+  'Who is most likely to sneak an extra cookie?',
+  'Who is most likely to be a pirate in another life?',
+  'Who is most likely to be a wizard in another life?',
+  'Who is most likely to win a trivia night?',
+  'Who is most likely to forget where they parked?',
+  'Who is most likely to do a happy dance after winning?',
+  'Who is most likely to name their pet something funny?',
+  'Who is most likely to become a famous artist?',
+  'Who is most likely to win a hula hoop contest?',
+  'Who is most likely to win a paper airplane contest?',
+  'Who is most likely to have a secret talent?',
+  'Who is most likely to win a whistling contest?',
+  'Who is most likely to be the best babysitter?',
+  'Who is most likely to win at this game tonight?',
+  'Who is most likely to take the longest turn?',
+  'Who is most likely to make the best sandwich?',
+  'Who is most likely to win a tickle fight?',
+  'Who is most likely to become a pro athlete?',
+  'Who is most likely to give the best advice?',
+  'Who is most likely to have the cleanest room?',
+  'Who is most likely to go on a treasure hunt?',
+  'Who is most likely to be a great inventor?',
+  'Who is most likely to make the best pancakes?',
+  'Who is most likely to win a funny face contest?',
+  'Who is most likely to always be smiling?',
+  'Who is most likely to rule the world one day?',
+];
+// Pick a question the host's phone hasn't seen recently.
+function pickQuestion(type, len) {
+  const key = 'sk_duel_recent_' + type;
+  let recent = [];
+  try { recent = JSON.parse(localStorage.getItem(key) || '[]'); if (!Array.isArray(recent)) recent = []; } catch {}
+  const pool = [];
+  for (let i = 0; i < len; i++) if (!recent.includes(i)) pool.push(i);
+  const q = pool.length ? pool[Math.floor(Math.random() * pool.length)] : Math.floor(Math.random() * len);
+  recent.push(q);
+  try { localStorage.setItem(key, JSON.stringify(recent.slice(-Math.floor(len * 0.6)))); } catch {}
+  return q;
+}
+
 // ── The duels ──
 const DUELS = {
   blind: {
@@ -96,8 +316,26 @@ const DUELS = {
     mine: e => 'You tapped ' + e.score + ' times',
     play: playFrenzy,
   },
+  // Everyone answers out loud; the host taps the winner. Nothing to play on the phone.
+  question: {
+    icon: '💬', name: 'Random Question', len: () => 'No timer', hostPick: true,
+    questions: RANDOM_QUESTIONS,
+    blurb: () => 'Host picks the best answer',
+    rules: () => 'A random question pops up on every phone. Everyone answers out loud, then the host taps the winner.',
+    better: 'host',
+  },
+  // Everyone votes in secret for one player; most votes wins, a tie is settled by the die.
+  vote: {
+    icon: '🗳️', name: 'Popular Vote', len: () => 'No timer', inline: true,
+    questions: VOTE_QUESTIONS,
+    blurb: () => 'Most votes goes first',
+    rules: () => 'A random question pops up. Everyone votes in secret for the player who fits it best. Most votes goes first; a tie is settled by a roll of the die.',
+    better: 'votes',
+    mine: (e, _o, d) => 'You voted for ' + (((d && d.roster) || {})[e.vote] || {}).name,
+  },
 };
-const ORDER = ['blind', 'quickdraw', 'bullseye', 'unique', 'frenzy'];
+const ORDER = ['blind', 'quickdraw', 'bullseye', 'unique', 'frenzy', 'question', 'vote'];
+const questionOf = d => { const def = DUELS[d && d.type]; return def && def.questions ? (def.questions[d.q] || def.questions[0]) : ''; };
 function optFor(type) {
   const def = DUELS[type];
   if (!def || !def.opt) return 0;
@@ -191,6 +429,13 @@ async function writeEntry(pid, entry) {
 function rank(d) {
   const def = DUELS[d.type];
   const roster = d.roster || {};
+  if (def.better === 'host') {
+    // Random Question: the host's pick is the result
+    const list = Object.keys(roster).map(id => ({ id, p: roster[id], e: null }));
+    list.sort((a, b) => (b.id === d.winnerId) - (a.id === d.winnerId));
+    return { list, winnerId: d.winnerId || null, tie: false, none: !d.winnerId };
+  }
+  if (def.better === 'votes') return rankVotes(d);
   const rows = Object.keys(roster).map(id => ({ id, p: roster[id], e: entryOf(d, id) }));
   const scored = rows.filter(r => r.e && r.e.state === 'done' && !r.e.dq && typeof r.e.score === 'number');
   const out = rows.filter(r => !scored.includes(r));
@@ -214,9 +459,47 @@ function rank(d) {
   return { list: scored.concat(out), winnerId, tie, none };
 }
 
+// Popular Vote: count the secret votes. Every player is a candidate, voted or not.
+// A tie is settled by the shared seed, so every phone shows the same winner.
+function rankVotes(d) {
+  const roster = d.roster || {};
+  const ids = Object.keys(roster);
+  const votes = {};
+  ids.forEach(id => { votes[id] = 0; });
+  let cast = 0;
+  ids.forEach(id => {
+    const e = entryOf(d, id);
+    if (e && e.state === 'done' && e.vote && votes[e.vote] != null) { votes[e.vote]++; cast++; }
+  });
+  const list = ids.map(id => ({ id, p: roster[id], e: entryOf(d, id), votes: votes[id] }));
+  list.sort((a, b) => b.votes - a.votes || String(a.p.name || '').localeCompare(String(b.p.name || '')));
+  let n = 0, last = null;
+  list.forEach((r, i) => { if (last === null || r.votes !== last) n = i + 1; r.rank = r.votes ? n : null; last = r.votes; });
+  if (!cast) return { list, winnerId: null, tie: false, none: true, cast };
+  const top = list.filter(r => r.votes === list[0].votes).map(r => r.id).sort();
+  const winnerId = top.length === 1 ? top[0] : top[Math.floor(rng((d.seed || 1) + 99)() * top.length)];
+  return { list, winnerId, tie: false, none: false, cast, tiedIds: top.length > 1 ? top : null };
+}
+
+// Random Question: the host taps the winner
+function crownWinner(pid) {
+  const d = S.d;
+  if (!isHost || !d || d.status !== 'open' || !(d.roster || {})[pid]) return;
+  S.finalized = d.id;
+  duelWinnerId = pid;
+  haptic([20, 40, 20]);
+  update(ref(db), {
+    [`${duelPath()}/status`]: 'finished',
+    [`${duelPath()}/winnerId`]: pid,
+    [`${duelPath()}/winnerName`]: d.roster[pid].name || 'Player',
+    [`rooms/${roomCode}/lastActivity`]: Date.now(),
+  }).catch(() => showErrorToast('Couldn’t save the winner. Check your connection.'));
+}
+
 function maybeFinalize(force) {
   const d = S.d;
   if (!isHost || !d || d.status !== 'open' || S.finalized === d.id) return;
+  if ((DUELS[d.type] || {}).hostPick) return; // only crownWinner() finishes a Random Question
   const ids = rosterIds(d);
   if (!force && !ids.every(id => isDone(d, id))) return;
   S.finalized = d.id;
@@ -242,6 +525,8 @@ async function createDuel(type, opt) {
   set_roomTapFirstId(null);
   S.local = {}; S.pick = null; S.sheet = null;
   const data = { v: 2, id: String(now), type, opt: opt || 0, seed: Math.floor(Math.random() * 2147483646) + 1, status: 'open', roster, createdAt: now };
+  const qs = DUELS[type] && DUELS[type].questions;
+  if (qs) data.q = pickQuestion(type, qs.length);
   try {
     await update(ref(db), {
       [`rooms/${roomCode}/tapFirstId`]: null,
@@ -317,6 +602,17 @@ function onClick(e) {
   if (act === 'go') { startPlaying(myId, myName); return; }
   if (act === 'playas') { const r = (d.roster || {})[t.dataset.pid]; if (r) startPlaying(t.dataset.pid, r.name); return; }
   if (act === 'num') { S.pick = parseInt(t.dataset.v, 10); haptic(8); render(); return; }
+  if (act === 'crown') { crownWinner(t.dataset.pid); return; }
+  if (act === 'vpick') { S.pick = t.dataset.pid; haptic(8); render(); return; }
+  if (act === 'vlock') {
+    if (!S.pick || !(d.roster || {})[S.pick]) return;
+    const pid = t.dataset.pid || myId;
+    const entry = { state: 'done', vote: S.pick, name: ((d.roster || {})[pid] || {}).name || myName };
+    S.local[pid] = entry; S.pick = null; S.unique = null; haptic(20);
+    writeEntry(pid, entry);
+    if (isHost) maybeFinalize();
+    render(); return;
+  }
   if (act === 'lock') {
     if (!S.pick) return;
     const pid = t.dataset.pid || myId;
@@ -335,7 +631,7 @@ function startPlaying(pid, name) {
   const d = S.d;
   if (!d || d.status !== 'open' || S.playing) return;
   const def = DUELS[d.type];
-  if (def.inline) { S.unique = pid; render(); return; }
+  if (def.inline) { S.unique = pid; S.pick = null; render(); return; }
   writeEntry(pid, { state: 'playing', name: name || 'Player' });
   haptic(15);
   S.playing = { pid, name, stop: () => {} };
@@ -610,6 +906,9 @@ function renderOpen(d) {
     return h;
   }
 
+  if (def.hostPick) return h + renderHostPick(d, ids) + '</div>';
+  if (def.better === 'votes') return h + renderVoteOpen(d, ids, doneCount) + '</div>';
+
   const inMine = !!roster[myId];
   const myEntry = inMine ? entryOf(d, myId) : null;
   const uniquePid = def.inline ? (S.unique && roster[S.unique] && !isDone(d, S.unique) ? S.unique : (inMine && !isDone(d, myId) ? myId : null)) : null;
@@ -623,7 +922,7 @@ function renderOpen(d) {
     h += '<div class="fr-card fr-pad dl-ready"><span class="dl-ic dl-ic-big">' + def.icon + '</span><h2>' + esc(def.name) + '</h2><p>' + esc(def.rules(d.opt)) + '</p>'
       + '<button class="fr-primary dl-wide" data-act="go">' + ICON.play + ' Start when ready</button></div>';
   } else if (myEntry && myEntry.state === 'done') {
-    h += '<div class="fr-banner dl-locked"><strong>' + ICON.check + ' Locked in</strong><span>' + esc(def.mine(myEntry, d.opt)) + ' · results show when everyone is done.</span></div>';
+    h += '<div class="fr-banner dl-locked"><strong>' + ICON.check + ' Locked in</strong><span>' + esc(def.mine(myEntry, d.opt, d)) + ' · results show when everyone is done.</span></div>';
   }
 
   h += '<section class="fr-section"><h2>Players <b>' + doneCount + '/' + ids.length + '</b></h2><div class="fr-card">';
@@ -645,6 +944,74 @@ function renderOpen(d) {
   return h;
 }
 
+function questionCard(d) {
+  const def = DUELS[d.type];
+  return '<div class="dl-q"><span class="dl-q-label">' + def.icon + ' ' + esc(def.name) + '</span><p>' + esc(questionOf(d)) + '</p></div>';
+}
+
+// Random Question, before the host picks: the question big, then the players.
+function renderHostPick(d, ids) {
+  const roster = d.roster || {};
+  let h = questionCard(d);
+  if (isHost) {
+    h += '<section class="fr-section"><h2>Who wins? Tap them</h2><div class="fr-card">';
+    ids.forEach(pid => {
+      const p = roster[pid] || {};
+      h += '<div class="fr-row fr-row-tap dl-row" role="button" tabindex="0" data-act="crown" data-pid="' + esc(pid) + '">' + avatar(p, 44)
+        + '<span class="fr-row-text"><strong>' + esc(p.name || 'Player') + '</strong></span>'
+        + '<span class="dl-st dl-crown-pill">👑 Goes first</span></div>';
+    });
+    h += '</div></section>'
+      + '<button class="fr-secondary dl-wide" data-act="rematch">' + ICON.redo + 'Different question</button>';
+  } else {
+    h += '<div class="fr-banner"><strong>Say your answer out loud</strong><span>The host picks the winner, who goes first.</span></div>';
+    h += '<section class="fr-section"><h2>Players</h2><div class="fr-card">';
+    ids.forEach(pid => {
+      const p = roster[pid] || {};
+      h += '<div class="fr-row dl-row">' + avatar(p, 44) + '<span class="fr-row-text"><strong>' + esc(p.name || 'Player') + '</strong></span></div>';
+    });
+    h += '</div></section>';
+  }
+  return h;
+}
+
+// Popular Vote, while votes come in.
+function renderVoteOpen(d, ids, doneCount) {
+  const def = DUELS[d.type];
+  const roster = d.roster || {};
+  const inMine = !!roster[myId];
+  const voter = S.unique && roster[S.unique] && !isDone(d, S.unique) ? S.unique : (inMine && !isDone(d, myId) ? myId : null);
+  let h = questionCard(d);
+  if (voter) {
+    const who = voter === myId ? 'Cast your vote' : 'Vote for ' + (roster[voter] || {}).name;
+    h += '<div class="fr-card fr-pad dl-ready"><h2>' + esc(who) + '</h2><p>Votes are secret. Only the totals are shown.</p><div class="dl-vote">';
+    ids.forEach(pid => {
+      const p = roster[pid] || {};
+      h += '<button class="dl-vote-btn' + (S.pick === pid ? ' on' : '') + '" data-act="vpick" data-pid="' + esc(pid) + '" aria-pressed="' + (S.pick === pid) + '">'
+        + avatar(p, 40) + '<span>' + esc(p.name || 'Player') + '</span></button>';
+    });
+    h += '</div><button class="fr-primary dl-wide" data-act="vlock" data-pid="' + esc(voter) + '"' + (S.pick ? '' : ' disabled') + '>Lock in vote</button></div>';
+  } else if (inMine && isDone(d, myId)) {
+    h += '<div class="fr-banner dl-locked"><strong>' + ICON.check + ' Vote locked in</strong><span>' + esc(def.mine(entryOf(d, myId), d.opt, d)) + ' · results show when everyone has voted.</span></div>';
+  }
+  h += '<section class="fr-section"><h2>Votes in <b>' + doneCount + '/' + ids.length + '</b></h2><div class="fr-card">';
+  ids.forEach(pid => {
+    const p = roster[pid] || {};
+    const canVoteFor = isHost && p.standin && !isDone(d, pid) && pid !== voter;
+    h += '<div class="fr-row dl-row">' + avatar(p, 44)
+      + '<span class="fr-row-text"><strong>' + esc(p.name || 'Player') + '</strong>'
+      + (p.standin ? '<span>Votes on the host’s phone</span>' : '') + '</span>'
+      + (canVoteFor ? '<button class="fr-pill fr-pill-accent" data-act="playas" data-pid="' + esc(pid) + '">Vote</button>'
+        : (isDone(d, pid) ? '<span class="dl-st done">' + ICON.check + 'Voted</span>' : '<span class="dl-st">Waiting</span>'))
+      + '</div>';
+  });
+  h += '</div></section>';
+  if (isHost && doneCount > 0 && doneCount < ids.length) {
+    h += '<button class="fr-link dl-endnow" data-act="endnow">Count votes now · missing votes don’t count</button>';
+  }
+  return h;
+}
+
 function renderResults(d) {
   const def = DUELS[d.type] || DUELS.blind;
   const roster = d.roster || {};
@@ -655,11 +1022,35 @@ function renderResults(d) {
   let h = header('Results', def.name + (def.opt ? ' · ' + def.opt.fmt(d.opt) : ''), isHost ? null : 'hide');
   h += '<div class="fr-scroll">';
   if (winner) {
-    h += '<div class="dl-win"><span class="dl-crown">👑</span>' + avatar(winner, 92) + '<h1>' + esc(winner.name) + ' goes first!</h1><span>Winner of ' + esc(def.name) + '</span></div>';
+    let why = 'Winner of ' + def.name;
+    if (def.hostPick) why = 'Picked by the host';
+    else if (def.better === 'votes') {
+      const wv = (r.list.find(x => x.id === d.winnerId) || {}).votes || 0;
+      why = r.tiedIds
+        ? 'Tied at ' + wv + (wv === 1 ? ' vote' : ' votes') + ' · the die picked ' + winner.name
+        : wv + ' of ' + r.cast + (r.cast === 1 ? ' vote' : ' votes');
+    }
+    h += '<div class="dl-win"><span class="dl-crown">👑</span>' + avatar(winner, 92) + '<h1>' + esc(winner.name) + ' goes first!</h1><span>' + esc(why) + '</span></div>';
   } else {
     const msg = r.tie ? 'It’s a tie!' : (def.better === 'unique' && r.list.some(x => x.e && x.e.state === 'done')) ? 'No unique number!' : 'No winner';
     h += '<div class="dl-win"><span class="dl-ic dl-ic-big">🤝</span><h1>' + msg + '</h1><span>' + (isHost ? 'Run it back to settle it.' : 'Waiting for the host to run it back.') + '</span></div>';
   }
+  if (def.questions) h += questionCard(d);
+  if (def.better === 'votes') {
+    h += '<section class="fr-section"><h2>Votes</h2><div class="fr-card">';
+    r.list.forEach((row, i) => {
+      const p = roster[row.id] || {};
+      const isW = row.id === d.winnerId;
+      const medal = row.rank === 1 ? ' g' : row.rank === 2 ? ' s' : row.rank === 3 ? ' b' : '';
+      const tied = r.tiedIds && r.tiedIds.includes(row.id);
+      h += '<div class="fr-row dl-row' + (isW ? ' dl-row-win' : '') + (firstReveal ? ' dl-row-in' : '') + '"' + (firstReveal ? ' style="animation-delay:' + (0.15 + i * 0.12) + 's"' : '') + '>'
+        + '<span class="dl-rank' + medal + '">' + (row.rank || '–') + '</span>' + avatar(p, 40)
+        + '<span class="fr-row-text"><strong>' + esc(p.name || 'Player') + '</strong>' + (tied ? '<span>' + (isW ? 'Won the tie-break' : 'Tied') + '</span>' : '') + '</span>'
+        + '<span class="dl-score' + (isW ? ' win' : '') + '">' + row.votes + (row.votes === 1 ? ' vote' : ' votes') + '</span></div>';
+    });
+    h += '</div></section>';
+  }
+  if (!def.questions) {
   h += '<section class="fr-section"><h2>Standings</h2><div class="fr-card">';
   r.list.forEach((row, i) => {
     const p = roster[row.id] || {};
@@ -673,11 +1064,13 @@ function renderResults(d) {
       + '<span class="fr-row-text"><strong>' + esc(p.name || 'Player') + '' + '</strong><span>' + esc(shown.note) + '</span></span>'
       + '<span class="dl-score' + (isW ? ' win' : '') + '">' + esc(shown.main) + '</span></div>';
   });
-  h += '</div></section></div>';
+  h += '</div></section>';
+  }
+  h += '</div>';
   h += '<div class="dl-foot">';
   if (isHost) {
     if (winner) h += '<button class="fr-primary" data-act="continue">Continue ' + ICON.chevron + '</button>';
-    h += '<div class="fr-two"><button class="' + (winner ? 'fr-secondary' : 'fr-primary') + '" data-act="rematch">' + ICON.redo + 'Rematch</button>'
+    h += '<div class="fr-two"><button class="' + (winner ? 'fr-secondary' : 'fr-primary') + '" data-act="rematch">' + ICON.redo + (def.questions ? 'New question' : 'Rematch') + '</button>'
       + '<button class="fr-secondary" data-act="change">' + ICON.grid + 'New duel</button></div>';
   } else {
     h += '<div class="dl-wait">Waiting for the host to continue…</div>';
