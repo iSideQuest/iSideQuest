@@ -1,11 +1,11 @@
 // room-settings.js — Host game menu, mid-game settings, feature grids, feature info
 // Extracted from the main script. Shared state and helpers come from ./main.js.
-import { FEATURE_DEFS_GRID, FEATURE_INFO, HIDDEN_FEATURES } from './feature-data.js?v=351';
+import { FEATURE_DEFS_GRID, FEATURE_INFO, HIDDEN_FEATURES } from './feature-data.js?v=352';
 import { ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
 import { renderTimers, set_timerRound, timerRound, triggerEndGame } from './timers-ceremony.js';
 import { ndDialInit, rdDialInit } from './victory-points.js';
-import { currentRound, db, featureAwardsEnabled, featureDndEnabled, featureNudgeEnabled, featurePlayerSkipEnabled, featureRoundsEnabled, featureTimersEnabled, featureUndoEnabled, featureVPEnabled, isCreator, nudgeDelaySeconds, nudgeMode, passDirection, roomCode, roundsTotal, set_currentRound, set_featureAwardsEnabled, set_featureDndEnabled, set_featureNudgeEnabled, set_featurePlayerSkipEnabled, set_featureRoundsEnabled, set_featureTimersEnabled, set_featureUndoEnabled, set_featureVPEnabled, set_nudgeDelaySeconds, set_nudgeMode, set_passDirection, set_roundsTotal, set_suppressNextTurnSound, set_vpHighestWins, suppressNextTurnSound, t, timerCfg, vpHighestWins } from './main.js';
+import { currentRound, db, featureAwardsEnabled, featureNudgeEnabled, featurePlayerSkipEnabled, featureRoundsEnabled, featureTimersEnabled, featureUndoEnabled, featureVPEnabled, isCreator, nudgeDelaySeconds, nudgeMode, passDirection, roomCode, roundsTotal, set_currentRound, set_featureAwardsEnabled, set_featureNudgeEnabled, set_featurePlayerSkipEnabled, set_featureRoundsEnabled, set_featureTimersEnabled, set_featureUndoEnabled, set_featureVPEnabled, set_nudgeDelaySeconds, set_nudgeMode, set_passDirection, set_roundsTotal, set_suppressNextTurnSound, set_vpHighestWins, suppressNextTurnSound, t, timerCfg, vpHighestWins } from './main.js';
 
 // ── HOST GAME MENU ──────────────────────────────
 window.openHostCrownMenu = function() {
@@ -113,12 +113,12 @@ window.closeMidGameSettings = function() {
 const MG_KEY_MAP = {
   nudge: 'nudge', awards: 'awards', vp: 'victoryPoints',
   timers: 'timers', rounds: 'rounds',
-  dnd: 'dndTurnComponents', undo: 'undo', playerSkip: 'playerSkip'
+  undo: 'undo', playerSkip: 'playerSkip'
 };
 const MG_VAR_MAP = {
   nudge: 'featureNudgeEnabled', awards: 'featureAwardsEnabled', vp: 'featureVPEnabled',
   timers: 'featureTimersEnabled', rounds: 'featureRoundsEnabled',
-  dnd: 'featureDndEnabled', undo: 'featureUndoEnabled', playerSkip: 'featurePlayerSkipEnabled'
+  undo: 'featureUndoEnabled', playerSkip: 'featurePlayerSkipEnabled'
 };
 
 function isMGFeatureEnabled(key) {
@@ -128,7 +128,6 @@ function isMGFeatureEnabled(key) {
     case 'vp':     return featureVPEnabled;
     case 'timers': return featureTimersEnabled;
     case 'rounds': return featureRoundsEnabled;
-    case 'dnd':    return featureDndEnabled;
     case 'undo':   return featureUndoEnabled;
     case 'playerSkip': return featurePlayerSkipEnabled;
   }
@@ -142,7 +141,6 @@ function setMGFeatureState(key, enabled) {
     case 'vp':     set_featureVPEnabled(enabled); break;
     case 'timers': set_featureTimersEnabled(enabled); break;
     case 'rounds': set_featureRoundsEnabled(enabled); break;
-    case 'dnd':    set_featureDndEnabled(enabled); break;
     case 'undo':   set_featureUndoEnabled(enabled); break;
     case 'playerSkip': set_featurePlayerSkipEnabled(enabled); break;
   }
@@ -277,7 +275,6 @@ window.saveMidGameSettings = async function() {
   const awardsOn      = featureAwardsEnabled;
   const vpOn          = featureVPEnabled;
   const timersOn      = featureTimersEnabled;
-  const dndOn         = featureDndEnabled;
   const roundsOn      = featureRoundsEnabled;
   const roundsTotalMg = roundsOn ? (parseInt(document.getElementById('mg-rounds-total').value) || 3) : 0;
   const countdownOn   = timersOn && timerCfg.countdown;
@@ -290,7 +287,6 @@ window.saveMidGameSettings = async function() {
     nudgeMode:             nudgeOn ? (document.querySelector('input[name="mg-nudge-mode"]:checked')?.value || 'multi') : 'multi',
     awards:                awardsOn,
     victoryPoints:         vpOn,
-    dndTurnComponents:     dndOn,
     rounds:                roundsOn,
     roundsTotal:           roundsTotalMg,
     timers:                timersOn,
@@ -351,15 +347,6 @@ window.onVPModeChange = function(val) {
   set_vpHighestWins(val === 'highest');
 };
 
-window.onStatusEffectsToggle = function(checked) {
-  updateFeaturesSummary();
-};
-
-window.onDndToggle = function(checked) {
-  set_featureDndEnabled(checked);
-  updateFeaturesSummary();
-};
-
 window.onRoundsToggle = function(checked) {
   set_featureRoundsEnabled(checked);
   const editBtn = document.getElementById('rounds-edit-btn');
@@ -391,7 +378,7 @@ function setFeatureEnabled(key, enabled) {
     nudge: 'feature-nudge-toggle', awards: 'feature-awards-toggle',
     timers: 'feature-timers-toggle', vp: 'feature-vp-toggle',
     rounds: 'feature-rounds-toggle',
-    dnd: 'feature-dnd-toggle', undo: 'feature-undo-toggle'
+    undo: 'feature-undo-toggle'
   };
   const cb = document.getElementById(toggleMap[key]);
   if (cb) cb.checked = enabled;
@@ -401,7 +388,6 @@ function setFeatureEnabled(key, enabled) {
   if (key === 'timers')     window.onTimersToggle(enabled);
   if (key === 'vp')         window.onVPToggle(enabled);
   if (key === 'rounds')     window.onRoundsToggle(enabled);
-  if (key === 'dnd')        window.onDndToggle(enabled);
   if (key === 'undo')       window.onUndoToggle(enabled);
   if (key === 'playerSkip') set_featurePlayerSkipEnabled(enabled);
 }
@@ -429,7 +415,7 @@ window.toggleFeature = function(key) {
 };
 
 export function renderFeatureGrid() {
-  const map = { vp: 'featVP', dnd: 'featDnD' };
+  const map = { vp: 'featVP' };
   const featT = k => map[k] || ('feat' + k[0].toUpperCase() + k.slice(1));
   const avail = document.getElementById('features-available-grid');
   if (!avail) return;
@@ -488,7 +474,6 @@ export function updateFeaturesSummary() {
   if (featureAwardsEnabled)        active.push(t('featAwards'));
   if (featureTimersEnabled)        active.push(t('featTimers'));
   if (featureVPEnabled)            active.push(t('featVP'));
-  if (featureDndEnabled)           active.push(t('featDnD'));
   if (featureRoundsEnabled)        active.push(t('featRounds'));
   el.textContent = active.length ? active.join(' · ') : t('allFeaturesOff');
   // Also update the Step 3 grid if it exists

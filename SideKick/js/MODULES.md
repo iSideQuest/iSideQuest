@@ -12,7 +12,6 @@ When something breaks, find the feature below and open only that file.
 | `account.js` | Account overlay, sign in/up, password reset, sign out, local profile getters/setters (name, avatar, color, title) |
 | `profile-sync.js` | Firebase profile sync, voice presets |
 | `info-overlays.js` | Host preset room, upgrade/lock, SideKick info, video, donate, contact, stand-in players |
-| `practice.js` | Practice Solo mode |
 | `avatars-profile.js` | Avatar categories and picker, name overlay, global overlay keyboard handler, edit profile, room avatar picker. v535: no emoji avatars. Tabs All / Free / Legendary: Free = the 16 SideKick avatars in `img/avatars/sidekick-set/png/`; Legendary = the older image avatars + Dante2, locked (tap shows a sign-in toast) unless `currentUser` is a real account. `DEFAULT_AVATAR` (sk-meeple) replaces the 👤 fallback in `avatarHTML` / `setAvatarEl`. Old saved emoji avatars still display. |
 | `speed-round.js` | Speed Round (buzzer) engine and its state |
 | `keyboard.js` | Custom on-screen keyboard and caret |
@@ -36,7 +35,6 @@ When something breaks, find the feature below and open only that file.
 | `scrollbars.js` | Custom side scrollbars, listener cleanup |
 | `victory-points.js` | VP entry, VP dial, calculator, nudge/rounds dials, per-round VP, VP-only ceremony |
 | `drag-reorder.js` | Drag to reorder |
-| `dnd.js` | D&D turn components |
 | `dialog.js` | `showAlert` / `showConfirm` / `showPrompt` dialogs |
 | `library.js` (+ `css/library.css`) | The Library (v530: unconfirmed barcodes ask "Is this your game?"; Scan a stack lists them with Yes / No; game page "Something wrong…?" report sheet): the player's board game collection. Browse with Tonight filters, Shelf mode (covers only), swipe pages of whole covers, generated covers, game page, Add a game (expansions show their own name with "Expansion · base game"; player-made games show "Added by players"). Reuses `collection-store.js` (data), `collection-discovery.js` (database search, barcode) and `collection-editor.js` (editing, photos). Opened from the menu with `openLibrary()`. |
 | `play-log.js` (+ `css/play-log.css`) | Play history. Host picks the room's board game in the lobby (`rooms/<code>/boardGame`, "What are we playing?"); `startGame`/`playAgain` set `startedAt` and clear `result`. At Game Over the host taps who won (or VP decides; "We all won/lost", Skip), which writes `rooms/<code>/result`; every phone saves its own copy to `privatePhotos/<uid>/_plays/<id>` (guests: localStorage). Play Again / Close Room log an unanswered game with no winner. The Library game page shows the history and "+ Log a play" (by hand). |
@@ -85,3 +83,6 @@ then disagree about which games exist.
   revalidates every same-origin file. Keep `?v=` on the older modules as it
   is, or drop it when convenient.
 - Syntax check: `node --check js/<file>.js`. Node 22+ detects ES modules.
+
+## Removed in v536
+D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnComponents`), Practice Solo (`practice.js`, `#practice-coach`) and the unused Status Effects leftovers (`#status-alert-overlay`, `.status-*` styles, the Tools label) were deleted. Old rooms may still carry `features.dndTurnComponents`; nothing reads it.

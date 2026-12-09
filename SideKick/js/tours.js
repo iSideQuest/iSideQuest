@@ -173,11 +173,21 @@ function tutorialGate(step) {
     return s === 'screen-active' || s === 'screen-waiting';
   }
   if (step === 8) {
-    const a = practiceActiveId(_tutorialRoom);
+    const a = tourActiveId(_tutorialRoom);
     return !!a && !!_tutorialStartActive && a !== _tutorialStartActive;
   }
   if (step === 9) return tutorialActiveScreen() === 'screen-home';
   return true;
+}
+// Id of the player whose turn it is (same seat order as lobby-render.js buildOrderedPlayers)
+function tourActiveId(room) {
+  try {
+    const ps = Object.entries((room && room.players) || {})
+      .map(([id, p]) => ({ id, order: (p && p.order != null) ? p.order : 999, joinedAt: (p && p.joinedAt) || 0 }))
+      .sort((a, b) => a.order - b.order || a.joinedAt - b.joinedAt);
+    const p = ps[(room && room.activePlayerIndex) || 0];
+    return p ? p.id : null;
+  } catch { return null; }
 }
 function tutorialWatchRoom() {
   if (tutorialUnsub || !roomCode || !db) return;
@@ -195,7 +205,7 @@ function updateTutorial() {
   if (!tutorialGate(tutorialStep)) return;
   if (tutorialStep >= TUTORIAL_STEPS) return;
   tutorialStep++;
-  if (tutorialStep === 8) _tutorialStartActive = practiceActiveId(_tutorialRoom);
+  if (tutorialStep === 8) _tutorialStartActive = tourActiveId(_tutorialRoom);
   renderTutorialStep();
   window.haptic(10);
 }
@@ -239,7 +249,6 @@ function renderTutorialStep() {
 }
 window.renderTutorialStep = renderTutorialStep;
 window.startTutorial = function() {
-  try { if (typeof practiceStep !== 'undefined' && practiceStep > 0) endPractice(); } catch {}
   tourMode = 'guided';
   updateTourVoiceBtn();
   document.getElementById('tour-title').textContent = 'Quick Start Tour';
@@ -817,12 +826,12 @@ window.openVoicePresetEdit = function(id) {
     _editingPresetDir = '';
   }
   if (preset && preset.features) {
-    _editingPresetFeatures = { nudge: !!preset.features.nudge, awards: !!preset.features.awards, timers: !!preset.features.timers, vp: !!preset.features.vp, rounds: !!preset.features.rounds, dnd: !!preset.features.dnd, undo: !!preset.features.undo, playerSkip: !!preset.features.playerSkip };
+    _editingPresetFeatures = { nudge: !!preset.features.nudge, awards: !!preset.features.awards, timers: !!preset.features.timers, vp: !!preset.features.vp, rounds: !!preset.features.rounds, undo: !!preset.features.undo, playerSkip: !!preset.features.playerSkip };
   } else if (preset) {
-    _editingPresetFeatures = { nudge: false, awards: false, timers: false, vp: false, status: false, rounds: false, dnd: false, undo: false, playerSkip: false };
+    _editingPresetFeatures = { nudge: false, awards: false, timers: false, vp: false, rounds: false, undo: false, playerSkip: false };
   } else {
     // New preset — start with no features selected
-    _editingPresetFeatures = { nudge: false, awards: false, timers: false, vp: false, status: false, rounds: false, dnd: false, undo: false, playerSkip: false };
+    _editingPresetFeatures = { nudge: false, awards: false, timers: false, vp: false, rounds: false, undo: false, playerSkip: false };
   }
   document.getElementById('voice-preset-edit-overlay').classList.add('show');
   setTimeout(window.updatePresetEditUI, 50);
@@ -911,7 +920,6 @@ window.saveCurrentVoicePreset = async function() {
       timers: !!_editingPresetFeatures.timers,
       awards: !!_editingPresetFeatures.awards,
       vp: !!_editingPresetFeatures.vp,
-      dnd: !!_editingPresetFeatures.dnd,
       rounds: !!_editingPresetFeatures.rounds,
       undo: !!_editingPresetFeatures.undo,
       playerSkip: !!_editingPresetFeatures.playerSkip
@@ -955,7 +963,6 @@ async function createRoomFromPreset(preset) {
     window.featureTimersEnabled = !!preset.features.timers;
     window.featureAwardsEnabled = !!preset.features.awards;
     window.featureVPEnabled = !!preset.features.vp;
-    window.featureDndEnabled = !!preset.features.dnd;
     window.featureRoundsEnabled = !!preset.features.rounds;
     window.featureUndoEnabled = true;       // built in since v524
     window.featurePlayerSkipEnabled = true;
@@ -975,7 +982,6 @@ async function createRoomFromPreset(preset) {
     nudgeMode: typeof window.nudgeMode !== 'undefined' ? window.nudgeMode : 'multi',
     awards: typeof window.featureAwardsEnabled !== 'undefined' ? window.featureAwardsEnabled : false,
     victoryPoints: typeof window.featureVPEnabled !== 'undefined' ? window.featureVPEnabled : false,
-    dndTurnComponents: typeof window.featureDndEnabled !== 'undefined' ? window.featureDndEnabled : false,
     timers: typeof window.featureTimersEnabled !== 'undefined' ? window.featureTimersEnabled : false,
     timerTurnOn: false, timerTurnVisible: true, timerRoundOn: false, timerRoundVisible: true, timerGameOn: false, timerGameVisible: true, timerCountdownOn: false, timerCountdownVisible: true, timerCountdownSecs: 30,
     rounds: typeof window.featureRoundsEnabled !== 'undefined' ? window.featureRoundsEnabled : false,

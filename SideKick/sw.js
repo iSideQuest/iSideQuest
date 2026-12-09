@@ -1,18 +1,18 @@
 ﻿// SideKick Service Worker
 
 // âš ï¸ Bump this on every release so the new version takes effect for all users.
-const CACHE_NAME = 'sidekick-v535';
+const CACHE_NAME = 'sidekick-v536';
 
 // Files to cache on install â€” the core app shell (relative paths)
 const PRECACHE = [
   './',
   './index.html',
-  './css/styles.css?v=369',
+  './css/styles.css?v=370',
   './js/sound.js?v=346',
-  './js/i18n-data.js?v=348',
-  './js/feature-data.js?v=351',
+  './js/i18n-data.js?v=349',
+  './js/feature-data.js?v=352',
   './js/theme.js?v=359',
-  './js/tours.js?v=382',
+  './js/tours.js?v=383',
   './js/collection-store.js?v=353',
   './js/collection-list.js?v=352',
   './js/collection-editor.js?v=352',
@@ -47,7 +47,6 @@ const PRECACHE = [
   './js/avatars-profile.js',
   './js/colors-settings.js',
   './js/dialog.js',
-  './js/dnd.js',
   './js/drag-reorder.js',
   './js/duel.js',
   './js/back-nav.js',
@@ -61,7 +60,6 @@ const PRECACHE = [
   './js/lobby-table.js',
   './js/manage-players.js',
   './js/nudge.js',
-  './js/practice.js',
   './js/profile-sync.js',
   './js/qr.js',
   './js/room-settings.js',

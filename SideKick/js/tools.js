@@ -8,12 +8,11 @@ import { db, esc, isHost, localPlayers, roomCode } from './main.js';
 
 // ── TOOLS ────────────────────────────────────────
 // Reachable from the home screen card and from the in-game host menu (Tools).
-// Timers / Player Picker / Status Effects are placeholders for now;
+// Timers is a placeholder for now;
 // Random Number is fully functional.
 const TOOL_LABELS = {
   timers: 'Timers',
   picker: 'Random Player Picker',
-  status: 'Status Effects',
   score: 'Score Tracker'
 };
 

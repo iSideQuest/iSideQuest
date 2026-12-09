@@ -24,7 +24,7 @@ function arm() {
 }
 
 // Layers that must not be closed by Back (they need a real answer, or are not pop-ups)
-const SKIP = new Set(['room-invite-popup', 'friend-request-popup', 'overlay-kb', 'dnd-overlay', 'shared-reveal-overlay', 'status-alert-overlay']);
+const SKIP = new Set(['room-invite-popup', 'friend-request-popup', 'overlay-kb', 'shared-reveal-overlay']);
 
 // What each screen's Back does (the button's onclick, matched loosely)
 const SCREEN_BACK = {

@@ -7,12 +7,11 @@ export const FEATURE_DEFS_GRID = [
   { key: 'rounds',  icon: '🔢', name: 'Rounds',         hasSettings: true,  settingKey: 'rounds',  var: 'featureRoundsEnabled' , creatorOnly: true },
   { key: 'undo',    icon: '↩️', name: 'Undo Pass',      hasSettings: false, var: 'featureUndoEnabled' },
   { key: 'timers',  icon: '⏱️', name: 'Timers',         hasSettings: true,  settingKey: 'timers',  var: 'featureTimersEnabled' },
-  { key: 'dnd',     icon: '⚔️', name: 'D&D',            hasSettings: false, var: 'featureDndEnabled' },
   { key: 'playerSkip', icon: '⏭️', name: 'Player Skip', hasSettings: false, var: 'featurePlayerSkipEnabled' }
 ];
 // Shelved for now — hidden from Step 3 and presets for every account
 // undo + playerSkip are built in since v524: always on, no tile in Step 3 / mid-game / presets
-export const HIDDEN_FEATURES = ['timers', 'dnd', 'undo', 'playerSkip'];
+export const HIDDEN_FEATURES = ['timers', 'undo', 'playerSkip'];
 
 export const FEATURE_INFO = {
   nudge: {
@@ -38,10 +37,6 @@ export const FEATURE_INFO = {
   undo: {
     title: 'Undo Pass',
     body: `Allow players to undo their last turn pass.\n\nAfter a player passes their turn, an "Undo Pass" button appears on their screen. They can tap it to take their turn back and become the active player again.\n\nThe button disappears once the next player ends their turn. Great for accidental taps!`
-  },
-  dnd: {
-    title: 'D&D',
-    body: `Add D&D-style turn components to your game.\n\nWhen enabled, each player's turn includes structured phases like Actions, Bonus Actions, Movement, and Reactions — just like in Dungeons & Dragons.\n\nPerfect for tabletop RPG sessions where you want to track turn structure alongside your board game night.`
   },
   playerSkip: {
     title: 'Skip Player',

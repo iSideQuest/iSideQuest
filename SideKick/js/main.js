@@ -1,7 +1,7 @@
 // js/main.js — SideKick app core (moved out of index.html).
 // Feature modules live beside this file; see js/MODULES.md for the map.
 import { configureSoundServices, playTurnSound, releaseWakeLock, requestWakeLock, resetOrientation, soundMode, soundModeIcon, speakName, updateSoundButtons } from './sound.js?v=346';
-import { I18N_STRINGS } from './i18n-data.js?v=348';
+import { I18N_STRINGS } from './i18n-data.js?v=349';
 import { configureCollectionStore, loadCollection } from './collection-store.js?v=353';
 import { clearShelfFilters, closeCollectionShelf, configureShelf, openCollectionShelf, openShelfGameDetail, pickRandomShelfGame, renderShelf } from './collection-shelf.js?v=16';
 import { closeLootShelf, configureLootShelf, openLootShelf, renderLootShelf } from './loot-shelf.js?v=5';
@@ -14,7 +14,7 @@ import { onGameOver, renderRoomGame, savePlayCopy, startUpdates } from './play-l
 import { renderPick } from './game-pick.js';
 import { clearSkipIfGame, renderLobbyV2 } from './lobby-v2.js';
 import './friends-screen.js';
-import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=351';
+import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=352';
 import { NAMED_THEMES, applyFullTheme, applyTheme, closeMyAwards, closeThemesOverlay, openMyAwards, openThemesOverlay, resetThemeToDefault, selectTheme, toggleTheme, updateDirArrows } from './theme.js?v=359';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { get, getDatabase, goOffline, goOnline, onValue, ref, remove, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
@@ -24,7 +24,6 @@ import { isCreatorUser, isCreatorByEmail, CREATOR_UIDS } from './creators.js'; /
 import { getSavedAvatar, getSavedColor, getSavedName, renderAccountMode } from './account.js';
 import { deleteVoicePreset, getVoicePresets, loadVoicePresetsFromFirebase, normalizePhrase, saveVoicePreset, syncProfileFromFirebase } from './profile-sync.js';
 import './info-overlays.js';
-import './practice.js';
 import { isImageAvatar, roomAvatarSelection, setAvatarEl, setAvatarLabel, set_roomAvatarSelection, updateAccountButtonUI } from './avatars-profile.js';
 import { renderBuzzScreen, startBuzzListener, stopBuzzListener } from './speed-round.js';
 import { commitTurnTime, handleCeremonyState, hideAllAwardOverlays, initTimersForTurn, showGameOver, stopTimerTick, syncTimersFromRoom, timerTurn } from './timers-ceremony.js';
@@ -45,7 +44,6 @@ import { buildOrderedPlayers, renderLobbyList } from './lobby-render.js';
 import { cleanupListeners, renderWaitingLobbyList } from './scrollbars.js';
 import { handleVPCeremonyState, rdDialInit, showRoundVPEntryOverlay, showVPEntryOverlay } from './victory-points.js';
 import './drag-reorder.js';
-import './dnd.js';
 import './dialog.js';
 // Utility: escape HTML
 export function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -195,7 +193,6 @@ function requireHostAccount() {
 // ── Account overlay, sign-in/up, local profile getters/setters → js/account.js
 // ── Firebase profile sync + voice presets → js/profile-sync.js
 // ── Preset room, upgrade/info/video/donate/contact overlays, stand-in players → js/info-overlays.js
-// ── Practice Solo mode → js/practice.js
 // ── Avatar categories/picker, name overlay, edit profile → js/avatars-profile.js
 // ── TURN MODE SELECTION ─────────────────────────
 
@@ -310,7 +307,6 @@ async function createSpeedRoundRoom() {
       nudgeMode: 'multi',
       awards: featureAwardsEnabled,
       victoryPoints: featureVPEnabled,
-      dndTurnComponents: featureDndEnabled,
       timers: featureTimersEnabled,
       timerTurnOn: false,
       timerTurnVisible: false,
@@ -352,7 +348,6 @@ export let featureNudgeEnabled = false;
 export let featureAwardsEnabled = false;
 export let featureVPEnabled = false;
 export let vpHighestWins = true; // true = highest wins, false = lowest wins
-export let featureDndEnabled = false;
 export let featureRoundsEnabled = false;
 export let featureUndoEnabled = true;   // built in since v524 (no longer a Step 3 feature)
 export let roundsTotal = 3;    // total rounds configured by host
@@ -424,13 +419,6 @@ export function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-'+id).classList.add('active');
   if (id !== 'join') requestAnimationFrame(rescaleCurrentScreen);
-  // Hide D&D overlay whenever leaving the active turn screen
-  if (id !== 'active') {
-    const dndOv = document.getElementById('dnd-overlay');
-    const dndCf = document.getElementById('dnd-confirm-overlay');
-    if (dndOv) dndOv.style.display = 'none';
-    if (dndCf) dndCf.style.display = 'none';
-  }
   // Stop buzz listener when leaving game screens entirely
   if (id !== 'buzz' && id !== 'active' && id !== 'waiting') {
     stopBuzzListener();
@@ -990,14 +978,13 @@ function resetCreateWizardState() {
   speedRoundsTotal = 10;
   _selectedClassicDir = '';
   _selectedSpeedMode  = '';
-  ['feature-nudge-toggle','feature-awards-toggle','feature-timers-toggle','feature-vp-toggle','feature-status-toggle','feature-dnd-toggle','feature-rounds-toggle'].forEach(id => {
+  ['feature-nudge-toggle','feature-awards-toggle','feature-timers-toggle','feature-vp-toggle','feature-rounds-toggle'].forEach(id => {
     const el = document.getElementById(id); if (el) el.checked = false;
   });
   featureNudgeEnabled  = false;
   featureAwardsEnabled = false;
   featureVPEnabled     = false;
   vpHighestWins = true;
-  featureDndEnabled    = false;
   featureTimersEnabled = false;
   featureRoundsEnabled = false;
   featureUndoEnabled   = true;  // Undo Pass and Skip Player are always on
@@ -1447,7 +1434,6 @@ window.createRoom = async function() {
       nudgeMode: featureNudgeEnabled ? (document.querySelector('input[name="nudge-mode"]:checked')?.value || 'multi') : 'multi',
       awards: featureAwardsEnabled,
       victoryPoints: featureVPEnabled,
-      dndTurnComponents: featureDndEnabled,
       timers: featureTimersEnabled,
       timerTurnOn:          featureTimersEnabled && document.getElementById('timer-turn-on').checked,
       timerTurnVisible:     document.getElementById('timer-turn-visible').checked,
@@ -1933,7 +1919,6 @@ window.startNewGameSetup = async function() {
     'feature-nudge-toggle': featureNudgeEnabled,
     'feature-awards-toggle': featureAwardsEnabled,
     'feature-vp-toggle': featureVPEnabled,
-    'feature-dnd-toggle': featureDndEnabled,
     'feature-rounds-toggle': featureRoundsEnabled,
     'feature-timers-toggle': featureTimersEnabled
   };
@@ -1985,7 +1970,6 @@ window.startNewGame = async function() {
   updates[`rooms/${roomCode}/features/awards`] = featureAwardsEnabled;
   updates[`rooms/${roomCode}/features/victoryPoints`] = featureVPEnabled;
   updates[`rooms/${roomCode}/features/vpHighestWins`] = vpHighestWins;
-  updates[`rooms/${roomCode}/features/dndTurnComponents`] = featureDndEnabled;
   updates[`rooms/${roomCode}/features/timers`] = featureTimersEnabled;
   updates[`rooms/${roomCode}/features/timerTurnOn`] = featureTimersEnabled && document.getElementById('timer-turn-on').checked;
   updates[`rooms/${roomCode}/features/timerTurnVisible`] = document.getElementById('timer-turn-visible').checked;
@@ -2103,7 +2087,6 @@ export function listenGameState() {
     featureAwardsEnabled = !!roomFeatures.awards;
     featureVPEnabled              = !!roomFeatures.victoryPoints;
     vpHighestWins                 = roomFeatures.vpHighestWins !== false;
-    featureDndEnabled             = !!roomFeatures.dndTurnComponents;
     featureTimersEnabled          = !!roomFeatures.timers;
     featureRoundsEnabled          = !!roomFeatures.rounds;
     roundsTotal                   = roomFeatures.roundsTotal || 3;
@@ -2239,7 +2222,7 @@ export function listenGameState() {
       if (turnChanged || firstTurn) initTimersForTurn(room, true);
       else syncTimersFromRoom(room);
       clearNudgeTimer();
-      // Undo is also offered here: as host covering a stand-in (e.g. practice),
+      // Undo is also offered here: as host covering a stand-in player,
       // the previous player can be you while this screen is showing.
       const undoBtnA = document.getElementById('undo-turn-btn-active');
       if (undoBtnA) undoBtnA.classList.toggle('visible', canUndoFor(room));
@@ -2630,7 +2613,6 @@ window.goBackToCreate = async function() {
     'feature-nudge-toggle': featureNudgeEnabled,
     'feature-awards-toggle': featureAwardsEnabled,
     'feature-vp-toggle': featureVPEnabled,
-    'feature-dnd-toggle': featureDndEnabled,
     'feature-rounds-toggle': featureRoundsEnabled,
     'feature-timers-toggle': featureTimersEnabled
   };
@@ -2694,7 +2676,6 @@ window.saveRoomChanges = async function() {
   updates[`rooms/${roomCode}/features/victoryPoints`] = featureVPEnabled;
   updates[`rooms/${roomCode}/features/vpHighestWins`] = vpHighestWins;
 
-  updates[`rooms/${roomCode}/features/dndTurnComponents`] = featureDndEnabled;
   updates[`rooms/${roomCode}/features/timers`] = featureTimersEnabled;
   updates[`rooms/${roomCode}/features/timerTurnOn`] = featureTimersEnabled && document.getElementById('timer-turn-on').checked;
   updates[`rooms/${roomCode}/features/timerTurnVisible`] = document.getElementById('timer-turn-visible').checked;
@@ -2749,7 +2730,6 @@ window.closeRoom = async function() {
 // ── Custom side scrollbars → js/scrollbars.js
 // ── Victory points entry, dials, calculator, VP ceremony → js/victory-points.js
 // ── Drag to reorder → js/drag-reorder.js
-// ── D&D turn components → js/dnd.js
 // ── GLOBAL ERROR HANDLER ─────────────────────────
 export function showErrorToast(msg) {
   const t = document.getElementById('error-toast');
@@ -2848,7 +2828,7 @@ for (const [_name, _getter] of Object.entries(_tourStateGetters)) {
 // Load tours module now that globals are exposed
 (async () => {
   try {
-    const tours = await import('./tours.js?v=382');
+    const tours = await import('./tours.js?v=383');
     if (tours.tourPickVoice) window.configureToursSound = () => {
       configureSoundServices({ haptic, getLanguage: () => window.lang || 'en', pickVoice: tours.tourPickVoice });
     };
@@ -2871,7 +2851,6 @@ export function set_featureNudgeEnabled(v) { return (featureNudgeEnabled = v); }
 export function set_featureAwardsEnabled(v) { return (featureAwardsEnabled = v); }
 export function set_featureVPEnabled(v) { return (featureVPEnabled = v); }
 export function set_vpHighestWins(v) { return (vpHighestWins = v); }
-export function set_featureDndEnabled(v) { return (featureDndEnabled = v); }
 export function set_featureRoundsEnabled(v) { return (featureRoundsEnabled = v); }
 export function set_featureUndoEnabled(v) { return (featureUndoEnabled = v); }
 export function set_roundsTotal(v) { return (roundsTotal = v); }

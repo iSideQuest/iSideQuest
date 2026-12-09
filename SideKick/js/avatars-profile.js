@@ -207,11 +207,11 @@ window.closeNameOverlay = function() {
   let vhListener = null;
 
   function findOverlay(el) {
-    return el.closest('.tools-overlay, .avatar-overlay, .color-picker-overlay, .rng-overlay, .timer-overlay, .picker-overlay, .feature-settings-overlay, .info-overlay, .turn-mode-overlay, .duel-overlay, .status-overlay, .themes-overlay, .saved-screen, .vp-overlay, #password-gate, #setup-overlay, #add-friend-overlay, #remove-friend-confirm, #app-dialog-overlay, #friends-overlay, #invite-friends-overlay');
+    return el.closest('.tools-overlay, .avatar-overlay, .color-picker-overlay, .rng-overlay, .timer-overlay, .picker-overlay, .feature-settings-overlay, .info-overlay, .turn-mode-overlay, .duel-overlay, .themes-overlay, .saved-screen, .vp-overlay, #password-gate, #setup-overlay, #add-friend-overlay, #remove-friend-confirm, #app-dialog-overlay, #friends-overlay, #invite-friends-overlay');
   }
   function findModal(overlay) {
     if (!overlay) return null;
-    return overlay.querySelector('.tools-modal, .avatar-modal, .auth-modal, .color-picker-modal, .rng-modal, .timer-modal, .picker-modal, .info-modal, .feature-settings-modal, .turn-mode-modal, .duel-modal, .status-modal, .themes-modal, .vp-modal, #name-modal, [id$="-modal"]') || overlay.querySelector('div:not(.tools-overlay):not(.avatar-overlay) > div');
+    return overlay.querySelector('.tools-modal, .avatar-modal, .auth-modal, .color-picker-modal, .rng-modal, .timer-modal, .picker-modal, .info-modal, .feature-settings-modal, .turn-mode-modal, .duel-modal, .themes-modal, .vp-modal, #name-modal, [id$="-modal"]') || overlay.querySelector('div:not(.tools-overlay):not(.avatar-overlay) > div');
   }
 
   function repositionModal() {

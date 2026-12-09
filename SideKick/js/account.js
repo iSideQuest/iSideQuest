@@ -240,7 +240,7 @@ window.confirmSignOut = async function() {
 // Account was left open) before switching screens, so the button always
 // visibly takes you home.
 window.backToHomeFromProfile = function() {
-  ['account-overlay','resume-overlay','tools-overlay','rng-overlay','timer-overlay','picker-overlay','status-menu-overlay','status-alert-overlay','features-config-overlay','settings-overlay','themes-overlay','avatar-overlay','name-overlay','edit-profile-overlay','edit-profile-avatar-overlay','room-avatar-overlay','tutorial-overlay','my-awards-overlay','features-help-overlay','collection-overlay','collection-edit-overlay','duel-screen'].forEach(id => {
+  ['account-overlay','resume-overlay','tools-overlay','rng-overlay','timer-overlay','picker-overlay','features-config-overlay','settings-overlay','themes-overlay','avatar-overlay','name-overlay','edit-profile-overlay','edit-profile-avatar-overlay','room-avatar-overlay','tutorial-overlay','my-awards-overlay','features-help-overlay','collection-overlay','collection-edit-overlay','duel-screen'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('show');
   });
