@@ -384,3 +384,40 @@ body.lib-open { overflow: hidden; }
 .lib-report-link { align-self: center; margin-top: 10px; min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--muted, #9c9ab8); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #library .lib-textarea { height: 84px; padding: 12px 14px; resize: none; font-weight: 500; font-size: 15px; line-height: 1.4; }
 #library .lib-primary:disabled { opacity: 0.45; cursor: default; }
+
+/* ── Find a Game tile: black strip (rank/heart, rating) + picture + black info band ──
+   Sizes come from the grid (library.js framedTile): --lib-f side frame, --lib-strip, --lib-band.
+   The picture keeps the tile shape photos are cropped to. */
+.lib-framed { background: #000; padding: 0 var(--lib-f, 4px); gap: 0; border-color: rgba(255,255,255,0.10); }
+.lib-strip { flex: none; height: var(--lib-strip, 22px); display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 3px; min-width: 0; }
+.lib-strip-left { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
+.lib-strip .lib-heart { width: clamp(12px, 11cqi, 18px); height: clamp(12px, 11cqi, 18px); }
+.lib-strip .lib-rate { background: transparent; padding: 0; font-size: clamp(10.5px, 10cqi, 14px); gap: 3px; }
+.lib-strip .lib-rate svg { width: clamp(10px, 9cqi, 15px); height: clamp(10px, 9cqi, 15px); }
+.lib-strip .lib-rank { min-width: 18px; height: 18px; font-size: 11px; }
+.lib-art { position: relative; flex: 1; min-height: 0; border-radius: clamp(6px, 7cqi, 10px); overflow: hidden; display: flex; padding: clamp(5px, 5cqi, 9px); box-sizing: border-box; }
+.lib-art .lib-cover-mid { width: 100%; }
+.lib-art.lib-cover-photo .lib-cover-shade { background: linear-gradient(transparent 50%, rgba(0,0,0,0.75)); }
+.lib-band { flex: none; height: var(--lib-band, 36px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; min-width: 0; }
+.lib-band-type { display: inline-flex; align-items: center; gap: 4px; font-size: clamp(8.5px, 7.5cqi, 11px); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #c9c6e4; white-space: nowrap; }
+.lib-band-type i { width: 6px; height: 6px; border-radius: 3px; flex: none; background: #9c9ab8; }
+.lib-band-type .lib-dot-competitive { background: #ff8a5c; }
+.lib-band-type .lib-dot-coop { background: #4fd1a5; }
+.lib-band-type .lib-dot-party { background: #f2c14e; }
+.lib-band-type .lib-dot-teams { background: #6fa8ff; }
+.lib-band-type .lib-dot-solo { background: #c49bff; }
+.lib-band-meta { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: clamp(9px, 9.8cqi, 13.5px); font-weight: 800; white-space: nowrap; max-width: 100%; overflow: hidden; }
+.lib-band-meta > span { display: inline-flex; align-items: center; gap: 3px; }
+.lib-band-icon { display: none; width: 1em; height: 1em; color: #9c9ab8; flex: none; }
+.lib-page-icons .lib-band-icon { display: block; }
+.lib-page-icons .lib-band-meta { gap: 8px; }
+@container (min-height: 230px) { .lib-band { gap: 4px; } }
+
+/* Short phones: Tonight filters in one row; each opens a sheet of choices */
+.lib-tonight-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 20px 8px; flex: none; }
+.lib-drop { height: 40px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: var(--text, #f0eeff); font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.lib-drop > span { color: var(--muted, #9c9ab8); font-weight: 700; }
+.lib-drop.on { border-color: var(--accent-light, #a07ee0); background: rgba(124,92,191,0.35); }
+.lib-drop svg { flex: none; }
+.lib-sheet-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; }
+.lib-sheet-pills .lib-pill { height: 48px; border-radius: 24px; font-size: 16px; }

@@ -89,6 +89,19 @@ export function coverHTML(g, opts = {}) {
     return '<div class="' + cls + ' lib-cover-bare" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '"><span class="lib-cover-mid"><span class="lib-cover-name">' + esc(g.name) + '</span></span>' + badge + '</div>';
   }
   const r = ratingNum(g);
+  if (opts.framed) {
+    // Find a Game tile: black strip (rank/heart left, rating right) above the
+    // picture, black band (type, players, time) below it. Only the name sits on the art.
+    const strip = '<div class="lib-strip"><span class="lib-strip-left">' + (opts.rank ? '<span class="lib-rank">#' + opts.rank + '</span>' : '') + (opts.fav ? HEART : '') + '</span>'
+      + (r ? '<span class="lib-rate" aria-label="Rated ' + r + ' of 5">' + STAR_SMALL + r + '</span>' : '') + '</div>';
+    const name = '<span class="lib-cover-mid"><span class="lib-cover-name">' + esc(g.name) + '</span></span>';
+    const art = usesPhoto(g)
+      ? '<div class="lib-art lib-cover-photo' + (photoSquare(g) ? ' lib-photo-square' : '') + '"><img src="' + esc(g.photo) + '" alt=""><div class="lib-cover-shade"></div>' + name + '</div>'
+      : '<div class="lib-art" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '">' + name + '</div>';
+    const meta = [[ICON.person, playersLabel(g)], [ICON.clock, timeLabel(g)]].filter(x => x[1]).map(([icon, t]) => '<span>' + icon + esc(t) + '</span>').join('');
+    const band = '<div class="lib-band">' + (TYPE_LABEL[type] ? '<span class="lib-band-type"><i class="lib-dot-' + (type || 'none') + '"></i>' + esc(TYPE_LABEL[type]) + '</span>' : '') + (meta ? '<span class="lib-band-meta">' + meta + '</span>' : '') + '</div>';
+    return '<div class="lib-cover lib-framed' + (opts.picked ? ' lib-picked' : '') + '">' + strip + art + band + '</div>';
+  }
   const top = '<div class="lib-cover-top">'
     + (opts.rank ? '<span class="lib-rank">#' + opts.rank + '</span>' : '<span class="lib-cover-type">' + esc(TYPE_LABEL[type]) + '</span>')
     + '<span class="lib-marks">' + (opts.fav ? HEART : '') + (r ? '<span class="lib-rate" aria-label="Rated ' + r + ' of 5">' + STAR_SMALL + r + '</span>' : '') + '</span></div>';
@@ -124,6 +137,7 @@ const st = {
   add: null, // { step:'search'|'confirm'|'done', query, results, draft, coverMode }
   edit: null, // { id, draft, error }
   filtersOpen: false,
+  fpick: null, // short phones: which Tonight filter's sheet is open
   list: 'all',        // Shelf: 'all' or a list id
   sortOpen: false,
   sorts: {},          // { browse, shelf, 'list:<id>' } → sort key
@@ -210,6 +224,13 @@ function renderSheets() {
       + (n.renameId ? '' : '<button class="lib-check-row" role="switch" aria-checked="' + !!n.ranked + '" data-act="new-ranked"><span><strong>Ranked list</strong><span>Number the games #1, #2… and drag to reorder</span></span><span class="lib-switch' + (n.ranked ? ' on' : '') + '"></span></button>')
       + '<p class="lib-note">New lists are private. You can show one on your profile from its settings.</p>'
       + '<button class="lib-primary" data-act="new-save">' + (n.renameId ? 'Save name' : 'Create list') + '</button></section>';
+  }
+  if (st.fpick) {
+    const row = TONIGHT.find(r => r[0] === st.fpick);
+    if (row) return sheetHead(row[1], 'fpick-close')
+      + '<div class="lib-sheet-pills">' + pills(row[2], st[row[0]], row[0]) + '</div>'
+      + (row[0] === 'players' && st.players ? '<button class="lib-secondary" data-act="players" data-v="' + st.players + '">Any number of players</button>' : '')
+      + '</section>';
   }
   if (st.sortOpen) {
     const cur = currentSort();
@@ -349,8 +370,25 @@ const ICON = {
   grip: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
   play: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>',
   chevron: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  person: '<svg class="lib-band-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>',
+  clock: '<svg class="lib-band-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  down: '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
   check: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg>',
 };
+// Tonight filters: [state key, label, [value, text] choices]
+const TONIGHT = [
+  ['players', 'Players', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6+']]],
+  ['time', 'Time', [[0, 'Any'], [30, '30m'], [60, '1h'], [120, '2h']]],
+  ['type', 'Type', [['all', 'All'], ['coop', 'Co-op'], ['competitive', 'Versus'], ['party', 'Party']]],
+];
+// Short screens get the one-row Tonight filters (see render).
+function shortScreen() { return (window.innerHeight || 800) < 700; }
+let wasShort = null;
+window.addEventListener('resize', () => {
+  const now = shortScreen();
+  if (wasShort === null) { wasShort = now; return; }
+  if (now !== wasShort) { wasShort = now; if (st.open && !st.gameId && !st.add && !st.edit && st.view !== 'shelf') render(); }
+});
 function pills(list, current, act) {
   return list.map(([v, l]) => '<button class="lib-pill' + (current === v ? ' on' : '') + '" aria-pressed="' + (current === v) + '" data-act="' + act + '" data-v="' + v + '">' + l + '</button>').join('');
 }
@@ -388,11 +426,19 @@ function render() {
     + '<button data-act="view" data-v="browse" aria-pressed="' + !shelf + '" class="' + (shelf ? '' : 'on') + '">' + ICON.filters + '<span>Find a Game</span></button>'
     + '<button data-act="view" data-v="shelf" aria-pressed="' + shelf + '" class="' + (shelf ? 'on' : '') + '">' + ICON.grid + '<span>Display Shelf</span></button></div>';
   if (!shelf) {
-    h += '<section class="lib-tonight" aria-label="Tonight filters">'
-      + '<div class="lib-row"><span>Players</span><div>' + pills([[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6+']], st.players, 'players') + '</div></div>'
-      + '<div class="lib-row"><span>Time</span><div>' + pills([[0, 'Any'], [30, '30m'], [60, '1h'], [120, '2h']], st.time, 'time') + '</div></div>'
-      + '<div class="lib-row"><span>Type</span><div>' + pills([['all', 'All'], ['coop', 'Co-op'], ['competitive', 'Versus'], ['party', 'Party']], st.type, 'type') + '</div></div>'
-      + '</section>';
+    if (shortScreen()) {
+      // Short phones: one row of buttons; each opens its choices in a sheet,
+      // which leaves room for 2 rows of full-size tiles.
+      h += '<div class="lib-tonight-row" role="group" aria-label="Tonight filters">' + TONIGHT.map(([key, label, opts]) => {
+        const cur = opts.find(o => o[0] === st[key]);
+        const on = key === 'type' ? st.type !== 'all' : !!st[key];
+        return '<button class="lib-drop' + (on ? ' on' : '') + '" data-act="fpick" data-v="' + key + '" aria-haspopup="dialog"><span>' + label + '</span>' + (cur ? cur[1] : 'Any') + ICON.down + '</button>';
+      }).join('') + '</div>';
+    } else {
+      h += '<section class="lib-tonight" aria-label="Tonight filters">'
+        + TONIGHT.map(([key, label, opts]) => '<div class="lib-row"><span>' + label + '</span><div>' + pills(opts, st[key], key) + '</div></div>').join('')
+        + '</section>';
+    }
     const more = moreFilterCount();
     h += '<div class="lib-fit"><span>' + (list.length === all.length ? (all.length ? 'All ' + all.length + ' games' : '') : list.length + ' of ' + all.length + ' fit tonight') + '</span>'
       + (st.players || st.time || st.type !== 'all' || st.search || more ? '<button data-act="clear">Clear</button>' : '')
@@ -420,6 +466,13 @@ function render() {
   if (input && st.searching) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
 }
 
+// Find a Game tile parts for a tile this wide: side frame, top strip, info band.
+function framedTile(w, ratio) {
+  const f = Math.max(3, Math.round(w * 0.035));
+  const strip = Math.round(Math.min(30, Math.max(20, w * 0.19)));
+  const band = Math.round(Math.min(48, Math.max(32, w * 0.33)));
+  return { f, strip, band, h: (w - f * 2) * ratio + strip + band };
+}
 // Whole covers only: work out how many fit on one page, then build pages.
 let pageCount = 0;
 let pagerObserver = null, observedPager = null, lastPagerSize = '';
@@ -463,11 +516,14 @@ function layoutPages() {
   if (browse) {
     // Find a Game keeps the tile shape photos are cropped to: 2 rows, centred.
     // On a short phone the tiles get a little smaller (same shape) to fit 2 rows.
+    // Each tile = black strip + the picture (that shape) + black info band, so the
+    // tile is taller than the picture; tiles narrow only when 2 rows won't fit.
     const ratio = tileShape.h / tileShape.w;
     const twoRowH = (H - padY * 2 - gap) / 2;
-    rows = twoRowH >= 90 ? 2 : 1;
-    tileH = Math.min(tileW * ratio, rows === 2 ? twoRowH : H - padY * 2);
-    tileW = tileH / ratio;
+    rows = twoRowH >= 110 ? 2 : 1;
+    const maxH = rows === 2 ? twoRowH : H - padY * 2;
+    while (tileW > 50 && framedTile(tileW, ratio).h > maxH) tileW -= 1;
+    tileH = framedTile(tileW, ratio).h;
   } else {
     // The Shelf fills its space with 4 rows.
     rows = Math.max(1, Math.min(4, Math.floor((H - padY * 2 + gap) / (minTileH + gap))));
@@ -482,10 +538,12 @@ function layoutPages() {
   const pages = [];
   for (let i = 0; i < list.length;) { const n = crown && !i ? perPage - 2 : perPage; pages.push(list.slice(i, i + n)); i += n; }
   pageCount = pages.length;
-  const tpl = 'grid-template-columns:repeat(' + cols + ',' + tileW.toFixed(1) + 'px);grid-auto-rows:' + tileH.toFixed(1) + 'px;gap:' + gap + 'px;padding:' + padY + 'px ' + padX + 'px;' + (browse ? 'align-content:center;' : '');
+  const ft = browse ? framedTile(tileW, tileShape.h / tileShape.w) : null;
+  const tpl = 'grid-template-columns:repeat(' + cols + ',' + tileW.toFixed(1) + 'px);grid-auto-rows:' + tileH.toFixed(1) + 'px;gap:' + gap + 'px;padding:' + padY + 'px ' + padX + 'px;'
+    + (browse ? 'align-content:center;--lib-f:' + ft.f + 'px;--lib-strip:' + ft.strip + 'px;--lib-band:' + ft.band + 'px;' : '');
   watchPager(pager);
-  pager.innerHTML = pages.map((pg, i) => '<div class="lib-page" style="' + tpl + '" aria-label="Page ' + (i + 1) + ' of ' + pages.length + '">'
-    + pg.map((g, j) => { const rk = rankOf(g); const place = crown && !i ? (j === 0 ? ' style="grid-column:2"' : j === 1 ? ' style="grid-column-start:1"' : '') : ''; return '<button class="lib-tile"' + place + ' data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id), bare: st.view === 'shelf' }) + '</button>'; }).join('')
+  pager.innerHTML = pages.map((pg, i) => '<div class="lib-page' + (browse && tileW >= 135 ? ' lib-page-icons' : '') + '" style="' + tpl + '" aria-label="Page ' + (i + 1) + ' of ' + pages.length + '">'
+    + pg.map((g, j) => { const rk = rankOf(g); const place = crown && !i ? (j === 0 ? ' style="grid-column:2"' : j === 1 ? ' style="grid-column-start:1"' : '') : ''; return '<button class="lib-tile"' + place + ' data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id), bare: st.view === 'shelf', framed: browse }) + '</button>'; }).join('')
     + '</div>').join('');
   fitCoverNames(pager);
   st.page = Math.min(st.page, pages.length - 1);
@@ -980,7 +1038,7 @@ export async function openLibrary() {
   const el = root();
   if (!el) return;
   try { st.view = localStorage.getItem(PREF_KEY) === 'shelf' ? 'shelf' : 'browse'; } catch {}
-  st.open = true; st.gameId = null; st.add = null; st.edit = null; st.crop = null; st.filtersOpen = false; st.page = 0; st.picked = null;
+  st.open = true; st.gameId = null; st.add = null; st.edit = null; st.crop = null; st.filtersOpen = false; st.fpick = null; st.page = 0; st.picked = null;
   st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null;
   try { st.sorts = JSON.parse(localStorage.getItem(SORT_KEY) || '{}') || {}; } catch { st.sorts = {}; }
   try { st.list = localStorage.getItem(LIST_KEY) || 'all'; } catch { st.list = 'all'; }
@@ -1310,7 +1368,7 @@ function renderCrop() {
     + '<button class="' + (sq ? '' : 'on') + '" aria-pressed="' + !sq + '" data-act="ed-crop-shape" data-v="tall">Tall</button>'
     + '<button class="' + (sq ? 'on' : '') + '" aria-pressed="' + sq + '" data-act="ed-crop-shape" data-v="square">Square</button></div>'
     + '<div class="lib-crop-preview">'
-    + '<div class="lib-crop-tile" id="crop-tile" style="width:' + tileShape.w + 'px;height:' + tileShape.h + 'px">' + coverHTML(show) + '</div>'
+    + (() => { const ft = framedTile(tileShape.w, tileShape.h / tileShape.w); return '<div class="lib-crop-tile" id="crop-tile" style="width:' + tileShape.w + 'px;height:' + Math.round(ft.h) + 'px;--lib-f:' + ft.f + 'px;--lib-strip:' + ft.strip + 'px;--lib-band:' + ft.band + 'px">' + coverHTML(show, { framed: true }) + '</div>'; })()
     + '<div class="lib-crop-note"><strong>How it looks in your Library</strong><span>Drag to move. Drag a corner or pinch to resize.</span></div></div>'
     + '<div class="lib-two"><button class="lib-secondary" data-act="ed-crop-cancel">Cancel</button><button class="lib-primary" data-act="ed-crop-use">Use photo</button></div></div>';
   return h + '</div>';
@@ -1578,9 +1636,11 @@ async function onClick(e) {
     case 'view': st.view = v; st.page = 0; st.searching = false; try { localStorage.setItem(PREF_KEY, v); } catch {} break;
     case 'search': st.searching = true; break;
     case 'search-close': st.searching = false; st.search = ''; resetPages(); break;
-    case 'players': st.players = st.players === num ? 0 : num; resetPages(); break;
-    case 'time': st.time = num; resetPages(); break;
-    case 'type': st.type = v; resetPages(); break;
+    case 'players': st.players = st.players === num ? 0 : num; st.fpick = null; resetPages(); break;
+    case 'time': st.time = num; st.fpick = null; resetPages(); break;
+    case 'type': st.type = v; st.fpick = null; resetPages(); break;
+    case 'fpick': st.fpick = v; break;
+    case 'fpick-close': st.fpick = null; break;
     case 'clear': st.players = 0; st.time = 0; st.type = 'all'; st.search = ''; st.cats.clear(); st.mechs.clear(); st.favorites = false; resetPages(); break;
     case 'filters': st.filtersOpen = true; break;
     case 'filters-close': st.filtersOpen = false; st.page = 0; break;
@@ -1843,6 +1903,7 @@ function onKey(e) {
     if (st.filtersOpen) st.filtersOpen = false;
     else if (st.newList) st.newList = null;
     else if (st.sortOpen) st.sortOpen = false;
+    else if (st.fpick) st.fpick = null;
     else if (st.saveSheet) st.saveSheet = false;
     else if (st.report) st.report = null;
     else if (st.pickFor) st.pickFor = null;
