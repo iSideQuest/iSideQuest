@@ -1,0 +1,96 @@
+/* quick-game.css — "Play a quick game" (js/quick-game.js): the Tour chooser,
+   the host guide coach, and the Bank or Bust panel on the real turn screens. */
+
+/* ── Tour chooser ── */
+#qg-choose { position: fixed; inset: 0; z-index: 9700; display: none; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; }
+#qg-choose.show { display: flex; }
+.qg-choose-back { position: absolute; inset: 0; background: rgba(0,0,0,0.66); }
+.qg-choose-card { position: relative; width: 100%; max-width: 420px; box-sizing: border-box; background: #15141d; border: 1px solid rgba(255,255,255,0.12); border-radius: 26px; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 12px; color: #f0eeff; box-shadow: 0 16px 48px rgba(0,0,0,0.6); animation: qg-in 0.25s ease-out; }
+.qg-choose-card h2 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+.qg-choose-card .qg-sub { font-size: 13px; font-weight: 600; color: #9c9ab8; }
+.qg-choose-head { min-height: 44px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 0 48px; }
+:where(#qg-choose) button { width: auto; margin: 0; padding: 0; text-transform: none; letter-spacing: 0; box-shadow: none; font-family: inherit; }
+#qg-choose .qg-big { min-height: 120px; border-radius: 22px; display: flex; align-items: center; gap: 16px; padding: 16px; text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; transition: transform 0.12s; }
+#qg-choose .qg-big:active { transform: scale(0.97); }
+#qg-choose .qg-big-tour { border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: #f0eeff; }
+#qg-choose .qg-big-play { border: 0; background: var(--accent, #7c5cbf); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.35); }
+.qg-big-ic { flex: none; width: 64px; height: 64px; border-radius: 20px; background: rgba(124,92,191,0.22); color: #b9a3ee; display: flex; align-items: center; justify-content: center; }
+.qg-big-ic svg { width: 32px; height: 32px; }
+.qg-big-text { display: flex; flex-direction: column; gap: 4px; }
+.qg-big-text strong { font-size: 19px; font-weight: 900; }
+.qg-big-text span { font-size: 13px; font-weight: 600; line-height: 1.35; opacity: 0.88; }
+
+/* ── The die ── */
+.qg-die { flex: none; width: 64px; height: 64px; border-radius: 16px; background: #f7f3ea; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); padding: 10px; box-sizing: border-box; box-shadow: 0 6px 16px rgba(0,0,0,0.45); }
+.qg-die i { width: 11px; height: 11px; border-radius: 6px; place-self: center; background: transparent; }
+.qg-die i.on { background: #2a2438; }
+.qg-die.bust { background: #ffe3e3; }
+.qg-die.bust i.on { background: #e5484d; }
+.qg-die.blank i.on { background: rgba(42,36,56,0.18); }
+.qg-die.shake { animation: qg-shake 0.42s ease-out; }
+.qg-choose-card .qg-die { width: 64px; height: 64px; padding: 11px; box-shadow: none; }
+
+/* ── Guide coach (top of screen, over the real wizard / lobby) ── */
+#qg-coach { position: fixed; top: calc(0.75rem + env(safe-area-inset-top, 0px)); left: 0.75rem; right: 0.75rem; max-width: 30rem; margin: 0 auto; z-index: 9500; display: none; background: #15141d; border: 1px solid var(--accent, #7c5cbf); border-radius: 18px; padding: 10px 12px 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); color: #f0eeff; font-family: Inter, system-ui, sans-serif; }
+#qg-coach.show { display: block; animation: qg-in 0.25s ease-out; }
+#qg-coach.nag { animation: qg-nag 0.4s ease-out; border-color: #f87171; }
+.qg-coach-top { display: flex; align-items: center; gap: 8px; }
+.qg-coach-kicker { flex: 1; font-size: 11px; font-weight: 900; letter-spacing: 0.12em; color: #b9a3ee; }
+#qg-coach .qg-coach-x { width: 32px; height: 32px; margin: -4px -4px 0 0; padding: 0; border-radius: 16px; border: 0; background: transparent; color: #9c9ab8; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: none; }
+.qg-coach-x svg { width: 16px; height: 16px; }
+.qg-coach-text { margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.qg-coach-text b { color: #fff; }
+.qg-coach-warn { margin-top: 6px; font-size: 13px; font-weight: 700; color: #fca5a5; display: none; }
+.qg-coach-warn.show { display: block; }
+.qg-dots { display: flex; gap: 4px; margin-top: 8px; }
+.qg-dots i { height: 5px; width: 5px; border-radius: 3px; background: rgba(255,255,255,0.2); }
+.qg-dots i.done { background: var(--accent-light, #b9a3ee); }
+.qg-dots i.on { width: 16px; background: var(--accent, #7c5cbf); }
+/* Ring on the control the guide wants next */
+.qg-focus { position: relative; z-index: 2; box-shadow: 0 0 0 3px #fbbf24, 0 0 0 8px rgba(251,191,36,0.25) !important; border-radius: 14px; animation: qg-ring 1.4s ease-in-out infinite; }
+/* Keep the wizard clear of the coach */
+body.qg-guiding #screen-create .screen-content-scaler, body.qg-guiding #screen-lobby { padding-top: 6.5rem !important; }
+
+/* ── Bank or Bust panel ── */
+.qg-panel { display: none; box-sizing: border-box; background: #121119; border: 1px solid rgba(255,255,255,0.16); border-radius: 18px; padding: 12px; flex-direction: column; gap: 10px; color: #f0eeff; box-shadow: 0 8px 28px rgba(0,0,0,0.5); font-family: Inter, system-ui, sans-serif; text-align: left; }
+body.qg-on .qg-panel { display: flex; }
+#qg-panel-active { position: absolute; left: 12px; right: 12px; bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); max-width: 28rem; margin: 0 auto; z-index: 35; }
+#qg-panel-wait { width: min(22rem, 92vw); margin: 1rem auto 0; background: #18171f; box-shadow: none; }
+.qg-row { display: flex; align-items: center; gap: 12px; }
+.qg-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.qg-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; color: #b9a3ee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qg-kicker.bust { color: #ff8a8a; }
+.qg-kicker.banked { color: #4ade80; }
+.qg-big-num { font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.qg-msg { font-size: 12px; font-weight: 600; color: #c9c6e4; line-height: 1.3; }
+.qg-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+:where(.qg-panel) button { width: auto; margin: 0; padding: 0; text-transform: none; letter-spacing: 0; box-shadow: none; font-family: inherit; }
+.qg-panel .qg-btn { height: 48px; border-radius: 14px; font-size: 16px; font-weight: 900; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.12s, opacity 0.15s; }
+.qg-panel .qg-btn:active { transform: scale(0.96); }
+.qg-panel .qg-roll { border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.08); color: #fff; }
+.qg-panel .qg-bank { border: 0; background: var(--accent, #7c5cbf); color: #fff; }
+.qg-panel .qg-bank:disabled { opacity: 0.45; }
+.qg-passnow { height: 48px; border-radius: 14px; background: rgba(251,191,36,0.14); border: 1px solid rgba(251,191,36,0.5); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 900; color: #fcd34d; }
+.qg-passnow b { display: inline-block; animation: qg-pulse 1s ease-in-out infinite; }
+.qg-scores { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 700; color: #c9c6e4; }
+.qg-scores span.on { color: #fff; }
+.qg-scores b { color: #fff; font-variant-numeric: tabular-nums; }
+.qg-tip { font-size: 12px; font-weight: 600; line-height: 1.35; color: #d7f5e2; padding: 8px 10px; border-radius: 10px; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); }
+.qg-tip b { color: #4ade80; }
+/* Pass Left / Pass Right labels sit above the panel (--qg-pad is set by quick-game.js) */
+body.qg-on #screen-active .action-btn { padding-bottom: max(30vh, var(--qg-pad, 30vh)); }
+body.qg-on #screen-active .active-center { top: 24%; }
+/* Pass buttons: locked until you bank or bust, then they pulse */
+body.qg-on #screen-active.qg-locked .action-btn,
+body.qg-on #screen-active.qg-locked #pass-tap-btn { opacity: 0.32; }
+body.qg-on #screen-active.qg-can-pass .btn-arrow,
+body.qg-on #screen-active.qg-can-pass .pass-tap-arrow { animation: qg-pulse 1s ease-in-out infinite; }
+/* Undo is off during Bank or Bust (banked points can't be taken back) */
+body.qg-on .undo-turn-btn { display: none !important; }
+
+@keyframes qg-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes qg-shake { 0% { transform: rotate(0); } 30% { transform: rotate(-16deg) scale(0.9); } 60% { transform: rotate(12deg) scale(1.06); } 100% { transform: rotate(0); } }
+@keyframes qg-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16); } }
+@keyframes qg-ring { 0%, 100% { box-shadow: 0 0 0 3px #fbbf24, 0 0 0 8px rgba(251,191,36,0.25); } 50% { box-shadow: 0 0 0 3px #fbbf24, 0 0 0 14px rgba(251,191,36,0.08); } }
+@keyframes qg-nag { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@media (max-height: 640px) { #qg-panel-active { bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)); padding: 10px; gap: 8px; } .qg-die { width: 52px; height: 52px; padding: 8px; } .qg-die i { width: 9px; height: 9px; } }

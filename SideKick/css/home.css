@@ -51,6 +51,8 @@
 #screen-home .home-actions { display: flex; flex-direction: column; gap: 0.625rem; }
 #screen-home .home-btn { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 0; }
 #screen-home .home-btn-host, #screen-home .home-btn-join { font-size: 1.15rem; height: 3.6rem; padding: 0 1.25rem; border-radius: 1.8rem; }
+/* Hosting (Host New / Host Preset) sits apart from Joining */
+#screen-home .home-btn-join { margin-top: 1rem; }
 #screen-home .home-btn-preset { width: auto; min-width: 72%; max-width: 100%; white-space: nowrap; align-self: center; font-size: 0.95rem; height: 2.75rem; padding: 0 1rem; border-radius: 1.375rem; }
 
 /* ── Light / Dark switch ── */
