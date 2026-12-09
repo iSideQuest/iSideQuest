@@ -90,16 +90,20 @@ export function coverHTML(g, opts = {}) {
   }
   const r = ratingNum(g);
   if (opts.framed) {
-    // Find a Game tile: the picture fills the top and sides (rank top-left,
-    // heart + rating top-right, name on the art), black info band below it.
-    const marks = (opts.rank ? '<span class="lib-rank lib-art-rank">#' + opts.rank + '</span>' : '')
-      + (opts.fav || r ? '<span class="lib-marks lib-art-marks">' + (opts.fav ? HEART : '') + (r ? '<span class="lib-rate" aria-label="Rated ' + r + ' of 5">' + STAR_SMALL + r + '</span>' : '') + '</span>' : '');
+    // Find a Game tile: the picture fills the top and sides (name on the art,
+    // rank top-left on ranked lists), black info band below it. No heart here:
+    // favorites live in their own list.
+    const marks = opts.rank ? '<span class="lib-rank lib-art-rank">#' + opts.rank + '</span>' : '';
     const name = marks + '<span class="lib-cover-mid"><span class="lib-cover-name">' + esc(g.name) + '</span></span>';
     const art = usesPhoto(g)
       ? '<div class="lib-art lib-cover-photo' + (photoSquare(g) ? ' lib-photo-square' : '') + '"><img src="' + esc(g.photo) + '" alt=""><div class="lib-cover-shade"></div>' + name + '</div>'
       : '<div class="lib-art" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '">' + name + '</div>';
     const meta = [[ICON.person, playersLabel(g)], [ICON.clock, timeLabel(g)]].filter(x => x[1]).map(([icon, t]) => '<span>' + icon + esc(t) + '</span>').join('');
-    const band = '<div class="lib-band">' + (TYPE_LABEL[type] ? '<span class="lib-band-type"><i class="lib-dot-' + (type || 'none') + '"></i>' + esc(TYPE_LABEL[type]) + '</span>' : '') + (meta ? '<span class="lib-band-meta">' + meta + '</span>' : '') + '</div>';
+    // Band top line: the type stays centered; the player's rating, if any, sits at the right.
+    const typeHTML = TYPE_LABEL[type] ? '<span class="lib-band-type"><i class="lib-dot-' + (type || 'none') + '"></i>' + esc(TYPE_LABEL[type]) + '</span>' : '<span></span>';
+    const rateHTML = r ? '<span class="lib-band-rate" aria-label="Rated ' + r + ' of 5">' + STAR_SMALL + r + '</span>' : '';
+    const top = TYPE_LABEL[type] || r ? '<span class="lib-band-top"><span></span>' + typeHTML + rateHTML + '</span>' : '';
+    const band = '<div class="lib-band">' + top + (meta ? '<span class="lib-band-meta">' + meta + '</span>' : '') + '</div>';
     return '<div class="lib-cover lib-framed' + (opts.picked ? ' lib-picked' : '') + '">' + art + band + '</div>';
   }
   const top = '<div class="lib-cover-top">'

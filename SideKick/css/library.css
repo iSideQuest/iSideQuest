@@ -385,14 +385,13 @@ body.lib-open { overflow: hidden; }
 #library .lib-textarea { height: 84px; padding: 12px 14px; resize: none; font-weight: 500; font-size: 15px; line-height: 1.4; }
 #library .lib-primary:disabled { opacity: 0.45; cursor: default; }
 
-/* ── Find a Game tile: picture on top (rank top-left, heart + rating top-right,
-   name on the art) + black info band below. --lib-band comes from library.js
+/* ── Find a Game tile: picture on top (name on the art, rank top-left on ranked
+   lists) + black info band below (type centered, rating right; players, time). --lib-band comes from library.js
    framedTile; the picture keeps the tile shape photos are cropped to. */
 .lib-framed { background: #000; padding: 0; gap: 0; border-color: rgba(255,255,255,0.10); }
 .lib-art { position: relative; flex: 1; min-height: 0; border-radius: 13px 13px 10px 10px; overflow: hidden; display: flex; padding: clamp(5px, 5cqi, 9px); box-sizing: border-box; }
 .lib-art .lib-cover-mid { width: 100%; }
 .lib-art.lib-cover-photo .lib-cover-shade { background: linear-gradient(rgba(0,0,0,0.35), transparent 22%, transparent 50%, rgba(0,0,0,0.75)); }
-.lib-art-marks { position: absolute; top: clamp(4px, 5cqi, 8px); right: clamp(4px, 5cqi, 8px); z-index: 1; }
 .lib-art-rank { position: absolute; top: clamp(4px, 5cqi, 8px); left: clamp(4px, 5cqi, 8px); z-index: 1; }
 .lib-band { flex: none; height: var(--lib-band, 36px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; min-width: 0; }
 .lib-band-type { display: inline-flex; align-items: center; gap: 4px; font-size: clamp(8.5px, 7.5cqi, 11px); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #c9c6e4; white-space: nowrap; }
@@ -417,3 +416,10 @@ body.lib-open { overflow: hidden; }
 .lib-drop svg { flex: none; }
 .lib-sheet-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; }
 .lib-sheet-pills .lib-pill { height: 48px; border-radius: 24px; font-size: 16px; }
+/* Band top line: empty | type (centered) | rating (right). Columns only grow
+   past equal halves when the rating needs the room. */
+.lib-band-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2px; width: 100%; padding: 0 clamp(2px, 3cqi, 6px); box-sizing: border-box; }
+.lib-band-rate { justify-self: end; display: inline-flex; align-items: center; gap: 2px; font-size: clamp(9.5px, 9cqi, 13px); font-weight: 900; color: #fff; white-space: nowrap; }
+.lib-band-rate svg { width: 0.85em; height: 0.85em; fill: #f2c14e; flex: none; }
+@container (max-width: 129px) { .lib-band-type i { display: none; } }
+@container (max-width: 99px) { .lib-band-rate { gap: 1px; } .lib-band-type { letter-spacing: 0.05em; } }
