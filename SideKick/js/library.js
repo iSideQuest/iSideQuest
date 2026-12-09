@@ -90,17 +90,17 @@ export function coverHTML(g, opts = {}) {
   }
   const r = ratingNum(g);
   if (opts.framed) {
-    // Find a Game tile: black strip (rank/heart left, rating right) above the
-    // picture, black band (type, players, time) below it. Only the name sits on the art.
-    const strip = '<div class="lib-strip"><span class="lib-strip-left">' + (opts.rank ? '<span class="lib-rank">#' + opts.rank + '</span>' : '') + (opts.fav ? HEART : '') + '</span>'
-      + (r ? '<span class="lib-rate" aria-label="Rated ' + r + ' of 5">' + STAR_SMALL + r + '</span>' : '') + '</div>';
-    const name = '<span class="lib-cover-mid"><span class="lib-cover-name">' + esc(g.name) + '</span></span>';
+    // Find a Game tile: the picture fills the top and sides (rank top-left,
+    // heart + rating top-right, name on the art), black info band below it.
+    const marks = (opts.rank ? '<span class="lib-rank lib-art-rank">#' + opts.rank + '</span>' : '')
+      + (opts.fav || r ? '<span class="lib-marks lib-art-marks">' + (opts.fav ? HEART : '') + (r ? '<span class="lib-rate" aria-label="Rated ' + r + ' of 5">' + STAR_SMALL + r + '</span>' : '') + '</span>' : '');
+    const name = marks + '<span class="lib-cover-mid"><span class="lib-cover-name">' + esc(g.name) + '</span></span>';
     const art = usesPhoto(g)
       ? '<div class="lib-art lib-cover-photo' + (photoSquare(g) ? ' lib-photo-square' : '') + '"><img src="' + esc(g.photo) + '" alt=""><div class="lib-cover-shade"></div>' + name + '</div>'
       : '<div class="lib-art" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '">' + name + '</div>';
     const meta = [[ICON.person, playersLabel(g)], [ICON.clock, timeLabel(g)]].filter(x => x[1]).map(([icon, t]) => '<span>' + icon + esc(t) + '</span>').join('');
     const band = '<div class="lib-band">' + (TYPE_LABEL[type] ? '<span class="lib-band-type"><i class="lib-dot-' + (type || 'none') + '"></i>' + esc(TYPE_LABEL[type]) + '</span>' : '') + (meta ? '<span class="lib-band-meta">' + meta + '</span>' : '') + '</div>';
-    return '<div class="lib-cover lib-framed' + (opts.picked ? ' lib-picked' : '') + '">' + strip + art + band + '</div>';
+    return '<div class="lib-cover lib-framed' + (opts.picked ? ' lib-picked' : '') + '">' + art + band + '</div>';
   }
   const top = '<div class="lib-cover-top">'
     + (opts.rank ? '<span class="lib-rank">#' + opts.rank + '</span>' : '<span class="lib-cover-type">' + esc(TYPE_LABEL[type]) + '</span>')
@@ -466,12 +466,10 @@ function render() {
   if (input && st.searching) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
 }
 
-// Find a Game tile parts for a tile this wide: side frame, top strip, info band.
+// Find a Game tile for a tile this wide: the picture (photo crop shape) + black info band.
 function framedTile(w, ratio) {
-  const f = Math.max(3, Math.round(w * 0.035));
-  const strip = Math.round(Math.min(30, Math.max(20, w * 0.19)));
   const band = Math.round(Math.min(48, Math.max(32, w * 0.33)));
-  return { f, strip, band, h: (w - f * 2) * ratio + strip + band };
+  return { band, h: w * ratio + band };
 }
 // Whole covers only: work out how many fit on one page, then build pages.
 let pageCount = 0;
@@ -516,7 +514,7 @@ function layoutPages() {
   if (browse) {
     // Find a Game keeps the tile shape photos are cropped to: 2 rows, centred.
     // On a short phone the tiles get a little smaller (same shape) to fit 2 rows.
-    // Each tile = black strip + the picture (that shape) + black info band, so the
+    // Each tile = the picture (that shape) + black info band, so the
     // tile is taller than the picture; tiles narrow only when 2 rows won't fit.
     const ratio = tileShape.h / tileShape.w;
     const twoRowH = (H - padY * 2 - gap) / 2;
@@ -540,7 +538,7 @@ function layoutPages() {
   pageCount = pages.length;
   const ft = browse ? framedTile(tileW, tileShape.h / tileShape.w) : null;
   const tpl = 'grid-template-columns:repeat(' + cols + ',' + tileW.toFixed(1) + 'px);grid-auto-rows:' + tileH.toFixed(1) + 'px;gap:' + gap + 'px;padding:' + padY + 'px ' + padX + 'px;'
-    + (browse ? 'align-content:center;--lib-f:' + ft.f + 'px;--lib-strip:' + ft.strip + 'px;--lib-band:' + ft.band + 'px;' : '');
+    + (browse ? 'align-content:center;--lib-band:' + ft.band + 'px;' : '');
   watchPager(pager);
   pager.innerHTML = pages.map((pg, i) => '<div class="lib-page' + (browse && tileW >= 135 ? ' lib-page-icons' : '') + '" style="' + tpl + '" aria-label="Page ' + (i + 1) + ' of ' + pages.length + '">'
     + pg.map((g, j) => { const rk = rankOf(g); const place = crown && !i ? (j === 0 ? ' style="grid-column:2"' : j === 1 ? ' style="grid-column-start:1"' : '') : ''; return '<button class="lib-tile"' + place + ' data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id), bare: st.view === 'shelf', framed: browse }) + '</button>'; }).join('')
@@ -1368,7 +1366,7 @@ function renderCrop() {
     + '<button class="' + (sq ? '' : 'on') + '" aria-pressed="' + !sq + '" data-act="ed-crop-shape" data-v="tall">Tall</button>'
     + '<button class="' + (sq ? 'on' : '') + '" aria-pressed="' + sq + '" data-act="ed-crop-shape" data-v="square">Square</button></div>'
     + '<div class="lib-crop-preview">'
-    + (() => { const ft = framedTile(tileShape.w, tileShape.h / tileShape.w); return '<div class="lib-crop-tile" id="crop-tile" style="width:' + tileShape.w + 'px;height:' + Math.round(ft.h) + 'px;--lib-f:' + ft.f + 'px;--lib-strip:' + ft.strip + 'px;--lib-band:' + ft.band + 'px">' + coverHTML(show, { framed: true }) + '</div>'; })()
+    + (() => { const ft = framedTile(tileShape.w, tileShape.h / tileShape.w); return '<div class="lib-crop-tile" id="crop-tile" style="width:' + tileShape.w + 'px;height:' + Math.round(ft.h) + 'px;--lib-band:' + ft.band + 'px">' + coverHTML(show, { framed: true }) + '</div>'; })()
     + '<div class="lib-crop-note"><strong>How it looks in your Library</strong><span>Drag to move. Drag a corner or pinch to resize.</span></div></div>'
     + '<div class="lib-two"><button class="lib-secondary" data-act="ed-crop-cancel">Cancel</button><button class="lib-primary" data-act="ed-crop-use">Use photo</button></div></div>';
   return h + '</div>';
