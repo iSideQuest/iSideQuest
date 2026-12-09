@@ -1,0 +1,117 @@
+/* home.css — the Home screen (#screen-home), refreshed Dec 2026 to match the
+   Library / Friends / Lobby look.
+   - Layout and icons apply in every theme.
+   - The new colors and shapes apply to the default theme only (dark and light):
+     body:not([class*="theme-"]). Named themes keep styling .logo, .tagline,
+     .card, .btn-primary and .btn-secondary their own way.
+   - Colors come from the theme variables, so light mode works:
+     --hm-soft / --hm-line are the text color at low strength. */
+
+#screen-home {
+  --hm-soft: color-mix(in srgb, var(--text) 5%, transparent);
+  --hm-line: color-mix(in srgb, var(--text) 13%, transparent);
+  --hm-tint: color-mix(in srgb, var(--accent) 16%, transparent);
+  --hm-tint-line: color-mix(in srgb, var(--accent-light) 55%, transparent);
+}
+
+/* ── Icons (all inline SVG, same on every device) ── */
+#screen-home .home-ic { width: 1.15em; height: 1.15em; flex: none; }
+#screen-home .home-heart { fill: #ff6b8a; stroke: none; }
+
+/* ── Top corners: language + account ── */
+#screen-home .home-top-btn {
+  position: fixed; top: calc(0.875rem + env(safe-area-inset-top, 0px)); z-index: 20;
+  width: auto; min-width: 2.75rem; height: 2.75rem; min-height: 0; margin: 0;
+  padding: 0 1rem; border-radius: 1.375rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  font-size: 0.875rem; font-weight: 800; line-height: 1; letter-spacing: 0.02em;
+  color: var(--text); cursor: pointer; white-space: nowrap;
+}
+#screen-home .home-account-btn { right: 0.875rem; }
+/* Every theme: the language button stays an outline like before (it isn't a .btn-*). */
+#screen-home .home-lang-btn { background: transparent; border: 1px solid var(--border); box-shadow: none; }
+#lang-btn-wrap { top: calc(0.875rem + env(safe-area-inset-top, 0px)) !important; }
+#screen-home .home-lang-btn { position: static; padding: 0 0.8rem; }
+/* The JS writes plain text into these two buttons ("EN", "Login", "Hey Sam!"),
+   so their icons are drawn in CSS and survive that. */
+#screen-home .home-top-btn::before {
+  content: ''; width: 1.05rem; height: 1.05rem; flex: none; background: currentColor;
+  -webkit-mask: var(--hm-icon) center / contain no-repeat; mask: var(--hm-icon) center / contain no-repeat;
+}
+#screen-home .home-lang-btn { --hm-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'/%3E%3C/svg%3E"); }
+#screen-home .home-account-btn { --hm-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1-4 4.5-6 8-6s7 2 8 6'/%3E%3C/svg%3E"); }
+
+/* ── Logo ── */
+#screen-home .home-logo { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; line-height: 1; margin-bottom: 0.5rem; }
+#screen-home .home-logo-kicker { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); text-shadow: none; }
+#screen-home .home-logo-name { font-size: clamp(3.25rem, 16vw, 4.5rem); }
+#screen-home .home-tagline { margin-bottom: 1.75rem; }
+
+/* ── Main buttons ── */
+#screen-home .home-actions { display: flex; flex-direction: column; gap: 0.625rem; }
+#screen-home .home-btn { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 0; }
+#screen-home .home-btn-host, #screen-home .home-btn-join { font-size: 1.15rem; height: 3.6rem; padding: 0 1.25rem; border-radius: 1.8rem; }
+#screen-home .home-btn-preset { width: auto; min-width: 72%; max-width: 100%; white-space: nowrap; align-self: center; font-size: 0.95rem; height: 2.75rem; padding: 0 1rem; border-radius: 1.375rem; }
+
+/* ── Light / Dark switch ── */
+#screen-home .home-mode {
+  width: 11.75rem; height: auto; min-height: 0; margin: 0.25rem auto 0; padding: 0.25rem;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem;
+  border-radius: 1.375rem; border: 1px solid var(--border); background: transparent; cursor: pointer;
+}
+#screen-home .home-mode-opt {
+  height: 2.125rem; border-radius: 1.125rem; display: flex; align-items: center; justify-content: center; gap: 0.35rem;
+  font-size: 0.8rem; font-weight: 800; color: var(--muted);
+}
+body:not(.light-mode) #screen-home .home-mode-dark,
+body.light-mode #screen-home .home-mode-light { background: var(--accent); color: #fff; }
+
+/* ── Start here ── */
+#screen-home .home-start { position: absolute; left: 1.25rem; right: 1.25rem; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-direction: column; gap: 0.625rem; }
+#screen-home .home-start-label { display: flex; align-items: center; gap: 0.6rem; }
+#screen-home .home-start-label i { flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--accent-light)); opacity: 0.7; }
+#screen-home .home-start-label i:last-child { background: linear-gradient(to left, transparent, var(--accent-light)); }
+#screen-home .home-start-label span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-light); white-space: nowrap; }
+#screen-home .home-start-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+#screen-home .home-start-btn {
+  width: auto; min-width: 0; height: 2.75rem; min-height: 0; margin: 0; padding: 0 0.4rem;
+  border-radius: 1.375rem; border: 1px solid var(--border); background: transparent; color: var(--text);
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  font-size: 0.875rem; font-weight: 800; cursor: pointer; white-space: nowrap; overflow: hidden; box-shadow: none;
+}
+#screen-home .home-start-btn span { overflow: hidden; text-overflow: ellipsis; }
+#screen-home .home-start-btn .home-ic:not(.home-heart) { color: var(--accent-light); }
+#screen-home .home-start-donate { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+
+/* ═══ Default theme (dark + light): the new look ═══ */
+body:not([class*="theme-"]) #screen-home { font-family: Inter, system-ui, sans-serif; }
+body:not([class*="theme-"]) #screen-home::before {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 60%; pointer-events: none;
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
+}
+body:not([class*="theme-"]) #screen-home .home-top-btn { background: var(--hm-soft); border: 1px solid var(--hm-line); box-shadow: none; text-shadow: none; }
+body:not([class*="theme-"]) #screen-home .home-logo { color: var(--text); text-shadow: none; }
+body:not([class*="theme-"]) #screen-home .home-logo-name { font-weight: 900; letter-spacing: -0.035em; color: var(--text); text-shadow: none; }
+body:not([class*="theme-"]) #screen-home .home-logo-accent { color: var(--accent-light); }
+body.light-mode:not([class*="theme-"]) #screen-home .home-logo-accent { color: var(--accent); }
+body:not([class*="theme-"]) #screen-home .home-tagline { font-size: 0.95rem; font-weight: 600; text-shadow: none; }
+body:not([class*="theme-"]) #screen-home .home-card {
+  background: var(--hm-soft); border: 1px solid var(--hm-line); border-radius: 1.5rem;
+  padding: 0.875rem; box-shadow: none; width: min(100%, 26rem);
+}
+body:not([class*="theme-"]) #screen-home .home-btn { font-weight: 900; text-shadow: none; }
+body:not([class*="theme-"]) #screen-home .home-btn-host { background: var(--accent); color: #fff; border: 0; box-shadow: 0 0.5rem 1.4rem color-mix(in srgb, var(--accent) 35%, transparent); }
+body:not([class*="theme-"]) #screen-home .home-btn-preset { background: var(--hm-tint); border: 1px solid var(--hm-tint-line); color: var(--text); font-weight: 800; box-shadow: none; }
+body:not([class*="theme-"]) #screen-home .home-btn-join { background: var(--hm-soft); border: 1px solid var(--hm-line); color: var(--text); box-shadow: none; }
+body:not([class*="theme-"]) #screen-home .home-mode { background: var(--hm-soft); border-color: var(--hm-line); box-shadow: none; }
+body:not([class*="theme-"]) #screen-home .home-start-btn { background: var(--hm-soft); border-color: var(--hm-line); }
+body:not([class*="theme-"]) #screen-home .home-start-donate { background: var(--hm-tint); border-color: var(--hm-tint-line); }
+body:not([class*="theme-"]) #screen-home .home-btn:active,
+body:not([class*="theme-"]) #screen-home .home-start-btn:active { transform: scale(0.97); }
+/* The default theme draws a purple corner glow on every .card; not on this one. */
+body:not([class*="theme-"]) #screen-home .home-card::after { display: none; }
+/* Long translations (e.g. French) stay on one line inside the button. */
+#screen-home .home-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 380px) {
+  #screen-home .home-btn-host, #screen-home .home-btn-join { font-size: 1.05rem; }
+}

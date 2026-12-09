@@ -36,6 +36,7 @@ const PRECACHE = [
   './css/duel.css',
   './css/nav.css',
   './css/review.css',
+  './css/home.css',
   './data/games.json',
   // App core + feature modules (split out of index.html; no ?v= needed, the worker revalidates them)
   './js/main.js',
