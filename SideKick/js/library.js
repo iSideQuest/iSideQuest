@@ -66,6 +66,8 @@ function coverColor(g) { return g.coverColor || COVER_COLORS[hashName(g.name) % 
 function coverPattern(g) { return g.coverPattern && COVER_PATTERNS[g.coverPattern] ? g.coverPattern : PATTERN_FOR_TYPE[gameType(g)]; }
 // A photo shows when the owner chose it, or for older games that already had one.
 function usesPhoto(g) { return !!g.photo && g.coverMode !== 'designed'; }
+// Photo framing: 'tall' (fills the tile, the default) or 'square' (black bars above and below).
+function photoSquare(g) { return usesPhoto(g) && g.photoFrame === 'square'; }
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -83,7 +85,7 @@ export function coverHTML(g, opts = {}) {
   if (opts.bare) {
     // Shelf: the cover art on its own. Photos show only the photo; designed covers keep the name.
     const badge = opts.rank ? '<span class="lib-rank lib-rank-badge">#' + opts.rank + '</span>' : '';
-    if (usesPhoto(g)) return '<div class="' + cls + ' lib-cover-photo lib-cover-bare"><img src="' + esc(g.photo) + '" alt="">' + badge + '</div>';
+    if (usesPhoto(g)) return '<div class="' + cls + ' lib-cover-photo lib-cover-bare' + (photoSquare(g) ? ' lib-photo-square' : '') + '"><img src="' + esc(g.photo) + '" alt="">' + badge + '</div>';
     return '<div class="' + cls + ' lib-cover-bare" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '"><span class="lib-cover-mid"><span class="lib-cover-name">' + esc(g.name) + '</span></span>' + badge + '</div>';
   }
   const r = ratingNum(g);
@@ -91,7 +93,7 @@ export function coverHTML(g, opts = {}) {
     + (opts.rank ? '<span class="lib-rank">#' + opts.rank + '</span>' : '<span class="lib-cover-type">' + esc(TYPE_LABEL[type]) + '</span>')
     + '<span class="lib-marks">' + (opts.fav ? HEART : '') + (r ? '<span class="lib-rate" aria-label="Rated ' + r + ' of 5">' + STAR_SMALL + r + '</span>' : '') + '</span></div>';
   const body = top + '<span class="lib-cover-mid"><span class="lib-cover-name">' + esc(g.name) + '</span></span><div class="lib-chips">' + chips + '</div>';
-  if (usesPhoto(g)) return '<div class="' + cls + ' lib-cover-photo"><img src="' + esc(g.photo) + '" alt=""><div class="lib-cover-shade"></div>' + body + '</div>';
+  if (usesPhoto(g)) return '<div class="' + cls + ' lib-cover-photo' + (photoSquare(g) ? ' lib-photo-square' : '') + '"><img src="' + esc(g.photo) + '" alt=""><div class="lib-cover-shade"></div>' + body + '</div>';
   return '<div class="' + cls + '" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '">' + body + '</div>';
 }
 
@@ -271,7 +273,7 @@ function renderListScreen() {
   if (!items.length) h += '<div class="lib-empty lib-empty-inline"><strong>No games yet</strong><span>' + (L.kind === 'fav' ? 'Tap the heart on any game to add it.' : 'Tap + to add games.') + '</span></div>';
   h += '<ol class="lib-rank-list" id="lib-rank-list">' + items.map((g, i) => '<li class="lib-rank-row" data-i="' + i + '">'
     + (L.ranked ? '<span class="lib-rank-num" style="color:' + (medal[i] || 'var(--muted, #9c9ab8)') + '">' + (i + 1) + '</span>' : '')
-    + '<span class="lib-mini" style="background:' + (usesPhoto(g) ? 'url(' + esc(g.photo) + ') center/cover' : COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g)) + '"></span>'
+    + '<span class="lib-mini" style="background:' + (usesPhoto(g) ? (photoSquare(g) ? 'url(' + esc(g.photo) + ') center/contain no-repeat #000' : 'url(' + esc(g.photo) + ') center/cover') : COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g)) + '"></span>'
     + '<button class="lib-rank-text" data-act="game" data-id="' + esc(g.id) + '"><strong>' + esc(g.name) + '</strong><span>' + esc([ratingNum(g) ? '★ ' + ratingNum(g) : '', playersLabel(g), timeLabel(g)].filter(Boolean).join(' · ')) + '</span></button>'
     + '<button class="lib-rank-x" data-act="list-remove" data-id="' + esc(g.id) + '" aria-label="Remove ' + esc(g.name) + ' from ' + esc(L.name) + '">' + ICON.close + '</button>'
     + (L.ranked ? '<button class="lib-grip-btn" data-drag="' + i + '" aria-label="Move ' + esc(g.name) + ', number ' + (i + 1) + '. Use arrow keys or drag.">' + ICON.grip + '</button>' : '')
@@ -1246,12 +1248,14 @@ function rememberTileShape(w, h, view) {
   tileShape = { w: Math.round(w), h: Math.round(h), from: view };
   try { localStorage.setItem('sk_lib_tile', JSON.stringify(tileShape)); } catch {}
 }
-const cropAspect = () => tileShape.w / tileShape.h;
+const cropAspect = () => (st.crop && st.crop.shape === 'square') ? 1 : tileShape.w / tileShape.h;
 function loadImage(src) {
   return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('bad image')); img.src = src; });
 }
 // Keep up to 1600px for cropping (enough detail; the saved cover is smaller).
-async function openCrop(src, rotate) {
+async function openCrop(src, rotate, shape) {
+  // shape: 'tall' (fits the tile) or 'square'; keeps the current one when not given
+  shape = shape || (st.crop && st.crop.shape) || (st.edit && st.edit.draft.photoFrame) || 'tall';
   const img = await loadImage(src);
   const turn = (rotate || 0) % 360;
   const side = turn === 90 || turn === 270;
@@ -1263,10 +1267,20 @@ async function openCrop(src, rotate) {
   ctx.translate(c.width / 2, c.height / 2);
   ctx.rotate(turn * Math.PI / 180);
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
-  const iw = c.width, ih = c.height, a = cropAspect();
+  const iw = c.width, ih = c.height, a = shape === 'square' ? 1 : tileShape.w / tileShape.h;
   // Start with the biggest frame that fits, centred
   const fw = Math.min(iw, ih * a) * 0.92;
-  st.crop = { src: c.toDataURL('image/jpeg', 0.9), iw, ih, frame: { x: (iw - fw) / 2, y: (ih - fw / a) / 2, w: fw } };
+  st.crop = { shape, src: c.toDataURL('image/jpeg', 0.9), iw, ih, frame: { x: (iw - fw) / 2, y: (ih - fw / a) / 2, w: fw } };
+  render();
+}
+function setCropShape(shape) {
+  if (!st.crop || st.crop.shape === shape) return;
+  const f = st.crop.frame, cx = f.x + f.w / 2, cy = f.y + f.w / cropAspect() / 2;
+  st.crop.shape = shape;
+  const a = cropAspect();
+  f.w = Math.min(f.w, st.crop.iw, st.crop.ih * a);
+  f.x = cx - f.w / 2; f.y = cy - f.w / a / 2;
+  clampFrame(f);
   render();
 }
 function clampFrame(f) {
@@ -1281,7 +1295,7 @@ function clampFrame(f) {
 }
 function renderCrop() {
   const d = st.edit.draft;
-  const show = Object.assign({}, d, { name: d.name || 'Your game', photo: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', coverMode: 'photo' });
+  const show = Object.assign({}, d, { name: d.name || 'Your game', photo: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', coverMode: 'photo', photoFrame: st.crop.shape });
   let h = '<div class="lib-screen lib-slide lib-crop">';
   h += '<header class="lib-head"><button class="lib-icon" data-act="ed-crop-cancel" aria-label="Cancel">' + ICON.close + '</button>'
     + '<div class="lib-title"><h1>Fit your photo</h1><span>Move the frame over the box</span></div>'
@@ -1291,7 +1305,11 @@ function renderCrop() {
     + '<div class="lib-crop-frame" id="crop-frame"><i class="lib-crop-grid"></i>'
     + ['nw', 'ne', 'sw', 'se'].map(k => '<span class="lib-crop-h lib-crop-' + k + '" data-corner="' + k + '"></span>').join('')
     + '</div></div></div>';
-  h += '<div class="lib-crop-foot"><div class="lib-crop-preview">'
+  const sq = st.crop.shape === 'square';
+  h += '<div class="lib-crop-foot"><div class="lib-seg" role="group" aria-label="Photo frame">'
+    + '<button class="' + (sq ? '' : 'on') + '" aria-pressed="' + !sq + '" data-act="ed-crop-shape" data-v="tall">Tall</button>'
+    + '<button class="' + (sq ? 'on' : '') + '" aria-pressed="' + sq + '" data-act="ed-crop-shape" data-v="square">Square</button></div>'
+    + '<div class="lib-crop-preview">'
     + '<div class="lib-crop-tile" id="crop-tile" style="width:' + tileShape.w + 'px;height:' + tileShape.h + 'px">' + coverHTML(show) + '</div>'
     + '<div class="lib-crop-note"><strong>How it looks in your Library</strong><span>Drag to move. Drag a corner or pinch to resize.</span></div></div>'
     + '<div class="lib-two"><button class="lib-secondary" data-act="ed-crop-cancel">Cancel</button><button class="lib-primary" data-act="ed-crop-use">Use photo</button></div></div>';
@@ -1429,6 +1447,7 @@ function useCrop() {
   const d = st.edit.draft;
   d.photo = cropToCanvas(outW).toDataURL('image/jpeg', 0.84);
   d.coverMode = 'photo';
+  d.photoFrame = st.crop.shape === 'square' ? 'square' : 'tall';
   st.crop = null;
   try { haptic(15); } catch {}
   keepEditorScroll(render);
@@ -1541,6 +1560,7 @@ async function onEditorClick(t, act, v) {
     case 'ed-crop-cancel': st.crop = null; keepEditorScroll(render); return true;
     case 'ed-crop-rotate': if (st.crop) { try { await openCrop(st.crop.src, 90); } catch {} } return true;
     case 'ed-crop-use': useCrop(); return true;
+    case 'ed-crop-shape': setCropShape(v === 'square' ? 'square' : 'tall'); return true;
   }
   return false;
 }

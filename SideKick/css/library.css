@@ -82,6 +82,9 @@ body.lib-open { overflow: hidden; }
 .lib-chip { padding: 3px 6px; border-radius: 8px; background: rgba(0,0,0,0.34); font-size: clamp(9.5px, 9cqi, 12px); font-weight: 800; white-space: nowrap; }
 .lib-cover-photo { background: #15141d; }
 .lib-cover-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Square-framed photo: whole square shown, black bars above and below */
+.lib-photo-square, .lib-photo-square.lib-cover-bare { background: #000; }
+.lib-photo-square img { object-fit: contain; }
 .lib-cover-shade { position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,0.45), transparent 26%, transparent 45%, rgba(0,0,0,0.8)); }
 .lib-cover-photo .lib-cover-mid { align-items: flex-end; }
 .lib-cover-photo .lib-cover-name { font-size: clamp(12px, 12cqi, 19px); text-shadow: 0 1px 6px rgba(0,0,0,0.6); }
