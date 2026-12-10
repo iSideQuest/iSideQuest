@@ -23,6 +23,7 @@ import { buildOrderedPlayers } from './lobby-render.js';
 import { applyUIMode } from './ui-mode.js';
 import { runCeremonyAsHost } from './timers-ceremony.js';
 import { runVPCeremonyAsHost } from './victory-points.js';
+import { getAudioContext, soundModeEnabled } from './sound.js?v=346'; // same ?v= as main.js, so mute is shared
 import { createStep, db, esc, featureAwardsEnabled, featureNudgeEnabled, featureVPEnabled, isHost, localPlayers, myId, passDirection, roomCode, set_uiMode, uiMode } from './main.js';
 
 const ROUNDS = 3;
@@ -42,6 +43,13 @@ const S = {
   seen: {},          // first-time tips shown on this phone
   tip: '',
   focusEl: null,
+  // 3D throw (every phone plays it when quickGame.seq goes up by one)
+  anim: null,        // { seq, face } while the die is in the air
+  shown: null,       // turn state to keep showing until the die lands
+  lastT: null,       // last turn state drawn while nothing was rolling
+  landPop: false,    // one render: pop the small die as the result arrives
+  rx: -20, ry: 25,   // the cube's running rotation
+  throwN: 0,
 };
 
 const toast = (m, err) => { try { window.showToast ? window.showToast(m, err) : alert(m); } catch {} };
@@ -247,7 +255,7 @@ function ensureQuickGameNode() {
 function watchRoom() {
   if (roomCode === S.code) return;
   if (S.unsub) { try { S.unsub(); } catch {} S.unsub = null; }
-  S.code = roomCode; S.room = null; S.qg = null; S.lastSeq = -1;
+  S.code = roomCode; S.room = null; S.qg = null; S.lastSeq = -1; S.lastT = null;
   if (!roomCode || !db) { render(); return; }
   S.unsub = onValue(ref(db, `rooms/${roomCode}`), snap => {
     S.room = snap.exists() ? snap.val() : null;
@@ -317,6 +325,7 @@ async function endGame() {
 const origPass = window.passTurn;
 window.passTurn = async function (direction) {
   if (qgOn() && isActor()) {
+    if (S.anim) { try { haptic(10); } catch {} return; } // wait for the die to land
     const t = turnState();
     if (t.phase === 'roll') {
       toast('Roll, then Bank (or bust) before you Pass.');
@@ -338,26 +347,25 @@ window.undoTurn = function () {
   return origUndo && origUndo.apply(this, arguments);
 };
 
+// The result is decided here, before anything moves, and written at once.
+// Every phone (this one too) then sees seq go up by one and plays the same
+// throw, landing on that face, so nobody sees the number early.
 function roll() {
-  if (!qgOn() || !isActor() || S.rolling) return;
+  if (!qgOn() || !isActor() || S.rolling || S.anim) return;
   const t = turnState();
   if (t.phase !== 'roll') return;
   const a = activePlayer();
   if (!a) return;
   S.rolling = true;
-  const die = document.querySelector('#qg-panel-active .qg-die');
-  if (die) { die.classList.remove('shake'); void die.offsetWidth; die.classList.add('shake'); }
   try { haptic(12); } catch {}
-  setTimeout(() => {
-    const r = 1 + Math.floor(Math.random() * 6);
-    const u = { [qp('who')]: a.id, [qp('lastRoll')]: r, [qp('seq')]: (t.seq || 0) + 1 };
-    if (r === 1) { u[qp('phase')] = 'bust'; u[qp('turnPts')] = 0; u[qp('banked')] = 0; }
-    else { u[qp('phase')] = 'roll'; u[qp('turnPts')] = t.turnPts + r; }
-    update(ref(db), u).catch(() => toast('Couldn’t roll. Check your connection.', true)).finally(() => { S.rolling = false; });
-  }, 380);
+  const r = 1 + Math.floor(Math.random() * 6);
+  const u = { [qp('who')]: a.id, [qp('lastRoll')]: r, [qp('seq')]: (t.seq || 0) + 1 };
+  if (r === 1) { u[qp('phase')] = 'bust'; u[qp('turnPts')] = 0; u[qp('banked')] = 0; }
+  else { u[qp('phase')] = 'roll'; u[qp('turnPts')] = t.turnPts + r; }
+  update(ref(db), u).catch(() => toast('Couldn’t roll. Check your connection.', true)).finally(() => { S.rolling = false; });
 }
 function bank() {
-  if (!qgOn() || !isActor()) return;
+  if (!qgOn() || !isActor() || S.anim) return;
   const t = turnState(), a = activePlayer();
   if (t.phase !== 'roll' || !t.turnPts || !a) return;
   const cur = ((S.qg.scores || {})[a.id]) || 0;
@@ -366,6 +374,104 @@ function bank() {
     [qp('who')]: a.id, [qp('phase')]: 'banked', [qp('banked')]: t.turnPts, [qp('turnPts')]: 0,
     [qp(`scores/${a.id}`)]: cur + t.turnPts,
   }).catch(() => toast('Couldn’t bank. Check your connection.', true));
+}
+
+// ── The 3D throw ──
+// One overlay on top of the turn / waiting screen. Pure CSS 3D: six faces
+// on a cube that tumbles in from the bottom, bounces and lands on `face`.
+const REDUCED = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
+const LAND = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 2: [90, 0] };   // [rotateX, rotateY] that shows each face
+const CUBE_FACES = [[1, 'rotateY(0deg)'], [6, 'rotateY(180deg)'], [3, 'rotateY(90deg)'], [4, 'rotateY(-90deg)'], [5, 'rotateX(90deg)'], [2, 'rotateX(-90deg)']];
+const T_LAND = REDUCED ? 120 : 1150;   // die settles
+const T_DONE = REDUCED ? 900 : 2050;   // overlay gone, panel shows the result
+
+function ensureThrow() {
+  let el = $('qg-throw');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'qg-throw';
+  el.setAttribute('aria-hidden', 'true');
+  let faces = '';
+  CUBE_FACES.forEach(([n, rot]) => {
+    const on = PIPS[n];
+    let pips = '';
+    for (let i = 0; i < 9; i++) pips += '<i' + (on.includes(i) ? ' class="on"' : '') + '></i>';
+    faces += '<div class="qg-cface' + (n === 1 ? ' one' : '') + '" style="transform:' + rot + ' translateZ(var(--qg-half))">' + pips + '</div>';
+  });
+  el.innerHTML = '<div class="qg-throw-dim"></div><div class="qg-throw-flash"></div><div class="qg-throw-who"></div>'
+    + '<div class="qg-throw-stage"><div class="qg-throw-shadow"></div>'
+    + '<div class="qg-throw-fly"><div class="qg-throw-shake"><div class="qg-cube">' + faces + '</div></div></div>'
+    + '<div class="qg-throw-pop"></div></div>';
+  document.body.appendChild(el);
+  return el;
+}
+function restartAnim(node, cls) { if (!node) return; node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
+
+function startThrow(face, seq, a, actor) {
+  S.shown = S.lastT;
+  S.anim = { seq, face };
+  S.throwN++;
+  const el = ensureThrow();
+  const cube = el.querySelector('.qg-cube');
+  const pop = el.querySelector('.qg-throw-pop');
+  el.querySelector('.qg-throw-who').textContent = actor ? '' : (a.name || 'Player').toUpperCase() + ' IS ROLLING';
+  pop.textContent = face === 1 ? 'BUST!' : String(face);
+  pop.classList.toggle('bust', face === 1);
+  el.classList.remove('landed', 'bust', 'from-right');
+  el.classList.toggle('watch', !actor); // land higher on the waiting screen, above its panel
+  if (S.throwN % 2) el.classList.add('from-right');
+  // Spin forward 2-3 full turns each way, ending on the result
+  const [tx, ty] = LAND[face];
+  const turns = x => Math.ceil(x / 360) * 360;
+  S.rx = turns(S.rx) + (REDUCED ? 0 : 720 + 360 * Math.floor(Math.random() * 2)) + tx;
+  S.ry = turns(S.ry) + (REDUCED ? 0 : 1080 + 360 * Math.floor(Math.random() * 2)) + ty;
+  if (REDUCED) cube.style.transition = 'none';
+  el.classList.add('show');
+  restartAnim(el.querySelector('.qg-throw-fly'), 'go');
+  restartAnim(el.querySelector('.qg-throw-shadow'), 'go');
+  requestAnimationFrame(() => { cube.style.transform = 'rotateX(' + S.rx + 'deg) rotateY(' + S.ry + 'deg)'; });
+  diceSound();
+  clearTimeout(S.tLand); clearTimeout(S.tDone);
+  S.tLand = setTimeout(() => {
+    el.classList.add('landed');
+    if (face === 1) { el.classList.add('bust'); restartAnim(el.querySelector('.qg-throw-shake'), 'go'); restartAnim(el.querySelector('.qg-throw-flash'), 'go'); }
+    try { haptic(face === 1 ? [40, 50, 40] : 25); } catch {}
+  }, T_LAND);
+  S.tDone = setTimeout(endThrow, T_DONE);
+}
+function endThrow() {
+  clearTimeout(S.tLand); clearTimeout(S.tDone);
+  const el = $('qg-throw');
+  if (el) el.classList.remove('show', 'landed', 'bust');
+  S.anim = null; S.shown = null;
+  S.landPop = true;
+  render();
+  S.landPop = false;
+}
+
+// Dice rattle while it tumbles, a soft thud when it lands (off when Sound is muted)
+let noiseBuf = null;
+function diceSound() {
+  try {
+    if (!soundModeEnabled()) return;
+    const ctx = getAudioContext();
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.25), ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const burst = (at, dur, freq, q, vol) => {
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      src.connect(f); f.connect(g); g.connect(ctx.destination);
+      src.start(at); src.stop(at + dur + 0.02);
+    };
+    const t0 = ctx.currentTime;
+    if (!REDUCED) for (let i = 0; i < 6; i++) burst(t0 + 0.1 + i * 0.13 + Math.random() * 0.05, 0.035, 2600 + Math.random() * 1600, 6, 0.22);
+    burst(t0 + T_LAND / 1000 - 0.02, 0.12, 420, 1.2, 0.5);
+  } catch {}
 }
 
 // ── Panels ──
@@ -399,31 +505,43 @@ function render() {
   document.body.classList.toggle('qg-on', on);
   syncUiMode(on);
   const act = $('screen-active');
-  if (!on) { if (act) act.classList.remove('qg-locked', 'qg-can-pass'); return; }
+  if (!on) {
+    if (act) act.classList.remove('qg-locked', 'qg-can-pass');
+    if (S.anim) { clearTimeout(S.tLand); clearTimeout(S.tDone); S.anim = null; S.shown = null; const el = $('qg-throw'); if (el) el.classList.remove('show', 'landed', 'bust'); }
+    return;
+  }
   ensurePanels();
   const a = activePlayer();
   if (!a) return;
-  const t = turnState();
   const actor = isActor();
+  const tLive = turnState();
+  // A new roll (seq up by exactly one while we were watching): throw the 3D die
+  const seq = tLive.seq || 0;
+  if (S.lastSeq !== -1 && seq === S.lastSeq + 1 && tLive.lastRoll && !S.anim) startThrow(tLive.lastRoll, seq, a, actor);
+  S.lastSeq = seq;
+  if (!S.anim) S.lastT = tLive;
+  // While the die is in the air the panel keeps the numbers from before the roll
+  const t = S.anim ? (S.shown || { phase: 'roll', turnPts: 0, lastRoll: 0, banked: 0, seq }) : tLive;
   const r = roundNow();
   const scores = S.qg.scores || {};
   const name = a.id === myId ? 'You' : a.name;
   // First-time tips (this phone only)
-  if (actor && t.phase === 'roll' && !t.turnPts) learn('turn', 'Your turn! Roll as many times as you dare. A 1 busts the turn.');
-  if (actor && t.phase === 'banked') learn('bank', 'Banked into your Victory Points. Now tap Pass: in SideKick every turn ends with Pass, whatever game you play.');
-  if (actor && t.phase === 'bust') learn('bust', 'Bust! This turn scores 0, but you still tap Pass to end your turn.');
-  if (!actor) learn('wait', 'This is the waiting screen. Watch ' + a.name + '’s rolls here.' + (featureNudgeEnabled ? ' Too slow? Nudge them.' : ''));
+  if (!S.anim) {
+    if (actor && t.phase === 'roll' && !t.turnPts) learn('turn', 'Your turn! Roll as many times as you dare. A 1 busts the turn.');
+    if (actor && t.phase === 'banked') learn('bank', 'Banked into your Victory Points. Now tap Pass: in SideKick every turn ends with Pass, whatever game you play.');
+    if (actor && t.phase === 'bust') learn('bust', 'Bust! This turn scores 0, but you still tap Pass to end your turn.');
+    if (!actor) learn('wait', 'This is the waiting screen. Watch ' + a.name + '’s rolls here.' + (featureNudgeEnabled ? ' Too slow? Nudge them.' : ''));
+  }
 
   let kicker = 'ROUND ' + r + ' OF ' + ROUNDS + ' · ' + (actor ? 'YOUR TURN' : name.toUpperCase() + '’S TURN'), kCls = '';
   let big = String(t.turnPts), msg = actor ? (t.turnPts ? 'Roll again, or Bank to keep ' + t.turnPts + '.' : 'Tap Roll to start your turn.') : esc(a.name) + ' is rolling…';
   if (t.lastRoll && t.phase === 'roll' && t.lastRoll !== 1) msg = (actor ? 'You rolled ' : esc(a.name) + ' rolled ') + t.lastRoll + '. ' + (actor ? 'Roll again or Bank?' : '');
   if (t.phase === 'banked') { kicker = 'BANKED · ROUND ' + r + ' OF ' + ROUNDS; kCls = 'banked'; big = '+' + t.banked; msg = actor ? 'Now pass the turn.' : esc(a.name) + ' banked ' + t.banked + '. Waiting for Pass…'; }
   if (t.phase === 'bust') { kicker = 'BUST! · ROUND ' + r + ' OF ' + ROUNDS; kCls = 'bust'; big = '0'; msg = actor ? 'Rolled a 1. Now pass the turn.' : esc(a.name) + ' rolled a 1. Bust!'; }
-  const dieCls = t.phase === 'bust' ? 'bust' : (t.lastRoll ? '' : 'blank');
-  const shake = (t.seq || 0) !== S.lastSeq && S.lastSeq !== -1;
-  S.lastSeq = t.seq || 0;
+  if (S.anim) msg = actor ? 'Rolling…' : esc(a.name) + ' is rolling…';
+  const dieCls = (t.phase === 'bust' ? 'bust' : (t.lastRoll ? '' : 'blank')) + (S.anim ? ' away' : '') + (S.landPop ? ' land' : '');
   const scoreHTML = players().map(p => '<span class="' + (p.id === a.id ? 'on' : '') + '">' + esc(p.id === myId ? 'You' : p.name) + ' <b>' + (scores[p.id] || 0) + '</b></span>').join('');
-  const head = '<div class="qg-row">' + dieHTML(t.lastRoll || 0, dieCls + (shake ? ' shake' : '')) + '<div class="qg-info"><span class="qg-kicker ' + kCls + '">' + kicker + '</span>'
+  const head = '<div class="qg-row">' + dieHTML(t.lastRoll || 0, dieCls) + '<div class="qg-info"><span class="qg-kicker ' + kCls + '">' + kicker + '</span>'
     + '<span class="qg-big-num">' + big + '</span><span class="qg-msg">' + msg + '</span></div></div>';
   const tip = S.tip ? '<div class="qg-tip"><b>Tip · </b>' + esc(S.tip) + '</div>' : '';
 
@@ -431,8 +549,8 @@ function render() {
   if (pa) {
     let mid = '';
     if (actor && t.phase === 'roll') {
-      mid = '<div class="qg-actions"><button type="button" class="qg-btn qg-roll" data-qg="roll">Roll</button>'
-        + '<button type="button" class="qg-btn qg-bank" data-qg="bank"' + (t.turnPts ? '' : ' disabled') + '>' + (t.turnPts ? 'Bank +' + t.turnPts : 'Bank') + '</button></div>';
+      mid = '<div class="qg-actions"><button type="button" class="qg-btn qg-roll" data-qg="roll"' + (S.anim ? ' disabled' : '') + '>Roll</button>'
+        + '<button type="button" class="qg-btn qg-bank" data-qg="bank"' + (t.turnPts && !S.anim ? '' : ' disabled') + '>' + (t.turnPts ? 'Bank +' + t.turnPts : 'Bank') + '</button></div>';
     } else if (actor) {
       mid = passDirection === 'both'
         ? '<div class="qg-passnow"><b>◀</b> Now Pass Left or Pass Right <b>▶</b></div>'
@@ -443,8 +561,8 @@ function render() {
   const pw = $('qg-panel-wait');
   if (pw) pw.innerHTML = head + '<div class="qg-scores">' + scoreHTML + '</div>' + (!actor ? tip : '');
   if (act) {
-    act.classList.toggle('qg-locked', actor && t.phase === 'roll');
-    act.classList.toggle('qg-can-pass', actor && t.phase !== 'roll');
+    act.classList.toggle('qg-locked', actor && (t.phase === 'roll' || !!S.anim));
+    act.classList.toggle('qg-can-pass', actor && t.phase !== 'roll' && !S.anim);
     // Lift the Pass Left / Pass Right labels above the panel
     if (pa && pa.offsetHeight) act.style.setProperty('--qg-pad', Math.max(0, act.clientHeight - pa.offsetTop + 16) + 'px');
   }
