@@ -4,9 +4,10 @@
 //  • The Home Tour button opens a chooser: Take the Tour (the old behaviour)
 //    or Play a quick game.
 //  • The guide walks the host through the REAL Host New Room wizard and lobby,
-//    and enforces this game's settings: Left & Right passing (Step 2),
-//    Victory Points on (Step 3), at least one friend who joins on their own
-//    phone by QR / room code (Create Player is blocked), then Start Game.
+//    and enforces this game's settings: Left / Clockwise passing (Step 2),
+//    Victory Points on (Step 3), at least 2 players: friends who join on their
+//    own phones by QR / room code, or Create Player for people who play on the
+//    host's phone (so one person can try it alone), then Start Game.
 //  • When the room is created the host writes rooms/<code>/quickGame. Every
 //    phone that sees it during play shows the Bank or Bust panel: on the turn
 //    screen (Roll / Bank) and read-only on the waiting screen.
@@ -89,7 +90,7 @@ function openChooser() {
       + '<button type="button" class="qg-big qg-big-tour" data-qg="tour"><span class="qg-big-ic">' + ICON_COMPASS + '</span>'
       + '<span class="qg-big-text"><strong>Take the Tour</strong><span>See what each part of SideKick does, step by step.</span></span></button>'
       + '<button type="button" class="qg-big qg-big-play" data-qg="play">' + dieHTML(5)
-      + '<span class="qg-big-text"><strong>Play a quick game</strong><span>5 minutes, no board game needed. Host a real room, have friends join, and play Bank or Bust.</span></span></button>'
+      + '<span class="qg-big-text"><strong>Play a quick game</strong><span>5 minutes, no board game needed. Host a real room, add players or have friends join, and play Bank or Bust.</span></span></button>'
       + '</div>';
     el.addEventListener('click', e => {
       const t = e.target.closest('[data-qg]');
@@ -117,15 +118,15 @@ const GUIDE = [
   { kick: 'Step 1 · You', text: () => 'Type your name, pick a <b>color</b> and an <b>avatar</b>, then tap <b>Confirm</b>.',
     focus: () => document.querySelector('.create-step[data-step="1"] .card'),
     done: () => createStep >= 2 },
-  { kick: 'Step 2 · Turn direction', text: () => 'In Bank or Bust you can pass either way. Choose <b>Left &amp; Right</b>, then tap <b>Confirm</b>.',
-    focus: () => passDirection === 'both' ? $('create-next-btn-2') : $('tm-inline-both'),
-    done: () => createStep >= 3 && passDirection === 'both' },
+  { kick: 'Step 2 · Turn direction', text: () => 'Bank or Bust goes around the table one way. Choose <b>Left</b> (Clockwise), then tap <b>Confirm</b>.',
+    focus: () => passDirection === 'cw' ? $('create-next-btn-2') : $('tm-inline-cw'),
+    done: () => createStep >= 3 && passDirection === 'cw' },
   { kick: 'Step 3 · Features', text: () => 'Add <b>Victory Points</b>: that’s where your Bank or Bust score goes. Nudge and Awards are fun extras. Then tap <b>Create Room</b>.',
     focus: () => featureVPEnabled ? $('create-final-btn') : document.querySelector('#screen-create [data-feature="vp"]'),
     done: () => screenOn('lobby') && !!roomCode && isHost },
-  { kick: 'Get your friends in', text: () => 'Your friends join on their own phones: they tap <b>Join Room</b> and scan the <b>QR code</b> or type room code <b>' + esc(roomCode || '') + '</b>. ' + joinCountText(),
+  { kick: 'Add players', text: () => 'Friends tap <b>Join Room</b> on their phones and scan the <b>QR code</b> or type <b>' + esc(roomCode || '') + '</b>. Alone? Tap <b>Create Player</b>: they play on your phone. ' + joinCountText(),
     focus: () => document.querySelector('#screen-lobby .lv2-invite') || document.querySelector('#screen-lobby .active-room-code, #screen-lobby'),
-    done: () => joinedCount() >= 2 },
+    done: () => playerCount() >= 2 },
   { kick: 'Who goes first?', text: () => 'Everyone’s in! Choose who goes first. <b>Random</b> is quickest, or try a <b>Duel</b>.',
     focus: () => $('first-opt-card'),
     done: () => { const b = $('start-btn'); return !!b && !b.disabled; } },
@@ -133,10 +134,10 @@ const GUIDE = [
     focus: () => $('start-btn'),
     done: () => screenOn('active') || screenOn('waiting') },
 ];
-function joinedCount() { return (localPlayers || []).filter(p => !p.standin).length; }
+// Everyone in the lobby: people on their own phones plus created players
+function playerCount() { return (localPlayers || []).length; }
 function joinCountText() {
-  const n = joinedCount();
-  return n >= 2 ? '' : 'Waiting for at least 1 friend…';
+  return playerCount() >= 2 ? '' : 'You need at least 1 more player.';
 }
 
 function startGuide() {
@@ -221,25 +222,20 @@ function setFocus(el) {
 // Enforce this game's settings on the real wizard / lobby while guiding
 const origNext = window.createNextStep;
 window.createNextStep = function () {
-  if (S.guide === 3 && createStep === 2 && passDirection !== 'both') { nag('Bank or Bust needs Left & Right. Tap it, then Confirm.'); return; }
+  if (S.guide === 3 && createStep === 2 && passDirection !== 'cw') { nag('Bank or Bust goes one way. Tap Left (Clockwise), then Confirm.'); return; }
   return origNext.apply(this, arguments);
 };
 const origFinal = window.onCreateFinalBtn;
 window.onCreateFinalBtn = function () {
   if (S.guide && S.guide <= 4) {
-    if (passDirection !== 'both') { nag('Go back to Step 2 and choose Left & Right.'); return; }
+    if (passDirection !== 'cw') { nag('Go back to Step 2 and choose Left (Clockwise).'); return; }
     if (!featureVPEnabled) { nag('Tap Victory Points first: it keeps your score.'); return; }
   }
   return origFinal.apply(this, arguments);
 };
-const origStandin = window.openStandinOverlay;
-window.openStandinOverlay = function () {
-  if (S.guide === 5) { nag('For this game, friends join on their own phones with the QR code or room code.'); return; }
-  return origStandin && origStandin.apply(this, arguments);
-};
 const origStart = window.startGame;
 window.startGame = function () {
-  if (S.guide && joinedCount() < 2) { nag('Bank or Bust needs at least 1 friend on their own phone.'); return; }
+  if (S.guide && playerCount() < 2) { nag('Bank or Bust needs at least 2 players. Have a friend join, or tap Create Player.'); return; }
   return origStart.apply(this, arguments);
 };
 
@@ -322,24 +318,37 @@ async function endGame() {
 }
 
 // Pass stays locked until you bank or bust. The final pass of round 3 ends the game.
-const origPass = window.passTurn;
-window.passTurn = async function (direction) {
-  if (qgOn() && isActor()) {
-    if (S.anim) { try { haptic(10); } catch {} return; } // wait for the die to land
-    const t = turnState();
-    if (t.phase === 'roll') {
-      toast('Roll, then Bank (or bust) before you Pass.');
-      try { haptic([30, 40, 30]); } catch {}
-      return;
-    }
-    const passes = ((S.qg && S.qg.passes) || 0) + 1;
-    const over = passes >= ROUNDS * nPlayers();
-    const u = { [qp('passes')]: passes, [qp('phase')]: 'roll', [qp('turnPts')]: 0, [qp('lastRoll')]: 0, [qp('banked')]: 0, [qp('who')]: null };
-    if (over) u[qp('over')] = true;
-    try { await update(ref(db), u); } catch { toast('Couldn’t pass. Check your connection.', true); return; }
-    if (over) return; // the host starts the ceremony
+// Returns true when the real pass may go ahead.
+async function qgPassGate() {
+  if (S.anim) { try { haptic(10); } catch {} return false; } // wait for the die to land
+  const t = turnState();
+  if (t.phase === 'roll') {
+    toast('Roll, then Bank (or bust) before you Pass.');
+    try { haptic([30, 40, 30]); } catch {}
+    return false;
   }
+  const passes = ((S.qg && S.qg.passes) || 0) + 1;
+  const over = passes >= ROUNDS * nPlayers();
+  const u = { [qp('passes')]: passes, [qp('phase')]: 'roll', [qp('turnPts')]: 0, [qp('lastRoll')]: 0, [qp('banked')]: 0, [qp('who')]: null };
+  if (over) u[qp('over')] = true;
+  try { await update(ref(db), u); } catch { toast('Couldn’t pass. Check your connection.', true); return false; }
+  return !over; // on the last pass the host starts the ceremony instead
+}
+let gated = false; // passTurnSingle may call passTurn: count the pass once
+const origPass = window.passTurn;
+window.passTurn = async function () {
+  if (!gated && qgOn() && isActor() && !(await qgPassGate())) return;
   return origPass.apply(this, arguments);
+};
+// Left / Clockwise uses the single Pass button
+const origSingle = window.passTurnSingle;
+if (origSingle) window.passTurnSingle = async function () {
+  if (qgOn() && isActor()) {
+    if (!(await qgPassGate())) return;
+    gated = true;
+    try { return await origSingle.apply(this, arguments); } finally { gated = false; }
+  }
+  return origSingle.apply(this, arguments);
 };
 const origUndo = window.undoTurn;
 window.undoTurn = function () {
@@ -414,7 +423,7 @@ function startThrow(face, seq, a, actor) {
   const el = ensureThrow();
   const cube = el.querySelector('.qg-cube');
   const pop = el.querySelector('.qg-throw-pop');
-  el.querySelector('.qg-throw-who').textContent = actor ? '' : (a.name || 'Player').toUpperCase() + ' IS ROLLING';
+  el.querySelector('.qg-throw-who').textContent = actor && a.id === myId ? '' : (a.name || 'Player').toUpperCase() + ' IS ROLLING';
   pop.textContent = face === 1 ? 'BUST!' : String(face);
   pop.classList.toggle('bust', face === 1);
   el.classList.remove('landed', 'bust', 'from-right');
@@ -524,19 +533,22 @@ function render() {
   const t = S.anim ? (S.shown || { phase: 'roll', turnPts: 0, lastRoll: 0, banked: 0, seq }) : tLive;
   const r = roundNow();
   const scores = S.qg.scores || {};
-  const name = a.id === myId ? 'You' : a.name;
+  const mine = a.id === myId;
+  const name = mine ? 'You' : a.name;
+  const me = actor && mine; // a created player's turn is on the host's phone, but it isn't "your" turn
   // First-time tips (this phone only)
   if (!S.anim) {
-    if (actor && t.phase === 'roll' && !t.turnPts) learn('turn', 'Your turn! Roll as many times as you dare. A 1 busts the turn.');
-    if (actor && t.phase === 'banked') learn('bank', 'Banked into your Victory Points. Now tap Pass: in SideKick every turn ends with Pass, whatever game you play.');
+    if (actor && !mine) learn('standin', a.name + ' is a created player, so their turn happens on your phone. Roll, Bank and Pass for them. A 1 busts the turn.');
+    if (me && t.phase === 'roll' && !t.turnPts) learn('turn', 'Your turn! Roll as many times as you dare. A 1 busts the turn.');
+    if (actor && t.phase === 'banked') learn('bank', 'Banked into Victory Points. Now tap Pass: in SideKick every turn ends with Pass, whatever game you play.');
     if (actor && t.phase === 'bust') learn('bust', 'Bust! This turn scores 0, but you still tap Pass to end your turn.');
     if (!actor) learn('wait', 'This is the waiting screen. Watch ' + a.name + '’s rolls here.' + (featureNudgeEnabled ? ' Too slow? Nudge them.' : ''));
   }
 
-  let kicker = 'ROUND ' + r + ' OF ' + ROUNDS + ' · ' + (actor ? 'YOUR TURN' : name.toUpperCase() + '’S TURN'), kCls = '';
-  let big = String(t.turnPts), msg = actor ? (t.turnPts ? 'Roll again, or Bank to keep ' + t.turnPts + '.' : 'Tap Roll to start your turn.') : esc(a.name) + ' is rolling…';
-  if (t.lastRoll && t.phase === 'roll' && t.lastRoll !== 1) msg = (actor ? 'You rolled ' : esc(a.name) + ' rolled ') + t.lastRoll + '. ' + (actor ? 'Roll again or Bank?' : '');
-  if (t.phase === 'banked') { kicker = 'BANKED · ROUND ' + r + ' OF ' + ROUNDS; kCls = 'banked'; big = '+' + t.banked; msg = actor ? 'Now pass the turn.' : esc(a.name) + ' banked ' + t.banked + '. Waiting for Pass…'; }
+  let kicker = 'ROUND ' + r + ' OF ' + ROUNDS + ' · ' + (me ? 'YOUR TURN' : name.toUpperCase() + '’S TURN'), kCls = '';
+  let big = String(t.turnPts), msg = actor ? (t.turnPts ? 'Roll again, or Bank to keep ' + t.turnPts + '.' : 'Tap Roll to start ' + (me ? 'your' : esc(a.name) + '’s') + ' turn.') : esc(a.name) + ' is rolling…';
+  if (t.lastRoll && t.phase === 'roll' && t.lastRoll !== 1) msg = (me ? 'You rolled ' : esc(a.name) + ' rolled ') + t.lastRoll + '. ' + (actor ? 'Roll again or Bank?' : '');
+  if (t.phase === 'banked') { kicker = 'BANKED · ROUND ' + r + ' OF ' + ROUNDS; kCls = 'banked'; big = '+' + t.banked; msg = actor ? (me ? '' : esc(a.name) + ' banked ' + t.banked + '. ') + 'Now pass the turn.' : esc(a.name) + ' banked ' + t.banked + '. Waiting for Pass…'; }
   if (t.phase === 'bust') { kicker = 'BUST! · ROUND ' + r + ' OF ' + ROUNDS; kCls = 'bust'; big = '0'; msg = actor ? 'Rolled a 1. Now pass the turn.' : esc(a.name) + ' rolled a 1. Bust!'; }
   if (S.anim) msg = actor ? 'Rolling…' : esc(a.name) + ' is rolling…';
   const dieCls = (t.phase === 'bust' ? 'bust' : (t.lastRoll ? '' : 'blank')) + (S.anim ? ' away' : '') + (S.landPop ? ' land' : '');
@@ -554,7 +566,7 @@ function render() {
     } else if (actor) {
       mid = passDirection === 'both'
         ? '<div class="qg-passnow"><b>◀</b> Now Pass Left or Pass Right <b>▶</b></div>'
-        : '<div class="qg-passnow">Now tap <b>Pass</b></div>';
+        : '<div class="qg-passnow">Now tap <b>Pass</b> <b>↻</b> above</div>';
     }
     pa.innerHTML = head + mid + '<div class="qg-scores">' + scoreHTML + '</div>' + (actor ? tip : '');
   }
@@ -563,7 +575,7 @@ function render() {
   if (act) {
     act.classList.toggle('qg-locked', actor && (t.phase === 'roll' || !!S.anim));
     act.classList.toggle('qg-can-pass', actor && t.phase !== 'roll' && !S.anim);
-    // Lift the Pass Left / Pass Right labels above the panel
+    // Lift the Pass labels (Left / Right, or the single Pass button) above the panel
     if (pa && pa.offsetHeight) act.style.setProperty('--qg-pad', Math.max(0, act.clientHeight - pa.offsetTop + 16) + 'px');
   }
 }

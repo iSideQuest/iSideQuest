@@ -80,6 +80,10 @@ body.qg-on .qg-panel { display: flex; }
 /* Pass Left / Pass Right labels sit above the panel (--qg-pad is set by quick-game.js) */
 body.qg-on #screen-active .action-btn { padding-bottom: max(30vh, var(--qg-pad, 30vh)); }
 body.qg-on #screen-active .active-center { top: 24%; }
+/* Left / Clockwise: the single Pass button's content sits above the panel too */
+body.qg-on #screen-active #pass-tap-btn { padding-bottom: max(30vh, var(--qg-pad, 30vh)); gap: 0.4rem; }
+body.qg-on #screen-active #pass-tap-btn .pass-tap-its { font-size: 1.4rem; margin-bottom: 0; }
+body.qg-on #screen-active #pass-tap-btn .pass-tap-arrow { font-size: 6rem; }
 /* Pass buttons: locked until you bank or bust, then they pulse */
 body.qg-on #screen-active.qg-locked .action-btn,
 body.qg-on #screen-active.qg-locked #pass-tap-btn { opacity: 0.32; }
