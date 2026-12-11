@@ -39,6 +39,7 @@
 <link rel="stylesheet" href="css/demo-tour.css">
 <link rel="stylesheet" href="css/quick-game.css">
 <link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/sheets.css">
 </head>
 <body>
   <div class="uiverse-midnight-sky" style="display:none">
@@ -2328,19 +2329,30 @@ if ('serviceWorker' in navigator) {
     <video controls preload="metadata" playsinline style="display:block;width:auto;max-width:100%;height:auto;max-height:55vh;margin:0 auto;border-radius:0.625rem;border:1px solid var(--border);background:#000;" src="Video/HostTutorial.mp4"></video>
   </div>
 </div>
-<div class="tools-overlay" id="donate-overlay">
-  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+<!-- v540: Donate + Contact use the Tour chooser's card style (css/sheets.css) -->
+<div class="tools-overlay skc-layer" id="donate-overlay" onclick="if(event.target===this)closeDonateOverlay()">
+  <div class="sk-has-x skc-card" role="dialog" aria-label="Donate">
     <button type="button" class="sk-x" onclick="closeDonateOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="tools-modal-title" data-i18n="donate">Donate</div>
-    <div style="font-size:0.9rem;color:var(--text);margin:0.5rem 0;line-height:1.5;" data-i18n="donateMsg">If you are truly enjoying what SideKick has to offer and feel like contributing, donations toward development of the app and further development are greatly appreciated.</div>
+    <div class="skc-head"><h2 data-i18n="donate">Donate</h2><div class="skc-sub">Help SideKick keep growing</div></div>
+    <div class="skc-big">
+      <span class="skc-big-ic skc-heart"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3.2 4.5 6.9 4.5c2.1 0 3.6 1.1 5.1 2.9 1.5-1.8 3-2.9 5.1-2.9 3.7 0 6.1 3.7 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
+      <span class="skc-big-text"><strong>Enjoying SideKick?</strong><span data-i18n="donateMsg">If you are truly enjoying what SideKick has to offer and feel like contributing, donations toward development of the app and further development are greatly appreciated.</span></span>
+    </div>
+    <button type="button" class="skc-big skc-accent" onclick="shareSideKick(this)">
+      <span class="skc-big-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span>
+      <span class="skc-big-text"><strong>Share SideKick</strong><span id="donate-share-sub">Another way to help: send it to your game group.</span></span>
+    </button>
   </div>
 </div>
-<div class="tools-overlay" id="contact-overlay">
-  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+<div class="tools-overlay skc-layer" id="contact-overlay" onclick="if(event.target===this)closeContactOverlay()">
+  <div class="sk-has-x skc-card" role="dialog" aria-label="Contact">
     <button type="button" class="sk-x" onclick="closeContactOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="tools-modal-title" data-i18n="contact">Contact</div>
-    <div style="font-size:0.9rem;color:var(--text);margin:0 0 0.6rem;line-height:1.4;" data-i18n="contactPrompt">Questions, feedback, or ideas? Email us:</div>
-    <a id="contact-email-link" href="#" style="display:block;width:100%;padding:0.7rem 0.5rem;border-radius:0.625rem;border:1px solid var(--accent);background:rgba(124,92,191,0.15);color:var(--text);font-size:0.95rem;font-weight:700;text-decoration:none;box-sizing:border-box;word-break:break-all;">Loading…</a>
+    <div class="skc-head"><h2 data-i18n="contact">Contact</h2><div class="skc-sub" data-i18n="contactPrompt">Questions, feedback, or ideas? Email us:</div></div>
+    <a id="contact-email-link" class="skc-big skc-accent" href="#">
+      <span class="skc-big-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+      <span class="skc-big-text"><strong>Email us</strong><span class="skc-mail" id="contact-email-text">Loading…</span></span>
+    </a>
+    <div class="skc-sub" style="text-align:center;">Tap to open your email app</div>
   </div>
 </div>
 <div class="tools-overlay" id="resume-overlay">
@@ -2354,21 +2366,26 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 </div>
-<div class="tools-overlay" id="standin-player-overlay">
-  <div class="sk-has-x tools-modal" style="max-width:21.25rem; text-align:center;">
+<!-- v540: Create Player in the Tour chooser's card style (css/sheets.css). Same ids as before. -->
+<div class="tools-overlay skc-layer" id="standin-player-overlay">
+  <div class="sk-has-x skc-card" role="dialog" aria-label="Create Player">
     <button type="button" class="sk-x" onclick="closeStandinOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="tools-modal-title" data-i18n="createPlayer">Create Player</div>
-    <input type="text" id="standin-name" placeholder="Type Player Or Team Name" maxlength="20" data-i18n-ph="playerNamePh" style="width:100%;padding:0.9rem 1.1rem;font-size:1.35rem;border-radius:0.625rem;border:1px solid var(--border);background:var(--surface);color:var(--text);box-sizing:border-box;margin-bottom:0.75rem;">
-    <div style="display:flex;gap:2rem;justify-content:center;margin-bottom:0.6rem;">
-      <button class="color-picker-btn" onclick="openColorPicker('standin')" id="standin-color-btn">
-        <span id="standin-color-label" data-i18n="chooseColor">Choose<br>Color</span>
+    <div class="skc-head"><h2 id="standin-title" data-i18n="createPlayer">Create Player</h2><div class="skc-sub">Plays from your phone</div></div>
+    <div class="skc-preview" aria-hidden="true"><span class="skc-face skc-empty" id="standin-preview"></span></div>
+    <span class="skc-label">Name</span>
+    <input type="text" id="standin-name" class="skc-field" placeholder="Type Player Or Team Name" maxlength="20" data-i18n-ph="playerNamePh" autocomplete="off">
+    <div class="skc-picks">
+      <button type="button" class="skc-pick" onclick="openColorPicker('standin')" id="standin-color-btn">
+        <span class="skc-swatch" id="standin-color-swatch"></span>
+        <span class="skc-pick-text"><strong>Color</strong><span id="standin-color-label">Choose</span></span>
       </button>
-      <button class="color-picker-btn" onclick="openRoomAvatarOverlay('standin')" id="standin-avatar-btn">
-        <span id="standin-avatar-label" data-i18n="chooseAvatar">Choose<br>Avatar</span>
+      <button type="button" class="skc-pick" onclick="openRoomAvatarOverlay('standin')" id="standin-avatar-btn">
+        <span class="skc-swatch" id="standin-avatar-swatch"></span>
+        <span class="skc-pick-text"><strong>Avatar</strong><span id="standin-avatar-label">Choose</span></span>
       </button>
     </div>
-    <div id="standin-error" style="display:none;color:#e74c3c;font-size:0.8rem;margin-bottom:0.5rem;"></div>
-    <button class="btn-primary btn-sm" id="standin-save-btn" style="width:100%;" onclick="createStandinPlayer()" data-i18n="createAction">Create</button>
+    <div id="standin-error" class="skc-error" style="display:none;"></div>
+    <button type="button" class="skc-primary" id="standin-save-btn" onclick="createStandinPlayer()" data-i18n="createAction">Create</button>
   </div>
 </div>
 <div class="tools-overlay" id="demo-profile-overlay" style="z-index:9480;">

@@ -27,7 +27,7 @@ const ICON = {
   search: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
 };
 
-const st = { open: false, view: 'list', profile: null, search: '', codeSheet: false, confirmRemove: null, row2: 'shelf', exp: null, sorts: {}, sortOpen: false, awardsOpen: false, pages: {}, add: { code: '', status: '', tone: '', busy: false, sent: null }, myCode: '', copied: false };
+const st = { open: false, mode: 'friends', view: 'list', profile: null, search: '', codeSheet: false, confirmRemove: null, row2: 'shelf', exp: null, sorts: {}, sortOpen: false, awardsOpen: false, pages: {}, add: { code: '', status: '', tone: '', busy: false, sent: null }, myCode: '', copied: false };
 const root = () => document.getElementById('friends-screen');
 
 // ── Helpers ──
@@ -73,6 +73,45 @@ function inviteButton(uid, big) {
 }
 
 // ── Views ──
+// v540: Invite friends (from the Player Lobby's Invite Friends button). Same rows
+// as the Friends list; each row says where that friend's invite stands.
+const INVITE_LINE = { sent: 'Invite sent · waiting for them', joined: 'Joining your room…', inLobby: 'In your room', left: 'Left your room', dismissed: 'Said not now', timedOut: 'No answer yet' };
+function renderInvite() {
+  const friends = entries('accepted').sort(byName);
+  const inRoom = friends.filter(([uid]) => ['joined', 'inLobby'].includes(inviteState(uid))).length;
+  const sent = friends.filter(([uid]) => inviteState(uid) === 'sent').length;
+  const sub = roomCode ? 'Room ' + esc(roomCode) + (inRoom ? ' · ' + inRoom + ' in the room' : '') + (sent ? ' · ' + sent + ' invited' : '') : 'Play with people you know';
+  let h = '<div class="fr-screen">';
+  h += '<header class="fr-head"><button class="fr-icon" data-act="close" aria-label="Back to the lobby">' + ICON.back + '</button>'
+    + '<div class="fr-title"><h1>Invite friends</h1><span>' + sub + '</span></div>'
+    + '<button class="fr-icon fr-icon-accent" data-act="add" aria-label="Add a friend">' + ICON.plus + '</button></header>';
+  h += '<div class="fr-scroll">';
+  if (friends.length) {
+    h += '<div class="fr-banner"><strong>They get a pop-up to join</strong><span>Tap Invite and your friend can join room ' + esc(roomCode || '') + ' from their phone.</span></div>';
+    if (friends.length >= 8) h += '<label class="fr-search">' + ICON.search + '<input id="fr-search" type="search" autocomplete="off" placeholder="Search friends" value="' + esc(st.search) + '"></label>';
+    h += '<section class="fr-section"><div class="fr-card" id="fr-friends">';
+    friends.forEach(([uid, v]) => {
+      const s2 = inviteState(uid);
+      const p = getFriendProfile(uid);
+      const games = theirGames(uid).length;
+      const line = INVITE_LINE[s2] || ((p && p.title) ? esc(p.title) : games ? games + (games === 1 ? ' game' : ' games') + ' on their shelf' : since(v.addedAt));
+      const tone = s2 === 'joined' || s2 === 'inLobby' ? ' fr-line-ok' : (s2 === 'dismissed' || s2 === 'left' || s2 === 'timedOut') ? ' fr-line-warn' : '';
+      h += '<div class="fr-row" data-name="' + esc(friendName(uid).toLowerCase()) + '">'
+        + avatar(uid, 48) + '<div class="fr-row-text"><strong>' + esc(friendName(uid)) + '</strong><span class="' + tone.trim() + '">' + line + '</span></div>'
+        + (isHost && roomCode ? inviteButton(uid) : '') + '</div>';
+    });
+    h += '<div class="fr-none" id="fr-no-match" hidden>No friends match that name.</div></div></section>';
+  } else {
+    h += '<div class="fr-empty"><div class="fr-empty-art" aria-hidden="true"><span>🎲</span><span>🤝</span><span>🃏</span></div>'
+      + '<h2>No friends to invite yet</h2><p>Add the people you play with, then invite them straight into your rooms. Anyone can still join with the room code' + (roomCode ? ' <b>' + esc(roomCode) + '</b>' : '') + '.</p>'
+      + '<button class="fr-primary" data-act="add">' + ICON.plus + 'Add a friend</button>'
+      + '<button class="fr-secondary" data-act="code">' + ICON.qr + 'Show my friend code</button></div>';
+  }
+  h += '</div>';
+  h += st.codeSheet ? renderCodeSheet() : '';
+  return h + '</div>';
+}
+
 function renderList() {
   const friends = entries('accepted').sort(byName);
   const incoming = entries('pending:in').sort((a, b) => (b[1].addedAt || 0) - (a[1].addedAt || 0));
@@ -334,14 +373,14 @@ function render() {
   const focusId = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
   const viewKey = st.view === 'profile' && st.exp ? 'exp' : st.view;
   const sameView = el.getAttribute('data-view') === viewKey;
-  el.innerHTML = st.view === 'add' ? renderAdd() : st.view === 'profile' ? (st.exp ? renderExpanded() : renderProfile()) : renderList();
+  el.innerHTML = st.view === 'add' ? renderAdd() : st.view === 'profile' ? (st.exp ? renderExpanded() : renderProfile()) : st.view === 'invite' ? renderInvite() : renderList();
   el.setAttribute('data-view', viewKey);
   if (!sameView) el.querySelectorAll('.fr-slide').forEach(n => n.classList.add('fr-in'));
   else el.querySelectorAll('.fr-slide').forEach(n => n.classList.remove('fr-slide'));
   const sc2 = el.querySelector('.fr-scroll');
   if (sc2 && sameView) sc2.scrollTop = keep;
   if (focusId) { const f = document.getElementById(focusId); if (f) { f.focus(); if (f.setSelectionRange && f.value) f.setSelectionRange(f.value.length, f.value.length); } }
-  if (st.view === 'list') filterRows();
+  if (st.view === 'list' || st.view === 'invite') filterRows();
   if (st.codeSheet) drawQR();
   if (st.view === 'profile') sizePagers();
 }
@@ -384,7 +423,8 @@ export function openFriendsScreen(opts) {
   const el = root();
   if (!el) return;
   st.open = true; st.search = ''; st.codeSheet = false; st.confirmRemove = null; st.copied = false;
-  st.view = opts && opts.profile ? 'profile' : 'list';
+  st.mode = opts && opts.invite ? 'invite' : 'friends';
+  st.view = opts && opts.profile ? 'profile' : st.mode === 'invite' ? 'invite' : 'list';
   st.exp = null; st.row2 = 'shelf'; st.pages = {}; st.sortOpen = false; st.awardsOpen = false;
   st.profile = opts && opts.profile ? opts.profile : null;
   st.add = { code: '', status: '', tone: '', busy: false, sent: null };
@@ -398,7 +438,7 @@ export function openFriendsScreen(opts) {
 }
 export function closeFriendsScreen() {
   const el = root();
-  st.open = false;
+  st.open = false; st.mode = 'friends';
   if (!el) return;
   el.classList.remove('show'); el.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('fr-open');
@@ -406,6 +446,7 @@ export function closeFriendsScreen() {
 }
 window.openFriendsScreen = openFriendsScreen;
 window.closeFriendsScreen = closeFriendsScreen;
+export const friendsScreenMode = () => (st.open ? st.mode : '');
 
 // ── Events ──
 async function onClick(e) {
@@ -415,7 +456,7 @@ async function onClick(e) {
   switch (act) {
     case 'close': window.closeFriendsOverlay(); return;
     case 'add': st.view = 'add'; st.add = { code: '', status: '', tone: '', busy: false, sent: null }; st.codeSheet = false; render(); setTimeout(() => { const i = document.getElementById('fr-code-input'); if (i) i.focus(); }, 80); return;
-    case 'add-back': st.view = 'list'; st.codeSheet = false; render(); return;
+    case 'add-back': st.view = st.mode === 'invite' ? 'invite' : 'list'; st.codeSheet = false; render(); return;
     case 'add-again': st.add = { code: '', status: '', tone: '', busy: false, sent: null }; render(); return;
     case 'send': await send(); return;
     case 'scan': window.openFriendQRScanner(); return;
@@ -467,7 +508,7 @@ function onKey(e) {
     else if (st.sortOpen) st.sortOpen = false;
     else if (st.awardsOpen) st.awardsOpen = false;
     else if (st.exp) st.exp = null;
-    else if (st.view !== 'list') { st.view = 'list'; st.profile = null; }
+    else if (st.view !== 'list' && st.view !== 'invite') { st.view = st.mode === 'invite' ? 'invite' : 'list'; st.profile = null; }
     else { window.closeFriendsOverlay(); return; }
     render(); return;
   }

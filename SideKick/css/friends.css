@@ -189,3 +189,7 @@
   .fr-hero-tight .fr-avatar { --sz: 64px !important; width: 64px; height: 64px; }
   .fr-hero-tight h1 { font-size: 22px; }
 }
+
+/* v540: Invite friends view (lobby) — status line under each name */
+.fr-row-text span.fr-line-ok { color: #4ade80; font-weight: 700; }
+.fr-row-text span.fr-line-warn { color: #fbbf24; font-weight: 700; }

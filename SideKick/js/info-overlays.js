@@ -112,9 +112,23 @@ async function fillContactEmail() {
   if (!contactEmail) {
     try { const r = await fetch('data/contact.json'); if (r.ok) contactEmail = String((await r.json()).email || '').trim(); } catch {}
   }
-  if (contactEmail) { link.href = 'mailto:' + contactEmail; link.textContent = contactEmail; link.removeAttribute('aria-disabled'); }
-  else { link.removeAttribute('href'); link.textContent = 'Connect to the internet to see our email'; link.setAttribute('aria-disabled', 'true'); }
+  // v540: the link is a big card; the address goes in its #contact-email-text line
+  const text = document.getElementById('contact-email-text') || link;
+  if (contactEmail) { link.href = 'mailto:' + contactEmail; text.textContent = contactEmail; link.removeAttribute('aria-disabled'); }
+  else { link.removeAttribute('href'); text.textContent = 'Connect to the internet to see our email'; link.setAttribute('aria-disabled', 'true'); }
 }
+// v540: Donate card's "Share SideKick" (the phone's share sheet, or copy the link)
+window.shareSideKick = async function(btn) {
+  const url = location.origin + location.pathname.replace(/index\.html$/, '');
+  const sub = document.getElementById('donate-share-sub');
+  haptic(8);
+  if (navigator.share) {
+    try { await navigator.share({ title: 'SideKick', text: 'SideKick keeps track of turns, players and your game collection on game night.', url }); } catch {}
+    return;
+  }
+  try { await navigator.clipboard.writeText(url); if (sub) sub.textContent = 'Link copied. Paste it to your group.'; }
+  catch { if (sub) sub.textContent = url; }
+};
 window.openContactOverlay = function() {
   document.getElementById('contact-overlay').classList.add('show');
   fillContactEmail();
@@ -123,47 +137,52 @@ window.openContactOverlay = function() {
 window.closeContactOverlay = function() {
   document.getElementById('contact-overlay').classList.remove('show');
 };
+// v540: Create Player card — Color / Avatar tiles (swatch + label) and the big preview face
+const PLUS_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const PERSON_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.1-3.9 4-5.8 7.5-5.8s6.4 1.9 7.5 5.8"/></svg>';
+function avatarInto(el, avatar) {
+  el.textContent = '';
+  if (isImageAvatar(avatar)) { const img = document.createElement('img'); img.src = avatar; img.alt = ''; el.appendChild(img); }
+  else el.textContent = avatar;
+}
+export function updateStandinPreview() {
+  const face = document.getElementById('standin-preview');
+  if (!face) return;
+  face.style.setProperty('--ring', _standinColor || 'var(--accent, #7c5cbf)');
+  if (_standinAvatar) { face.classList.remove('skc-empty'); avatarInto(face, _standinAvatar); }
+  else { face.classList.add('skc-empty'); face.innerHTML = PERSON_ICON; }
+}
 export function updateStandinColorBtn() {
   const btn = document.getElementById('standin-color-btn');
   const label = document.getElementById('standin-color-label');
+  const sw = document.getElementById('standin-color-swatch');
   if (!btn || !label) return;
   if (_standinColor) {
-    const colorName = PLAYER_COLORS.find(c => c.hex === _standinColor)?.name || 'Custom';
-    btn.style.background = _standinColor;
-    btn.style.borderColor = _standinColor;
-    btn.classList.toggle('light-fill', isLightColor(_standinColor));
-    label.textContent = colorName;
-    label.style.color = isLightColor(_standinColor) ? '#000' : '#fff';
+    label.textContent = PLAYER_COLORS.find(c => c.hex === _standinColor)?.name || 'Custom';
+    if (sw) { sw.style.setProperty('--sw', _standinColor); sw.classList.add('skc-filled'); sw.innerHTML = ''; }
+    btn.classList.add('skc-set');
   } else {
-    btn.style.background = '';
-    btn.style.borderColor = '';
-    btn.classList.remove('light-fill');
-    label.textContent = 'Choose\nColor';
-    label.style.color = '';
+    label.textContent = 'Choose';
+    if (sw) { sw.style.removeProperty('--sw'); sw.classList.remove('skc-filled'); sw.innerHTML = PLUS_ICON; }
+    btn.classList.remove('skc-set');
   }
+  updateStandinPreview();
 }
 export function updateStandinAvatarBtn() {
   const btn = document.getElementById('standin-avatar-btn');
   const label = document.getElementById('standin-avatar-label');
+  const sw = document.getElementById('standin-avatar-swatch');
   if (!btn || !label) return;
-  const avatar = _standinAvatar;
-  if (avatar) {
-    btn.classList.add('avatar-filled');
-    if (isImageAvatar(avatar)) {
-      label.textContent = '';
-      const img = document.createElement('img');
-      img.src = avatar; img.alt = 'avatar';
-      img.className = 'avatar-btn-preview';
-      label.appendChild(img);
-    } else {
-      label.textContent = avatar;
-      label.style.color = '';
-    }
+  if (_standinAvatar) {
+    label.textContent = 'Change';
+    if (sw) { sw.classList.add('skc-filled'); avatarInto(sw, _standinAvatar); }
+    btn.classList.add('skc-set');
   } else {
-    btn.classList.remove('avatar-filled');
-    label.textContent = 'Choose\nAvatar';
-    label.style.color = '';
+    label.textContent = 'Choose';
+    if (sw) { sw.classList.remove('skc-filled'); sw.innerHTML = PLUS_ICON; }
+    btn.classList.remove('skc-set');
   }
+  updateStandinPreview();
 }
 let standinEditingId = null;
 window.openStandinOverlay = function(id) {
@@ -176,6 +195,8 @@ window.openStandinOverlay = function(id) {
   updateStandinAvatarBtn();
   const saveBtn = document.getElementById('standin-save-btn');
   if (saveBtn) saveBtn.textContent = p ? 'Save' : 'Create';
+  const title = document.getElementById('standin-title');
+  if (title) title.textContent = p ? 'Edit Player' : 'Create Player';
   document.getElementById('standin-error').style.display = 'none';
   document.getElementById('standin-player-overlay').classList.add('show');
   haptic(5);

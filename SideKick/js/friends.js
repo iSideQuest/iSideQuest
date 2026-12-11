@@ -107,9 +107,18 @@ window.closeFriendsOverlay = function() {
 };
 
 // ── INVITE FRIENDS OVERLAY (Lobby) ──────────────────────
+// v540: opens the Friends screen in its "Invite friends" view (same look as the
+// Profile's Friends list). Set USE_INVITE_SCREEN = false to get the old pop-up back.
+const USE_INVITE_SCREEN = true;
 window.openInviteFriendsOverlay = async function() {
   if (!requireDb()) return;
   if (!currentUser) { if (window.showAlert) window.showAlert('Sign in to invite friends.'); return; }
+  if (USE_INVITE_SCREEN && window.openFriendsScreen) {
+    window.openFriendsScreen({ invite: true });
+    await loadFriendsData();
+    startFriendsListener();
+    return;
+  }
   document.getElementById('invite-friends-overlay').classList.add('show');
   await loadFriendsData();
   renderInviteFriendsList();
@@ -118,6 +127,7 @@ window.openInviteFriendsOverlay = async function() {
 
 window.closeInviteFriendsOverlay = function() {
   document.getElementById('invite-friends-overlay').classList.remove('show');
+  if (screen.isOpen() && window.closeFriendsScreen) window.closeFriendsScreen();
   stopFriendsListener();
 };
 

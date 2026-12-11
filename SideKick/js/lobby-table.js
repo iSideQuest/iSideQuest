@@ -24,6 +24,7 @@ function applyRoomTableMode(mode) {
 
 window.selectLobbyTableType = function(type) {
   if (!isHost || (type !== 'circle' && type !== 'square')) return;
+  markTableShapeChosen(); // v540: the host picked; don't switch this room to Square again
   roomTableMode = type;
   lastRoomTableMode = type;
   if (type === 'square') {
@@ -850,6 +851,23 @@ export function tableLayoutWithSeatsFor(layout, players) {
   return { ...layout, grid: g, endSeatMode: m, slots };
 }
 
+// v540: rooms start on the Square table. The host's phone switches a room it is
+// seeing in the lobby for the first time (still Circle) to Square once; after
+// that the host's own pick (Choose your table) stands. Guests follow the room's
+// tableMode, so their waiting lobby shows Square too.
+const SQUARE_DONE_KEY = 'sk_square_default_room';
+function maybeDefaultSquare(room, mode) {
+  if (!isHost || !roomCode || !room || mode === 'square') return;
+  if (room.status && room.status !== 'lobby') return;
+  let done = '';
+  try { done = localStorage.getItem(SQUARE_DONE_KEY) || ''; } catch {}
+  if (done === roomCode) return;
+  try { localStorage.setItem(SQUARE_DONE_KEY, roomCode); } catch {}
+  setTimeout(() => {
+    try { if (window.selectLobbyTableType) window.selectLobbyTableType('square'); } catch (e) { console.error('[SK] square default', e); }
+  }, 0);
+}
+export function markTableShapeChosen() { try { if (roomCode) localStorage.setItem(SQUARE_DONE_KEY, roomCode); } catch {} }
 export function syncTableLayoutFromRoom(room) {
   const mode = room && (room.tableMode === 'circle' || room.tableMode === 'square')
     ? room.tableMode
@@ -859,6 +877,7 @@ export function syncTableLayoutFromRoom(room) {
   roomFirstPlayerId = room ? (room.firstPlayerId || null) : null;
   roomPassDirection = room && room.features ? (room.features.passDirection || null) : null;
   try { applyHostDefaultUIMode(mode); } catch (e) { console.error('[SK] default view', e); }
+  maybeDefaultSquare(room, mode);
   if (!room || !room.tableLayout) { window._tableLayout = null; return; }
   window._tableLayout = room.tableLayout;
   if (!window._tableLayout.hostPlayerId && room.host) window._tableLayout.hostPlayerId = room.host;

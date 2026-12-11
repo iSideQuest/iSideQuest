@@ -1,0 +1,69 @@
+/* sheets.css — pop-up cards in the "Try the Tour" chooser style (v540).
+   Used by Donate, Contact and Create Player (index.html). The overlay stays a
+   .tools-overlay (open/close code unchanged); the card inside is .skc-card.
+   Colours come from the theme (--surface, --bg, --text, --muted, --accent),
+   so Light mode and the themes keep working. */
+
+.tools-overlay.skc-layer { background: rgba(0,0,0,0.66); padding: 20px; box-sizing: border-box; }
+.tools-overlay.skc-layer.show .skc-card { animation: skc-in 0.25s ease-out; }
+@keyframes skc-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+.skc-card {
+  --skc-line: color-mix(in srgb, var(--text, #f0eeff) 12%, transparent);
+  --skc-soft: color-mix(in srgb, var(--text, #f0eeff) 5%, transparent);
+  position: relative; width: 100%; max-width: 420px; max-height: calc(100dvh - 40px); overflow-y: auto; box-sizing: border-box;
+  background: color-mix(in srgb, var(--surface, #20202c) 55%, var(--bg, #0a0a0f));
+  border: 1px solid var(--skc-line); border-radius: 26px; padding: 14px 16px 18px;
+  display: flex; flex-direction: column; gap: 12px; color: var(--text, #f0eeff);
+  box-shadow: 0 16px 48px rgba(0,0,0,0.6); font-family: Inter, system-ui, sans-serif; text-align: left;
+}
+body.light-mode:not(.in-game) .skc-card { background: var(--surface, #fff); box-shadow: 0 16px 48px rgba(0,0,0,0.25); }
+:where(.skc-card) button, :where(.skc-card) a { width: auto; margin: 0; padding: 0; text-transform: none; letter-spacing: 0; box-shadow: none; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+
+/* Header (sits right after the .sk-x, so nav.css centres it and pads round the ✕) */
+.sk-has-x > .sk-x + .skc-head { flex-direction: column; gap: 2px; }
+.skc-head { min-height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 48px; }
+.skc-head h2 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; color: var(--text, #f0eeff); }
+.skc-sub { font-size: 13px; font-weight: 600; color: var(--muted, #9c9ab8); line-height: 1.35; }
+
+/* Big rows (same as the Tour chooser's two choices) */
+.skc-big { min-height: 108px; border-radius: 22px; display: flex; align-items: center; gap: 16px; padding: 16px; text-align: left; box-sizing: border-box; text-decoration: none; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); transition: transform 0.12s; }
+button.skc-big, a.skc-big { cursor: pointer; }
+button.skc-big:active, a.skc-big:active { transform: scale(0.97); }
+.skc-big.skc-accent { border: 0; background: var(--accent, #7c5cbf); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.35); }
+.skc-big-ic { flex: none; width: 64px; height: 64px; border-radius: 20px; background: color-mix(in srgb, var(--accent, #7c5cbf) 22%, transparent); color: var(--accent-light, #b9a3ee); display: flex; align-items: center; justify-content: center; }
+.skc-big-ic svg { width: 32px; height: 32px; }
+.skc-accent .skc-big-ic { background: rgba(255,255,255,0.18); color: #fff; }
+.skc-big-ic.skc-heart { background: rgba(244,114,182,0.18); color: #f472b6; }
+.skc-big-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.skc-big-text strong { font-size: 19px; font-weight: 900; line-height: 1.15; }
+.skc-big-text > span { font-size: 13px; font-weight: 600; line-height: 1.4; opacity: 0.88; }
+.skc-big-text .skc-mail { font-size: 15px; font-weight: 800; opacity: 1; word-break: break-all; }
+a.skc-big[aria-disabled="true"] { pointer-events: none; opacity: 0.6; }
+
+/* Buttons */
+.skc-primary { height: 54px; width: 100% !important; border-radius: 27px; border: 0; background: var(--accent, #7c5cbf); color: #fff; font-size: 17px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 22px rgba(0,0,0,0.3) !important; transition: transform 0.12s; }
+.skc-primary:active { transform: scale(0.97); }
+
+/* ── Create Player ── */
+.skc-preview { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 0 4px; }
+.skc-face { --ring: var(--accent, #7c5cbf); width: 88px; height: 88px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 44px; line-height: 1; overflow: hidden; box-sizing: border-box; background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--text, #fff) 14%, transparent), color-mix(in srgb, var(--text, #fff) 3%, transparent)); box-shadow: inset 0 0 0 4px var(--ring), 0 6px 18px rgba(0,0,0,0.3); }
+.skc-face img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.skc-face.skc-empty { color: var(--muted, #9c9ab8); }
+.skc-face.skc-empty svg { width: 40px; height: 40px; }
+.skc-label { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #9c9ab8); margin: 0 4px -6px; }
+.skc-card input.skc-field { width: 100%; height: 56px; margin: 0; padding: 0 18px; box-sizing: border-box; border-radius: 18px; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); font-size: 18px; font-weight: 700; text-align: left; box-shadow: none; outline: none; font-family: inherit; }
+.skc-card input.skc-field:focus { border-color: var(--accent, #7c5cbf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c5cbf) 30%, transparent); }
+.skc-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.skc-card .skc-pick { height: 72px; border-radius: 18px; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); display: flex; align-items: center; gap: 10px; padding: 0 12px; cursor: pointer; text-align: left; box-sizing: border-box; transition: transform 0.12s, border-color 0.15s; }
+.skc-card .skc-pick:active { transform: scale(0.97); }
+.skc-card .skc-pick.skc-set { border-color: color-mix(in srgb, var(--accent, #7c5cbf) 60%, transparent); }
+.skc-swatch { --sw: transparent; flex: none; width: 40px; height: 40px; border-radius: 50%; box-sizing: border-box; background: var(--sw); border: 2px dashed var(--skc-line); display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; overflow: hidden; color: var(--muted, #9c9ab8); }
+.skc-swatch.skc-filled { border: 2px solid rgba(255,255,255,0.35); }
+.skc-swatch img { width: 100%; height: 100%; object-fit: cover; }
+.skc-swatch svg { width: 18px; height: 18px; }
+.skc-pick-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.skc-card .skc-pick-text strong { font-size: 15px; font-weight: 800; line-height: 1.2; }
+.skc-card .skc-pick-text span { line-height: 1.2; font-size: 13px !important; font-weight: 600; color: var(--muted, #9c9ab8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skc-error { font-size: 13px; font-weight: 700; color: #f87171; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .tools-overlay.skc-layer.show .skc-card { animation: none; } }

@@ -146,8 +146,9 @@ function drawTableOpts() {
     const on = cur === shape && lookFor(shape) === look;
     return '<button type="button" class="lv2-opt' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-shape="' + shape + '" data-look="' + look + '"><span class="lv2-prev lv2-prev-' + shape + '-' + look + '" aria-hidden="true"></span><strong>' + name + '</strong><span>' + desc + '</span></button>';
   };
-  box.innerHTML = '<span class="lv2-sub">Circle</span><div class="lv2-opts" role="radiogroup" aria-label="Circle">' + opt('circle', 'classic', 'Wheel', 'Classic · colors fill each seat') + opt('circle', 'seats', 'Seats', 'Simple seats round the table') + '</div>'
-    + '<span class="lv2-sub">Square</span><div class="lv2-opts" role="radiogroup" aria-label="Square">' + opt('square', 'classic', 'Table', 'Classic · seats on each side') + opt('square', 'seats', 'Seats', 'Simple seats round the table') + '</div>';
+  // v540: Square first (it is the default now)
+  box.innerHTML = '<span class="lv2-sub">Square</span><div class="lv2-opts" role="radiogroup" aria-label="Square">' + opt('square', 'classic', 'Table', 'Classic · seats on each side') + opt('square', 'seats', 'Seats', 'Simple seats round the table') + '</div>'
+    + '<span class="lv2-sub">Circle</span><div class="lv2-opts" role="radiogroup" aria-label="Circle">' + opt('circle', 'classic', 'Wheel', 'Classic · colors fill each seat') + opt('circle', 'seats', 'Seats', 'Simple seats round the table') + '</div>';
 }
 function onTableSheetClick(e) {
   const b = e.target.closest('.lv2-opt');
