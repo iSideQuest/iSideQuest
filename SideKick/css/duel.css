@@ -14,13 +14,13 @@
 .dl-ic-big { width: 72px; height: 72px; border-radius: 24px; font-size: 40px; }
 .dl-len { flex: none; font-size: 12px; font-weight: 700; color: var(--muted, #9c9ab8); white-space: nowrap; }
 .dl-wide { width: 100%; }
-.dl-you { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 8px; margin-left: 4px; vertical-align: 2px; background: rgba(255,255,255,0.08); color: var(--muted, #c9c6e4); }
+.dl-you { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 8px; margin-left: 4px; vertical-align: 2px; background: rgba(var(--ink, 255,255,255),0.08); color: var(--muted, #c9c6e4); }
 
 /* Start sheet options */
 .dl-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .dl-opt > span { font-size: 13px; font-weight: 800; color: var(--muted, #9c9ab8); }
 .dl-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-#duel-screen .dl-chip { height: 40px; min-width: 58px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: var(--text, #f0eeff); font-size: 15px; font-weight: 800; cursor: pointer; }
+#duel-screen .dl-chip { height: 40px; min-width: 58px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font-size: 15px; font-weight: 800; cursor: pointer; }
 #duel-screen .dl-chip.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
 
 /* Ready card and locked-in banner */
@@ -32,7 +32,7 @@
 
 /* Player status */
 .dl-row { min-height: 62px; }
-.dl-st { flex: none; height: 28px; padding: 0 11px; border-radius: 14px; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 800; background: rgba(255,255,255,0.06); color: var(--muted, #9c9ab8); white-space: nowrap; }
+.dl-st { flex: none; height: 28px; padding: 0 11px; border-radius: 14px; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 800; background: rgba(var(--ink, 255,255,255),0.06); color: var(--muted, #9c9ab8); white-space: nowrap; }
 .dl-st.play { background: color-mix(in srgb, var(--accent, #7c5cbf) 32%, transparent); color: #fff; animation: dl-pulse 1.2s ease-in-out infinite; }
 .dl-st.done { background: rgba(74,222,128,0.14); color: #4ade80; }
 @keyframes dl-pulse { 50% { opacity: 0.55; } }
@@ -46,27 +46,27 @@
 .dl-big.dl-hidden { color: var(--muted, #9c9ab8); opacity: 0.6; }
 .dl-tick { animation: lib-pop 0.35s ease-out; }
 .dl-sub { font-size: 14px; font-weight: 700; color: var(--muted, #9c9ab8); }
-.dl-pad { width: 100%; min-height: 200px; box-sizing: border-box; border-radius: 28px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: var(--text, #f0eeff); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 26px; font-weight: 900; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background 0.08s, transform 0.08s; }
+.dl-pad { width: 100%; min-height: 200px; box-sizing: border-box; border-radius: 28px; border: 1px solid rgba(var(--ink, 255,255,255),0.12); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 26px; font-weight: 900; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background 0.08s, transform 0.08s; }
 .dl-pad:active { transform: scale(0.985); }
 .dl-pad-tall { min-height: 42vh; }
 .dl-pad.accent { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
 .dl-pad.wait { background: #b4232a; border-color: transparent; color: #fff; }
 .dl-pad.go { background: #22c55e; border-color: transparent; color: #052e12; font-size: 40px; }
-.dl-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.dl-bar { height: 8px; border-radius: 4px; background: rgba(var(--ink, 255,255,255),0.08); overflow: hidden; }
 .dl-bar i { display: block; height: 100%; width: 100%; background: var(--accent-light, #b9a3ee); }
 
 /* Bullseye */
-.dl-track { position: relative; height: 72px; border-radius: 22px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); overflow: hidden; }
+.dl-track { position: relative; height: 72px; border-radius: 22px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid rgba(var(--ink, 255,255,255),0.12); overflow: hidden; }
 .dl-track::before { content: ''; position: absolute; top: 0; bottom: 0; left: 46%; width: 8%; background: color-mix(in srgb, var(--accent, #7c5cbf) 38%, transparent); }
 .dl-track::after { content: ''; position: absolute; top: 10px; bottom: 10px; left: 50%; width: 2px; margin-left: -1px; background: var(--accent-light, #b9a3ee); border-radius: 1px; }
-.dl-mark { position: absolute; top: 8px; bottom: 8px; left: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.7); z-index: 1; }
+.dl-mark { position: absolute; top: 8px; bottom: 8px; left: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 12px rgba(var(--ink, 255,255,255),0.7); z-index: 1; }
 .dl-shots { display: flex; justify-content: center; gap: 8px; }
-.dl-shot { min-width: 62px; height: 30px; padding: 0 10px; box-sizing: border-box; border-radius: 15px; background: rgba(255,255,255,0.06); color: var(--muted, #9c9ab8); font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.dl-shot { min-width: 62px; height: 30px; padding: 0 10px; box-sizing: border-box; border-radius: 15px; background: rgba(var(--ink, 255,255,255),0.06); color: var(--muted, #9c9ab8); font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .dl-shot.on { background: color-mix(in srgb, var(--accent, #7c5cbf) 30%, transparent); color: #fff; }
 
 /* Lowest Unique */
 .dl-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; width: 100%; margin-top: 4px; }
-#duel-screen .dl-num { aspect-ratio: 1; border-radius: 18px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: var(--text, #f0eeff); font-size: 24px; font-weight: 900; cursor: pointer; }
+#duel-screen .dl-num { aspect-ratio: 1; border-radius: 18px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font-size: 24px; font-weight: 900; cursor: pointer; }
 #duel-screen .dl-num.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; transform: scale(1.05); }
 
 /* Results */
@@ -94,7 +94,7 @@
 .dl-crown-pill { background: rgba(251,191,36,0.14); color: #fcd34d; }
 /* Popular Vote: pick a player */
 .dl-vote { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: 4px; }
-#duel-screen .dl-vote-btn { min-height: 56px; padding: 8px 10px; box-sizing: border-box; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: var(--text, #f0eeff); display: flex; align-items: center; gap: 10px; text-align: left; font-size: 15px; font-weight: 800; cursor: pointer; min-width: 0; }
+#duel-screen .dl-vote-btn { min-height: 56px; padding: 8px 10px; box-sizing: border-box; border-radius: 16px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); display: flex; align-items: center; gap: 10px; text-align: left; font-size: 15px; font-weight: 800; cursor: pointer; min-width: 0; }
 #duel-screen .dl-vote-btn span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #duel-screen .dl-vote-btn.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
 

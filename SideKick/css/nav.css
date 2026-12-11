@@ -8,8 +8,8 @@
   width: 44px !important; height: 44px !important; min-width: 0; min-height: 0;
   padding: 0 !important; margin: 0 !important;
   border-radius: 22px !important;
-  border: 1px solid var(--border, rgba(255,255,255,0.14)) !important;
-  background: var(--surface, rgba(255,255,255,0.06)) !important;
+  border: 1px solid var(--border, rgba(var(--ink, 255,255,255),0.14)) !important;
+  background: var(--surface, rgba(var(--ink, 255,255,255),0.06)) !important;
   color: var(--text, #f0eeff) !important;
   display: inline-flex !important; align-items: center; justify-content: center;
   box-shadow: none !important; text-transform: none; letter-spacing: 0;
@@ -64,7 +64,7 @@
 .profile-hero-tap:focus-visible { outline: 2px solid var(--accent-light, #b9a3ee); outline-offset: 3px; }
 .profile-edit-badge { position: absolute; right: -0.5rem; bottom: -0.5rem; z-index: 2; width: 1.9rem; height: 1.9rem; border-radius: 50%; box-sizing: border-box; background: var(--text, #f0eeff); color: var(--bg, #15141d); border: 3px solid var(--surface, #15141d); display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .profile-edit-badge svg { width: 0.85rem; height: 0.85rem; }
-.profile-hero-stats { position: relative; z-index: 1; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.55rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.09); }
+.profile-hero-stats { position: relative; z-index: 1; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.55rem; padding-top: 0.75rem; border-top: 1px solid rgba(var(--ink, 255,255,255),0.09); }
 .profile-hero-stats[hidden] { display: none; }
 .profile-hero-stat { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; text-align: center; }
 .profile-hero-stat strong { font-size: 1.25rem; font-weight: 900; color: var(--text); line-height: 1.15; }

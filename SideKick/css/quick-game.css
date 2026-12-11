@@ -5,14 +5,14 @@
 #qg-choose { position: fixed; inset: 0; z-index: 9700; display: none; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; }
 #qg-choose.show { display: flex; }
 .qg-choose-back { position: absolute; inset: 0; background: rgba(0,0,0,0.66); }
-.qg-choose-card { position: relative; width: 100%; max-width: 420px; box-sizing: border-box; background: #15141d; border: 1px solid rgba(255,255,255,0.12); border-radius: 26px; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 12px; color: #f0eeff; box-shadow: 0 16px 48px rgba(0,0,0,0.6); animation: qg-in 0.25s ease-out; }
+.qg-choose-card { position: relative; width: 100%; max-width: 420px; box-sizing: border-box; background: var(--sheet-bg, #15141d); border: 1px solid rgba(var(--ink, 255,255,255),0.12); border-radius: 26px; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 12px; color: #f0eeff; box-shadow: 0 16px 48px rgba(0,0,0,0.6); animation: qg-in 0.25s ease-out; }
 .qg-choose-card h2 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
 .qg-choose-card .qg-sub { font-size: 13px; font-weight: 600; color: #9c9ab8; }
 .qg-choose-head { min-height: 44px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 0 48px; }
 :where(#qg-choose) button { width: auto; margin: 0; padding: 0; text-transform: none; letter-spacing: 0; box-shadow: none; font-family: inherit; }
 #qg-choose .qg-big { min-height: 120px; border-radius: 22px; display: flex; align-items: center; gap: 16px; padding: 16px; text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; transition: transform 0.12s; }
 #qg-choose .qg-big:active { transform: scale(0.97); }
-#qg-choose .qg-big-tour { border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: #f0eeff; }
+#qg-choose .qg-big-tour { border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: #f0eeff; }
 #qg-choose .qg-big-play { border: 0; background: var(--accent, #7c5cbf); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.35); }
 .qg-big-ic { flex: none; width: 64px; height: 64px; border-radius: 20px; background: rgba(124,92,191,0.22); color: #b9a3ee; display: flex; align-items: center; justify-content: center; }
 .qg-big-ic svg { width: 32px; height: 32px; }
@@ -31,7 +31,7 @@
 .qg-choose-card .qg-die { width: 64px; height: 64px; padding: 11px; box-shadow: none; }
 
 /* ── Guide coach (top of screen, over the real wizard / lobby) ── */
-#qg-coach { position: fixed; top: calc(0.75rem + env(safe-area-inset-top, 0px)); left: 0.75rem; right: 0.75rem; max-width: 30rem; margin: 0 auto; z-index: 9500; display: none; background: #15141d; border: 1px solid var(--accent, #7c5cbf); border-radius: 18px; padding: 10px 12px 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); color: #f0eeff; font-family: Inter, system-ui, sans-serif; }
+#qg-coach { position: fixed; top: calc(0.75rem + env(safe-area-inset-top, 0px)); left: 0.75rem; right: 0.75rem; max-width: 30rem; margin: 0 auto; z-index: 9500; display: none; background: var(--sheet-bg, #15141d); border: 1px solid var(--accent, #7c5cbf); border-radius: 18px; padding: 10px 12px 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); color: #f0eeff; font-family: Inter, system-ui, sans-serif; }
 #qg-coach.show { display: block; animation: qg-in 0.25s ease-out; }
 #qg-coach.nag { animation: qg-nag 0.4s ease-out; border-color: #f87171; }
 .qg-coach-top { display: flex; align-items: center; gap: 8px; }
@@ -43,7 +43,7 @@
 .qg-coach-warn { margin-top: 6px; font-size: 13px; font-weight: 700; color: #fca5a5; display: none; }
 .qg-coach-warn.show { display: block; }
 .qg-dots { display: flex; gap: 4px; margin-top: 8px; }
-.qg-dots i { height: 5px; width: 5px; border-radius: 3px; background: rgba(255,255,255,0.2); }
+.qg-dots i { height: 5px; width: 5px; border-radius: 3px; background: rgba(var(--ink, 255,255,255),0.2); }
 .qg-dots i.done { background: var(--accent-light, #b9a3ee); }
 .qg-dots i.on { width: 16px; background: var(--accent, #7c5cbf); }
 /* Ring on the control the guide wants next */

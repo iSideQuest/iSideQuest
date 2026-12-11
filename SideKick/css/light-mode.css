@@ -1,0 +1,94 @@
+/* light-mode.css — Light mode fixes for every menu and screen (v541).
+   Loaded last. Light mode = body.light-mode:not(.in-game); in-game screens stay dark.
+
+   --ink      : the colour of see-through tints, borders and fills in the newer
+                screens (library, friends, play-log, game-pick, lobby-v2, duel,
+                review, demo-tour, quick-game, nav). White in Dark mode (so Dark
+                looks exactly as before), dark ink in Light mode.
+   --sheet-bg : bottom sheets and dark cards that used a fixed #15141d. */
+:root { --ink: 255,255,255; --sheet-bg: #15141d; }
+body.light-mode:not(.in-game) { --ink: 26,26,46; --sheet-bg: var(--surface, #fff); }
+
+/* ── Pop-up titles: no purple 3D shadow on a white card (Tools, Settings, Themes…) ── */
+body.light-mode:not(.in-game) .tools-modal-title,
+body.light-mode:not(.in-game) .feature-settings-modal-title,
+body.light-mode:not(.in-game) .picker-modal-title,
+body.light-mode:not(.in-game) .rng-modal-title,
+body.light-mode:not(.in-game) .timer-modal-title,
+body.light-mode:not(.in-game) .info-modal-title,
+body.light-mode:not(.in-game) .saved-screen-title,
+body.light-mode:not(.in-game) .themes-modal-title,
+body.light-mode:not(.in-game) .avatar-modal-title,
+body.light-mode:not(.in-game) .turn-mode-modal-title,
+body.light-mode:not(.in-game) .logo {
+  text-shadow: none !important;
+  letter-spacing: -0.01em;
+}
+body.light-mode:not(.in-game) .tools-modal-title,
+body.light-mode:not(.in-game) .picker-modal-title,
+body.light-mode:not(.in-game) .rng-modal-title,
+body.light-mode:not(.in-game) .timer-modal-title,
+body.light-mode:not(.in-game) .saved-screen-title,
+body.light-mode:not(.in-game) .themes-modal-title,
+body.light-mode:not(.in-game) .avatar-modal-title,
+body.light-mode:not(.in-game) .turn-mode-modal-title { color: var(--text) !important; font-weight: 900; }
+/* Big screen titles ("Room Settings", "Join Room"): keep the purple, drop the 3D */
+body.light-mode:not(.in-game) .logo { color: var(--accent, #7c5cbf); }
+
+/* ── Dials (Nudge, Rounds, Speed Round, Victory Points): white hole, not black ── */
+body.light-mode:not(.in-game) .nd-dial-center,
+body.light-mode:not(.in-game) .vp-dial-center { background: var(--surface, #fff); border-color: rgba(0,0,0,0.12); box-shadow: inset 0 2px 6px rgba(0,0,0,0.08); }
+body.light-mode:not(.in-game) .vp-dial-center:active { background: #ececf6; }
+body.light-mode:not(.in-game) .nd-dial-value,
+body.light-mode:not(.in-game) .vp-dial-value { text-shadow: none; }
+
+/* ── Settings → Erase all play history (pale red on pale pink) ── */
+body.light-mode:not(.in-game) [onclick="erasePlayHistory()"] { color: #b42318 !important; border-color: rgba(180,35,24,0.35) !important; background: rgba(180,35,24,0.06) !important; }
+
+/* ── Friend request pop-up: Decline ── */
+body.light-mode:not(.in-game) #friend-request-decline-btn { color: #b42318 !important; border-color: rgba(180,35,24,0.35) !important; }
+
+/* ── Lobby: Who goes 1st hint bar (was a dark bar) ── */
+body.light-mode:not(.in-game) #first-opt-hint { background: var(--surface, #fff) !important; color: var(--text) !important; box-shadow: 0 6px 18px rgba(0,0,0,0.15) !important; }
+
+/* ── Lobby checklist: yellow "to do" number and "duel running" were too pale ── */
+body.light-mode:not(.in-game) .lv2-mark.todo { border-color: #c98a00; color: #9a6a00; }
+body.light-mode:not(.in-game) .lv2-line .lv2-nudge { color: #9a6a00; }
+body.light-mode:not(.in-game) .lv2-mark.opt,
+body.light-mode:not(.in-game) .lv2-mark.skip { border-color: rgba(0,0,0,0.2); }
+body.light-mode:not(.in-game) .lv2-seat.first .lv2-seat-dot { border-color: #c98a00; }
+
+/* ── Game Night Pick: Ready / Waiting badges ── */
+body.light-mode:not(.in-game) .pk-badge.ok { background: rgba(30,138,76,0.12); color: #1e7a45; }
+body.light-mode:not(.in-game) .pk-badge.wait { background: rgba(201,138,0,0.14); color: #8a5d00; }
+body.light-mode:not(.in-game) .pk-tile.on .pk-check { color: var(--bg, #fff); }
+
+/* ── My Collection ── */
+body.light-mode:not(.in-game) .lib-badge { color: var(--bg, #fff); }
+body.light-mode:not(.in-game) .lib-rank-row.lib-dragging { background: var(--surface, #fff); box-shadow: 0 10px 24px rgba(0,0,0,0.18); }
+body.light-mode:not(.in-game) .lib-seg button.on { color: var(--text); }
+body.light-mode:not(.in-game) .lib-sheet,
+body.light-mode:not(.in-game) .fr-sheet,
+body.light-mode:not(.in-game) .pl-sheet { box-shadow: 0 -10px 40px rgba(0,0,0,0.18); }
+
+/* ── Tour chooser + Quick game guide: follow the theme instead of a fixed dark card ── */
+body.light-mode:not(.in-game) .qg-choose-card,
+body.light-mode:not(.in-game) #qg-coach { color: var(--text); box-shadow: 0 16px 48px rgba(0,0,0,0.22); }
+body.light-mode:not(.in-game) .qg-choose-card .qg-sub,
+body.light-mode:not(.in-game) #qg-coach .qg-coach-x { color: var(--muted); }
+body.light-mode:not(.in-game) #qg-choose .qg-big-tour { color: var(--text); }
+body.light-mode:not(.in-game) .qg-big-ic { color: var(--accent, #7c5cbf); }
+body.light-mode:not(.in-game) .qg-coach-kicker { color: var(--accent, #7c5cbf); }
+body.light-mode:not(.in-game) .qg-choose-card .qg-die { box-shadow: 0 0 0 1px rgba(0,0,0,0.12); }
+
+/* ── Friends: Remove friend link ── */
+body.light-mode:not(.in-game) .fr-remove { color: #b42318; }
+body.light-mode:not(.in-game) .lib-seg { background: rgba(var(--ink),0.07); }
+body.light-mode:not(.in-game) .lib-seg button.on { background: var(--surface, #fff); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+body.light-mode:not(.in-game) .qg-coach-text b { color: var(--accent-light, #6040a0); }
+
+/* ── Remove / erase actions: a red that reads on white ── */
+body.light-mode:not(.in-game) .lib-danger,
+body.light-mode:not(.in-game) #library .lib-danger-text,
+body.light-mode:not(.in-game) .pl-danger { color: #b42318 !important; }
+body.light-mode:not(.in-game) .pl-danger { border-color: rgba(180,35,24,0.35) !important; background: rgba(180,35,24,0.06) !important; }
