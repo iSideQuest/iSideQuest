@@ -37,7 +37,7 @@ let built = false;
 let room = null;           // latest room snapshot (from listenLobby)
 let drag = null;           // Seats look: the seat being dragged
 let justDragged = false;   // swallow the click that follows a drag
-let openStep;              // Ready card: undefined = automatic, null = closed by the host, else 'players' | 'game' | 'first'
+let openStep;              // Ready card: undefined = automatic, else the chip the host tapped: 'players' | 'game' | 'first'
 
 const lookKey = shape => 'sk_lobby_look_' + shape;
 function lookFor(shape) { try { return localStorage.getItem(lookKey(shape)) === 'seats' ? 'seats' : 'classic'; } catch { return 'classic'; } }
@@ -372,7 +372,7 @@ function chip(id, state, label, open, aria) {
   el.className = 'lv2-chip ' + state + (open ? ' on' : '');
   el.innerHTML = mark(state, id === 'players' ? 1 : id === 'game' ? 2 : 3) + '<span class="lv2-chip-t">' + esc(label) + '</span>';
   el.setAttribute('aria-expanded', String(open));
-  el.setAttribute('aria-label', aria + (open ? '. Tap to close' : '. Tap to change'));
+  el.setAttribute('aria-label', aria + (open ? '' : '. Tap to change'));
   const opts = document.getElementById('lv2-opts-' + id);
   if (opts) opts.hidden = !open;
 }
@@ -409,7 +409,7 @@ async function onCardClick(e) {
   const c = e.target.closest('[data-lv2-step]');
   if (c) {
     e.stopPropagation();
-    openStep = c.getAttribute('aria-expanded') === 'true' ? null : c.dataset.lv2Step;
+    openStep = c.dataset.lv2Step;   // tapping the open chip again keeps it open
     afterRender();
     return;
   }
