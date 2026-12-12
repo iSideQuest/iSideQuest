@@ -10,8 +10,9 @@
 //     (the table button opens "Choose your table": Circle or Square, and a
 //     look for each: Classic = your Wheel / Table, or Seats = simple dots)
 //   • the seats in the middle (the classic Wheel / Table, or the Seats look)
-//   • a "Ready to start" checklist: Players, Game (Pick / Vote / Skip),
-//     Who goes 1st, and the Start button.
+//   • a slim "Ready to start" card (v543, "Option A"): one row of three step
+//     chips (Players · Game · 1st player), under it the buttons of ONE step
+//     (the open chip), and the Start button. Tapping a chip opens / closes it.
 //
 // TO GO BACK TO THE CLASSIC LOBBY: set USE_NEW_LOBBY to false below (or run
 // localStorage.setItem('sk_lobby_classic','1') on one phone to try it there).
@@ -36,8 +37,7 @@ let built = false;
 let room = null;           // latest room snapshot (from listenLobby)
 let drag = null;           // Seats look: the seat being dragged
 let justDragged = false;   // swallow the click that follows a drag
-let editFirst = false;     // 1st player row expanded again after it was chosen
-let editGame = false;      // game row expanded again after a choice
+let openStep;              // Ready card: undefined = automatic, null = closed by the host, else 'players' | 'game' | 'first'
 
 const lookKey = shape => 'sk_lobby_look_' + shape;
 function lookFor(shape) { try { return localStorage.getItem(lookKey(shape)) === 'seats' ? 'seats' : 'classic'; } catch { return 'classic'; } }
@@ -87,11 +87,14 @@ function build() {
   // Ready-to-start checklist (the classic 1st-player buttons and Start button move in)
   const card = document.createElement('section');
   card.className = 'lv2-card'; card.id = 'lv2-card'; card.setAttribute('aria-label', 'Ready to start');
-  card.innerHTML = '<span class="lv2-card-title">Ready to start</span>'
-    + '<div class="lv2-item" id="lv2-players"></div>'
-    + '<div class="lv2-item" id="lv2-game"></div>'
-    + '<div class="lv2-item" id="lv2-first"><span class="lv2-mark" id="lv2-first-mark">3</span><div class="lv2-body"><div class="lv2-line" id="lv2-first-line"></div><div class="lv2-btns" id="lv2-first-btns"></div></div></div>';
-  const firstBtns = card.querySelector('#lv2-first-btns');
+  card.innerHTML = '<div class="lv2-chips" role="group" aria-label="Ready to start">'
+    + '<button type="button" class="lv2-chip" id="lv2-chip-players" data-lv2-step="players" aria-controls="lv2-opts-players"></button>'
+    + '<button type="button" class="lv2-chip" id="lv2-chip-game" data-lv2-step="game" aria-controls="lv2-opts-game"></button>'
+    + '<button type="button" class="lv2-chip" id="lv2-chip-first" data-lv2-step="first" aria-controls="lv2-opts-first"></button></div>'
+    + '<div class="lv2-btns" id="lv2-opts-players" hidden><button type="button" class="lv2-btn" onclick="openInviteFriendsOverlay()">Invite</button><button type="button" class="lv2-btn" onclick="openStandinOverlay()">Create</button><button type="button" class="lv2-btn" data-lv2-act="qr">QR code</button></div>'
+    + '<div class="lv2-btns" id="lv2-opts-game" hidden></div>'
+    + '<div class="lv2-btns" id="lv2-opts-first" hidden></div>';
+  const firstBtns = card.querySelector('#lv2-opts-first');
   ['spot1', 'random', 'duel'].forEach(o => { const b = document.getElementById('first-opt-' + o); if (b) firstBtns.appendChild(b); });
   const start = document.getElementById('start-btn');
   if (start) {
@@ -355,60 +358,75 @@ async function swapOrder(a, b) {
   } catch (err) { console.error('[SK] lobby swap', err); }
 }
 
-// ── Ready-to-start checklist ──────────────────
+// ── Ready-to-start card: step chips ──────────
 function mark(state, n) { return '<span class="lv2-mark ' + state + '" aria-hidden="true">' + (state === 'ok' ? '✓' : state === 'skip' ? '–' : n) + '</span>'; }
 function firstDone() {
   if (firstPlayerOption === 'random') return 'Random';
-  if (firstPlayerOption === 'spot1' && tapFirstId) { const p = players().find(x => x.id === tapFirstId); return p ? p.name + ' (tapped)' : 'Tapped'; }
-  if (firstPlayerOption === 'duel' && duelWinnerId) { const p = players().find(x => x.id === duelWinnerId); return p ? p.name + ' won the duel' : 'Duel winner'; }
+  if (firstPlayerOption === 'spot1' && tapFirstId) { const p = players().find(x => x.id === tapFirstId); return p ? p.name : 'Tapped'; }
+  if (firstPlayerOption === 'duel' && duelWinnerId) { const p = players().find(x => x.id === duelWinnerId); return p ? p.name : 'Duel winner'; }
   return null;
 }
+function chip(id, state, label, open, aria) {
+  const el = document.getElementById('lv2-chip-' + id);
+  if (!el) return;
+  el.className = 'lv2-chip ' + state + (open ? ' on' : '');
+  el.innerHTML = mark(state, id === 'players' ? 1 : id === 'game' ? 2 : 3) + '<span class="lv2-chip-t">' + esc(label) + '</span>';
+  el.setAttribute('aria-expanded', String(open));
+  el.setAttribute('aria-label', aria + (open ? '. Tap to close' : '. Tap to change'));
+  const opts = document.getElementById('lv2-opts-' + id);
+  if (opts) opts.hidden = !open;
+}
 function drawChecklist(ps) {
-  const pl = document.getElementById('lv2-players');
   const warn = document.getElementById('table-capacity-warning');
-  const short = warn && warn.style.display !== 'none' && warn.textContent;
-  if (pl) pl.innerHTML = mark(ps.length >= 2 && !short ? 'ok' : 'todo', 1) + '<div class="lv2-body"><div class="lv2-line"><strong>Players</strong><span>' + (ps.length < 2 ? ' · waiting for a 2nd player' : ' · ' + ps.length + ' here' + (short ? '' : (shapeNow() === 'square' ? ', all seated' : ''))) + '</span></div></div>';
-  // Game
-  const gm = document.getElementById('lv2-game');
+  const short = !!(warn && warn.style.display !== 'none' && warn.textContent);
+  const playersOk = ps.length >= 2 && !short;
   const game = room && room.boardGame && room.boardGame.name;
   const skipped = room && room.gameSkipped;
   const picking = room && room.pick;
-  if (gm) {
-    if ((game || skipped) && !editGame) {
-      gm.innerHTML = mark(game ? 'ok' : 'skip', 2) + '<div class="lv2-body"><div class="lv2-line"><strong>Game</strong><span> · ' + esc(game || 'Skipped') + '</span><button type="button" class="lv2-change" data-lv2-act="game-change">Change</button></div></div>';
-    } else {
-      gm.innerHTML = mark('opt', 2) + '<div class="lv2-body"><div class="lv2-line"><strong>Game</strong><span> · optional</span>' + (editGame ? '<button type="button" class="lv2-change" data-lv2-act="game-cancel">Cancel</button>' : '') + '</div>'
-        + '<div class="lv2-btns"><button type="button" class="lv2-btn" data-lv2-act="game-pick">Pick</button><button type="button" class="lv2-btn lv2-btn-vote" data-lv2-act="game-vote">' + (picking ? 'Voting…' : 'Vote') + '</button><button type="button" class="lv2-btn" data-lv2-act="game-skip">Skip</button></div></div>';
-    }
-  }
-  // 1st player
   const done = firstDone();
-  const fm = document.getElementById('lv2-first-mark');
-  const fl = document.getElementById('lv2-first-line');
-  const fb = document.getElementById('lv2-first-btns');
-  if (fm) { fm.className = 'lv2-mark ' + (done ? 'ok' : 'todo'); fm.textContent = done ? '✓' : '3'; }
-  const collapsed = !!done && !editFirst;
-  if (fl) fl.innerHTML = '<strong>Who goes 1st?</strong>' + (collapsed ? '<span> · ' + esc(done) + '</span><button type="button" class="lv2-change" data-lv2-act="first-change">Change</button>' : (firstPlayerOption === 'spot1' && !tapFirstId ? '<span class="lv2-nudge"> · tap a seat</span>' : firstPlayerOption === 'duel' && !duelWinnerId ? '<span class="lv2-nudge"> · duel running</span>' : ''));
-  if (fb) fb.style.display = collapsed ? 'none' : '';
+  const tapWait = firstPlayerOption === 'spot1' && !tapFirstId;
+  const duelWait = firstPlayerOption === 'duel' && !duelWinnerId;
+  // Which step's buttons show: the host's choice, else the next required step
+  let open = openStep;
+  if (open === undefined) open = !playersOk ? 'players' : !done ? 'first' : null;
+  // Players
+  chip('players', playersOk ? 'ok' : 'todo', ps.length < 2 ? 'Need 2+' : short ? 'Add seats' : ps.length + ' players', open === 'players',
+    'Players: ' + (ps.length < 2 ? 'waiting for a 2nd player' : ps.length + ' here' + (short ? ', not enough seats' : '')));
+  // Game (optional)
+  chip('game', game ? 'ok' : skipped ? 'skip' : 'opt', game || (skipped ? 'No game' : picking ? 'Voting…' : 'Game'), open === 'game',
+    'Game: ' + (game || (skipped ? 'skipped' : 'optional, none chosen')));
+  const go = document.getElementById('lv2-opts-game');
+  if (go) go.innerHTML = '<button type="button" class="lv2-btn" data-lv2-act="game-pick">Pick</button><button type="button" class="lv2-btn lv2-btn-vote" data-lv2-act="game-vote">' + (picking ? 'Voting…' : 'Vote') + '</button><button type="button" class="lv2-btn" data-lv2-act="game-skip">Skip</button>';
+  // Who goes 1st
+  chip('first', done ? 'ok' : 'todo', done ? done : tapWait ? 'Tap a seat' : duelWait ? 'Duel running' : '1st player', open === 'first',
+    'Who goes first: ' + (done || (tapWait ? 'tap a seat on the table' : duelWait ? 'duel running' : 'not chosen yet')));
+  const fc = document.getElementById('lv2-chip-first');
+  if (fc) fc.classList.toggle('nudge', !done && (tapWait || duelWait));
   const start = document.getElementById('start-btn');
   if (start) start.textContent = start.disabled ? (ps.length < 2 ? 'Waiting for players' : short ? 'Add seats first' : 'Choose who goes 1st') : 'Start Game ▶';
 }
 async function onCardClick(e) {
+  const c = e.target.closest('[data-lv2-step]');
+  if (c) {
+    e.stopPropagation();
+    openStep = c.getAttribute('aria-expanded') === 'true' ? null : c.dataset.lv2Step;
+    afterRender();
+    return;
+  }
   const t = e.target.closest('[data-lv2-act]');
   if (t) {
     e.stopPropagation();
     const act = t.dataset.lv2Act;
-    if (act === 'game-pick') { editGame = false; if (window.openRoomGamePicker) await window.openRoomGamePicker(); }
-    else if (act === 'game-vote') { editGame = false; if (room && room.pick) { const b = document.getElementById('pick-banner-lobby-game-btn'); if (b) b.click(); } else if (window.startGameNightPick) await window.startGameNightPick(); }
-    else if (act === 'game-skip') { editGame = false; try { await update(ref(db, 'rooms/' + roomCode), { gameSkipped: true, boardGame: null }); } catch {} if (room) { room.gameSkipped = true; room.boardGame = null; } }
-    else if (act === 'game-change') editGame = true;
-    else if (act === 'game-cancel') editGame = false;
-    else if (act === 'first-change') editFirst = true;
+    if (act === 'qr') { openSheet('lv2-qr-sheet'); return; }
+    openStep = undefined;
+    if (act === 'game-pick') { if (window.openRoomGamePicker) await window.openRoomGamePicker(); }
+    else if (act === 'game-vote') { if (room && room.pick) { const b = document.getElementById('pick-banner-lobby-game-btn'); if (b) b.click(); } else if (window.startGameNightPick) await window.startGameNightPick(); }
+    else if (act === 'game-skip') { try { await update(ref(db, 'rooms/' + roomCode), { gameSkipped: true, boardGame: null }); } catch {} if (room) { room.gameSkipped = true; room.boardGame = null; } }
     afterRender();
     return;
   }
-  // a 1st-player choice collapses the row again
-  if (e.target.closest('.first-opt-btn')) setTimeout(() => { editFirst = false; afterRender(); }, 0);
+  // a 1st-player choice closes the row again (Tap a seat stays open until a seat is tapped)
+  if (e.target.closest('.first-opt-btn')) setTimeout(() => { openStep = undefined; afterRender(); }, 0);
 }
 // A game chosen later (picker or vote) clears "Skipped"
 export function clearSkipIfGame(r) {

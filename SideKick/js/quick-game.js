@@ -128,7 +128,7 @@ const GUIDE = [
     focus: () => document.querySelector('#screen-lobby .lv2-invite') || document.querySelector('#screen-lobby .active-room-code, #screen-lobby'),
     done: () => playerCount() >= 2 },
   { kick: 'Who goes first?', text: () => 'Everyone’s in! Choose who goes first. <b>Random</b> is quickest, or try a <b>Duel</b>.',
-    focus: () => $('first-opt-card'),
+    focus: () => $('lv2-chip-first') || $('first-opt-card'),
     done: () => { const b = $('start-btn'); return !!b && !b.disabled; } },
   { kick: 'Start', text: () => 'Tap <b>Start Game</b>. On your turn: <b>Roll</b>, <b>Bank</b>, then <b>Pass</b>.',
     focus: () => $('start-btn'),

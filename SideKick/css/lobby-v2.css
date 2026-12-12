@@ -65,7 +65,18 @@ body.lobby-v2 #lobby-bottom-bar { padding: 0 !important; }
 .lv2-ghost.lv2-empty { font-size: 9px !important; font-weight: 800 !important; border-color: rgba(190,160,255,0.75) !important; }
 
 /* Ready-to-start checklist */
-.lv2-card { width: calc(100% + 1.75rem); max-width: none; box-sizing: border-box; margin: 0.3rem -0.875rem 0; padding: 14px 18px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; border-bottom: 0 !important; background: var(--lobby-list-bg, #15141d); border: 1px solid var(--border, #2c2b3d); display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.lv2-card { width: calc(100% + 1.75rem); max-width: none; box-sizing: border-box; margin: 0.3rem -0.875rem 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; border-bottom: 0 !important; background: var(--lobby-list-bg, #15141d); border: 1px solid var(--border, #2c2b3d); display: flex; flex-direction: column; gap: 10px; text-align: left; }
+/* v543: step chips (Players · Game · 1st player); only the open chip's buttons show */
+.lv2-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lv2-chip { display: flex !important; align-items: center; justify-content: center; gap: 6px; width: 100% !important; min-width: 0; height: 42px; margin: 0 !important; padding: 0 6px !important; border-radius: 21px !important; border: 1.5px solid var(--border, #3a3157) !important; background: rgba(var(--ink, 255,255,255),0.04) !important; color: var(--text, #f0eeff) !important; font-size: 0.8rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
+.lv2-chip .lv2-mark { width: 18px; height: 18px; border-radius: 9px; font-size: 11px; }
+.lv2-chip .lv2-mark.todo, .lv2-chip .lv2-mark.opt, .lv2-chip .lv2-mark.skip { border-width: 1.5px; }
+.lv2-chip-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv2-chip.ok { background: rgba(74,222,128,0.10) !important; border-color: rgba(74,222,128,0.38) !important; border-width: 1px !important; }
+.lv2-chip.todo { border-color: #f2c14e !important; }
+.lv2-chip.nudge .lv2-chip-t { color: #f2c14e; }
+.lv2-chip.on { background: rgba(124,92,191,0.28) !important; border-color: var(--accent-light, #a07ee0) !important; border-width: 1.5px !important; color: #fff !important; }
+.lv2-card .lv2-btns[hidden] { display: none; }
 .lv2-card-title { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, #9c9ab8); }
 .lv2-item { display: flex; align-items: flex-start; gap: 10px; }
 .lv2-mark { width: 24px; height: 24px; flex: none; border-radius: 12px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; }
