@@ -1,5 +1,5 @@
 /* Friends screen (js/friends-screen.js). Same look as the Library. */
-#friends-screen { position: fixed; inset: 0; z-index: 9500; display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; }
+#friends-screen { position: fixed; inset: 0; z-index: 9550; /* above the quick-game guide banner (#qg-coach, 9500) so its Back button is never covered */ display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; }
 #friends-screen.show { display: block; animation: lib-in 0.22s ease-out; }
 @keyframes fr-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 
