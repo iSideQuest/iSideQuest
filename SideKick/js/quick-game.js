@@ -115,10 +115,10 @@ const GUIDE = [
   { kick: 'Host a room', text: () => 'You’re the host. Tap <b>Host New Room</b>, just like on a real game night.',
     focus: () => document.querySelector('#screen-home .home-btn-host'),
     done: () => screenOn('create') },
-  { kick: 'Step 1 · You', text: () => 'Type your name, pick a <b>color</b> and an <b>avatar</b>, then tap <b>Confirm</b>.',
+  { kick: 'Step 1 · You', text: () => 'Type your name, pick a <b>color</b> and an <b>avatar</b>, then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
     focus: () => document.querySelector('.create-step[data-step="1"] .card'),
     done: () => createStep >= 2 },
-  { kick: 'Step 2 · Turn direction', text: () => 'Bank or Bust goes around the table one way. Choose <b>Left</b> (Clockwise), then tap <b>Confirm</b>.',
+  { kick: 'Step 2 · Turn direction', text: () => 'Bank or Bust goes around the table one way. Choose <b>Left</b> (Clockwise), then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
     focus: () => passDirection === 'cw' ? $('create-next-btn-2') : $('tm-inline-cw'),
     done: () => createStep >= 3 && passDirection === 'cw' },
   { kick: 'Step 3 · Features', text: () => 'Add <b>Victory Points</b>: that’s where your Bank or Bust score goes. Nudge and Awards are fun extras. Then tap <b>Create Room</b>.',
@@ -222,7 +222,7 @@ function setFocus(el) {
 // Enforce this game's settings on the real wizard / lobby while guiding
 const origNext = window.createNextStep;
 window.createNextStep = function () {
-  if (S.guide === 3 && createStep === 2 && passDirection !== 'cw') { nag('Bank or Bust goes one way. Tap Left (Clockwise), then Confirm.'); return; }
+  if (S.guide === 3 && createStep === 2 && passDirection !== 'cw') { nag('Bank or Bust goes one way. Tap Left (Clockwise), then ' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '.'); return; }
   return origNext.apply(this, arguments);
 };
 const origFinal = window.onCreateFinalBtn;

@@ -778,11 +778,42 @@ function renderVoicePresets() {
   const el = document.getElementById('voice-presets-list');
   if (!el) return;
   const list = window.getVoicePresets();
+  const v2 = document.body.classList.contains('sk-setup-v2');
   if (!list.length) {
-    el.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:0.8rem;">No presets yet. Tap + New Preset to save Step 2 & 3 for hosting.</div>';
+    el.innerHTML = v2
+      ? '<div class="sv2-empty">No presets yet. Save a setup once, then host it any night.</div>'
+      : '<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:0.8rem;">No presets yet. Tap + New Preset to save Step 2 & 3 for hosting.</div>';
     return;
   }
   el.innerHTML = '';
+  if (v2) {
+    // v545: cards in the Homepage look (css/setup-v2.css)
+    const esc = window.escapeHtml;
+    const hidden = window.HIDDEN_FEATURES || [];
+    const FEAT = { awards: 'Awards', nudge: 'Nudge', vp: 'Victory Points', rounds: 'Rounds', timers: 'Timers', undo: 'Undo Pass', playerSkip: 'Player Skip' };
+    const DIR = { cw: 'Left (Clockwise)', ccw: 'Right (Counter)', both: 'Both ways' };
+    const isImg = (a) => typeof a === 'string' && /(\.(png|jpe?g|svg|webp|gif)(\?|$))|^data:image|^https?:/i.test(a);
+    const pen = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>';
+    const bin = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+    list.forEach((p, i) => {
+      const prof = p.profile || {};
+      const av = prof.avatar || '';
+      const face = isImg(av) ? '<img src="' + esc(av) + '" alt="">' : esc(av || '');
+      const bg = prof.color ? 'background:' + esc(prof.color) + ';' : '';
+      const dir = p.turn ? (DIR[p.turn.passDirection] || '') : '';
+      const who = [prof.name ? esc(prof.name) : '', dir ? esc(dir) : ''].filter(Boolean).join(' · ');
+      const chips = p.features ? Object.keys(p.features).filter(k => p.features[k] && !hidden.includes(k) && FEAT[k]).map(k => '<span>' + FEAT[k] + '</span>').join('') : '';
+      el.innerHTML += `<div class="sv2-preset">
+        <div class="sv2-prow"><span class="sv2-face" style="${bg}">${face}</span>
+          <div class="sv2-pname"><strong>${esc(p.name)}</strong>${who ? '<span>' + who + '</span>' : ''}</div>
+          <button type="button" class="sv2-icon-btn" aria-label="Edit ${esc(p.name)}" onclick="openVoicePresetEdit('${p.id}')">${pen}</button>
+          <button type="button" class="sv2-icon-btn danger" aria-label="Delete ${esc(p.name)}" onclick="deleteVoicePresetConfirm('${p.id}')">${bin}</button></div>
+        ${chips ? '<div class="sv2-chips">' + chips + '</div>' : ''}
+        <button type="button" class="sv2-host${i === 0 ? ' primary' : ''}" onclick="createRoomFromPresetId('${p.id}')">Host this room</button>
+      </div>`;
+    });
+    return;
+  }
   list.forEach(p => {
     const dirLabel = p.turn ? ({cw:'Left', ccw:'Right', both:'Both'}[p.turn.passDirection] || '') : '';
     const featCount = p.features ? Object.values(p.features).filter(Boolean).length : 0;
