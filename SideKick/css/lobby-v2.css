@@ -122,3 +122,20 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-prev-circle-seats { width: 74px; background: radial-gradient(circle at 50% 8px, #2d8a6e 0 8px, transparent 9px), radial-gradient(circle at 66px 50%, #c0662f 0 8px, transparent 9px), radial-gradient(circle at 50% 66px, #7c5cbf 0 8px, transparent 9px), radial-gradient(circle at 8px 50%, #3b6fc4 0 8px, transparent 9px), radial-gradient(circle, transparent 0 22px, rgba(var(--ink, 255,255,255),0.2) 23px 24px, transparent 25px); }
 .lv2-prev-square-classic { background: linear-gradient(#2d8a6e, #2d8a6e) 10px 10px / 22px 14px no-repeat, linear-gradient(#c0662f, #c0662f) 10px 30px / 22px 14px no-repeat, linear-gradient(#7c5cbf, #7c5cbf) 64px 10px / 22px 14px no-repeat, linear-gradient(#3b6fc4, #3b6fc4) 64px 30px / 22px 14px no-repeat, linear-gradient(rgba(124,92,191,0.3), rgba(124,92,191,0.3)) 38px 6px / 20px 62px no-repeat; }
 .lv2-prev-square-seats { background: radial-gradient(circle at 18px 20px, #2d8a6e 0 8px, transparent 9px), radial-gradient(circle at 18px 50px, #c0662f 0 8px, transparent 9px), radial-gradient(circle at 78px 20px, #7c5cbf 0 8px, transparent 9px), radial-gradient(circle at 78px 50px, #3b6fc4 0 8px, transparent 9px), linear-gradient(rgba(124,92,191,0.25), rgba(124,92,191,0.25)) 36px 6px / 24px 62px no-repeat; }
+
+/* ── v549 "Option C": table toggles row + always-visible Game / 1st player rows ── */
+.lv2-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+.lv2-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: 13px; background: rgba(var(--ink, 255,255,255),0.04); border: 1px solid var(--border, #2f2c45); box-sizing: border-box; min-width: 0; }
+.lv2-seg .lv2-seg-btn { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100% !important; min-width: 0; height: 34px; margin: 0 !important; padding: 0 4px !important; border-radius: 10px !important; border: 1px solid transparent !important; background: transparent !important; color: var(--muted, #c9c5df) !important; font-size: 0.78rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; white-space: nowrap; }
+.lv2-seg .lv2-seg-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lv2-seg .lv2-seg-btn svg { flex: none; }
+.lv2-seg .lv2-seg-btn.on, .lv2-seg .first-opt-btn.selected { background: var(--accent, #7c5cbf) !important; border-color: var(--accent-light, #a07ee0) !important; color: #fff !important; }
+.lv2-seg-lg .lv2-seg-btn { height: 40px; border-radius: 11px !important; font-size: 0.8rem !important; color: var(--text, #e4e1f5) !important; }
+.lv2-card { gap: 8px; }
+.lv2-step { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; align-items: center; }
+.lv2-step-lab { display: flex; flex-direction: column; gap: 1px; line-height: 1.15; min-width: 0; }
+.lv2-step-name { font-size: 0.82rem; font-weight: 900; color: var(--text, #f0eeff); }
+.lv2-step-tag { font-size: 0.66rem; font-weight: 800; color: var(--muted, #9c9ab8); }
+.lv2-step-tag.ok { color: #4ade80; }
+.lv2-step-tag.need { color: #f2c14e; }
+.lv2-step.todo .lv2-seg { border-color: rgba(242,193,78,0.6); }

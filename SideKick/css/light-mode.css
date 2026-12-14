@@ -96,3 +96,9 @@ body.light-mode:not(.in-game) .lib-danger,
 body.light-mode:not(.in-game) #library .lib-danger-text,
 body.light-mode:not(.in-game) .pl-danger { color: #b42318 !important; }
 body.light-mode:not(.in-game) .pl-danger { border-color: rgba(180,35,24,0.35) !important; background: rgba(180,35,24,0.06) !important; }
+/* v549 lobby toggles + Ready card rows */
+body.light-mode:not(.in-game) .lv2-seg .lv2-seg-btn { color: var(--text, #1a1a2e) !important; }
+body.light-mode:not(.in-game) .lv2-seg .lv2-seg-btn.on, body.light-mode:not(.in-game) .lv2-seg .first-opt-btn.selected { color: #fff !important; }
+body.light-mode:not(.in-game) .lv2-step-tag.ok { color: #15803d; }
+body.light-mode:not(.in-game) .lv2-step-tag.need { color: #9a6a00; }
+body.light-mode:not(.in-game) .lv2-step.todo .lv2-seg { border-color: #c98a00; }

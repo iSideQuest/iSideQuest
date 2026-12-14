@@ -6,13 +6,15 @@
 //   • the invite bar: Room code (opens the big QR), Invite Friends, Create Player.
 //     This is the ONLY place those two buttons appear in the new lobby (the
 //     Wheel's middle, the Square table and the QR card don't show them).
-//   • a row with the players' faces, the count and the table button
-//     (the table button opens "Choose your table": Circle or Square, and a
-//     look for each: Classic = your Wheel / Table, or Seats = simple dots)
+//   • v549 ("Option C"): a row of four always-visible table toggles:
+//     shape Circle | Square, and look Table | Seats (Table = the classic
+//     Wheel / Table, Seats = simple dots). The look is saved per shape.
+//     (The faces + "N here" row and the "Choose your table" sheet are gone:
+//     the seats on the table show who is here.)
 //   • the seats in the middle (the classic Wheel / Table, or the Seats look)
-//   • a slim "Ready to start" card (v543, "Option A"): one row of three step
-//     chips (Players · Game · 1st player), under it the buttons of ONE step
-//     (the open chip), and the Start button. Tapping a chip opens / closes it.
+//   • the "Ready to start" card (v549): two rows whose buttons are always
+//     visible, Game (Pick / Vote / Skip, optional) and 1st player (the classic
+//     Tap seat / Random / Duel buttons, needed), then the Start button.
 //
 // TO GO BACK TO THE CLASSIC LOBBY: set USE_NEW_LOBBY to false below (or run
 // localStorage.setItem('sk_lobby_classic','1') on one phone to try it there).
@@ -31,13 +33,12 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const X_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const QR_ICON = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>';
 const SHAPE_ICON = { circle: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="8"/></svg>', square: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>' };
-const CHEVRON = '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
+const LOOK_ICON = { classic: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="3.5" r="1.6"/><circle cx="12" cy="20.5" r="1.6"/><circle cx="3.5" cy="12" r="1.6"/><circle cx="20.5" cy="12" r="1.6"/></svg>', seats: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>' };
 
 let built = false;
 let room = null;           // latest room snapshot (from listenLobby)
 let drag = null;           // Seats look: the seat being dragged
 let justDragged = false;   // swallow the click that follows a drag
-let openStep;              // Ready card: undefined = automatic, else the chip the host tapped: 'players' | 'game' | 'first'
 
 const lookKey = shape => 'sk_lobby_look_' + shape;
 function lookFor(shape) { try { return localStorage.getItem(lookKey(shape)) === 'seats' ? 'seats' : 'classic'; } catch { return 'classic'; } }
@@ -55,7 +56,7 @@ function build() {
   built = true;
   document.body.classList.add('lobby-v2');
 
-  // Header row + faces/table row
+  // Header row + table toggles row
   const head = document.createElement('div');
   head.className = 'lv2-head';
   head.innerHTML = '<h1 class="lv2-title">Player <span class="lv2-title-acc">Lobby</span></h1>';
@@ -65,8 +66,13 @@ function build() {
     + '<button type="button" class="lv2-inv" onclick="openInviteFriendsOverlay()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M18 8v6M15 11h6"/></svg><span>Invite Friends</span></button>'
     + '<button type="button" class="lv2-inv" onclick="openStandinOverlay()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg><span>Create Player</span></button>';
   const row = document.createElement('div');
-  row.className = 'lv2-row';
-  row.innerHTML = '<div class="lv2-faces" id="lv2-faces"></div><button type="button" class="lv2-table-btn" id="lv2-table-btn"></button>';
+  row.className = 'lv2-toggles'; row.id = 'lv2-toggles';
+  row.innerHTML = '<div class="lv2-seg" role="group" aria-label="Table shape">'
+    + '<button type="button" class="lv2-seg-btn" data-lv2-shape="circle">' + SHAPE_ICON.circle + '<span>Circle</span></button>'
+    + '<button type="button" class="lv2-seg-btn" data-lv2-shape="square">' + SHAPE_ICON.square + '<span>Square</span></button></div>'
+    + '<div class="lv2-seg" role="group" aria-label="Table look">'
+    + '<button type="button" class="lv2-seg-btn" data-lv2-look="classic">' + LOOK_ICON.classic + '<span>Table</span></button>'
+    + '<button type="button" class="lv2-seg-btn" data-lv2-look="seats">' + LOOK_ICON.seats + '<span>Seats</span></button></div>';
   top.insertBefore(row, top.firstChild);
   top.insertBefore(bar, top.firstChild);
   top.insertBefore(head, top.firstChild);
@@ -84,16 +90,15 @@ function build() {
     wrap.parentElement.insertBefore(seats, wrap.nextSibling);
   }
 
-  // Ready-to-start checklist (the classic 1st-player buttons and Start button move in)
+  // Ready-to-start card: two rows of always-visible buttons (the classic
+  // 1st-player buttons and Start button move in)
   const card = document.createElement('section');
   card.className = 'lv2-card'; card.id = 'lv2-card'; card.setAttribute('aria-label', 'Ready to start');
-  card.innerHTML = '<div class="lv2-chips" role="group" aria-label="Ready to start">'
-    + '<button type="button" class="lv2-chip" id="lv2-chip-players" data-lv2-step="players" aria-controls="lv2-opts-players"></button>'
-    + '<button type="button" class="lv2-chip" id="lv2-chip-game" data-lv2-step="game" aria-controls="lv2-opts-game"></button>'
-    + '<button type="button" class="lv2-chip" id="lv2-chip-first" data-lv2-step="first" aria-controls="lv2-opts-first"></button></div>'
-    + '<div class="lv2-btns" id="lv2-opts-players" hidden><button type="button" class="lv2-btn" onclick="openInviteFriendsOverlay()">Invite</button><button type="button" class="lv2-btn" onclick="openStandinOverlay()">Create</button><button type="button" class="lv2-btn" data-lv2-act="qr">QR code</button></div>'
-    + '<div class="lv2-btns" id="lv2-opts-game" hidden></div>'
-    + '<div class="lv2-btns" id="lv2-opts-first" hidden></div>';
+  const stepRow = (id, name) => '<div class="lv2-step" id="lv2-row-' + id + '" role="group" aria-labelledby="lv2-lab-' + id + '">'
+    + '<div class="lv2-step-lab" id="lv2-lab-' + id + '"><span class="lv2-step-name">' + name + '</span><span class="lv2-step-tag" id="lv2-tag-' + id + '"></span></div>'
+    + '<div class="lv2-seg lv2-seg-lg" id="lv2-opts-' + id + '"></div></div>';
+  card.innerHTML = stepRow('game', 'Game') + stepRow('first', '1st player');
+  card.querySelector('#lv2-opts-game').innerHTML = '<button type="button" class="lv2-seg-btn" data-lv2-act="game-pick"></button><button type="button" class="lv2-seg-btn" data-lv2-act="game-vote"></button><button type="button" class="lv2-seg-btn" data-lv2-act="game-skip"></button>';
   const firstBtns = card.querySelector('#lv2-opts-first');
   ['spot1', 'random', 'duel'].forEach(o => { const b = document.getElementById('first-opt-' + o); if (b) firstBtns.appendChild(b); });
   const start = document.getElementById('start-btn');
@@ -107,14 +112,10 @@ function build() {
   const oldCard = document.getElementById('first-opt-card');
   bottom.insertBefore(card, oldCard || bottom.firstChild);
 
-  // Table sheet
-  sheetEl('lv2-table-sheet', 'Choose your table', '<p class="lv2-hint">Pick a shape and how it looks. Seats work the same either way.</p><div id="lv2-table-opts"></div><button type="button" class="lv2-primary" data-lv2="close">Done</button>');
-
   // Clicks
   document.getElementById('lv2-code').addEventListener('click', () => openSheet('lv2-qr-sheet'));
-  document.getElementById('lv2-table-btn').addEventListener('click', () => { drawTableOpts(); openSheet('lv2-table-sheet'); });
+  row.addEventListener('click', onToggleClick);
   card.addEventListener('click', onCardClick, true);
-  document.getElementById('lv2-table-sheet').addEventListener('click', onTableSheetClick);
   const seatsEl = document.getElementById('lv2-seats');
   if (seatsEl) {
     seatsEl.addEventListener('click', onSeatClick);
@@ -137,31 +138,33 @@ function openSheet(id) { const el = document.getElementById(id); if (el) el.clas
 function closeSheet(id) { const el = document.getElementById(id); if (el) el.classList.remove('show'); }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  ['lv2-table-sheet', 'lv2-qr-sheet'].forEach(id => { const el = document.getElementById(id); if (el && el.classList.contains('show')) { el.classList.remove('show'); e.stopPropagation(); } });
+  ['lv2-qr-sheet'].forEach(id => { const el = document.getElementById(id); if (el && el.classList.contains('show')) { el.classList.remove('show'); e.stopPropagation(); } });
 }, true);
 
-// ── Table sheet ───────────────────────────────
-function drawTableOpts() {
-  const box = document.getElementById('lv2-table-opts');
-  if (!box) return;
-  const cur = shapeNow();
-  const opt = (shape, look, name, desc) => {
-    const on = cur === shape && lookFor(shape) === look;
-    return '<button type="button" class="lv2-opt' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-shape="' + shape + '" data-look="' + look + '"><span class="lv2-prev lv2-prev-' + shape + '-' + look + '" aria-hidden="true"></span><strong>' + name + '</strong><span>' + desc + '</span></button>';
-  };
-  // v540: Square first (it is the default now)
-  box.innerHTML = '<span class="lv2-sub">Square</span><div class="lv2-opts" role="radiogroup" aria-label="Square">' + opt('square', 'classic', 'Table', 'Classic · seats on each side') + opt('square', 'seats', 'Seats', 'Simple seats round the table') + '</div>'
-    + '<span class="lv2-sub">Circle</span><div class="lv2-opts" role="radiogroup" aria-label="Circle">' + opt('circle', 'classic', 'Wheel', 'Classic · colors fill each seat') + opt('circle', 'seats', 'Seats', 'Simple seats round the table') + '</div>';
-}
-function onTableSheetClick(e) {
-  const b = e.target.closest('.lv2-opt');
-  if (!b) return;
-  const shape = b.dataset.shape, look = b.dataset.look;
-  try { localStorage.setItem(lookKey(shape), look); } catch {}
-  if (shape !== shapeNow() && window.selectLobbyTableType) window.selectLobbyTableType(shape);
-  if (room) room.tableMode = shape;
-  drawTableOpts();
+// ── Table toggles (v549: replaces the "Choose your table" sheet) ──
+function onToggleClick(e) {
+  const b = e.target.closest('.lv2-seg-btn');
+  if (!b || !isHost) return;
+  if (b.dataset.lv2Shape) {
+    const shape = b.dataset.lv2Shape;
+    if (shape !== shapeNow() && window.selectLobbyTableType) window.selectLobbyTableType(shape);
+    if (room) room.tableMode = shape;
+  } else if (b.dataset.lv2Look) {
+    try { localStorage.setItem(lookKey(shapeNow()), b.dataset.lv2Look); } catch {}
+  } else return;
+  try { if (window.haptic) window.haptic(8); } catch {}
   afterRender();
+}
+function drawToggles() {
+  const shape = shapeNow(), look = lookFor(shape);
+  document.querySelectorAll('#lv2-toggles .lv2-seg-btn').forEach(b => {
+    const on = b.dataset.lv2Shape ? b.dataset.lv2Shape === shape : b.dataset.lv2Look === look;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  // Circle's classic look is the Wheel
+  const t = document.querySelector('#lv2-toggles [data-lv2-look="classic"]');
+  if (t) t.setAttribute('aria-label', shape === 'circle' ? 'Table (wheel)' : 'Table');
 }
 
 // ── Called after every classic lobby render (lobby-render.js) and room update ──
@@ -176,15 +179,9 @@ function afterRender() {
   const ps = players();
   // code
   const code = document.getElementById('lv2-code-text'); if (code && roomCode) code.textContent = roomCode;
-  // faces
-  const faces = document.getElementById('lv2-faces');
-  if (faces) faces.innerHTML = ps.slice(0, 4).map((p, i) => '<span class="lv2-face" style="background:' + esc(p.color || '#7c5cbf') + ';' + (i ? '' : 'margin-left:0') + '" aria-hidden="true">' + avatarHTML(p.avatar || '👤', 20) + '</span>').join('')
-    + (ps.length > 4 ? '<span class="lv2-face lv2-more" aria-hidden="true">+' + (ps.length - 4) + '</span>' : '')
-    + '<span class="lv2-count">' + ps.length + ' here</span>';
-  // table button
+  // table toggles
   const shape = shapeNow(), look = lookFor(shape);
-  const tb = document.getElementById('lv2-table-btn');
-  if (tb) { tb.innerHTML = SHAPE_ICON[shape] + '<span>' + (shape === 'square' ? 'Square' : 'Circle') + ' · ' + (look === 'seats' ? 'Seats' : (shape === 'square' ? 'Table' : 'Wheel')) + '</span>' + CHEVRON; tb.setAttribute('aria-label', 'Table: ' + shape + ', ' + (look === 'seats' ? 'Seats' : 'classic') + ' look. Tap to change'); }
+  drawToggles();
   // seats: classic or ours
   const wheelSvg = document.getElementById('lobby-wheel-svg'), tableSvg = document.getElementById('lobby-table-svg');
   const center = document.getElementById('lobby-wheel-center'), kicks = document.getElementById('lobby-wheel-kicks');
@@ -358,75 +355,69 @@ async function swapOrder(a, b) {
   } catch (err) { console.error('[SK] lobby swap', err); }
 }
 
-// ── Ready-to-start card: step chips ──────────
-function mark(state, n) { return '<span class="lv2-mark ' + state + '" aria-hidden="true">' + (state === 'ok' ? '✓' : state === 'skip' ? '–' : n) + '</span>'; }
+// ── Ready-to-start card: Game and 1st player rows ──
 function firstDone() {
   if (firstPlayerOption === 'random') return 'Random';
   if (firstPlayerOption === 'spot1' && tapFirstId) { const p = players().find(x => x.id === tapFirstId); return p ? p.name : 'Tapped'; }
   if (firstPlayerOption === 'duel' && duelWinnerId) { const p = players().find(x => x.id === duelWinnerId); return p ? p.name : 'Duel winner'; }
   return null;
 }
-function chip(id, state, label, open, aria) {
-  const el = document.getElementById('lv2-chip-' + id);
+function segBtn(el, label, on, aria) {
   if (!el) return;
-  el.className = 'lv2-chip ' + state + (open ? ' on' : '');
-  el.innerHTML = mark(state, id === 'players' ? 1 : id === 'game' ? 2 : 3) + '<span class="lv2-chip-t">' + esc(label) + '</span>';
-  el.setAttribute('aria-expanded', String(open));
-  el.setAttribute('aria-label', aria + (open ? '' : '. Tap to change'));
-  const opts = document.getElementById('lv2-opts-' + id);
-  if (opts) opts.hidden = !open;
+  el.classList.add('lv2-seg-btn');
+  el.classList.toggle('on', !!on);
+  el.setAttribute('aria-pressed', String(!!on));
+  el.innerHTML = '<span>' + esc(label) + '</span>';
+  el.setAttribute('aria-label', aria || label);
+}
+function tag(id, state, text) {
+  const el = document.getElementById('lv2-tag-' + id);
+  if (el) { el.className = 'lv2-step-tag ' + state; el.textContent = text; }
+  const row = document.getElementById('lv2-row-' + id);
+  if (row) row.classList.toggle('todo', state === 'need');
 }
 function drawChecklist(ps) {
   const warn = document.getElementById('table-capacity-warning');
   const short = !!(warn && warn.style.display !== 'none' && warn.textContent);
-  const playersOk = ps.length >= 2 && !short;
   const game = room && room.boardGame && room.boardGame.name;
-  const skipped = room && room.gameSkipped;
-  const picking = room && room.pick;
+  const skipped = !game && room && room.gameSkipped;
+  const picking = !game && room && room.pick;
   const done = firstDone();
   const tapWait = firstPlayerOption === 'spot1' && !tapFirstId;
   const duelWait = firstPlayerOption === 'duel' && !duelWinnerId;
-  // Which step's buttons show: the host's choice, else the next required step
-  let open = openStep;
-  if (open === undefined) open = !playersOk ? 'players' : !done ? 'first' : null;
-  // Players
-  chip('players', playersOk ? 'ok' : 'todo', ps.length < 2 ? 'Need 2+' : short ? 'Add seats' : ps.length + ' players', open === 'players',
-    'Players: ' + (ps.length < 2 ? 'waiting for a 2nd player' : ps.length + ' here' + (short ? ', not enough seats' : '')));
-  // Game (optional)
-  chip('game', game ? 'ok' : skipped ? 'skip' : 'opt', game || (skipped ? 'No game' : picking ? 'Voting…' : 'Game'), open === 'game',
-    'Game: ' + (game || (skipped ? 'skipped' : 'optional, none chosen')));
+  // Game (optional): Pick / Vote / Skip, the chosen one lit
   const go = document.getElementById('lv2-opts-game');
-  if (go) go.innerHTML = '<button type="button" class="lv2-btn" data-lv2-act="game-pick">Pick</button><button type="button" class="lv2-btn lv2-btn-vote" data-lv2-act="game-vote">' + (picking ? 'Voting…' : 'Vote') + '</button><button type="button" class="lv2-btn" data-lv2-act="game-skip">Skip</button>';
-  // Who goes 1st
-  chip('first', done ? 'ok' : 'todo', done ? done : tapWait ? 'Tap a seat' : duelWait ? 'Duel running' : '1st player', open === 'first',
-    'Who goes first: ' + (done || (tapWait ? 'tap a seat on the table' : duelWait ? 'duel running' : 'not chosen yet')));
-  const fc = document.getElementById('lv2-chip-first');
-  if (fc) fc.classList.toggle('nudge', !done && (tapWait || duelWait));
+  if (go) {
+    segBtn(go.querySelector('[data-lv2-act="game-pick"]'), game ? '✓ ' + game : 'Pick', !!game, game ? 'Game: ' + game + '. Tap to pick another' : 'Pick a game');
+    segBtn(go.querySelector('[data-lv2-act="game-vote"]'), picking ? 'Voting…' : 'Vote', !!picking, picking ? 'Vote running. Tap to open it' : 'Vote on a game');
+    segBtn(go.querySelector('[data-lv2-act="game-skip"]'), skipped ? '✓ Skipped' : 'Skip', !!skipped, skipped ? 'No game, skipped' : 'Skip the game');
+  }
+  tag('game', game || skipped ? 'ok' : 'opt', game || skipped ? '✓ set' : 'optional');
+  // Who goes 1st (needed): the classic buttons keep their own handlers and .selected
+  const spot = document.getElementById('first-opt-spot1'), rnd = document.getElementById('first-opt-random'), duel = document.getElementById('first-opt-duel');
+  const on = o => firstPlayerOption === o;
+  segBtn(spot, on('spot1') ? (tapFirstId ? '✓ ' + (done || 'Tapped') : 'Tap seat…') : 'Tap seat', on('spot1'), on('spot1') && tapWait ? 'Tap a seat on the table to choose who goes first' : 'Tap a seat to choose who goes first');
+  segBtn(rnd, on('random') ? '✓ Random' : 'Random', on('random'), 'Random first player');
+  segBtn(duel, on('duel') ? (duelWinnerId ? '✓ ' + (done || 'Duel') : 'Duel…') : 'Duel', on('duel'), on('duel') && duelWait ? 'Duel running' : 'Duel for first player');
+  tag('first', done ? 'ok' : 'need', done ? '✓ set' : tapWait ? 'tap a seat' : duelWait ? 'duel running' : 'needed');
   const start = document.getElementById('start-btn');
-  if (start) start.textContent = start.disabled ? (ps.length < 2 ? 'Waiting for players' : short ? 'Add seats first' : 'Choose who goes 1st') : 'Start Game ▶';
+  if (start) start.textContent = start.disabled
+    ? (ps.length < 2 ? 'Waiting for players' : short ? 'Add seats first' : tapWait ? 'Tap a seat to pick 1st' : duelWait ? 'Duel running…' : 'Choose who goes 1st')
+    : (game ? 'Start Game ▶' : 'Start without a game ▶');
 }
 async function onCardClick(e) {
-  const c = e.target.closest('[data-lv2-step]');
-  if (c) {
-    e.stopPropagation();
-    openStep = c.dataset.lv2Step;   // tapping the open chip again keeps it open
-    afterRender();
-    return;
-  }
   const t = e.target.closest('[data-lv2-act]');
   if (t) {
     e.stopPropagation();
     const act = t.dataset.lv2Act;
-    if (act === 'qr') { openSheet('lv2-qr-sheet'); return; }
-    openStep = undefined;
     if (act === 'game-pick') { if (window.openRoomGamePicker) await window.openRoomGamePicker(); }
     else if (act === 'game-vote') { if (room && room.pick) { const b = document.getElementById('pick-banner-lobby-game-btn'); if (b) b.click(); } else if (window.startGameNightPick) await window.startGameNightPick(); }
     else if (act === 'game-skip') { try { await update(ref(db, 'rooms/' + roomCode), { gameSkipped: true, boardGame: null }); } catch {} if (room) { room.gameSkipped = true; room.boardGame = null; } }
     afterRender();
     return;
   }
-  // a 1st-player choice closes the row again (Tap a seat stays open until a seat is tapped)
-  if (e.target.closest('.first-opt-btn')) setTimeout(() => { openStep = undefined; afterRender(); }, 0);
+  // a 1st-player choice: redraw once the classic handler has run
+  if (e.target.closest('.first-opt-btn')) setTimeout(afterRender, 0);
 }
 // A game chosen later (picker or vote) clears "Skipped"
 export function clearSkipIfGame(r) {
