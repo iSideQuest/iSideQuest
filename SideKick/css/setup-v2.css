@@ -18,6 +18,9 @@ body.sk-setup-v2 #screen-home .home-btn > svg { display: none !important; }
 body.sk-setup-v2 #screen-home .home-btn-host,
 body.sk-setup-v2 #screen-home .home-btn-join { font-size: 1.5rem !important; font-weight: 900 !important; letter-spacing: -0.01em; }
 body.sk-setup-v2 #screen-home .home-btn-preset { font-size: 1.0625rem !important; font-weight: 800 !important; }
+/* v546: title block higher, more room above the button card */
+body.sk-setup-v2 #screen-home .home-logo, body.sk-setup-v2 #screen-home .home-tagline { position: relative; top: -1.25rem; }
+body.sk-setup-v2 #screen-home .home-tagline { margin-bottom: 3.5rem !important; }
 
 /* ── Screen + header ──────────────────────────────────────────────────── */
 body.sk-setup-v2 .sv2-screen { background: radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--accent, #7c5cbf) 22%, transparent), transparent 70%); }
