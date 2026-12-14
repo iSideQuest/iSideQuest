@@ -2,7 +2,7 @@
 // Extracted from index.html inline module.
 // Dependencies (globals): currentUser, db, set, ref, t, localStorage, document, window
 
-export const NAMED_THEMES = ['default','8bit','cyberpunk','fantasy','galaxy','forest','ocean','sunset','steampunk','vaporwave','nord','dracula','gothic','halloween','viking','compact'];
+export const NAMED_THEMES = ['default','arcane','retro','cozy','8bit','cyberpunk','fantasy','galaxy','forest','ocean','sunset','steampunk','vaporwave','nord','dracula','gothic','halloween','viking','compact'];
 
 export function applyTheme(isLight) {
   document.body.classList.toggle('light-mode', isLight);
@@ -27,7 +27,8 @@ export function applyFullTheme(themeName, isLight) {
   const toggleBtn = document.getElementById('theme-toggle-btn');
   if (themeName && themeName !== 'default') {
     document.body.classList.add('theme-' + themeName);
-    applyTheme(false);
+    // v550: Cozy is a light theme (paper on a wooden table), so it runs on Light mode
+    applyTheme(themeName === 'cozy');
     if (toggleBtn) toggleBtn.style.display = 'none';
   } else {
     applyTheme(isLight);
@@ -73,7 +74,8 @@ export function closeThemesOverlay() {
 export function selectTheme(themeName) {
   try { localStorage.setItem('sk_named_theme', themeName); } catch {}
   try { localStorage.setItem('sk_theme_ts', String(Date.now())); } catch {}
-  const isLight = document.body.classList.contains('light-mode');
+  // the saved Light/Dark choice, not the page (Cozy turns Light on by itself)
+  const isLight = localStorage.getItem('sk_theme') === 'light';
   applyFullTheme(themeName, isLight);
   document.querySelectorAll('.theme-option').forEach(el => el.classList.remove('selected'));
   const activeOpt = document.getElementById('theme-opt-' + themeName);
@@ -97,7 +99,7 @@ export function selectTheme(themeName) {
 
 export function resetThemeToDefault() {
   try { localStorage.setItem('sk_named_theme', 'default'); } catch {}
-  applyFullTheme('default', document.body.classList.contains('light-mode'));
+  applyFullTheme('default', localStorage.getItem('sk_theme') === 'light');
 }
 
 // Apply saved theme on load

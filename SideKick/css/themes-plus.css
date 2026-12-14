@@ -1,0 +1,270 @@
+/* themes-plus.css — three "full" themes (v550): Arcane, Retro, Cozy.
+   Mockups: Design canvases "SideKick – Arcane theme", "– Retro 8-bit theme",
+   "– Cozy Game Night theme". Decorations (particles, portal rings, card corners,
+   box-lid wrapper, PRESS START…) are added by js/themes-plus.js and are hidden
+   unless their theme class is on <body>.
+   - Arcane and Retro are dark themes; Cozy runs on top of Light mode
+     (theme.js adds .light-mode for it), so light-mode.css fixes apply too.
+   - In-game screens keep the palette only (no particles, no fancy frames).
+   - Everything animated stops under prefers-reduced-motion. */
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Cormorant+Garamond:ital,wght@1,600&family=Press+Start+2P&family=VT323&family=Fraunces:opsz,wght@9..144,800&family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=swap');
+
+/* ── Shared plumbing ─────────────────────────────────────────────────── */
+#tp-ambient, #tp-scan { position: fixed; inset: 0; pointer-events: none; display: none; overflow: hidden; }
+#tp-ambient { z-index: -1; }
+#tp-scan { z-index: 9990; }
+body.theme-arcane:not(.in-game) #tp-ambient,
+body.theme-retro:not(.in-game) #tp-ambient,
+body.theme-cozy:not(.in-game) #tp-ambient { display: block; }
+body.theme-retro #tp-scan { display: block; }
+.tp-p { position: absolute; display: block; }
+.tp-deco, .tp-press { display: none; }
+.tp-lid { display: contents; }
+@property --tp-a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes tp-spin { to { transform: rotate(360deg); } }
+@keyframes tp-spinr { to { transform: rotate(-360deg); } }
+@keyframes tp-angle { to { --tp-a: 360deg; } }
+@keyframes tp-rise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; } 85% { opacity: .85; } 100% { transform: translate(18px, -260px) scale(1.1); opacity: 0; } }
+@keyframes tp-twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .9; } }
+@keyframes tp-fall { from { transform: translateY(-10px); } to { transform: translateY(105vh); } }
+@keyframes tp-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes tp-drift { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .8; } 80% { opacity: .6; } 100% { transform: translate(24px, -150px); opacity: 0; } }
+@keyframes tp-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #tp-ambient *, body[class*="theme-"] .tp-deco, body[class*="theme-"] .tp-press,
+  body.theme-arcane #screen-home .home-btn-host, body.theme-arcane #screen-home .home-btn-host::before,
+  body.theme-arcane .btn-primary, body.theme-retro .tp-press { animation: none !important; }
+}
+
+/* ── Theme picker tiles ──────────────────────────────────────────────── */
+.theme-option.tp-new { position: relative; }
+.theme-option.tp-new::after { content: 'NEW'; position: absolute; top: -0.4rem; right: -0.3rem; padding: 0.1rem 0.35rem; border-radius: 0.4rem; background: #ff4fa3; color: #fff; font: 900 0.55rem Inter, system-ui, sans-serif; letter-spacing: 0.06em; }
+.theme-preview.preview-arcane { background: radial-gradient(circle at 50% 55%, #7a55e0 0 28%, #1d1045 29% 40%, transparent 41%), radial-gradient(circle at 30% 20%, #e2c178 0 2px, transparent 3px), #0b0918; border: 0.125rem solid #e2c178; box-shadow: 0 0 0.6rem rgba(154,123,255,0.5); }
+.theme-preview.preview-retro { background: linear-gradient(180deg, #ffd83d 0 30%, #ff9a3d 30% 45%, #ff4fa3 45% 58%, #140b30 58%); border-radius: 0 !important; border: 0.125rem solid #f4f1ff; box-shadow: 0.15rem 0.15rem 0 #000; }
+.theme-preview.preview-cozy { background: radial-gradient(circle at 50% 42%, #cf4f35 0 22%, transparent 23%), linear-gradient(180deg, #f7eedb 0 62%, #a87447 62%); border: 0.125rem solid #6b4223; }
+
+/* ════════════════════════════════════════════════════════════════════
+   ARCANE — night sky, gold leaf, violet spellfire
+   ════════════════════════════════════════════════════════════════════ */
+body.theme-arcane {
+  --bg: #0b0918; --surface: #171230; --border: #5f4d2e; --accent: #7a55e0; --accent-light: #e2c178;
+  --text: #efe6d2; --muted: #b6a9c9; --danger: #e05555; --lobby-list-bg: #140f29;
+  --ink: 239,230,210; --sheet-bg: #171230;
+  --tp-gold: #e2c178; --tp-teal: #5fe3d2; --tp-violet: #9a7bff;
+  --tp-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Cg fill='none' stroke='%23e2c178' stroke-linecap='round'%3E%3Cpath d='M3 43C3 22 10 10 43 3' stroke-width='1.6'/%3E%3Cpath d='M3 30c7 0 11-4 12-11M10 14c6 2 11-1 14-7M8 36c4-3 5-7 4-11' stroke-width='1.2'/%3E%3C/g%3E%3Ccircle cx='15' cy='19' r='2.2' fill='%23e2c178'/%3E%3Ccircle cx='24' cy='7' r='1.8' fill='%23e2c178'/%3E%3C/svg%3E");
+  background: radial-gradient(90% 50% at 50% 12%, rgba(110,70,210,0.35), transparent 70%), radial-gradient(70% 40% at 50% 100%, rgba(40,160,150,0.18), transparent 70%), #0b0918 !important;
+  background-attachment: fixed !important;
+}
+body.theme-arcane .tp-p.star { width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: tp-twinkle ease-in-out infinite; }
+body.theme-arcane .tp-p.mote { border-radius: 50%; animation: tp-rise linear infinite; }
+body.theme-arcane .tp-p.dust, body.theme-arcane .tp-p.pix { display: none; }
+/* Titles: engraved capitals; accents in gold */
+body.theme-arcane .home-logo-name, body.theme-arcane .sv2-title, body.theme-arcane .lv2-title,
+body.theme-arcane .themes-modal-title, body.theme-arcane .tools-modal-title, body.theme-arcane .fr-title {
+  font-family: Cinzel, Georgia, serif !important; font-weight: 900 !important; letter-spacing: 0.02em !important; color: var(--text) !important; text-shadow: 0 2px 0 #000 !important;
+}
+body.theme-arcane .home-logo-accent, body.theme-arcane .sv2-title .sv2-acc, body.theme-arcane .lv2-title-acc { color: var(--tp-gold) !important; text-shadow: 0 0 18px rgba(226,193,120,0.55), 0 2px 0 #000 !important; }
+body.theme-arcane .home-logo-name { font-size: clamp(3rem, 14vw, 4rem) !important; }
+body.theme-arcane .home-logo-kicker { font-family: Cinzel, serif; letter-spacing: 0.35em; color: var(--muted); }
+body.theme-arcane .home-tagline, body.theme-arcane .sv2-tag { font-family: 'Cormorant Garamond', Georgia, serif !important; font-style: italic; font-size: 1.15rem !important; color: var(--muted) !important; }
+/* Cards: dark grimoire page, gold frame, branch corners */
+body.theme-arcane .card, body.theme-arcane.sk-setup-v2 .create-step > .card, body.theme-arcane.sk-setup-v2 .join-step > .card, body.theme-arcane .sv2-pcard, body.theme-arcane .sv2-preset, body.theme-arcane .lv2-card {
+  background: var(--tp-corner) left bottom / 40px no-repeat, var(--tp-corner) right bottom / 40px no-repeat, linear-gradient(180deg, rgba(36,26,66,0.94), rgba(18,14,36,0.96)) !important;
+  border: 1px solid rgba(226,193,120,0.6) !important; outline: 1px solid rgba(226,193,120,0.18); outline-offset: -6px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.55), inset 0 0 30px rgba(154,123,255,0.12) !important; border-radius: 18px !important;
+}
+body.theme-arcane .lv2-card { border-radius: 22px 22px 0 0 !important; outline: none; }
+body.theme-arcane .card::before, body.theme-arcane .card::after { display: none !important; }
+body.theme-arcane .sv2-pcard > .sv2-ch .sv2-badge, body.theme-arcane .sv2-badge { background: linear-gradient(135deg, #fff2c8, var(--tp-gold) 45%, #a8873f) !important; color: #21170a !important; }
+/* Buttons: portal pill (primary) and carved stone (secondary) */
+body.theme-arcane .btn-primary, body.theme-arcane.sk-setup-v2 .create-step .btn-primary, body.theme-arcane.sk-setup-v2 .join-step .btn-primary, body.theme-arcane .sv2-save, body.theme-arcane .sv2-host.primary, body.theme-arcane #start-btn:not(:disabled) {
+  border: 2px solid transparent !important;
+  background: radial-gradient(120% 140% at 50% 120%, #6c3fe0, #2a1660 55%, #170c38) padding-box, conic-gradient(from var(--tp-a), #e2c178, #9a7bff, #5fe3d2, #e2c178, #9a7bff, #e2c178) border-box !important;
+  color: #fff3d6 !important; font-family: Cinzel, Georgia, serif !important; font-weight: 700 !important; letter-spacing: 0.06em; text-shadow: 0 0 10px rgba(255,220,150,0.7) !important;
+  box-shadow: 0 0 22px rgba(154,123,255,0.45) !important; animation: tp-angle 6s linear infinite;
+}
+body.theme-arcane .btn-secondary, body.theme-arcane .sv2-qr, body.theme-arcane .sv2-host:not(.primary) {
+  background: linear-gradient(180deg, #2b2440, #19142a) !important; border: 1px solid rgba(226,193,120,0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -3px 0 rgba(0,0,0,0.45), 0 6px 16px rgba(0,0,0,0.5) !important; color: var(--text) !important;
+}
+body.theme-arcane input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { background: linear-gradient(180deg, #0f0b1f, #1a1430) !important; border-color: rgba(226,193,120,0.7) !important; color: #fff2d6 !important; }
+body.theme-arcane #host-name, body.theme-arcane #join-name { font-family: Cinzel, Georgia, serif !important; letter-spacing: 0.06em; }
+body.theme-arcane.sk-setup-v2 { --sv2-acc: #e2c178; --sv2-tint: rgba(154,123,255,0.18); --sv2-tline: rgba(226,193,120,0.6); }
+body.theme-arcane .sv2-bar > span.done { background: linear-gradient(90deg, #e2c178, #a8873f) !important; }
+body.theme-arcane .sv2-bar > span.cur { background: rgba(226,193,120,0.55) !important; box-shadow: 0 0 10px rgba(226,193,120,0.6); }
+body.theme-arcane .tools-modal, body.theme-arcane .info-modal, body.theme-arcane .themes-modal, body.theme-arcane .skc-card { background: linear-gradient(180deg, #1d1638, #120e24) !important; border: 1px solid rgba(226,193,120,0.55) !important; }
+/* Home: Host Room is a portal */
+body.theme-arcane #screen-home .home-card { background: transparent !important; border: 0 !important; box-shadow: none !important; outline: none; }
+body.theme-arcane #screen-home .home-btn-host {
+  position: relative; align-self: center; width: 12.5rem !important; height: 12.5rem !important; padding: 0 !important; border-radius: 50% !important;
+  flex-direction: column; gap: 0.15rem; border: 0 !important; overflow: visible;
+  background: radial-gradient(circle, rgba(10,6,30,0.1) 0%, rgba(10,6,30,0.7) 58%, transparent 59%), conic-gradient(from var(--tp-a), #1b0e45, #5b2fd6, #1d6f8a, #2a1660, #8a5cff, #1b0e45) !important;
+  box-shadow: 0 0 40px rgba(154,123,255,0.7), inset 0 0 30px #000 !important; animation: tp-angle 9s linear infinite;
+  font-family: Cinzel, Georgia, serif !important; font-size: 1.35rem !important; letter-spacing: 0.06em; color: #fff4d8 !important; text-shadow: 0 0 14px rgba(255,220,150,0.9) !important;
+}
+body.theme-arcane #screen-home .home-btn-host::before { content: ''; position: absolute; inset: 1.1rem; border-radius: 50%; background: radial-gradient(circle, transparent 60%, rgba(11,9,24,0.95) 61%); pointer-events: none; }
+body.theme-arcane #screen-home .home-btn-host > span { position: relative; z-index: 2; }
+body.theme-arcane #screen-home .tp-ring { display: block; position: absolute; inset: -0.6rem; pointer-events: none; z-index: 1; }
+body.theme-arcane #screen-home .tp-ring.a { animation: tp-spin 40s linear infinite; }
+body.theme-arcane #screen-home .tp-ring.b { animation: tp-spinr 24s linear infinite; inset: 0.4rem; }
+body.theme-arcane #screen-home .home-btn-host .tp-sub { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 0.85rem; letter-spacing: 0; color: #d9ccff; text-shadow: none; }
+body.theme-arcane #screen-home .home-btn-join { font-family: Cinzel, Georgia, serif !important; letter-spacing: 0.08em; border-radius: 14px !important; margin-top: 1.25rem; }
+body.theme-arcane #screen-home .home-btn-preset { font-family: Cinzel, Georgia, serif !important; background: rgba(95,227,210,0.08) !important; border: 1px solid rgba(95,227,210,0.55) !important; color: var(--text) !important; box-shadow: 0 0 16px rgba(95,227,210,0.18) !important; }
+body.theme-arcane #screen-home .home-top-btn, body.theme-arcane #screen-home .home-start-btn { background: rgba(20,14,40,0.75) !important; border: 1px solid rgba(226,193,120,0.45) !important; color: var(--text) !important; font-family: Cinzel, Georgia, serif; }
+body.theme-arcane #screen-home .home-start-donate { border-color: var(--tp-gold) !important; color: var(--tp-gold) !important; }
+body.theme-arcane #screen-home .home-start-label span { color: var(--tp-gold); font-family: Cinzel, serif; }
+/* Lobby touches */
+body.theme-arcane .lv2-seg .lv2-seg-btn.on, body.theme-arcane .lv2-seg .first-opt-btn.selected { background: rgba(226,193,120,0.18) !important; border-color: var(--tp-gold) !important; color: #fff1d0 !important; }
+
+/* ════════════════════════════════════════════════════════════════════
+   RETRO — 8-bit arcade: pixel fonts, hard shadows, CRT lines
+   ════════════════════════════════════════════════════════════════════ */
+body.theme-retro {
+  --bg: #140b30; --surface: #231650; --border: #8f86c9; --accent: #ff4fa3; --accent-light: #ffd83d;
+  --text: #f4f1ff; --muted: #b9b0e6; --danger: #ff5a5a; --lobby-list-bg: #1b1040;
+  --ink: 244,241,255; --sheet-bg: #231650;
+  --tp-px: #f4f1ff; --tp-dk: #0a0618; --tp-yl: #ffd83d; --tp-cy: #39e5ff; --tp-gr: #5cff7a; --tp-mg: #ff4fa3;
+  background: linear-gradient(180deg, #1b0f45 0%, #140b30 55%, #0d0724 100%) !important; background-attachment: fixed !important;
+}
+#tp-scan { background: repeating-linear-gradient(0deg, rgba(0,0,0,0.55) 0 1px, transparent 1px 3px); opacity: .14; box-shadow: inset 0 0 90px rgba(0,0,0,0.7); }
+body.theme-retro.in-game #tp-scan { opacity: .07; box-shadow: none; }
+body.theme-retro .tp-p.pix { width: 3px; height: 3px; top: 0; animation: tp-fall linear infinite; }
+body.theme-retro .tp-p.star, body.theme-retro .tp-p.mote, body.theme-retro .tp-p.dust { display: none; }
+body.theme-retro .home-logo-name, body.theme-retro .sv2-title, body.theme-retro .lv2-title, body.theme-retro .themes-modal-title, body.theme-retro .tools-modal-title, body.theme-retro .fr-title {
+  font-family: 'Press Start 2P', monospace !important; font-weight: 400 !important; letter-spacing: 0 !important; line-height: 1.25 !important; color: var(--text) !important; text-shadow: 3px 3px 0 var(--tp-mg), 6px 6px 0 #000 !important;
+}
+body.theme-retro .sv2-title { font-size: 1.45rem !important; }
+body.theme-retro .lv2-title { font-size: 1.25rem !important; }
+body.theme-retro .home-logo-name { font-size: clamp(2.4rem, 11vw, 3rem) !important; text-shadow: 4px 4px 0 var(--tp-mg), 8px 8px 0 #5a1378 !important; }
+body.theme-retro .home-logo-accent, body.theme-retro .sv2-title .sv2-acc, body.theme-retro .lv2-title-acc { color: var(--tp-yl) !important; }
+body.theme-retro .home-logo-kicker { font-family: 'Press Start 2P', monospace; font-size: 0.55rem; letter-spacing: 0.2em; }
+body.theme-retro .home-tagline, body.theme-retro .sv2-tag { text-align: center !important; font-family: VT323, monospace !important; font-size: 1.45rem !important; color: var(--tp-cy) !important; letter-spacing: 0.02em; }
+/* Pixel boxes: notched corners + hard drop shadow */
+body.theme-retro .card, body.theme-retro.sk-setup-v2 .create-step > .card, body.theme-retro.sk-setup-v2 .join-step > .card, body.theme-retro .sv2-pcard, body.theme-retro .sv2-preset, body.theme-retro .tools-modal, body.theme-retro .info-modal, body.theme-retro .themes-modal, body.theme-retro .skc-card, body.theme-retro .step-collapse-btn {
+  border-radius: 0 !important; border: 0 !important; background: rgba(35,22,80,0.94) !important;
+  box-shadow: 0 -4px 0 0 var(--tp-px), 0 4px 0 0 var(--tp-px), -4px 0 0 0 var(--tp-px), 4px 0 0 0 var(--tp-px), 4px 8px 0 0 #000, 8px 4px 0 0 #000 !important; outline: none;
+}
+body.theme-retro .lv2-card { border-radius: 0 !important; border: 0 !important; border-top: 4px solid var(--tp-px) !important; background: rgba(20,11,48,0.96) !important; }
+body.theme-retro .card::before, body.theme-retro .card::after { display: none !important; }
+body.theme-retro .btn-primary, body.theme-retro.sk-setup-v2 .create-step .btn-primary, body.theme-retro.sk-setup-v2 .join-step .btn-primary, body.theme-retro .sv2-save, body.theme-retro .sv2-host.primary, body.theme-retro #start-btn:not(:disabled) {
+  border-radius: 0 !important; border: 0 !important; background: var(--tp-gr) !important; color: var(--tp-dk) !important;
+  font-family: 'Press Start 2P', monospace !important; font-weight: 400 !important; font-size: 0.85rem !important; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: none !important;
+  box-shadow: 0 -4px 0 0 var(--tp-dk), 0 4px 0 0 var(--tp-dk), -4px 0 0 0 var(--tp-dk), 4px 0 0 0 var(--tp-dk), inset 0 -6px 0 0 rgba(0,0,0,0.28), inset 0 4px 0 0 rgba(255,255,255,0.45), 6px 10px 0 0 #000 !important;
+}
+body.theme-retro #start-btn:not(:disabled) { background: var(--tp-yl) !important; }
+body.theme-retro .btn-primary:active, body.theme-retro .btn-secondary:active { transform: translate(3px, 3px) !important; }
+body.theme-retro .btn-secondary, body.theme-retro .sv2-qr, body.theme-retro .sv2-host:not(.primary), body.theme-retro .sv2-pick, body.theme-retro .sv2-add {
+  border-radius: 0 !important; border: 0 !important; background: #231650 !important; color: var(--text) !important;
+  box-shadow: 0 -3px 0 0 var(--tp-cy), 0 3px 0 0 var(--tp-cy), -3px 0 0 0 var(--tp-cy), 3px 0 0 0 var(--tp-cy), 3px 6px 0 0 #000 !important;
+  font-family: 'Press Start 2P', monospace !important; font-weight: 400 !important; font-size: 0.6rem !important; text-transform: uppercase;
+}
+body.theme-retro .sv2-pick .sv2-main { font-size: 0.6rem !important; }
+body.theme-retro .sv2-pick .sv2-cap { font-family: VT323, monospace; font-size: 1rem; }
+body.theme-retro input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { border-radius: 0 !important; background: var(--tp-dk) !important; border: 0 !important; box-shadow: inset 0 -3px 0 0 var(--tp-yl) !important; color: var(--text) !important; }
+body.theme-retro #host-name, body.theme-retro #join-name, body.theme-retro .sv2-input { font-family: 'Press Start 2P', monospace !important; font-size: 0.85rem !important; letter-spacing: 0.12em; border-radius: 0 !important; }
+body.theme-retro.sk-setup-v2 { --sv2-acc: #ffd83d; --sv2-tint: rgba(255,216,61,0.12); --sv2-tline: #ffd83d; --sv2-line: rgba(244,241,255,0.35); }
+body.theme-retro .sv2-bar { gap: 8px; }
+body.theme-retro .sv2-bar > span { height: 10px !important; border-radius: 0 !important; }
+body.theme-retro .sv2-bar > span.done { background: var(--tp-mg) !important; }
+body.theme-retro .sv2-bar > span.cur { background: var(--tp-yl) !important; animation: tp-blink 1s steps(1) infinite; }
+body.theme-retro .dir-option, body.theme-retro #features-available-grid .feature-card, body.theme-retro .sv2-box, body.theme-retro .sv2-edit, body.theme-retro .sv2-radio, body.theme-retro .sv2-switch, body.theme-retro .sv2-switch::after, body.theme-retro .sv2-fi, body.theme-retro .sv2-tick, body.theme-retro .sv2-badge, body.theme-retro .lv2-seg, body.theme-retro .lv2-seg .lv2-seg-btn, body.theme-retro .sv2-face, body.theme-retro .sv2-chips span { border-radius: 0 !important; }
+body.theme-retro .dir-name, body.theme-retro .fc-name, body.theme-retro .step-collapse-name, body.theme-retro .sv2-cht strong, body.theme-retro .sv2-ch-center strong, body.theme-retro .sv2-pname strong { font-family: 'Press Start 2P', monospace !important; font-weight: 400 !important; font-size: 0.7rem !important; line-height: 1.4; }
+body.theme-retro .dir-desc, body.theme-retro .fc-desc, body.theme-retro .step-collapse-detail, body.theme-retro .sv2-pname span { font-family: VT323, monospace !important; font-size: 1.1rem !important; }
+body.theme-retro .sv2-box { font-family: 'Press Start 2P', monospace !important; font-size: 1.4rem !important; }
+body.theme-retro .lv2-seg .lv2-seg-btn { font-family: 'Press Start 2P', monospace !important; font-weight: 400 !important; font-size: 0.58rem !important; }
+body.theme-retro #start-btn { border-radius: 0 !important; font-family: 'Press Start 2P', monospace !important; font-weight: 400 !important; font-size: 0.7rem !important; text-transform: uppercase; }
+body.theme-retro .lv2-seg .lv2-seg-btn.on, body.theme-retro .lv2-seg .first-opt-btn.selected { background: var(--tp-yl) !important; border-color: var(--tp-yl) !important; color: var(--tp-dk) !important; }
+/* Home: title-screen menu */
+body.theme-retro #screen-home .home-card { padding: 0.6rem 0.4rem !important; width: min(100%, 24rem); }
+body.theme-retro #screen-home .home-actions { gap: 0.25rem; }
+body.theme-retro #screen-home .home-btn { justify-content: flex-start !important; height: 3.1rem !important; width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 0 1rem !important; border-radius: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--text) !important; font-family: 'Press Start 2P', monospace !important; font-weight: 400 !important; font-size: 0.8rem !important; text-transform: uppercase; }
+body.theme-retro #screen-home .home-btn::before { content: ''; flex: none; width: 12px; height: 15px; background: var(--tp-yl); clip-path: polygon(0 0, 33% 0, 33% 20%, 66% 20%, 66% 40%, 100% 40%, 100% 60%, 66% 60%, 66% 80%, 33% 80%, 33% 100%, 0 100%); visibility: hidden; }
+body.theme-retro #screen-home .home-btn-host { order: 0; background: rgba(255,216,61,0.12) !important; color: var(--tp-yl) !important; font-size: 0.95rem !important; }
+body.theme-retro #screen-home .home-btn-host::before { visibility: visible; animation: tp-blink 1s steps(1) infinite; }
+body.theme-retro #screen-home .home-btn-join { order: 1; }
+body.theme-retro #screen-home .home-btn-preset { order: 2; }
+body.theme-retro #screen-home .home-btn:hover::before, body.theme-retro #screen-home .home-btn:focus-visible::before { visibility: visible; }
+body.theme-retro #screen-home .tp-press { display: block; margin: 1.2rem 0 0; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 0.65rem; color: var(--text); animation: tp-blink 1s steps(1) infinite; }
+body.theme-retro #screen-home::before { content: ''; position: absolute; left: 50%; top: 9%; width: 15rem; height: 7.5rem; transform: translateX(-50%); border-radius: 7.5rem 7.5rem 0 0; background: linear-gradient(180deg, #ffd83d 0%, #ff9a3d 45%, #ff4fa3 100%); -webkit-mask: repeating-linear-gradient(180deg, #000 0 14px, transparent 14px 18px); mask: repeating-linear-gradient(180deg, #000 0 14px, transparent 14px 18px); opacity: .45; pointer-events: none; }
+body.theme-retro #screen-home .home-top-btn, body.theme-retro #screen-home .home-start-btn { border-radius: 0 !important; border: 0 !important; background: #231650 !important; box-shadow: 0 -3px 0 0 var(--tp-cy), 0 3px 0 0 var(--tp-cy), -3px 0 0 0 var(--tp-cy), 3px 0 0 0 var(--tp-cy), 3px 6px 0 0 #000 !important; font-family: 'Press Start 2P', monospace !important; font-size: 0.55rem !important; color: var(--text) !important; text-transform: uppercase; }
+body.theme-retro #screen-home .home-start-donate { box-shadow: 0 -3px 0 0 var(--tp-mg), 0 3px 0 0 var(--tp-mg), -3px 0 0 0 var(--tp-mg), 3px 0 0 0 var(--tp-mg), 3px 6px 0 0 #000 !important; }
+body.theme-retro #screen-home .home-start-label span { font-family: 'Press Start 2P', monospace; font-size: 0.5rem; color: var(--tp-yl); }
+body.theme-retro #screen-home .home-start-label i { background: repeating-linear-gradient(90deg, var(--tp-cy) 0 6px, transparent 6px 12px) !important; height: 3px; }
+
+/* ════════════════════════════════════════════════════════════════════
+   COZY — game night on a wooden table: paper, felt, meeples, dice
+   Runs with .light-mode on (theme.js), so these beat light-mode.css.
+   ════════════════════════════════════════════════════════════════════ */
+html body.theme-cozy:not(.in-game) {
+  --bg: #b8875a; --surface: #f7eedb; --border: #c9b089; --accent: #cf4f35; --accent-light: #b8432c;
+  --text: #2e1f14; --muted: #6b5240; --danger: #b8432c; --lobby-list-bg: #f7eedb;
+  --ink: 46,31,20; --sheet-bg: #f7eedb;
+  --tp-red: #cf4f35; --tp-must: #e3a93c; --tp-teal: #3e8c86; --tp-cream: #f7eedb; --tp-cream2: #efe1c4; --tp-wood: #6b4223;
+  --tp-paper-shadow: 0 1px 0 rgba(255,255,255,0.6) inset, 0 10px 22px rgba(40,20,5,0.35), 0 2px 4px rgba(40,20,5,0.3);
+  background:
+    radial-gradient(85% 45% at 50% 4%, rgba(255,226,170,0.55), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(60,30,10,0.18) 0 2px, transparent 2px 78px),
+    repeating-linear-gradient(88deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 7px, rgba(0,0,0,0.04) 7px 9px, transparent 9px 17px),
+    linear-gradient(180deg, #c9996a, #b8875a 55%, #a1714a) !important;
+  background-attachment: fixed !important;
+}
+body.theme-cozy .tp-p.dust { width: 3px; height: 3px; border-radius: 50%; background: #fff2d2; box-shadow: 0 0 6px 2px rgba(255,226,170,0.55); animation: tp-drift linear infinite; }
+body.theme-cozy .tp-p.star, body.theme-cozy .tp-p.mote, body.theme-cozy .tp-p.pix { display: none; }
+body.theme-cozy .home-logo-name, body.theme-cozy .sv2-title, body.theme-cozy .lv2-title, body.theme-cozy .themes-modal-title, body.theme-cozy .tools-modal-title, body.theme-cozy .fr-title {
+  font-family: Fraunces, Georgia, serif !important; font-weight: 800 !important; letter-spacing: -0.01em !important; color: var(--text) !important; text-shadow: 0 1px 0 rgba(255,240,215,0.6) !important;
+}
+body.theme-cozy .home-logo-accent, body.theme-cozy .sv2-title .sv2-acc, body.theme-cozy .lv2-title-acc { color: var(--tp-red) !important; }
+body.theme-cozy .home-tagline, body.theme-cozy .sv2-tag { font-family: Caveat, cursive !important; font-weight: 700 !important; font-size: 1.55rem !important; color: #2f5f5a !important; }
+body.theme-cozy .sv2-tag { color: #3a2617 !important; }
+body.theme-cozy button, body.theme-cozy .home-btn, body.theme-cozy .btn-primary, body.theme-cozy .btn-secondary { font-family: Nunito, system-ui, sans-serif; }
+/* Paper cards */
+body.theme-cozy .card, body.theme-cozy.sk-setup-v2 .create-step > .card, body.theme-cozy.sk-setup-v2 .join-step > .card, body.theme-cozy .sv2-pcard, body.theme-cozy .sv2-preset, body.theme-cozy .tools-modal, body.theme-cozy .info-modal, body.theme-cozy .themes-modal, body.theme-cozy .skc-card, body.theme-cozy .step-collapse-btn, body.theme-cozy .lv2-card, body.theme-cozy .lv2-invite {
+  background: linear-gradient(180deg, var(--tp-cream), var(--tp-cream2)) !important; border: 0 !important; box-shadow: var(--tp-paper-shadow) !important;
+}
+body.theme-cozy .card::before, body.theme-cozy .card::after { display: none !important; }
+body.theme-cozy.sk-setup-v2 .create-step > .card, body.theme-cozy.sk-setup-v2 .join-step > .card {
+  background: repeating-linear-gradient(180deg, transparent 0 33px, rgba(80,120,170,0.18) 33px 34px), linear-gradient(90deg, transparent 0 22px, rgba(207,79,53,0.35) 22px 24px, transparent 24px), linear-gradient(180deg, var(--tp-cream), var(--tp-cream2)) !important;
+  border-radius: 8px 8px 16px 16px !important; padding-top: 1.6rem !important;
+}
+body.theme-cozy.sk-setup-v2 .create-step > .card::before, body.theme-cozy.sk-setup-v2 .join-step > .card::before {
+  content: '' !important; display: block !important; position: absolute; top: -6px; left: 22px; right: 22px; height: 12px;
+  background: radial-gradient(circle, #2a1a0f 0 5px, transparent 6px) 0 0 / 30px 12px repeat-x;
+}
+/* Buttons: red box-lid primary, cream card secondary, gold token chips */
+body.theme-cozy .btn-primary, body.theme-cozy.sk-setup-v2 .create-step .btn-primary, body.theme-cozy.sk-setup-v2 .join-step .btn-primary, body.theme-cozy .sv2-save, body.theme-cozy .sv2-host.primary, body.theme-cozy #start-btn:not(:disabled) {
+  background: linear-gradient(180deg, #df6448, #cf4f35 60%, #b53f28) !important; color: #fff6e6 !important; border: 0 !important; border-radius: 16px !important;
+  font-family: Nunito, system-ui, sans-serif !important; font-weight: 900 !important; text-shadow: none !important;
+  box-shadow: inset 0 0 0 2px rgba(255,240,220,0.35), inset 0 -4px 0 rgba(0,0,0,0.22), 0 8px 16px rgba(40,15,0,0.35) !important;
+}
+body.theme-cozy .btn-secondary, body.theme-cozy .sv2-qr, body.theme-cozy .sv2-host:not(.primary), body.theme-cozy .sv2-add {
+  background: linear-gradient(180deg, var(--tp-cream), var(--tp-cream2)) !important; color: var(--text) !important; border: 0 !important; box-shadow: var(--tp-paper-shadow) !important;
+}
+body.theme-cozy input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { background: rgba(255,255,255,0.6) !important; border: 0 !important; border-bottom: 2px solid var(--text) !important; border-radius: 6px 6px 0 0 !important; color: var(--text) !important; }
+body.theme-cozy #host-name, body.theme-cozy #join-name, body.theme-cozy .sv2-input { font-family: Caveat, cursive !important; font-size: 1.9rem !important; font-weight: 700 !important; }
+body.theme-cozy.sk-setup-v2 { --sv2-acc: #b8432c; --sv2-tint: rgba(227,169,60,0.22); --sv2-tline: #e3a93c; --sv2-soft: rgba(255,255,255,0.55); --sv2-line: rgba(46,31,20,0.16); }
+body.theme-cozy .sv2-bar > span { height: 8px !important; }
+body.theme-cozy .sv2-bar > span.done { background: var(--tp-red) !important; }
+body.theme-cozy .sv2-bar > span.cur { background: var(--tp-must) !important; }
+body.theme-cozy .sv2-bar > span:not(.done):not(.cur) { background: rgba(46,31,20,0.22) !important; }
+body.theme-cozy .lv2-seg .lv2-seg-btn.on, body.theme-cozy .lv2-seg .first-opt-btn.selected { background: rgba(227,169,60,0.35) !important; border-color: var(--tp-must) !important; color: var(--text) !important; }
+/* Home: logo on a game-box lid, playing-card Join, gold token Preset */
+body.theme-cozy #screen-home .tp-lid { display: block; position: relative; width: min(100%, 22rem); margin: 0 auto 2.5rem; padding: 1.6rem 1rem 1.1rem; border-radius: 14px; transform: rotate(-1.5deg); background: linear-gradient(180deg, var(--tp-cream), var(--tp-cream2)); box-shadow: var(--tp-paper-shadow); text-align: center; }
+body.theme-cozy #screen-home .tp-lid::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 12px; border-radius: 14px 14px 0 0; background: repeating-linear-gradient(90deg, #cf4f35 0 22px, #b8432c 22px 24px); }
+body.theme-cozy #screen-home .tp-lid::after { content: ''; position: absolute; inset: 1.4rem 0.7rem 0.6rem; border: 2px dashed rgba(46,31,20,0.22); border-radius: 10px; pointer-events: none; }
+body.theme-cozy #screen-home .tp-lid .home-logo, body.theme-cozy #screen-home .tp-lid .home-tagline { position: static !important; top: auto !important; margin: 0 !important; }
+body.theme-cozy #screen-home .tp-lid .home-tagline { margin-top: 0.4rem !important; }
+body.theme-cozy #screen-home .tp-die { display: block; position: absolute; right: -0.9rem; top: -1.3rem; width: 2.8rem; height: 2.8rem; transform: rotate(-14deg); filter: drop-shadow(0 4px 4px rgba(40,15,0,0.45)); }
+body.theme-cozy #screen-home .tp-meeple { display: block; position: absolute; left: -0.6rem; bottom: -1.2rem; width: 2.4rem; height: 2.4rem; transform: rotate(-18deg); filter: drop-shadow(0 3px 3px rgba(40,15,0,0.45)); }
+body.theme-cozy #screen-home .home-card { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+body.theme-cozy #screen-home .home-btn-host { height: 4rem !important; border-radius: 16px !important; font-size: 1.3rem !important; }
+body.theme-cozy #screen-home .home-btn-join { position: relative; height: 3.75rem !important; border-radius: 14px !important; transform: rotate(0.8deg); font-size: 1.3rem !important; font-weight: 900; margin-top: 0.6rem; }
+body.theme-cozy #screen-home .tp-card-ix { display: block; position: absolute; font-family: Fraunces, Georgia, serif; font-size: 0.85rem; line-height: 1; color: var(--tp-red); text-align: center; }
+body.theme-cozy #screen-home .tp-card-ix.tl { left: 0.75rem; top: 0.45rem; }
+body.theme-cozy #screen-home .tp-card-ix.br { right: 0.75rem; bottom: 0.45rem; transform: rotate(180deg); }
+body.theme-cozy #screen-home .home-btn-preset { background: radial-gradient(circle at 35% 30%, #f6cf78, #e3a93c 60%, #c98d24) !important; color: var(--text) !important; border: 0 !important; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2), 0 6px 12px rgba(40,15,0,0.35) !important; font-weight: 900 !important; }
+body.theme-cozy #screen-home .home-top-btn, body.theme-cozy #screen-home .home-start-btn { background: linear-gradient(180deg, var(--tp-cream), var(--tp-cream2)) !important; border: 0 !important; box-shadow: var(--tp-paper-shadow) !important; color: var(--text) !important; }
+body.theme-cozy #screen-home .home-start-donate { color: var(--tp-red) !important; }
+body.theme-cozy #screen-home .home-start-label span { color: #3a2617; }
+body.theme-cozy #screen-home .home-start-label i { background: rgba(46,31,20,0.35) !important; }
+body.theme-cozy .tp-step-meeple { display: none; }
