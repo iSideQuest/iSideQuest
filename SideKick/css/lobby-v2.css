@@ -21,7 +21,9 @@ body.lobby-v2 #lobby-bottom-bar { padding: 0 !important; }
 
 /* Header: title + room code button (leaves room for the top-left Back button) */
 .lv2-head { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 3.3rem 8px; }
-.lv2-title { min-width: 0; margin: 0; text-align: center; font-size: 1.35rem; font-weight: 900; color: var(--text, #f0eeff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv2-title { min-width: 0; margin: 0; text-align: center; font-family: Inter, system-ui, sans-serif; font-size: 2.375rem; font-weight: 900; letter-spacing: -0.035em; line-height: 1.05; color: var(--text, #f0eeff); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv2-title-acc { color: var(--accent-light, #a58be8); }
+body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-invite { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; width: 100%; box-sizing: border-box; padding: 8px; border-radius: 18px; background: var(--lobby-list-bg, #15141d); border: 1px solid var(--border, #2c2b3d); margin-bottom: 10px; }
 .lv2-inv { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100% !important; min-height: 56px; margin: 0 !important; padding: 4px !important; border-radius: 13px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(124,92,191,0.12) !important; color: var(--text, #f0eeff) !important; font-size: 0.74rem !important; font-weight: 800 !important; line-height: 1.15; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
 .lv2-inv svg { color: var(--accent-light, #b9a3ee); flex: none; }

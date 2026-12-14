@@ -253,9 +253,9 @@ function dressJoin() {
   if (s1) dressPlayerCard(s1, 'join');
   if (s2 && !s2.querySelector('.sv2-code')) {
     // Card header (kept on this step: the code needs its explanation)
-    const ch = el('div', 'sv2-ch', '<span class="sv2-badge">2</span><span class="sv2-cht"><strong data-i18n="sv2RoomCode"></strong><span data-i18n="sv2RoomCodeSub"></span></span>');
-    ch.querySelector('strong').textContent = tr('sv2RoomCode', 'Room code');
-    ch.querySelector('.sv2-cht > span').textContent = tr('sv2RoomCodeSub', 'The 4 letters on the host’s phone');
+    // v548: one centred line, no number
+    const ch = el('div', 'sv2-ch sv2-ch-center', '<strong data-i18n="sv2EnterCode"></strong>');
+    ch.querySelector('strong').textContent = tr('sv2EnterCode', 'Enter Room Code');
     s2.prepend(ch);
     const input = $('join-code');
     const qr = s2.querySelector('[onclick^="openQRScanner"]');

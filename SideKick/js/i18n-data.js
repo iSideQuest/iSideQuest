@@ -1,5 +1,6 @@
 ﻿export const I18N_STRINGS = {
   en: {
+    sv2EnterCode: 'Enter Room Code',
     sv2TagPresets: 'Saved setups. One tap and you’re hosting.',
     sv2TagPresetEdit: 'Set it once, host it any night.',
     sv2TagHost: 'Three quick steps, then invite friends.',
@@ -199,6 +200,7 @@
     dismiss: 'Dismiss'
   },
   es: {
+    sv2EnterCode: 'Ingresa el Código de Sala',
     sv2TagHost: 'Tres pasos rápidos y luego invita a tus amigos.',
     sv2TagJoin: 'Personaliza tu jugador y entra a la sala.',
     sv2Next: 'Siguiente',
@@ -397,6 +399,7 @@
     dismiss: 'Descartar'
   },
   zh: {
+    sv2EnterCode: '输入房间代码',
     sv2TagHost: '三个简单步骤，然后邀请朋友。',
     sv2TagJoin: '设置你的玩家，然后加入房间。',
     sv2Next: '下一步',
@@ -595,6 +598,7 @@
     dismiss: '忽略'
   },
   de: {
+    sv2EnterCode: 'Raumcode eingeben',
     sv2TagHost: 'Drei schnelle Schritte, dann Freunde einladen.',
     sv2TagJoin: 'Spieler anpassen, dann dem Raum beitreten.',
     sv2Next: 'Weiter',
@@ -793,6 +797,7 @@
     dismiss: 'Ablehnen'
   },
   fr: {
+    sv2EnterCode: 'Entrez le Code de la Salle',
     sv2TagHost: 'Trois étapes rapides, puis invitez vos amis.',
     sv2TagJoin: 'Personnalisez votre joueur, puis rejoignez la salle.',
     sv2Next: 'Suivant',
@@ -991,6 +996,7 @@
     dismiss: 'Ignorer'
   },
   ja: {
+    sv2EnterCode: 'ルームコードを入力',
     sv2TagHost: '3つの簡単なステップのあと、友達を招待。',
     sv2TagJoin: 'プレイヤーを設定して、ルームに参加。',
     sv2Next: '次へ',
@@ -1189,6 +1195,7 @@
     dismiss: '閉じる'
   },
   it: {
+    sv2EnterCode: 'Inserisci il Codice Stanza',
     sv2TagHost: 'Tre passi veloci, poi invita gli amici.',
     sv2TagJoin: 'Personalizza il tuo giocatore, poi entra nella stanza.',
     sv2Next: 'Avanti',
@@ -1387,6 +1394,7 @@
     dismiss: 'Chiudi'
   },
   pt: {
+    sv2EnterCode: 'Digite o Código da Sala',
     sv2TagHost: 'Três passos rápidos e depois convide os amigos.',
     sv2TagJoin: 'Personalize seu jogador e entre na sala.',
     sv2Next: 'Próximo',

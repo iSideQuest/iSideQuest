@@ -58,7 +58,7 @@ function build() {
   // Header row + faces/table row
   const head = document.createElement('div');
   head.className = 'lv2-head';
-  head.innerHTML = '<h1 class="lv2-title">Player Lobby</h1>';
+  head.innerHTML = '<h1 class="lv2-title">Player <span class="lv2-title-acc">Lobby</span></h1>';
   const bar = document.createElement('div');
   bar.className = 'lv2-invite'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Get people in');
   bar.innerHTML = '<button type="button" class="lv2-inv lv2-inv-code" id="lv2-code" aria-label="Room code. Show the QR code"><span class="lv2-inv-big">' + QR_ICON + '<span id="lv2-code-text">----</span></span><span class="lv2-inv-sub">Room code · QR</span></button>'

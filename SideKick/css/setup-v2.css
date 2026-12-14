@@ -247,3 +247,8 @@ body.sk-setup-v2 .sv2-pick:not(.sv2-pick-sm) .sv2-avimg { flex: 0 0 1.75rem !imp
 body.sk-setup-v2 .sv2-pick .sv2-sw { flex: 0 0 auto !important; }
 /* main.js's .avatar-filled > span is position:absolute; inset:0 — keep our parts in the row */
 body.sk-setup-v2 .sv2-pick > span { position: static !important; inset: auto !important; }
+
+/* v548: more room between the step bar and the first card; Join step 2 header = one centred line */
+body.sk-setup-v2 .sv2-head { margin-bottom: 1.25rem !important; }
+.sv2-ch.sv2-ch-center { justify-content: center; text-align: center; }
+.sv2-ch.sv2-ch-center strong { font-size: 1.25rem; font-weight: 900; color: var(--text, #f0eeff); letter-spacing: -0.01em; }
