@@ -53,7 +53,7 @@ function avatarName(btnOrLabel) {
 // ── Step 1 card (Host and Join): NAME label, Color / Avatar pills ─────────
 function dressPlayerCard(card, prefix) {
   const input = $(prefix + '-name');
-  if (input && !card.querySelector('.sv2-label')) {
+  if (false && input && !card.querySelector('.sv2-label')) {   // v547: no NAME label (Brian)
     const lab = el('label', 'sv2-label'); lab.htmlFor = input.id; lab.setAttribute('data-i18n', 'sv2Name'); lab.textContent = tr('sv2Name', 'Name');
     input.before(lab);
   }

@@ -231,3 +231,19 @@ body.sk-setup-v2 .sv2-save { width: 100% !important; flex: 1 1 100% !important; 
 /* Light mode: soft white glow instead of the dark one */
 body.sk-setup-v2.light-mode:not(.in-game) .sv2-full .tools-modal { background: radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--accent, #7c5cbf) 14%, transparent), transparent 70%), var(--bg, #f6f5fb) !important; }
 body.sk-setup-v2.light-mode:not(.in-game) .sv2-sw { border-color: rgba(26,26,46,0.35); }
+
+/* v547: name field centred, no NAME label; avatar pill and ✓ rows centred */
+body.sk-setup-v2 #host-name, body.sk-setup-v2 #join-name { text-align: center !important; }
+body.sk-setup-v2 #host-name::placeholder, body.sk-setup-v2 #join-name::placeholder { text-align: center; }
+body.sk-setup-v2 .create-step .sv2-label, body.sk-setup-v2 .join-step .sv2-label { display: none !important; }
+body.sk-setup-v2 .sv2-pick > span { font-size: 1rem !important; line-height: 1.1 !important; text-align: left !important; white-space: nowrap !important; }
+body.sk-setup-v2 .sv2-pick .sv2-avimg { align-self: center; position: relative; }
+body.sk-setup-v2 .sv2-pick .sv2-avimg img { position: static !important; display: block; width: 100% !important; height: 100% !important; margin: 0 !important; transform: none !important; }
+body.sk-setup-v2 .step-collapse-btn { align-items: center !important; }
+body.sk-setup-v2 .step-collapse-btn > * { align-self: center !important; }
+body.sk-setup-v2 .sv2-pick .sv2-pl { display: flex !important; flex-direction: column !important; align-items: flex-start !important; }
+body.sk-setup-v2 .sv2-pick .sv2-pl > span { text-align: left !important; }
+body.sk-setup-v2 .sv2-pick:not(.sv2-pick-sm) .sv2-avimg { flex: 0 0 1.75rem !important; width: 1.75rem !important; height: 1.75rem !important; min-width: 1.75rem; overflow: hidden; display: flex !important; }
+body.sk-setup-v2 .sv2-pick .sv2-sw { flex: 0 0 auto !important; }
+/* main.js's .avatar-filled > span is position:absolute; inset:0 — keep our parts in the row */
+body.sk-setup-v2 .sv2-pick > span { position: static !important; inset: auto !important; }
