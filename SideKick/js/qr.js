@@ -79,12 +79,12 @@ function startQRDetection(video, statusEl) {
 function handleScannedQR(value) {
   haptic(10);
   let code = '';
-  const joinMatch = value.match(/[?&]join=([A-Z]{4})/i);
+  // Room codes are 4 digits: a SideKick join link, or just the code itself
+  const joinMatch = value.match(/[?&]join=(\d{4})(?!\d)/i);
   if (joinMatch) {
-    code = joinMatch[1].toUpperCase();
-  } else {
-    const clean = value.replace(/[^A-Za-z]/g, '').toUpperCase();
-    if (clean.length === 4) code = clean;
+    code = joinMatch[1];
+  } else if (/^\d{4}$/.test(value.trim())) {
+    code = value.trim();
   }
   if (code) {
     const joinInput = document.getElementById('join-code');
@@ -93,16 +93,14 @@ function handleScannedQR(value) {
     closeQRScanner();
     set_joinStep(2);
     renderJoinStep();
-    // Name already entered on Step 1 → go straight into the Player Lobby
-    if (document.getElementById('join-name').value.trim()) {
-      try {
-        const r = window.joinRoom();
-        if (r && r.catch) r.catch(() => status('join-status', 'Could not join. Tap Join Room.', 'error'));
-      } catch {
-        status('join-status', 'Could not join. Tap Join Room.', 'error');
-      }
+    // Step 1 done → straight into the Player Lobby. If the name, color or
+    // avatar is missing, joinRoom goes back to Step 1 and says which.
+    try {
+      const r = window.joinRoom();
+      if (r && r.catch) r.catch(() => status('join-status', 'Could not join. Tap Join Room.', 'error'));
+    } catch {
+      status('join-status', 'Could not join. Tap Join Room.', 'error');
     }
-    else status('join-status', 'Code scanned: ' + code, '');
   } else {
     document.getElementById('scanner-status').textContent = 'Invalid QR code. Try again.';
     if (scannerStream) {

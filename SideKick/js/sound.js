@@ -126,21 +126,38 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 }
 
 // ── WAKE LOCK (keep screen on at all times) ──────────────
+// The phone drops the lock by itself whenever the app goes to the background,
+// so it has to be asked for again on the way back. Some phones refuse until the
+// screen is touched; then the next tap asks again.
 let wakeLock = null;
+let wakeWanted = false;
+let wakePending = null;
 export async function requestWakeLock() {
-  try {
-    if ('wakeLock' in navigator) {
-      wakeLock = await navigator.wakeLock.request('screen');
-    }
-  } catch(e) {}
+  wakeWanted = true;
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  if (wakeLock && !wakeLock.released) return;
+  if (wakePending) return wakePending;
+  wakePending = (async () => {
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (!wakeWanted) { await lock.release(); return; }
+      wakeLock = lock;
+      lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+    } catch(e) {}
+  })();
+  try { await wakePending; } finally { wakePending = null; }
 }
 export async function releaseWakeLock() {
-  try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch(e) {}
+  wakeWanted = false;
+  const lock = wakeLock;
+  wakeLock = null;
+  try { if (lock && !lock.released) await lock.release(); } catch(e) {}
 }
+window.addEventListener('pageshow', () => requestWakeLock());
+window.addEventListener('focus', () => { if (wakeWanted) requestWakeLock(); });
+document.addEventListener('pointerdown', () => { if (wakeWanted && !wakeLock) requestWakeLock(); }, { passive: true, capture: true });
 document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState === 'visible' && wakeLock === null) {
-    await requestWakeLock();
-  }
+  if (document.visibilityState === 'visible') requestWakeLock();
   // Keep audio session alive when backgrounded (iOS PWA hack only)
   if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
     try {

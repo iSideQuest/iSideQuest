@@ -241,8 +241,7 @@
             <span id="host-avatar-label" data-i18n="chooseAvatar">Choose<br>Avatar</span>
           </button>
         </div>
-        <div id="color-required-note" style="display:none;color:#e05555;font-size:0.9rem;text-align:center;margin-top:0.35rem;" data-i18n="plsColor">⚠️ Please choose a color.</div>
-        <div id="avatar-required-note" style="display:none;color:#e05555;font-size:0.9rem;text-align:center;margin-top:0.35rem;" data-i18n="plsAvatar">⚠️ Please select an avatar.</div>
+        <div id="host-required-note" class="sk-req-note" role="alert" style="display:none;"></div>
         <button class="btn-primary" id="create-next-btn" onclick="createNextStep()" style="width:100%;margin-top:0.75rem;" data-i18n="confirm">Confirm <span class="play-tri">▶</span></button>
       </div>
       <button class="step-collapse-btn" onclick="expandCreateStep(1)">
@@ -380,6 +379,7 @@
             <span id="join-avatar-label" data-i18n="chooseAvatar">Choose<br>Avatar</span>
           </button>
         </div>
+        <div id="join-required-note" class="sk-req-note" role="alert" style="display:none;"></div>
         <button class="btn-primary" id="join-next-btn" onclick="joinNextStep()" style="width:100%;margin-top:0.75rem;" data-i18n="confirm">Confirm <span class="play-tri">▶</span></button>
       </div>
       <button class="step-collapse-btn" onclick="expandJoinStep(1)">

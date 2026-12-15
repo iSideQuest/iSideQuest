@@ -252,3 +252,8 @@ body.sk-setup-v2 .sv2-pick > span { position: static !important; inset: auto !im
 body.sk-setup-v2 .sv2-head { margin-bottom: 1.25rem !important; }
 .sv2-ch.sv2-ch-center { justify-content: center; text-align: center; }
 .sv2-ch.sv2-ch-center strong { font-size: 1.25rem; font-weight: 900; color: var(--text, #f0eeff); letter-spacing: -0.01em; }
+
+/* v555: step 1 needs a name, color and avatar: note in the card + red ring on what is missing */
+.sk-req-note { white-space: pre-line; color: #ff8a8a; font-size: 0.9375rem; font-weight: 700; line-height: 1.5; text-align: center; margin: 0.75rem 0 0.25rem; }
+body.light-mode .sk-req-note { color: #b3261e; }
+#host-name.sk-need, #join-name.sk-need, .color-picker-btn.sk-need, body.sk-setup-v2 .sv2-pick.sk-need { outline: 2px solid #e05555 !important; outline-offset: 1px; }

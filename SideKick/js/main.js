@@ -17,7 +17,7 @@ import './friends-screen.js';
 import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=352';
 import { NAMED_THEMES, applyFullTheme, applyTheme, closeMyAwards, closeThemesOverlay, openMyAwards, openThemesOverlay, resetThemeToDefault, selectTheme, toggleTheme, updateDirArrows } from './theme.js?v=359';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { get, getDatabase, goOffline, goOnline, onValue, ref, remove, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { get, getDatabase, goOffline, goOnline, onValue, ref, remove, runTransaction, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { EmailAuthProvider, getAuth, isSignInWithEmailLink, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { haptic } from './haptics.js';
 import { isCreatorUser, isCreatorByEmail, CREATOR_UIDS } from './creators.js'; // CREATOR_UIDS kept for any older code that reads it
@@ -1036,10 +1036,7 @@ window.showCreateRoom = function() {
     const colorName = PLAYER_COLORS.find(c => c.hex === myColor)?.name || 'Custom';
     if (colorLabel) { colorLabel.textContent = colorName; colorLabel.style.color = isLightColor(myColor) ? '#000' : '#fff'; }
   }
-  const colorNote = document.getElementById('color-required-note');
-  if (colorNote) colorNote.style.display = 'none';
-  const avatarNote = document.getElementById('avatar-required-note');
-  if (avatarNote) avatarNote.style.display = 'none';
+  hideStepOneNotes();
   const hostAvLabel = document.getElementById('host-avatar-label');
   setAvatarLabel(hostAvLabel, profileAv || '');
   resetCreateWizardState();
@@ -1058,6 +1055,7 @@ window.showCreateRoom = function() {
   renderEditRoomButtons();
 };
 window.showJoinRoom = function(inviteCode = null) {
+  hideStepOneNotes();
   pendingInviteCode = inviteCode ? inviteCode.toUpperCase().trim() : null;
   joinStep = 1;
   showScreen('join');
@@ -1130,7 +1128,53 @@ window.updateJoinCollapseSummary = function() {
   const code = document.getElementById('join-code')?.value.toUpperCase().trim() || '';
   const collapseCode = document.getElementById('join-collapse-code');
   if (collapseCode) collapseCode.textContent = code || t('enterCode');
+  refreshStepOneNotes();
 }
+
+// ── STEP 1 IS REQUIRED (Host + Join) ──────────
+// Name, color and avatar must all be chosen before going on. The note sits in
+// the same card and lists only what is still missing; it updates as they choose.
+function stepOneMissing(kind) {
+  const missing = [];
+  const nameEl = document.getElementById(kind + '-name');
+  if (!nameEl || !nameEl.value.trim()) missing.push('name');
+  if (!myColor) missing.push('color');
+  // A signed-in player's profile avatar counts as chosen
+  if (!roomAvatarSelection && currentUser) {
+    const saved = getSavedAvatar();
+    if (saved) set_roomAvatarSelection(saved);
+  }
+  if (!roomAvatarSelection) missing.push('avatar');
+  return missing;
+}
+function showStepOneNote(kind, missing) {
+  const note = document.getElementById(kind + '-required-note');
+  if (note) {
+    const text = missing.map(m => t({ name: 'plsName', color: 'plsColor', avatar: 'plsAvatar' }[m])).join('\n');
+    if (note.textContent !== text) note.textContent = text;
+    note.style.display = missing.length ? 'block' : 'none';
+  }
+  [['name', '-name'], ['color', '-color-btn'], ['avatar', '-avatar-btn']].forEach(([m, id]) => {
+    const el = document.getElementById(kind + id);
+    if (el) el.classList.toggle('sk-need', missing.includes(m));
+  });
+}
+function stepOneReady(kind) {
+  const missing = stepOneMissing(kind);
+  showStepOneNote(kind, missing);
+  if (missing.length) haptic(15);
+  return !missing.length;
+}
+function refreshStepOneNotes() {
+  ['host', 'join'].forEach(kind => {
+    const note = document.getElementById(kind + '-required-note');
+    if (note && note.style.display === 'block') showStepOneNote(kind, stepOneMissing(kind));
+  });
+}
+function hideStepOneNotes() { showStepOneNote('host', []); showStepOneNote('join', []); }
+document.addEventListener('input', e => {
+  if (e.target && (e.target.id === 'host-name' || e.target.id === 'join-name')) refreshStepOneNotes();
+});
 
 export function renderJoinStep() {
   const area = document.getElementById('join-cards-area');
@@ -1182,11 +1226,7 @@ window.expandJoinStep = function(step) {
 
 window.joinNextStep = function() {
   if (joinStep === 1) {
-    const name = document.getElementById('join-name').value.trim();
-    if (!name) { status('join-status', 'Enter your name.', 'error'); return; }
-    if (!myColor) { status('join-status', 'Please choose a color.', 'error'); return; }
-    if (!currentUser && !roomAvatarSelection) { document.getElementById('avatar-required-note').style.display = 'block'; return; }
-    document.getElementById('avatar-required-note').style.display = 'none';
+    if (!stepOneReady('join')) return;
     // If invited via Host, skip Step 2 and join directly
     if (pendingInviteCode) {
       status('join-status', '', '');
@@ -1301,13 +1341,7 @@ window.expandCreateStep = function(step) {
 
 window.createNextStep = function() {
   if (createStep === 1) {
-    const name = document.getElementById('host-name').value.trim();
-    if (!name) { status('create-status', 'Enter your name.', 'error'); return; }
-    if (!myColor) { document.getElementById('color-required-note').style.display = 'block'; return; }
-    document.getElementById('color-required-note').style.display = 'none';
-    const savedAvatar = roomAvatarSelection || getSavedAvatar();
-    if (!savedAvatar) { document.getElementById('avatar-required-note').style.display = 'block'; return; }
-    document.getElementById('avatar-required-note').style.display = 'none';
+    if (!stepOneReady('host')) return;
   }
   if (createStep === 2) {
     if (!turnMode || (turnMode === 'classic' && !passDirection)) {
@@ -1486,7 +1520,13 @@ window.joinRoom = async function() {
     if (wasInvite) { pendingInviteCode = null; renderJoinStep(); }
     status('join-status','Enter the 4-digit room code.','error'); return;
   }
-  if (!name) { status('join-status','Enter your name.','error'); return; }
+  // Every way in (code, QR scan, invite) needs name, color and avatar first
+  if (stepOneMissing('join').length) {
+    joinStep = 1;
+    renderJoinStep();
+    stepOneReady('join');
+    return;
+  }
 
   const roomRef = ref(db, `rooms/${code}`);
   const snap = await get(roomRef);
@@ -2077,7 +2117,15 @@ export function listenGameState() {
     try { syncTableLayoutFromRoom(room); } catch (e) { console.error('[SK] syncTableLayout', e); }
     const activeIdx = room.activePlayerIndex ?? 0;
     const activePlayer = localPlayers[activeIdx];
-    if (!activePlayer) return;
+    if (!activePlayer) {
+      // The turn points at a seat nobody holds (e.g. someone left from an older
+      // version of the app): the host's phone puts it back on a real player.
+      if (isHost && room.status === 'playing' && localPlayers.length) {
+        const firstIn = localPlayers.findIndex(p => !p.knockedOut);
+        update(ref(db, `rooms/${roomCode}`), { activePlayerIndex: Math.max(0, firstIn) }).catch(() => {});
+      }
+      return;
+    }
 
     // Read feature settings from Firebase
     const roomFeatures = room.features || {};
@@ -2445,8 +2493,40 @@ document.getElementById('collection-edit-overlay').addEventListener('click', fun
 // ── Friends system, invites, friend profiles → js/friends.js
 
 window.confirmLeaveRoom = async function() {
-  if (await showConfirm('Leave the Player Lobby?')) leaveRoom();
+  const inGame = document.body.classList.contains('in-game');
+  if (await showConfirm(inGame ? 'Leave this game? Everyone else keeps playing.' : 'Leave the Player Lobby?')) leaveRoom();
 };
+
+// Takes one player out of the room and keeps the turn right, in one step, so a
+// turn pass at the same moment can't be lost. If it was their turn, it moves to
+// the next player still in; otherwise it stays with whoever has it now.
+function removePlayerFromRoom(room, playerId) {
+  if (!room || !room.players || !room.players[playerId]) return room;
+  const before = buildOrderedPlayers(room.players);
+  const n = before.length;
+  const gone = before.findIndex(p => p.id === playerId);
+  let active = before[room.activePlayerIndex ?? 0] || null;
+  if (!active || active.id === playerId) {
+    const step = (room.features && room.features.passDirection) === 'ccw' ? -1 : 1;
+    active = null;
+    for (let i = 1; i < n && !active; i++) {
+      const p = before[(((gone + step * i) % n) + n) % n];
+      if (!p.knockedOut) active = p;
+    }
+    // The turn was moved for them, so there is no pass to undo
+    room.previousPlayerId = null;
+    room.previousPlayerIndex = null;
+  }
+  delete room.players[playerId];
+  const after = before.filter(p => p.id !== playerId);
+  room.activePlayerIndex = Math.max(0, active ? after.findIndex(p => p.id === active.id) : 0);
+  if (room.previousPlayerId) {
+    const prev = after.findIndex(p => p.id === room.previousPlayerId);
+    room.previousPlayerId = prev < 0 ? null : room.previousPlayerId;
+    room.previousPlayerIndex = prev < 0 ? null : prev;
+  }
+  return room;
+}
 window.leaveRoom = async function() {
   if (!db || !roomCode || !myId) { showScreen('home'); return; }
   releaseWakeLock();
@@ -2456,7 +2536,13 @@ window.leaveRoom = async function() {
   clearNudgeTimer();
   stopTimerTick();
   lastActivePlayerId = null;
-  await remove(ref(db, `rooms/${roomCode}/players/${myId}`));
+  const leavingCode = roomCode, leavingId = myId;
+  try {
+    await runTransaction(ref(db, `rooms/${leavingCode}`), room => removePlayerFromRoom(room, leavingId));
+  } catch (e) {
+    console.error('[SK] leaveRoom', e);
+    try { await remove(ref(db, `rooms/${leavingCode}/players/${leavingId}`)); } catch {}
+  }
   roomCode = null; myId = null;
   clearSession();
   showScreen('home');
@@ -2552,10 +2638,7 @@ window.goHome = function() {
   const joinAvLabel = document.getElementById('join-avatar-label');
   setAvatarLabel(joinAvLabel, '');
   // Reset required notes
-  const colorNote = document.getElementById('color-required-note');
-  if (colorNote) colorNote.style.display = 'none';
-  const avatarNote = document.getElementById('avatar-required-note');
-  if (avatarNote) avatarNote.style.display = 'none';
+  hideStepOneNotes();
   // Reset wizard steps
   renderCreateStep();
   renderJoinStep();
