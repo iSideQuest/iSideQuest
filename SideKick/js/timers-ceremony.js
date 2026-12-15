@@ -1,5 +1,6 @@
 // timers-ceremony.js — Turn/round/game timers, end game, awards ceremony
 // Extracted from the main script. Shared state and helpers come from ./main.js.
+import { leaveHostRole } from './host-handoff.js';
 import { playBuzzerSound, releaseWakeLock, resetOrientation } from './sound.js?v=346';
 import { get, ref, remove, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { updateFeaturesSummary } from './room-settings.js';
@@ -556,6 +557,7 @@ window.closeRoomFinal = async function() {
   hideAllAwardOverlays();
   stopFireworks();
   window.speechSynthesis && window.speechSynthesis.cancel();
+  leaveHostRole(); // before the room goes, so this phone can't mark it "host away" later
   // Push a 'closed' status so non-hosts know to go home
   await update(ref(db, `rooms/${roomCode}`), { status: 'closed' });
   await remove(ref(db, `rooms/${roomCode}`));
@@ -564,6 +566,7 @@ window.closeRoomFinal = async function() {
   set_featureNudgeEnabled(false);
   set_roomCode(null); set_myId(null);
   clearSession();
+  leaveHostRole();
   releaseWakeLock();
   resetOrientation();
   cleanupListeners();
@@ -592,6 +595,7 @@ window.endGameFinal = async function() {
   set_lastActivePlayerId(null);
   set_roomCode(null); set_myId(null);
   clearSession();
+  leaveHostRole();
   releaseWakeLock();
   resetOrientation();
   cleanupListeners();

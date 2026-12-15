@@ -2,6 +2,7 @@
 // Feature modules live beside this file; see js/MODULES.md for the map.
 import { configureSoundServices, playTurnSound, releaseWakeLock, requestWakeLock, resetOrientation, soundMode, soundModeIcon, speakName, updateSoundButtons } from './sound.js?v=346';
 import { I18N_STRINGS } from './i18n-data.js?v=349';
+import { hostTick, leaveHostRole, othersWithPhones, setHost } from './host-handoff.js';
 import { configureCollectionStore, loadCollection } from './collection-store.js?v=353';
 import { clearShelfFilters, closeCollectionShelf, configureShelf, openCollectionShelf, openShelfGameDetail, pickRandomShelfGame, renderShelf } from './collection-shelf.js?v=16';
 import { closeLootShelf, configureLootShelf, openLootShelf, renderLootShelf } from './loot-shelf.js?v=5';
@@ -35,7 +36,7 @@ import { clearNudgeTimer, resetNudgesForNewTurn, startNudgeCountdown, syncNudgeT
 import './effects.js';
 import { PLAYER_COLORS } from './colors-settings.js';
 import { applyUIMode, renderCurrentUI } from './ui-mode.js';
-import { clearWheelTapZones, syncTableLayoutFromRoom, tableCapacityIssue } from './lobby-table.js';
+import { clearWheelTapZones, hostTakesOverTable, syncTableLayoutFromRoom, tableCapacityIssue } from './lobby-table.js';
 import './manage-players.js';
 import { duelListenUnsub, duelResultsUnsub, duelStateVersion, duelWinnerId, handleDuelState, set_duelListenUnsub, set_duelResultsUnsub, set_duelStateVersion, set_duelWinnerId } from './duel.js';
 import { escapeHtml } from './game-notes.js';
@@ -164,8 +165,11 @@ function isGuestUser() { return !currentUser; }
 // the app (or stepping out for food) and coming back drops you right
 // back in without rejoining as a new player.
 const SK_SESSION_KEY = 'sk_session';
-function saveSession() {
+export function saveSession() {
   if (!roomCode || !myId) return;
+  // Joined from a QR link: drop ?join= from the address, so a reload offers
+  // "Welcome Back" instead of starting the Join screen again
+  try { if (/[?&]join=/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.hash); } catch {}
   try {
     localStorage.setItem(SK_SESSION_KEY, JSON.stringify({ roomCode, myId, myName, isHost }));
   } catch {}
@@ -942,7 +946,7 @@ window.resumeContinue = function() {
   roomCode = session.roomCode;
   myId = session.myId;
   myName = session.myName || (players[session.myId] && players[session.myId].name) || '';
-  isHost = !!session.isHost;
+  isHost = room.host ? room.host === myId : !!session.isHost; // the role may have moved while away
 
   if (room.status === 'lobby') {
     if (isHost) {
@@ -957,8 +961,8 @@ window.resumeContinue = function() {
     }
   } else if (room.status === 'playing' || room.status === 'ceremony' || room.status === 'vp-entry' || room.status === 'vp-ceremony') {
     listenGameState();
-  } else if (room.status === 'gameover') {
-    showGameOver();
+  } else if (room.status === 'gameover' || room.status === 'reconfiguring' || room.status === 'round-vp-entry') {
+    listenGameState();
   }
 };
 window.resumeGoHome = function() {
@@ -1642,7 +1646,7 @@ function listenLobby() {
   cleanupListeners();
   const roomRef = ref(db, `rooms/${roomCode}`);
   const unsub = onValue(roomRef, snap => {
-    if (!snap.exists()) { showScreen('home'); return; }
+    if (!snap.exists()) { leaveHostRole(); showScreen('home'); return; }
     const room = snap.val();
 
     if (room.status === 'playing') {
@@ -1653,6 +1657,7 @@ function listenLobby() {
 
     const players = room.players || {};
     localPlayers = buildOrderedPlayers(players);
+    if (hostTick(room) === 'lost') return; // now on the guest's waiting lobby
     try { syncTableLayoutFromRoom(room); } catch (e) { console.error('[SK] syncTableLayout', e); }
     if (players[myId] && !players[myId].avatar) {
       const myAvatar = roomAvatarSelection || getSavedAvatar() || '👤';
@@ -1716,7 +1721,7 @@ function listenWaitingLobby() {
   cleanupListeners();
   const roomRef = ref(db, `rooms/${roomCode}`);
   const unsub = onValue(roomRef, snap => {
-    if (!snap.exists()) { showScreen('home'); return; }
+    if (!snap.exists()) { leaveHostRole(); showScreen('home'); return; }
     const room = snap.val();
 
     if (room.status === 'playing') {
@@ -1727,6 +1732,7 @@ function listenWaitingLobby() {
 
     const players = room.players || {};
     localPlayers = buildOrderedPlayers(players);
+    if (hostTick(room) === 'became') { enterHostLobby(room); return; }
     try { syncTableLayoutFromRoom(room); } catch (e) { console.error('[SK] syncTableLayout', e); }
     if (players[myId] && !players[myId].avatar) {
       const myAvatar = roomAvatarSelection || getSavedAvatar() || '👤';
@@ -1760,6 +1766,75 @@ function listenWaitingLobby() {
     renderPick(room);
   });
   unsubscribers.push(() => unsub());
+}
+
+// ── HOST ROLE MOVED (see js/host-handoff.js) ──
+// This phone just became the host while the room is in the lobby or being set up.
+export function enterHostLobby(room) {
+  cleanupListeners();
+  loadRoomSettings(room.features || {});
+  hostTakesOverTable(room);
+  // Keep the 1st player that was already chosen
+  firstPlayerOption = room.tapFirstId ? 'spot1' : (room.duel && room.duel.winnerId ? 'duel' : null);
+  tapFirstId = room.tapFirstId || null;
+  tapArmed = false;
+  set_duelWinnerId(!room.tapFirstId && room.duel && room.duel.winnerId ? room.duel.winnerId : null);
+  ['spot1', 'random', 'duel'].forEach(o => {
+    const b = document.getElementById('first-opt-' + o);
+    if (b) b.classList.toggle('selected', o === firstPlayerOption);
+  });
+  editingRoom = false;
+  startingNewGame = false;
+  if (room.status === 'reconfiguring') {
+    // The old host was setting up a new game: keep the same settings and go to the lobby
+    update(ref(db, `rooms/${roomCode}`), { status: 'lobby', activePlayerIndex: 0, previousPlayerId: null, previousPlayerIndex: null, currentRound: featureRoundsEnabled ? 1 : 0, timerRound: 0, timerGame: 0 }).catch(() => {});
+  }
+  document.getElementById('display-code').textContent = roomCode;
+  showScreen('lobby');
+  generateLobbyQR();
+  listenLobby();
+}
+// This phone was the host in the lobby or Room Settings and no longer is.
+export async function enterGuestRoom() {
+  const code = roomCode;
+  cleanupListeners();
+  editingRoom = false;
+  startingNewGame = false;
+  let room = null;
+  try { const s = await get(ref(db, `rooms/${code}`)); room = s.exists() ? s.val() : null; } catch {}
+  if (roomCode !== code) return;
+  if (room && room.status !== 'lobby') { listenGameState(); return; }
+  document.getElementById('wl-code').textContent = code;
+  showScreen('waiting-lobby');
+  listenWaitingLobby();
+}
+// Room settings live on the host's phone while they edit them, so a new host loads them first.
+function loadRoomSettings(f) {
+  turnMode = f.turnMode || 'classic';
+  passDirection = f.passDirection || 'both';
+  speedMode = f.speedMode || 'firstToTap';
+  speedRoundsTotal = f.speedRoundsTotal || 10;
+  featureNudgeEnabled = !!f.nudge;
+  nudgeDelaySeconds = f.nudgeDelay || 30;
+  nudgeMode = f.nudgeMode || 'multi';
+  featureAwardsEnabled = !!f.awards;
+  featureVPEnabled = !!f.victoryPoints;
+  vpHighestWins = f.vpHighestWins !== false;
+  featureTimersEnabled = !!f.timers;
+  featureRoundsEnabled = !!f.rounds;
+  roundsTotal = f.roundsTotal || 3;
+}
+// Who runs the room next: the player after `fromId` in turn order who is here on
+// their own phone (created players have none). Players being skipped come last.
+export function nextHostId(room, fromId) {
+  const all = buildOrderedPlayers(room.players || {});
+  const n = all.length, at = all.findIndex(p => p.id === fromId);
+  const step = (room.features && room.features.passDirection) === 'ccw' ? -1 : 1;
+  const inTurn = [];
+  for (let i = 1; i <= n; i++) inTurn.push(all[(((at + step * i) % n) + n) % n]);
+  const real = inTurn.filter(p => p && p.id !== fromId && !p.standin);
+  const pick = real.find(p => !p.knockedOut) || real[0];
+  return pick ? pick.id : null;
 }
 
 // ── FIRST PLAYER OPTION SELECTION ──────────────
@@ -2062,6 +2137,7 @@ export function listenGameState() {
   const roomRef = ref(db, `rooms/${roomCode}`);
   const unsub = onValue(roomRef, snap => {
     if (!snap.exists()) {
+      leaveHostRole();
       // Room deleted by host — non-hosts get a home button
       hideAllAwardOverlays();
       const iconEl  = document.getElementById('awards-gameover-icon');
@@ -2081,10 +2157,16 @@ export function listenGameState() {
       return;
     }
     const room = snap.val();
+    localPlayers = buildOrderedPlayers(room.players || {});
+    if (hostTick(room) === 'became') {
+      if (room.status === 'lobby' || room.status === 'reconfiguring') { enterHostLobby(room); return; }
+      // The old host's phone was running the ceremony: go straight to Game Over
+      if (room.status === 'ceremony' || room.status === 'vp-ceremony') { update(ref(db, `rooms/${roomCode}`), { status: 'gameover' }).catch(() => {}); return; }
+    }
     // Play history: keep my copy of the finished game (also when the host closes the room)
     if (room.result) { try { savePlayCopy(room.result); } catch (e) { console.error('[SK] savePlayCopy', e); } }
     // Room closed by host — send everyone home immediately
-    if (room.status === 'closed') { hideAllAwardOverlays(); showScreen('home'); return; }
+    if (room.status === 'closed') { leaveHostRole(); hideAllAwardOverlays(); showScreen('home'); return; }
     // Shared tool reveals (host RNG / picker results) — show for 3s
     try {
       const sr = room.sharedReveal;
@@ -2493,6 +2575,7 @@ document.getElementById('collection-edit-overlay').addEventListener('click', fun
 // ── Friends system, invites, friend profiles → js/friends.js
 
 window.confirmLeaveRoom = async function() {
+  if (isHost) { window.openHostLeave(); return; } // hand over first (js/host-handoff.js)
   const inGame = document.body.classList.contains('in-game');
   if (await showConfirm(inGame ? 'Leave this game? Everyone else keeps playing.' : 'Leave the Player Lobby?')) leaveRoom();
 };
@@ -2500,8 +2583,15 @@ window.confirmLeaveRoom = async function() {
 // Takes one player out of the room and keeps the turn right, in one step, so a
 // turn pass at the same moment can't be lost. If it was their turn, it moves to
 // the next player still in; otherwise it stays with whoever has it now.
-function removePlayerFromRoom(room, playerId) {
+// If they were the host, the role goes to handTo, or else to the next player on
+// their own phone. When nobody is left on their own phone, the room is removed.
+function removePlayerFromRoom(room, playerId, handTo) {
   if (!room || !room.players || !room.players[playerId]) return room;
+  if (!Object.entries(room.players).some(([id, p]) => id !== playerId && p && !p.standin)) return null;
+  if (room.host === playerId) {
+    const ok = handTo && handTo !== playerId && room.players[handTo] && !room.players[handTo].standin;
+    setHost(room, ok ? handTo : nextHostId(room, playerId));
+  }
   const before = buildOrderedPlayers(room.players);
   const n = before.length;
   const gone = before.findIndex(p => p.id === playerId);
@@ -2527,8 +2617,9 @@ function removePlayerFromRoom(room, playerId) {
   }
   return room;
 }
-window.leaveRoom = async function() {
+window.leaveRoom = async function(opts) {
   if (!db || !roomCode || !myId) { showScreen('home'); return; }
+  leaveHostRole();
   releaseWakeLock();
   resetOrientation();
   cleanupListeners();
@@ -2538,12 +2629,12 @@ window.leaveRoom = async function() {
   lastActivePlayerId = null;
   const leavingCode = roomCode, leavingId = myId;
   try {
-    await runTransaction(ref(db, `rooms/${leavingCode}`), room => removePlayerFromRoom(room, leavingId));
+    await runTransaction(ref(db, `rooms/${leavingCode}`), room => removePlayerFromRoom(room, leavingId, opts && opts.handTo));
   } catch (e) {
     console.error('[SK] leaveRoom', e);
     try { await remove(ref(db, `rooms/${leavingCode}/players/${leavingId}`)); } catch {}
   }
-  roomCode = null; myId = null;
+  roomCode = null; myId = null; isHost = false;
   clearSession();
   showScreen('home');
 };
@@ -2590,7 +2681,9 @@ window.runTeamMaker = function() {
 };
 
 
-window.goHome = function() {
+window.goHome = function(force) {
+  // Other players are in the room: ask who takes over instead of closing it on them
+  if (force !== true && roomCode && isHost && othersWithPhones()) { window.openHostLeave(); return; }
   // If friend was on Step 1 via invite and bails to home, mark invite as Left for host
   if (pendingInviteCode && currentUser) {
     const code = pendingInviteCode;
@@ -2599,6 +2692,7 @@ window.goHome = function() {
   pendingInviteCode = null;
   // If there's an active room, close it and clear the session
   if (roomCode) {
+    leaveHostRole();
     cleanupListeners();
     if (isHost && db) {
       remove(ref(db, `rooms/${roomCode}`)).catch(() => {});
@@ -2797,6 +2891,7 @@ window.closeRoom = async function() {
   document.body.classList.remove('game-landscape');
   try { screen.orientation.lock('portrait-primary').catch(()=>{}); } catch(e) {}
   if (!db || !roomCode) return;
+  leaveHostRole();
   releaseWakeLock();
   resetOrientation();
   cleanupListeners();
@@ -2804,7 +2899,7 @@ window.closeRoom = async function() {
   clearNudgeTimer();
   lastActivePlayerId = null;
   await remove(ref(db, `rooms/${roomCode}`));
-  roomCode = null; myId = null;
+  roomCode = null; myId = null; isHost = false;
   clearSession();
   showScreen('home');
 };

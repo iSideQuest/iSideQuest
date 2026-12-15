@@ -45,6 +45,7 @@
 <link rel="stylesheet" href="css/themes-plus.css">
 <link rel="stylesheet" href="css/turn-dial.css">
 <link rel="stylesheet" href="css/square-table.css">
+<link rel="stylesheet" href="css/host-handoff.css">
 <script type="module" src="js/setup-v2.js"></script>
 <script type="module" src="js/themes-plus.js"></script>
 </head>
@@ -2018,6 +2019,7 @@ if ('serviceWorker' in navigator) {
     </div>
     <button class="host-menu-item" style="width:100%; border-radius:0.625rem; margin-bottom:0.4rem;" onclick="closeHostCrownMenu(); openManagePanel()">👥 Manage Players</button>
     <button class="host-menu-item" style="width:100%; border-radius:0.625rem; margin-bottom:0.4rem;" onclick="closeHostCrownMenu(); openMidGameSettings()">⚙️ Room Settings</button>
+    <button class="host-menu-item" style="width:100%; border-radius:0.625rem; margin-bottom:0.4rem;" onclick="closeHostCrownMenu(); openChangeHost()">👑 Change Host</button>
     <button class="host-menu-item" style="width:100%; border-radius:0.625rem; margin-bottom:0.4rem;" onclick="closeHostCrownMenu(); openToolsOverlay()">🧰 Tools</button>
     <button class="host-menu-item" id="host-crown-endround-btn" style="width:100%; border-radius:0.625rem; margin-bottom:0.4rem;" onclick="closeHostCrownMenu(); hostMenuAction('end-round')">🔁 End Round</button>
     <button class="host-menu-item" style="width:100%; border-radius:0.625rem; margin-bottom:0.4rem;" onclick="closeHostCrownMenu(); startNewGameSetup()">🔄 Start New Game</button>

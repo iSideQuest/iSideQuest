@@ -1,0 +1,30 @@
+/* host-handoff.css — Change Host / Leave sheet and the "Become host" card (v556).
+   The sheet uses sheets.css (.skc-card, .skc-head, .skc-primary). */
+#host-hand-overlay { z-index: 9680; }
+.hh-list { display: flex; flex-direction: column; gap: 8px; max-height: min(46dvh, 340px); overflow-y: auto; }
+.skc-card .hh-row { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 10px; border-radius: 18px; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); text-align: left; cursor: pointer; box-sizing: border-box; }
+.skc-card .hh-row.on { border-color: var(--accent, #7c5cbf); background: color-mix(in srgb, var(--accent, #7c5cbf) 20%, transparent); }
+.hh-face { flex: none; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: var(--pc); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.hh-face img { width: 100%; height: 100%; object-fit: cover; }
+.hh-name { flex: 1; min-width: 0; font-size: 17px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hh-radio { flex: none; width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--muted, #9c9ab8); }
+.hh-row.on .hh-radio { border: 7px solid var(--accent-light, #b9a3ee); }
+body.light-mode:not(.in-game) .hh-row.on .hh-radio { border-color: var(--accent, #7c5cbf); }
+.hh-note { margin: 0 4px; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--muted, #9c9ab8); text-align: center; }
+.skc-card .skc-primary[data-hh] { overflow: hidden; padding: 0 18px; }
+.skc-card .skc-primary:disabled { opacity: 0.6; }
+.skc-card .hh-end { width: 100%; height: 48px; border: 0; background: transparent; color: #ff8a8a; font-size: 15px; font-weight: 800; cursor: pointer; }
+body.light-mode:not(.in-game) .skc-card .hh-end { color: #b3261e; }
+
+#host-away-card { display: none; position: fixed; z-index: 9650; left: 12px; right: 12px; top: calc(5rem + env(safe-area-inset-top, 0px)); max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 14px; border-radius: 20px; background: var(--sheet-bg, #15141d); border: 1px solid color-mix(in srgb, var(--accent, #7c5cbf) 60%, transparent); box-shadow: 0 14px 40px rgba(0,0,0,0.5); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; }
+body.in-game #host-away-card { background: #15141d; color: #f0eeff; }
+#host-away-card.show { display: block; animation: hh-in 0.25s ease-out; }
+@keyframes hh-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.hh-away-text { display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.hh-away-text strong { font-size: 16px; font-weight: 900; }
+.hh-away-text span { font-size: 13px; font-weight: 600; opacity: 0.75; }
+.hh-away-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 12px; }
+#host-away-card button { width: auto; height: 46px; margin: 0; padding: 0 10px; border-radius: 23px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: transparent; color: inherit; font: 800 15px Inter, system-ui, sans-serif; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0; }
+#host-away-card button.hh-go { border: 0; background: var(--accent, #7c5cbf); color: #fff; }
+#host-away-card button:disabled { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { #host-away-card.show { animation: none; } }

@@ -35,6 +35,16 @@ function applyRoomTableMode(mode) {
   try { localStorage.setItem('sk_lobby_view', lobbyViewMode ? 'table' : 'circle'); } catch {}
 }
 
+// v556: this phone just became the host. It now shows the room's own table shape
+// (not this player's private pick), and the room isn't switched to Square again.
+export function hostTakesOverTable(room) {
+  markTableShapeChosen();
+  roomTableMode = room && room.tableMode === 'square' ? 'square' : 'circle';
+  lastRoomTableMode = roomTableMode;
+  lobbyViewMode = roomTableMode === 'square';
+  try { localStorage.setItem('sk_lobby_view', lobbyViewMode ? 'table' : 'circle'); } catch {}
+}
+
 window.selectLobbyTableType = function(type) {
   if (!isHost || (type !== 'circle' && type !== 'square')) return;
   markTableShapeChosen(); // v540: the host picked; don't switch this room to Square again
