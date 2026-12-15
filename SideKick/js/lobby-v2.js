@@ -26,6 +26,7 @@ import { buildOrderedPlayers } from './lobby-render.js';
 import { normalizeTableGrid, resizeTableSlots, swapTableSeats, tableLayoutEndSeatSides, tableTurnOrder } from './lobby-table.js';
 import { db, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, tapArmed, tapFirstId } from './main.js';
 import { dialOn, lobbyDialHTML, spinDial } from './turn-dial.js';
+import { lobbySquareHTML, sqOn } from './square-table.js';
 
 const USE_NEW_LOBBY = true;
 export const lobbyV2On = () => { try { if (localStorage.getItem('sk_lobby_classic') === '1') return false; } catch {} return USE_NEW_LOBBY; };
@@ -163,9 +164,10 @@ function drawToggles() {
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
   });
-  // v551: Circle is the Turn dial, so its Table | Seats looks are hidden
+  // v551/v553: Circle and Square each have one look now, so the Table | Seats
+  // buttons are hidden and the Circle | Square pair is centred
   const tg = document.getElementById('lv2-toggles');
-  if (tg) tg.classList.toggle('tdial-noLook', shape === 'circle' && dialOn());
+  if (tg) tg.classList.toggle('tdial-noLook', (shape === 'circle' && dialOn()) || (shape === 'square' && sqOn()));
   // Circle's classic look is the Wheel
   const t = document.querySelector('#lv2-toggles [data-lv2-look="classic"]');
   if (t) t.setAttribute('aria-label', shape === 'circle' ? 'Table (wheel)' : 'Table');
@@ -196,6 +198,11 @@ function afterRender() {
     if (wrap) wrap.style.display = 'none';
     if (tray) tray.style.display = 'none';
     if (seats) { seats.style.display = ''; seats.innerHTML = '<div class="lv2-area tdial-area">' + lobbyDialHTML(ps, { host: true }) + '</div>'; sizeArea(seats); }
+  } else if (shape === 'square' && sqOn() && window._tableLayout && window._tableLayout.template === 'grid') {
+    // v553: the new Square table (js/square-table.js) in place of the Table / Seats looks
+    if (wrap) wrap.style.display = 'none';
+    if (tray) tray.style.display = 'none';
+    if (seats) { seats.style.display = ''; seats.innerHTML = '<div class="lv2-area sqt-area">' + lobbySquareHTML(window._tableLayout, ps, { host: true, viewerId: myId }) + '</div>'; }
   } else if (look === 'seats') {
     if (wrap) wrap.style.display = 'none';
     if (tray) tray.style.display = 'none';
@@ -214,8 +221,11 @@ function sizeArea(seats) {
   const area = seats.querySelector('.lv2-area');
   if (!area) return;
   const box = seats.getBoundingClientRect();
+  if (area.classList.contains('sqt-area')) return; // v553: the Square table fills the space itself
   const ratio = area.classList.contains('lv2-area-square') && !area.querySelector('.lv2-ring') ? 300 / 364 : 1;
-  const w = Math.max(160, Math.min(box.width, box.height * ratio, 420));
+  // v553: the Circle may use nearly the whole screen width
+  const maxW = area.classList.contains('tdial-area') ? Math.min(window.innerWidth - 10, 440) : Math.min(box.width, 420);
+  const w = Math.max(160, Math.min(maxW, box.height * ratio));
   area.style.width = w + 'px';
   area.style.height = (w / ratio) + 'px';
   area.classList.toggle('lv2-small', w < 280);
@@ -360,7 +370,8 @@ function onSeatMove(e) {
     const r = drag.el.getBoundingClientRect();
     const g = drag.el.cloneNode(true);
     g.classList.add('lv2-drag-ghost');
-    g.style.cssText = 'position:fixed;left:' + (r.left + r.width / 2) + 'px;top:' + (r.top + r.height / 2) + 'px;transform:translate(-50%,-50%) scale(1.12);z-index:9999;pointer-events:none;';
+    g.style.cssText = 'position:fixed;left:' + (r.left + r.width / 2) + 'px;top:' + (r.top + r.height / 2) + 'px;transform:translate(-50%,-50%) scale(1.12);z-index:9999;pointer-events:none;'
+      + (g.classList.contains('sqt-card') ? 'width:' + r.width + 'px;height:' + r.height + 'px;' : '');
     document.body.appendChild(g);
     drag.ghost = g; drag.ox = r.left + r.width / 2 - e.clientX; drag.oy = r.top + r.height / 2 - e.clientY;
     drag.el.classList.add('lv2-dragging');
@@ -372,6 +383,14 @@ function onSeatMove(e) {
   if (t) t.classList.add('lv2-drop');
 }
 function dropTarget(e, d) {
+  // v553: a finger over a Square table card counts as that card
+  let inside = null;
+  document.querySelectorAll('#lv2-seats .sqt-card').forEach(el => {
+    if (el === d.el || inside) return;
+    const r = el.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) inside = el;
+  });
+  if (inside) return inside;
   // The seat (or empty seat) whose circle is nearest the finger, within reach
   let best = null, bestDist = 52;
   document.querySelectorAll('#lv2-seats .lv2-seat, #lv2-seats .lv2-empty').forEach(el => {

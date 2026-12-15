@@ -5,6 +5,7 @@ import { syncProfileToFirebase } from './profile-sync.js';
 import { TABLE_TEMPLATES, ensureGridTableLayout, normalizeTableGrid, orientGridSeatPositions, renderWheel, resizeTableSlots, svgAvatar, tableLayoutEndSeatSides, tableLayoutWithSeatsFor } from './lobby-table.js';
 import { currentUser, esc, localPlayers, myId, passDirection, set_uiMode, uiMode } from './main.js';
 import { clearGameDial, dialOn, renderGameDial } from './turn-dial.js';
+import { clearGameSquare, renderGameSquare, sqOn } from './square-table.js';
 
 window.openUIModeMenu = function(anchor) {
   const menu = document.getElementById('ui-mode-menu');
@@ -174,6 +175,24 @@ function renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn)
 
     const layout = tableLayoutWithSeatsFor((typeof window._tableLayout !== 'undefined') ? window._tableLayout : null, players);
 
+    // ── v553: the new Square table (js/square-table.js): seat cards around a thin table ──
+    if (layout && layout.template === 'grid' && Array.isArray(layout.grid) && sqOn() && renderGameSquare(ctx, players, activePlayerId, myIdParam, passDir, layout)) {
+      renderTablePassPanel(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn);
+      const ov = document.getElementById(ctx === 'active' ? 'table-overlay-active' : 'table-overlay-wait');
+      if (ov) {
+        ov.querySelectorAll('.wheel-tap-zone, .wheel-full-tap-left, .wheel-full-tap-right').forEach(el => el.remove());
+        if (ctx === 'active' && isMyTurn) {
+          if (passDir === 'both' || !passDir) {
+            const zL = document.createElement('div'); zL.className = 'wheel-full-tap-left'; zL.addEventListener('pointerup', function() { passTurn('left'); }); ov.appendChild(zL);
+            const zR = document.createElement('div'); zR.className = 'wheel-full-tap-right'; zR.addEventListener('pointerup', function() { passTurn('right'); }); ov.appendChild(zR);
+          } else {
+            const z = document.createElement('div'); z.className = 'wheel-tap-zone'; z.addEventListener('pointerup', function() { passTurnSingle(); }); ov.appendChild(z);
+          }
+        }
+      }
+      return;
+    }
+    clearGameSquare(ctx);
     // ── Grid layout: 2x4 seats plus up to two end seats, rotated for each viewer ──
     if (layout && layout.template === 'grid' && Array.isArray(layout.grid)) {
       const gridSeats = [];

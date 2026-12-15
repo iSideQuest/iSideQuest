@@ -24,6 +24,8 @@ const CCW_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke
 const BOTH_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-4 5 4 5M16 7l4 5-4 5M4 12h16"/></svg>';
 const CROWN = '<svg aria-hidden="true" viewBox="0 0 18 13"><path d="M1 12h16l1-9-5 4-4-6-4 6-5-4z" fill="#f5c451" stroke="#7a5a10" stroke-width="0.8" stroke-linejoin="round"/></svg>';
 
+// v553: long names get a smaller font in the centre so they fit
+const longCls = nm => { const l = String(nm || '').length; return l > 11 ? ' xlong' : l > 7 ? ' long' : ''; };
 export function dirInfo(dir) {
   if (dir === 'cw') return { label: 'Clockwise', icon: CW_ICON };
   if (dir === 'ccw') return { label: 'Counter-clockwise', icon: CCW_ICON };
@@ -75,19 +77,21 @@ function dialHTML(o) {
     const on = p.id === o.focusId;
     const col = esc(p.color || '#7c5cbf');
     const cls = 'tdial-slice' + (on ? ' on' : '') + (p.knockedOut ? ' out' : '');
-    if (n === 1) svg += '<circle class="' + cls + '" cx="50" cy="50" r="40.5" fill="none" stroke="' + col + '" stroke-width="17"/>';
-    else svg += '<path class="' + cls + '" d="' + slicePath(31.5, 49.3, a - SEG / 2 + GAP, a + SEG / 2 - GAP) + '" fill="' + col + '" stroke="' + col + '"/>';
+    if (n === 1) svg += '<circle class="' + cls + '" cx="50" cy="50" r="35.7" fill="none" stroke="' + col + '" stroke-width="27"/>';
+    else svg += '<path class="' + cls + '" d="' + slicePath(22, 49.3, a - SEG / 2 + GAP, a + SEG / 2 - GAP) + '" fill="' + col + '" stroke="' + col + '"/>';
   });
   if (n > 1 && (o.dir === 'cw' || o.dir === 'ccw')) {
     for (let i = 0; i < n; i++) svg += chevron(49.3, 90 + i * SEG + SEG / 2, o.dir === 'cw' ? 1 : -1);
   }
   const fa = o.focusId ? angleOf(list, o.focusId) : null;
-  svg += '<g class="tdial-ptr' + (fa == null ? ' none' : '') + '" style="transform:rotate(' + (fa == null ? 90 : fa) + 'deg)"><polygon points="81.3,50 75,46.4 75,53.6"/></g>';
-  const small = n > 7;
+  svg += '<g class="tdial-ptr' + (fa == null ? ' none' : '') + '" style="transform:rotate(' + (fa == null ? 90 : fa) + 'deg)"><polygon points="73.8,50 69.6,47.5 69.6,52.5"/></g>';
+  const sizeCls = n >= 9 ? ' tdial-s' : n >= 7 ? ' tdial-m' : '';
+  // v553 (Circle A): each name label is as wide as the gap to its neighbours
+  const nameW = Math.min(2 * Math.PI * 36 / Math.max(n, 1) * 0.92, 34).toFixed(1);
   let toks = '';
   list.forEach((p, i) => {
     const a = 90 + i * SEG;
-    const x = 50 + 40.4 * Math.cos(rad(a)), y = 50 + 40.4 * Math.sin(rad(a));
+    const x = 50 + 36 * Math.cos(rad(a)), y = 50 + 36 * Math.sin(rad(a));
     const self = p.id === o.viewerId;
     const num = o.numbers && o.numbers[p.id];
     const crown = o.crownId && p.id === o.crownId;
@@ -97,7 +101,7 @@ function dialHTML(o) {
     const attrs = tag === 'button'
       ? ' type="button" data-pid="' + esc(p.id) + '" aria-label="' + esc((p.name || 'Player') + (num ? ', turn ' + num : '') + (crown ? ', goes first' : '')) + '"'
       : ' aria-hidden="true"';
-    toks += '<' + tag + attrs + ' class="tdial-tok ' + (o.tokenClass || '') + (on ? ' on' : '') + (self ? ' self' : '') + (crown ? ' first' : '') + (p.knockedOut ? ' out' : '') + (p.id === o.nextId ? ' next' : '') + '" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;--pc:' + esc(p.color || '#7c5cbf') + '">'
+    toks += '<' + tag + attrs + ' class="tdial-tok ' + (o.tokenClass || '') + (on ? ' on' : '') + (self ? ' self' : '') + (crown ? ' first' : '') + (p.knockedOut ? ' out' : '') + (p.id === o.nextId ? ' next' : '') + '" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;--pc:' + esc(p.color || '#7c5cbf') + ';--nw:' + nameW + 'cqw">'
       + '<span class="tdial-dot lv2-seat-dot" style="background:' + esc(p.color || '#7c5cbf') + '">' + avatarHTML(p.avatar || '👤', 64)
       + (num ? '<span class="tdial-num">' + num + '</span>' : '')
       + (crown ? '<span class="tdial-crown">' + CROWN + '</span>' : '')
@@ -106,7 +110,7 @@ function dialHTML(o) {
       + (p.id === o.nextId ? '<span class="tdial-next">Next</span>' : '')
       + '</' + tag + '>';
   });
-  return '<div class="tdial' + (small ? ' tdial-small' : '') + '" data-n="' + n + '">'
+  return '<div class="tdial' + sizeCls + '" data-n="' + n + '">'
     + '<svg class="tdial-svg" viewBox="0 0 100 100" aria-hidden="true">' + svg + '</svg>'
     + toks + '<div class="tdial-center">' + (o.centerHTML || '') + '</div></div>';
 }
@@ -127,8 +131,8 @@ export function lobbyDialHTML(ps, opt) {
   const tapping = host && tapArmed && firstPlayerOption === 'spot1';
   const random = firstPlayerOption === 'random' && !fp;
   let c = '<span class="tdial-lab">' + (fp ? 'Goes first' : tapping ? 'Tap a player' : random ? 'Random' : 'Who goes first?') + '</span>';
-  c += '<span class="tdial-big">' + esc(fp ? fp.name || 'Player' : tapping ? 'Who’s 1st?' : random ? 'At start' : '—') + '</span>';
-  c += '<span class="tdial-dir">' + d.icon + '<span>' + d.label + '</span></span>';
+  c += '<span class="tdial-big' + longCls(fp ? fp.name : '') + '">' + esc(fp ? fp.name || 'Player' : tapping ? 'Who’s 1st?' : random ? 'At start' : '—') + '</span>';
+  c += '<span class="tdial-dir' + longCls(d.label) + '">' + d.icon + '<span>' + d.label + '</span></span>';
   return dialHTML({
     players: ps, viewerId: myId, focusId: fp ? fp.id : null, dir,
     numbers: fp ? turnNumbers(ps, fp.id, dir) : null, crownId: fp ? fp.id : null,
@@ -176,8 +180,8 @@ export function renderGameDial(ctx, players, activePlayerId, myIdParam, passDir,
     const mine = activePlayerId === myIdParam;
     let c = '<span class="tdial-lab">' + (mine ? 'Your turn' : 'Now playing') + '</span>'
       + '<span class="tdial-face" style="background:' + esc(active.color || '#7c5cbf') + '">' + avatarHTML(active.avatar || '👤', 64) + '</span>'
-      + '<span class="tdial-big">' + esc(active.name || 'Player') + '</span>'
-      + '<span class="tdial-dir">' + d.icon + '<span>' + (next ? 'Next: ' + esc(next.name || 'Player') : d.label) + '</span></span>';
+      + '<span class="tdial-big' + longCls(active.name) + '">' + esc(active.name || 'Player') + '</span>'
+      + '<span class="tdial-dir' + longCls(next ? 'Next: ' + (next.name || '') : d.label) + '">' + d.icon + '<span>' + (next ? 'Next: ' + esc(next.name || 'Player') : d.label) + '</span></span>';
     box.innerHTML = dialHTML({ players, viewerId: myIdParam, focusId: active.id, dir: passDir || 'both', selfLabel: 'You', centerHTML: c, nextId: next ? next.id : null });
     box.firstChild.classList.toggle('mine', mine);
     drawPassArea(ctx, players, active, passDir, isMyTurn);

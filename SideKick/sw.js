@@ -1,7 +1,7 @@
 ﻿// SideKick Service Worker
 
 // âš ï¸ Bump this on every release so the new version takes effect for all users.
-const CACHE_NAME = 'sidekick-v552';
+const CACHE_NAME = 'sidekick-v553';
 
 // Files to cache on install â€” the core app shell (relative paths)
 const PRECACHE = [
@@ -33,6 +33,7 @@ const PRECACHE = [
   './js/setup-v2.js',
   './js/themes-plus.js',
   './js/turn-dial.js',
+  './js/square-table.js',
   './css/library.css',
   './css/play-log.css',
   './css/game-pick.css',
@@ -49,6 +50,7 @@ const PRECACHE = [
   './css/setup-v2.css',
   './css/themes-plus.css',
   './css/turn-dial.css',
+  './css/square-table.css',
   './data/games.json',
   // App core + feature modules (split out of index.html; no ?v= needed, the worker revalidates them)
   './js/main.js',

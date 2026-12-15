@@ -1,0 +1,82 @@
+/* square-table.css — the Square table (v553). See js/square-table.js. */
+.sqt { --tw: 44px; position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) var(--tw) minmax(0, 1fr); column-gap: 7px; row-gap: 8px; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+.sqt-table { position: relative; border-radius: 18px; background: linear-gradient(160deg, rgba(124,92,191,0.32), rgba(124,92,191,0.1)); border: 1px solid rgba(167,139,250,0.35);
+  box-shadow: inset 0 0 30px rgba(124,92,191,0.18), 0 14px 30px rgba(0,0,0,0.35); }
+.sqt-table::before { content: ''; position: absolute; inset: 9px; border-radius: 10px; border: 1.5px dashed rgba(167,139,250,0.45); }
+/* direction arrows on the strip's rim (clockwise; .ccw flips them) */
+.sqt-arr { position: absolute; width: 0; height: 0; border: 6px solid transparent; }
+.sqt-arr.t { top: 3px; left: 50%; transform: translateX(-50%); border-left: 9px solid var(--accent-light, #a78bfa); }
+.sqt-arr.b { bottom: 3px; left: 50%; transform: translateX(-50%); border-right: 9px solid var(--accent-light, #a78bfa); }
+.sqt-arr.r { right: 3px; top: 50%; transform: translateY(-50%); border-top: 9px solid var(--accent-light, #a78bfa); }
+.sqt-arr.l { left: 3px; top: 50%; transform: translateY(-50%); border-bottom: 9px solid var(--accent-light, #a78bfa); }
+.sqt-table.ccw .sqt-arr.t, .sqt-table.ccw .sqt-arr.b { transform: translateX(-50%) rotate(180deg); }
+.sqt-table.ccw .sqt-arr.r, .sqt-table.ccw .sqt-arr.l { transform: translateY(-50%) rotate(180deg); }
+
+/* seat cards (host cards are also .lv2-seat buttons: undo that look) */
+.sqt .sqt-card { position: relative !important; left: auto !important; top: auto !important; transform: none !important; width: 100% !important; height: 100% !important; min-height: 0; max-height: 76px; align-self: center;
+  margin: 0 !important; box-sizing: border-box; display: flex !important; flex-direction: row !important; align-items: center; gap: 8px !important; padding: 0 8px !important;
+  border-radius: 15px !important; border: 1px solid color-mix(in srgb, var(--pc, #7c5cbf) 55%, transparent) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pc, #7c5cbf) 30%, transparent), color-mix(in srgb, var(--pc, #7c5cbf) 9%, transparent)), var(--surface, #18171f) !important;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.28) !important; color: var(--text, #f4f2fb) !important; text-align: left; font: inherit; text-transform: none !important; letter-spacing: normal !important; cursor: default; }
+.sqt button.sqt-card { cursor: pointer; touch-action: none; }
+.sqt .sqt-card.sqt-L { flex-direction: row-reverse !important; text-align: right;
+  background: linear-gradient(270deg, color-mix(in srgb, var(--pc, #7c5cbf) 30%, transparent), color-mix(in srgb, var(--pc, #7c5cbf) 9%, transparent)), var(--surface, #18171f) !important; }
+.sqt .sqt-card.sqt-E { width: 58% !important; justify-self: center; }
+.sqt-face { position: relative; flex: none; height: min(44px, calc(100% - 10px)) !important; width: auto !important; aspect-ratio: 1 / 1; border-radius: 50% !important; border: 0 !important;
+  display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 0 0 2px rgba(255,255,255,0.22); overflow: visible; }
+.sqt-face img { width: 82% !important; height: 82% !important; border-radius: 50%; object-fit: contain; }
+.sqt-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sqt-name { font-size: 13px; font-weight: 900; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.sqt-tag { font-size: 10px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: #f5c451; }
+.sqt-num { position: absolute; right: -5px; top: -5px; min-width: 19px; height: 19px; padding: 0 4px; box-sizing: border-box; border-radius: 10px; background: var(--text, #f4f2fb); color: var(--bg, #14121c);
+  font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--bg, #0d0c13); }
+.sqt-card.first .sqt-num { background: #f5c451; color: #14121c; }
+.sqt-card.first .sqt-face { box-shadow: 0 0 0 2px var(--bg, #0d0c13), 0 0 0 4px #f5c451; }
+.sqt-crown { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); width: 17px; height: 12px; display: flex; }
+.sqt-crown svg { width: 100%; height: 100%; }
+.sqt .sqt-card.you { border-width: 2px !important; }
+.sqt .sqt-card.now { border: 2px solid #f5c451 !important; box-shadow: 0 0 22px 3px rgba(245,196,81,0.38), 0 6px 16px rgba(0,0,0,0.3) !important; }
+.sqt-card.now .sqt-face { box-shadow: 0 0 0 2px var(--bg, #0d0c13), 0 0 0 4px #f5c451; }
+.sqt-card.out { opacity: 0.45; }
+.sqt .sqt-card.sqt-empty, .sqt .sqt-add { --pc: #7c5cbf; justify-content: center !important; background: rgba(124,92,191,0.06) !important; border: 2px dashed rgba(167,139,250,0.4) !important; box-shadow: none !important;
+  color: var(--accent-light, #a78bfa) !important; font-size: 12px; font-weight: 800; }
+.sqt .sqt-add { position: relative !important; left: auto !important; top: auto !important; transform: none !important; width: 100% !important; height: 100% !important; max-height: 76px; align-self: center; margin: 0 !important; padding: 0 !important;
+  box-sizing: border-box; border-radius: 15px !important; font-size: 20px !important; display: flex; align-items: center; cursor: pointer; opacity: 0.75; }
+.sqt .sqt-add.sqt-E { width: 58% !important; justify-self: center; }
+/* drag and drop + Random's run around the seats */
+.sqt .sqt-card.lv2-dragging { opacity: 0.35; }
+.sqt .sqt-card.lv2-drop, .sqt .sqt-empty.lv2-drop { border: 2px solid #fff !important; box-shadow: 0 0 18px 2px rgba(255,255,255,0.3) !important; }
+.sqt .sqt-card.lv2-roll { border: 2px solid #f5c451 !important; box-shadow: 0 0 22px 4px rgba(245,196,81,0.5) !important; }
+.lv2-drag-ghost.sqt-card { display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 15px; background: var(--surface, #18171f); border: 2px solid #fff; box-shadow: 0 12px 26px rgba(0,0,0,0.5); color: var(--text, #f4f2fb); }
+.lv2-drag-ghost .sqt-face { height: 44px !important; }
+
+/* lobby containers */
+#lv2-seats .lv2-area.sqt-area { width: 100% !important; height: 100% !important; }
+#wl-square { flex: 1; min-height: 340px; width: min(94vw, 26rem); margin: 0.5rem auto; }
+
+/* in game: the cards replace the classic svg in the Table overlay */
+.sqt-host > svg { display: none !important; }
+.sqt-game { flex: 1 1 auto; min-height: 0; width: min(100%, 26rem); box-sizing: border-box; padding: 0.5rem 0.625rem 0; display: flex; flex-direction: column; gap: 0.75rem; pointer-events: none; }
+.sqt-game .sqt { flex: 1; min-height: 0; }
+.sqt-game .sqt-card { max-height: 84px; }
+.sqt-game .sqt-face { height: min(46px, calc(100% - 10px)) !important; }
+.sqt-game .sqt-name { font-size: 13.5px; }
+.sqt-status { flex: none; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 12px; box-sizing: border-box; border-radius: 16px; background: var(--surface, #18171f); border: 1px solid rgba(255,255,255,0.09); color: var(--text, #f4f2fb); }
+.sqt-sface { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 0 0 2px #0a0a0f, 0 0 0 4px #f5c451, 0 0 14px 3px rgba(245,196,81,0.4); }
+.sqt-sface img { width: 82% !important; height: 82% !important; object-fit: contain; }
+.sqt-stxt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sqt-slab { font-size: 9.5px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: #f5c451; }
+.sqt-status.mine .sqt-slab { color: #34d399; }
+.sqt-sname { font-size: 16px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sqt-status .tdial-dir { flex: none; height: 28px; padding: 0 10px; border-radius: 14px; font-size: 11.5px; gap: 5px; max-width: 46%; }
+.sqt-status .tdial-dir svg { width: 13px; height: 13px; }
+.table-overlay.sqt-host .table-direction-area { width: 100%; }
+
+/* light mode (lobby only) */
+body.light-mode:not(.in-game) .sqt-card { box-shadow: 0 4px 12px rgba(26,26,46,0.1) !important; }
+body.light-mode:not(.in-game) .sqt-num { box-shadow: 0 0 0 2px #fff; }
+/* themes */
+body.theme-retro .sqt .sqt-card, body.theme-retro .sqt .sqt-add, body.theme-retro .sqt-table, body.theme-retro .sqt-status { border-radius: 0 !important; }
+body.theme-retro .sqt-name, body.theme-retro .sqt-sname { font-family: 'Press Start 2P', monospace; font-size: 9px; line-height: 1.5; letter-spacing: 0; }
+body.theme-arcane .sqt-name, body.theme-arcane .sqt-sname { font-family: Cinzel, Georgia, serif; }
+body.theme-cozy .sqt-name, body.theme-cozy .sqt-sname { font-family: Fraunces, Georgia, serif; }
