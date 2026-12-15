@@ -224,7 +224,8 @@ function sizeArea(seats) {
   if (area.classList.contains('sqt-area')) return; // v553: the Square table fills the space itself
   const ratio = area.classList.contains('lv2-area-square') && !area.querySelector('.lv2-ring') ? 300 / 364 : 1;
   // v553: the Circle may use nearly the whole screen width
-  const maxW = area.classList.contains('tdial-area') ? Math.min(window.innerWidth - 10, 440) : Math.min(box.width, 420);
+  // v554: as big as the box allows, but never wider (an ancestor clips it on Android)
+  const maxW = area.classList.contains('tdial-area') ? Math.min(box.width, 440) : Math.min(box.width, 420);
   const w = Math.max(160, Math.min(maxW, box.height * ratio));
   area.style.width = w + 'px';
   area.style.height = (w / ratio) + 'px';

@@ -8,18 +8,29 @@ import { buildOrderedPlayers, renderLobbyList, renderLobbyWheel } from './lobby-
 import { applyHostDefaultUIMode } from './ui-mode.js';
 import { duelWinnerId } from './duel.js';
 import { dialOn, lobbyDialHTML } from './turn-dial.js';
-import { lobbySquareHTML, sqOn } from './square-table.js';
+import { autoSquareLayout, lobbySquareHTML, sqOn } from './square-table.js';
 import { db, esc, firstPlayerOption, hideFirstOptHint, isHost, isLightColor, localPlayers, myId, passDirection, roomCode, roomTapFirstId, set_tapArmed, set_tapFirstId, tapArmed, tapFirstId, updateStartButton } from './main.js';
 
 // ── LOBBY VIEW TOGGLE (circle pie vs square table) ──
 let lobbyViewMode = localStorage.getItem('sk_lobby_view') === 'table';
 let roomTableMode = 'circle';
 let lastRoomTableMode = null;
+// v554: a guest's own Circle / Square pick (the host's choice no longer changes it)
+const GUEST_VIEW_KEY = 'sk_wl_view';
+let guestFollowedOnce = false;
 
 function applyRoomTableMode(mode) {
   roomTableMode = mode === 'square' ? 'square' : 'circle';
   if (lastRoomTableMode === roomTableMode) return;
   lastRoomTableMode = roomTableMode;
+  if (!isHost) {
+    // v554: a waiting player keeps the look they picked; until they pick, they
+    // start on the host's choice once and then keep it
+    let pref = null; try { pref = localStorage.getItem(GUEST_VIEW_KEY); } catch {}
+    if (pref === 'square' || pref === 'circle') { lobbyViewMode = pref === 'square'; return; }
+    if (guestFollowedOnce) return;
+    guestFollowedOnce = true;
+  }
   lobbyViewMode = roomTableMode === 'square';
   try { localStorage.setItem('sk_lobby_view', lobbyViewMode ? 'table' : 'circle'); } catch {}
 }
@@ -102,6 +113,7 @@ window.setLobbyStep = function(n) {
 
 window.toggleWaitingLobbyView = function() {
   lobbyViewMode = !lobbyViewMode;
+  try { localStorage.setItem(GUEST_VIEW_KEY, lobbyViewMode ? 'square' : 'circle'); } catch {}
   try { localStorage.setItem('sk_lobby_view', lobbyViewMode ? 'table' : 'circle'); } catch {}
   renderWaitingLobbyView(localPlayers || []);
 };
@@ -180,14 +192,14 @@ export function renderWaitingLobbyView(players) {
       if (kicks) kicks.style.display = 'none';
       const dl = document.getElementById('wl-dial'); if (dl) dl.style.display = 'none';
       let sq = document.getElementById('wl-square');
-      const lay = window._tableLayout;
-      if (sqOn() && wrap && lay && lay.template === 'grid') {
+      const lay = window._tableLayout && window._tableLayout.template === 'grid' ? window._tableLayout : autoSquareLayout(players || []);
+      if (sqOn() && wrap) {
         // v553: the guest's waiting lobby shows the new Square table
         if (!sq) { sq = document.createElement('div'); sq.id = 'wl-square'; wrap.parentElement.insertBefore(sq, wrap.nextSibling); }
         wrap.style.display = 'none';
         if (tray) { tray.style.display = 'none'; tray.innerHTML = ''; }
         sq.style.display = '';
-        sq.innerHTML = lobbySquareHTML(lay, players || [], { host: false, viewerId: myId });
+        sq.innerHTML = lobbySquareHTML(lay, players || [], Object.assign({ host: false, viewerId: myId }, guestTurnInfo()));
       } else {
         if (sq) sq.style.display = 'none';
         if (wrap) { wrap.classList.add('table-layout-active'); wrap.style.display = ''; }
@@ -207,7 +219,7 @@ export function renderWaitingLobbyView(players) {
         if (!dial) { dial = document.createElement('div'); dial.id = 'wl-dial'; wrap.parentElement.insertBefore(dial, wrap.nextSibling); }
         wrap.style.display = 'none';
         dial.style.display = '';
-        dial.innerHTML = lobbyDialHTML(players || [], { host: false });
+        dial.innerHTML = lobbyDialHTML(players || [], Object.assign({ host: false }, guestTurnInfo()));
       } else {
         if (dial) dial.style.display = 'none';
         if (wrap) wrap.style.display = '';
@@ -236,7 +248,11 @@ function verticalSeatBoxesForLayout(layout) {
   return boxes;
 }
 // Room details the turn numbers depend on (kept fresh by syncTableLayoutFromRoom)
-let roomStatusNow = null, roomFirstPlayerId = null, roomPassDirection = null;
+let roomStatusNow = null, roomFirstPlayerId = null, roomPassDirection = null, roomTapFirstNow = null;
+// v554: who goes first and which way, as the room says (guests' waiting lobby)
+function guestTurnInfo() {
+  return { firstId: roomTapFirstNow || roomTapFirstId || duelWinnerId || null, dir: roomPassDirection || passDirection || 'both' };
+}
 function currentFirstPlayerId() {
   if (roomStatusNow && roomStatusNow !== 'lobby' && roomFirstPlayerId) return roomFirstPlayerId;
   if (firstPlayerOption === 'duel') return duelWinnerId || null;
@@ -903,6 +919,7 @@ export function syncTableLayoutFromRoom(room) {
   roomStatusNow = room ? (room.status || null) : null;
   roomFirstPlayerId = room ? (room.firstPlayerId || null) : null;
   roomPassDirection = room && room.features ? (room.features.passDirection || null) : null;
+  roomTapFirstNow = room ? (room.tapFirstId || null) : null;
   try { applyHostDefaultUIMode(mode); } catch (e) { console.error('[SK] default view', e); }
   maybeDefaultSquare(room, mode);
   if (!room || !room.tableLayout) { window._tableLayout = null; return; }

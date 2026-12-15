@@ -105,11 +105,31 @@ function tableHTML(layout, players, o) {
   return '<div class="sqt' + (o.game ? ' sqt-game-grid' : '') + '" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + h + '</div>';
 }
 
+// v554: a display-only layout for a guest who picks Square while the host's room
+// is a Circle: players in turn order around the table, long sides first.
+export function autoSquareLayout(players) {
+  const n = Math.min((players || []).length, 10);
+  const inGrid = Math.min(n, 8);
+  const right = Math.ceil(inGrid / 2), left = inGrid - right;
+  const grid = [0, 1, 2, 3].map(c => c < right).concat([0, 1, 2, 3].map(c => c < left));
+  const endSeatMode = n >= 10 ? 'both' : n === 9 ? 'left' : 'off';
+  const layout = { template: 'grid', grid, endSeatMode, slots: [] };
+  const keys = [];
+  grid.forEach((on, i) => { if (on) keys.push('grid:' + i); });
+  tableLayoutEndSeatSides(layout).forEach(s => keys.push('end:' + s));
+  // clockwise round the table, starting at the top of the right side
+  const perim = ['grid:0', 'grid:1', 'grid:2', 'grid:3', 'end:right', 'grid:7', 'grid:6', 'grid:5', 'grid:4', 'end:left'].filter(k => keys.includes(k));
+  const slots = new Array(keys.length).fill(null);
+  perim.forEach((k, i) => { if (players[i]) slots[keys.indexOf(k)] = players[i].id; });
+  layout.slots = slots;
+  return layout;
+}
+
 // ── Lobby ──
 export function lobbySquareHTML(layout, players, opt) {
   opt = opt || {};
-  const dir = passDirection || 'both';
-  const first = lobbyFirstId();
+  const dir = opt.dir || passDirection || 'both';
+  const first = lobbyFirstId() || opt.firstId || null;
   const fp = first && players.find(p => p.id === first) ? first : null;
   return tableHTML(layout, players, { host: !!opt.host, showOff: !!opt.host, viewerId: opt.viewerId, firstId: fp, numbers: fp ? numbersFor(layout, fp, dir) : null, dir });
 }

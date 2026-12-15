@@ -124,8 +124,8 @@ export function lobbyFirstId() {
 export function lobbyDialHTML(ps, opt) {
   opt = opt || {};
   const host = !!opt.host;
-  const dir = passDirection || 'both';
-  const first = lobbyFirstId();
+  const dir = opt.dir || passDirection || 'both';
+  const first = lobbyFirstId() || opt.firstId || null;
   const fp = first && ps.find(p => p.id === first);
   const d = dirInfo(dir);
   const tapping = host && tapArmed && firstPlayerOption === 'spot1';

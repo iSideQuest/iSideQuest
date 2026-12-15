@@ -62,7 +62,7 @@ circle.tdial-slice { fill: none; stroke-opacity: 0.35; }
 .lv2-drag-ghost .tdial-dot { width: 52px !important; height: 52px !important; font-size: 26px; }
 .lv2-drag-ghost .tdial-dot img { width: 38px !important; height: 38px !important; }
 .lv2-drag-ghost .tdial-name, .lv2-drag-ghost .tdial-num, .lv2-drag-ghost .tdial-crown { display: none; }
-#wl-dial { flex: none; width: min(94vw, 25rem); margin: 0.5rem auto; }
+#wl-dial { flex: none; width: min(calc(100vw - 32px), 25rem); margin: 0.5rem auto; }
 body.lobby-v2 #lv2-toggles.tdial-noLook .lv2-seg + .lv2-seg { display: none; }
 
 /* In game: the dial replaces the classic wheel inside the same overlay */

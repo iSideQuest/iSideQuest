@@ -1,5 +1,5 @@
 /* square-table.css — the Square table (v553). See js/square-table.js. */
-.sqt { --tw: 44px; position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) var(--tw) minmax(0, 1fr); column-gap: 7px; row-gap: 8px; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+.sqt { --tw: clamp(30px, 10vw, 44px); position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) var(--tw) minmax(0, 1fr); column-gap: 7px; row-gap: 8px; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
 .sqt-table { position: relative; border-radius: 18px; background: linear-gradient(160deg, rgba(124,92,191,0.32), rgba(124,92,191,0.1)); border: 1px solid rgba(167,139,250,0.35);
   box-shadow: inset 0 0 30px rgba(124,92,191,0.18), 0 14px 30px rgba(0,0,0,0.35); }
 .sqt-table::before { content: ''; position: absolute; inset: 9px; border-radius: 10px; border: 1.5px dashed rgba(167,139,250,0.45); }
@@ -14,19 +14,18 @@
 
 /* seat cards (host cards are also .lv2-seat buttons: undo that look) */
 .sqt .sqt-card { position: relative !important; left: auto !important; top: auto !important; transform: none !important; width: 100% !important; height: 100% !important; min-height: 0; max-height: 76px; align-self: center;
-  margin: 0 !important; box-sizing: border-box; display: flex !important; flex-direction: row !important; align-items: center; gap: 8px !important; padding: 0 8px !important;
+  margin: 0 !important; box-sizing: border-box; display: flex !important; flex-direction: row !important; align-items: center; gap: 6px !important; padding: 0 6px !important;
   border-radius: 15px !important; border: 1px solid color-mix(in srgb, var(--pc, #7c5cbf) 55%, transparent) !important;
   background: linear-gradient(90deg, color-mix(in srgb, var(--pc, #7c5cbf) 30%, transparent), color-mix(in srgb, var(--pc, #7c5cbf) 9%, transparent)), var(--surface, #18171f) !important;
   box-shadow: 0 6px 16px rgba(0,0,0,0.28) !important; color: var(--text, #f4f2fb) !important; text-align: left; font: inherit; text-transform: none !important; letter-spacing: normal !important; cursor: default; }
 .sqt button.sqt-card { cursor: pointer; touch-action: none; }
-.sqt .sqt-card.sqt-L { flex-direction: row-reverse !important; text-align: right;
-  background: linear-gradient(270deg, color-mix(in srgb, var(--pc, #7c5cbf) 30%, transparent), color-mix(in srgb, var(--pc, #7c5cbf) 9%, transparent)), var(--surface, #18171f) !important; }
 .sqt .sqt-card.sqt-E { width: 58% !important; justify-self: center; }
-.sqt-face { position: relative; flex: none; height: min(44px, calc(100% - 10px)) !important; width: auto !important; aspect-ratio: 1 / 1; border-radius: 50% !important; border: 0 !important;
+.sqt-face { position: relative; flex: none; height: min(42px, calc(100% - 10px)) !important; width: auto !important; aspect-ratio: 1 / 1; border-radius: 50% !important; border: 0 !important;
   display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 0 0 2px rgba(255,255,255,0.22); overflow: visible; }
 .sqt-face img { width: 82% !important; height: 82% !important; border-radius: 50%; object-fit: contain; }
 .sqt-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.sqt-name { font-size: 13px; font-weight: 900; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+/* v554: the font shrinks a little on narrow phones so long names fit without breaking words */
+.sqt-name { font-size: clamp(11px, 3.15vw, 13px); font-weight: 900; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: break-word; }
 .sqt-tag { font-size: 10px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: #f5c451; }
 .sqt-num { position: absolute; right: -5px; top: -5px; min-width: 19px; height: 19px; padding: 0 4px; box-sizing: border-box; border-radius: 10px; background: var(--text, #f4f2fb); color: var(--bg, #14121c);
   font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--bg, #0d0c13); }
@@ -52,7 +51,7 @@
 
 /* lobby containers */
 #lv2-seats .lv2-area.sqt-area { width: 100% !important; height: 100% !important; }
-#wl-square { flex: 1; min-height: 340px; width: min(94vw, 26rem); margin: 0.5rem auto; }
+#wl-square { flex: 1; min-height: 340px; width: min(calc(100vw - 24px), 26rem); margin: 0.5rem auto; }
 
 /* in game: the cards replace the classic svg in the Table overlay */
 .sqt-host > svg { display: none !important; }
@@ -60,7 +59,7 @@
 .sqt-game .sqt { flex: 1; min-height: 0; }
 .sqt-game .sqt-card { max-height: 84px; }
 .sqt-game .sqt-face { height: min(46px, calc(100% - 10px)) !important; }
-.sqt-game .sqt-name { font-size: 13.5px; }
+.sqt-game .sqt-name { font-size: clamp(11.5px, 3.3vw, 13.5px); }
 .sqt-status { flex: none; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 12px; box-sizing: border-box; border-radius: 16px; background: var(--surface, #18171f); border: 1px solid rgba(255,255,255,0.09); color: var(--text, #f4f2fb); }
 .sqt-sface { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 0 0 2px #0a0a0f, 0 0 0 4px #f5c451, 0 0 14px 3px rgba(245,196,81,0.4); }
 .sqt-sface img { width: 82% !important; height: 82% !important; object-fit: contain; }
