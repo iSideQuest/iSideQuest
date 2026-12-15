@@ -24,7 +24,8 @@ import { avatarHTML } from './avatars-profile.js';
 import { duelWinnerId } from './duel.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { normalizeTableGrid, resizeTableSlots, swapTableSeats, tableLayoutEndSeatSides } from './lobby-table.js';
-import { db, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, tapArmed, tapFirstId } from './main.js';
+import { db, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, tapArmed, tapFirstId } from './main.js';
+import { dialOn, lobbyDialHTML, spinDial } from './turn-dial.js';
 
 const USE_NEW_LOBBY = true;
 export const lobbyV2On = () => { try { if (localStorage.getItem('sk_lobby_classic') === '1') return false; } catch {} return USE_NEW_LOBBY; };
@@ -162,6 +163,9 @@ function drawToggles() {
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  // v551: Circle is the Turn dial, so its Table | Seats looks are hidden
+  const tg = document.getElementById('lv2-toggles');
+  if (tg) tg.classList.toggle('tdial-noLook', shape === 'circle' && dialOn());
   // Circle's classic look is the Wheel
   const t = document.querySelector('#lv2-toggles [data-lv2-look="classic"]');
   if (t) t.setAttribute('aria-label', shape === 'circle' ? 'Table (wheel)' : 'Table');
@@ -187,7 +191,12 @@ function afterRender() {
   const center = document.getElementById('lobby-wheel-center'), kicks = document.getElementById('lobby-wheel-kicks');
   const wrap = document.getElementById('lobby-wheel-wrap'), seats = document.getElementById('lv2-seats');
   const tray = document.getElementById('lobby-table-unseated');
-  if (look === 'seats') {
+  if (shape === 'circle' && dialOn()) {
+    // v551: the Turn dial (js/turn-dial.js) in place of the Wheel / Seats looks
+    if (wrap) wrap.style.display = 'none';
+    if (tray) tray.style.display = 'none';
+    if (seats) { seats.style.display = ''; seats.innerHTML = '<div class="lv2-area tdial-area">' + lobbyDialHTML(ps, { host: true }) + '</div>'; sizeArea(seats); }
+  } else if (look === 'seats') {
     if (wrap) wrap.style.display = 'none';
     if (tray) tray.style.display = 'none';
     if (seats) { seats.style.display = ''; seats.innerHTML = shape === 'square' ? squareSeatsHTML(ps) : circleSeatsHTML(ps); sizeArea(seats); }
@@ -264,6 +273,7 @@ function hintText() {
 }
 async function onSeatClick(e) {
   if (justDragged) { justDragged = false; return; }
+  if (e.target.closest('.tdial-spin') && isHost) { spinForFirst(); return; }
   const ghost = e.target.closest('.lv2-ghost');
   if (ghost && isHost) {
     if (ghost.dataset.cell) { const [r, c] = ghost.dataset.cell.split(',').map(Number); window.toggleGridCell && window.toggleGridCell(r, c); }
@@ -274,6 +284,26 @@ async function onSeatClick(e) {
   }
   const seat = e.target.closest('.lv2-seat');
   if (seat && tapArmed && firstPlayerOption === 'spot1') { window.lobbyTableTapSeat && window.lobbyTableTapSeat(seat.dataset.pid); afterRender(); }
+}
+
+// v551: Turn dial "Spin for 1st": the pointer spins and lands on a player,
+// who is then chosen as with Tap seat
+let spinning = false;
+function spinForFirst() {
+  if (spinning) return;
+  const ps = players();
+  const root = document.querySelector('#lv2-seats .tdial');
+  if (!root || ps.length < 2) return;
+  spinning = true;
+  spinDial(root, ps, pid => {
+    spinning = false;
+    // Choose "Tap seat" (the classic button does its own bookkeeping), then tap the picked seat
+    if (firstPlayerOption !== 'spot1') { const b = document.getElementById('first-opt-spot1'); if (b) b.click(); }
+    if (!tapArmed) set_tapArmed(true);
+    if (window.lobbyTableTapSeat) window.lobbyTableTapSeat(pid);
+    try { if (window.haptic) window.haptic(18); } catch {}
+    afterRender();
+  });
 }
 
 // ── Drag and drop (Seats look) ────────────────

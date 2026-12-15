@@ -1,0 +1,86 @@
+/* turn-dial.css — the Turn dial (v551). See js/turn-dial.js.
+   Sizes use container units, so one dial scales from the lobby (~330 px)
+   to the in-game overlay (~350 px) and down for small phones. */
+.tdial { position: relative; width: 100%; aspect-ratio: 1 / 1; container-type: inline-size; user-select: none; -webkit-user-select: none; }
+.tdial-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tdial-slice { fill-opacity: 0.2; stroke-opacity: 0.65; stroke-width: 0.35; transition: fill-opacity 0.3s; }
+.tdial-slice.on { fill-opacity: 0.55; stroke-opacity: 1; stroke-width: 0.6; }
+.tdial-slice.out { fill-opacity: 0.06; stroke-opacity: 0.25; }
+circle.tdial-slice { fill: none; stroke-opacity: 0.35; }
+.tdial-chev { fill: var(--text, #f4f2fb); opacity: 0.85; }
+.tdial-ptr { transform-box: view-box; transform-origin: 50% 50%; }
+.tdial-ptr polygon { fill: #f5c451; stroke: #7a5a10; stroke-width: 0.35; stroke-linejoin: round; }
+.tdial-ptr.none { opacity: 0; }
+
+/* Players on the ring */
+.tdial-tok { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 0; z-index: 2; }
+.tdial .tdial-tok.lv2-seat { width: 20cqw !important; gap: 0; }
+.tdial .tdial-dot { position: relative; width: 13.5cqw; height: 13.5cqw; border-radius: 50%; border: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 7cqw; overflow: visible;
+  box-shadow: 0 0 0 0.6cqw var(--bg, #0d0c13), 0 0 0 1cqw rgba(var(--ink, 255,255,255), 0.2); }
+.tdial .tdial-dot img { width: 10cqw !important; height: 10cqw !important; border-radius: 50%; object-fit: cover; }
+.tdial-tok.on .tdial-dot { box-shadow: 0 0 0 0.6cqw var(--bg, #0d0c13), 0 0 0 1.4cqw #f5c451, 0 0 5cqw 1cqw rgba(245,196,81,0.45); }
+.tdial-tok.self .tdial-name { background: var(--text, #f4f2fb); color: var(--bg, #0d0c13); }
+.tdial-tok.out { opacity: 0.4; }
+.tdial-name { margin-top: -1.3cqw; position: relative; z-index: 1; max-width: 19cqw; padding: 0.35cqw 1.8cqw; border-radius: 2cqw; background: rgba(13,12,19,0.86); color: #f4f2fb;
+  font-size: 3.1cqw; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tdial-num { position: absolute; right: -1cqw; bottom: -0.6cqw; min-width: 5cqw; height: 5cqw; padding: 0 1cqw; box-sizing: border-box; border-radius: 2.5cqw; background: var(--text, #f4f2fb); color: var(--bg, #14121c);
+  font-size: 3cqw; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 0.5cqw var(--bg, #0d0c13); }
+.tdial-tok.first .tdial-num { background: #f5c451; color: #14121c; }
+.tdial-crown { position: absolute; top: -3.6cqw; left: 50%; transform: translateX(-50%); width: 5cqw; height: 3.6cqw; display: flex; }
+.tdial-crown svg { width: 100%; height: 100%; }
+.tdial-x { position: absolute; inset: 18%; background: linear-gradient(45deg, transparent 44%, #ef4444 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #ef4444 44% 56%, transparent 56%); }
+.tdial-next { margin-top: 0.6cqw; padding: 0.2cqw 1.4cqw; border-radius: 1.6cqw; background: rgba(245,196,81,0.18); color: #f5c451; font-size: 2.5cqw; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
+.tdial-small .tdial-dot { width: 11cqw; height: 11cqw; font-size: 5.6cqw; }
+.tdial-small .tdial-dot img { width: 8cqw !important; height: 8cqw !important; }
+.tdial-small .tdial-name { font-size: 2.7cqw; max-width: 15cqw; }
+
+/* The centre card */
+.tdial-center { position: absolute; left: 50%; top: 50%; width: 48cqw; height: 48cqw; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box; padding: 4cqw;
+  background: radial-gradient(circle at 50% 30%, rgba(var(--ink, 255,255,255),0.07), transparent 65%), var(--surface, #16151e); border: 1px solid rgba(var(--ink, 255,255,255),0.12);
+  box-shadow: inset 0 0 6cqw rgba(0,0,0,0.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6cqw; text-align: center; z-index: 1; color: var(--text, #f4f2fb); }
+.tdial-lab { font-size: 2.9cqw; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: #f5c451; }
+.tdial-big { max-width: 40cqw; font-size: 6.6cqw; font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdial-dir { display: inline-flex; align-items: center; gap: 1.2cqw; height: 7.2cqw; padding: 0 2.8cqw; border-radius: 3.6cqw; background: rgba(124,92,191,0.22); border: 1px solid rgba(167,139,250,0.5);
+  font-size: 2.9cqw; font-weight: 800; white-space: nowrap; max-width: 41cqw; box-sizing: border-box; }
+.tdial-dir svg { width: 3.4cqw; height: 3.4cqw; flex: none; color: var(--accent-light, #a78bfa); }
+.tdial-dir span { overflow: hidden; text-overflow: ellipsis; }
+.tdial-spin { height: 7.6cqw !important; min-height: 0 !important; margin: 0 !important; padding: 0 3.4cqw !important; width: auto !important; border: 0 !important; border-radius: 3.8cqw !important; background: #f5c451 !important; color: #14121c !important;
+  font-size: 3cqw !important; font-weight: 900 !important; text-transform: none !important; letter-spacing: normal !important; box-shadow: 0 1cqw 3cqw rgba(245,196,81,0.3) !important; cursor: pointer; }
+.tdial.spinning .tdial-spin { opacity: 0.5; pointer-events: none; }
+.tdial-face { width: 13cqw; height: 13cqw; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 7cqw; box-shadow: 0 0 0 0.8cqw rgba(245,196,81,0.9); }
+.tdial-face img { width: 10cqw !important; height: 10cqw !important; border-radius: 50%; object-fit: cover; }
+.tdial.mine .tdial-lab { color: #34d399; }
+
+/* Lobby (host's Seats container, guest's waiting lobby) */
+#lv2-seats .lv2-area.tdial-area { aspect-ratio: 1 / 1; }
+.tdial-area .tdial { width: 100%; }
+.lv2-seat.tdial-tok.lv2-drop .tdial-dot { box-shadow: 0 0 0 0.6cqw var(--bg, #0d0c13), 0 0 0 1.4cqw #fff, 0 0 5cqw 1cqw rgba(255,255,255,0.4); }
+.lv2-drag-ghost.tdial-tok { width: 64px !important; }
+.lv2-drag-ghost .tdial-dot { width: 52px !important; height: 52px !important; font-size: 26px; }
+.lv2-drag-ghost .tdial-dot img { width: 38px !important; height: 38px !important; }
+.lv2-drag-ghost .tdial-name, .lv2-drag-ghost .tdial-num, .lv2-drag-ghost .tdial-crown { display: none; }
+#wl-dial { flex: none; width: min(86vw, 22rem); margin: 0.5rem auto; }
+body.lobby-v2 #lv2-toggles.tdial-noLook .lv2-seg + .lv2-seg { display: none; }
+
+/* In game: the dial replaces the classic wheel inside the same overlay */
+.tdial-host > svg, .tdial-host > .wheel-center-circle { display: none !important; }
+.tdial-host .tdial-game { position: absolute; inset: 0; }
+.tdial-host .tdial-game .tdial { height: 100%; }
+
+/* Light mode (lobby only; in-game screens stay dark) */
+body.light-mode:not(.in-game) .tdial-name { background: rgba(255,255,255,0.92); color: #1a1a2e; box-shadow: 0 0 0 1px rgba(26,26,46,0.12); }
+body.light-mode:not(.in-game) .tdial-tok.self .tdial-name { background: #1a1a2e; color: #fff; }
+body.light-mode:not(.in-game) .tdial-lab { color: #a06c00; }
+body.light-mode:not(.in-game) .tdial-dir { background: rgba(124,92,191,0.1); }
+body.light-mode:not(.in-game) .tdial-chev { fill: #6040a0; }
+
+/* Themes: Retro keeps its pixel corners off the dial; Arcane gets its gold */
+body.theme-retro .tdial-dot, body.theme-retro .tdial-center, body.theme-retro .tdial-face { border-radius: 50% !important; }
+body.theme-retro .tdial-big, body.theme-retro .tdial-lab { font-family: 'Press Start 2P', monospace; letter-spacing: 0; }
+body.theme-retro .tdial-big { font-size: 4.4cqw; }
+body.theme-retro .tdial-lab { font-size: 2.2cqw; }
+body.theme-arcane .tdial-big { font-family: Cinzel, Georgia, serif; }
+body.theme-arcane .tdial-center { border-color: rgba(226,193,120,0.55); }
+body.theme-cozy .tdial-big { font-family: Fraunces, Georgia, serif; }
+
+@media (prefers-reduced-motion: reduce) { .tdial-slice { transition: none; } .tdial-ptr { transition: none !important; } }

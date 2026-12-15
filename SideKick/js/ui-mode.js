@@ -4,6 +4,7 @@ import { haptic } from './haptics.js';
 import { syncProfileToFirebase } from './profile-sync.js';
 import { TABLE_TEMPLATES, ensureGridTableLayout, normalizeTableGrid, orientGridSeatPositions, renderWheel, resizeTableSlots, svgAvatar, tableLayoutEndSeatSides, tableLayoutWithSeatsFor } from './lobby-table.js';
 import { currentUser, esc, localPlayers, myId, passDirection, set_uiMode, uiMode } from './main.js';
+import { clearGameDial, dialOn, renderGameDial } from './turn-dial.js';
 
 window.openUIModeMenu = function(anchor) {
   const menu = document.getElementById('ui-mode-menu');
@@ -150,11 +151,13 @@ export function renderCurrentUI(ctx, players, activePlayerId, myIdParam, passDir
   }
   const _layout = (typeof window._tableLayout !== 'undefined') ? window._tableLayout : null;
   const _tableViable = _layout && _layout.template === 'grid' && Array.isArray(_layout.grid);
+  // v551: the Circle view is the Turn dial (js/turn-dial.js); the classic wheel stays behind dialOn()
+  const circle = (c, ps, a, m, d, mine) => { if (dialOn()) renderGameDial(c, ps, a, m, d, mine); else { clearGameDial(c); renderWheel(c, ps, a, m, d, mine); } };
   if (uiMode === 'table' && !_tableViable) {
-    renderWheel(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn);
+    circle(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn);
     return;
   }
-  if (uiMode === 'wheel') renderWheel(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn);
+  if (uiMode === 'wheel') circle(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn);
   else if (uiMode === 'table') renderTable(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn);
 }
 

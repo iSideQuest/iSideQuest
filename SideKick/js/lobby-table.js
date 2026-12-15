@@ -7,6 +7,7 @@ import { manageTableActive } from './manage-players.js';
 import { buildOrderedPlayers, renderLobbyList, renderLobbyWheel } from './lobby-render.js';
 import { applyHostDefaultUIMode } from './ui-mode.js';
 import { duelWinnerId } from './duel.js';
+import { dialOn, lobbyDialHTML } from './turn-dial.js';
 import { db, esc, firstPlayerOption, hideFirstOptHint, isHost, isLightColor, localPlayers, myId, passDirection, roomCode, roomTapFirstId, set_tapArmed, set_tapFirstId, tapArmed, tapFirstId, updateStartButton } from './main.js';
 
 // ── LOBBY VIEW TOGGLE (circle pie vs square table) ──
@@ -176,7 +177,8 @@ export function renderWaitingLobbyView(players) {
       if (table) table.style.display = '';
       if (center) center.style.display = 'none';
       if (kicks) kicks.style.display = 'none';
-      if (wrap) wrap.classList.add('table-layout-active');
+      if (wrap) { wrap.classList.add('table-layout-active'); wrap.style.display = ''; }
+      const dl = document.getElementById('wl-dial'); if (dl) dl.style.display = 'none';
       renderLobbyTable(players || [], { wrap: 'wl-wheel-wrap', svg: 'wl-table-svg', tray: 'wl-table-unseated' });
     } else {
       if (wheel) wheel.style.display = '';
@@ -185,7 +187,18 @@ export function renderWaitingLobbyView(players) {
       if (kicks) kicks.style.display = '';
       if (wrap) { wrap.classList.remove('table-layout-active'); wrap.style.aspectRatio = ''; }
       if (tray) { tray.style.display = 'none'; tray.innerHTML = ''; }
-      renderLobbyWheel(players || [], { wrap: 'wl-wheel-wrap', svg: 'wl-wheel-svg', center: 'wl-wheel-center', kicks: 'wl-wheel-kicks' });
+      let dial = document.getElementById('wl-dial');
+      if (dialOn() && wrap) {
+        // v551: the guest's waiting lobby shows the Turn dial in place of the wheel
+        if (!dial) { dial = document.createElement('div'); dial.id = 'wl-dial'; wrap.parentElement.insertBefore(dial, wrap.nextSibling); }
+        wrap.style.display = 'none';
+        dial.style.display = '';
+        dial.innerHTML = lobbyDialHTML(players || [], { host: false });
+      } else {
+        if (dial) dial.style.display = 'none';
+        if (wrap) wrap.style.display = '';
+        renderLobbyWheel(players || [], { wrap: 'wl-wheel-wrap', svg: 'wl-wheel-svg', center: 'wl-wheel-center', kicks: 'wl-wheel-kicks' });
+      }
     }
     const btn = document.getElementById('wl-view-toggle');
     if (btn) btn.textContent = lobbyViewMode ? '🎡 Circle' : '▦ Square';
