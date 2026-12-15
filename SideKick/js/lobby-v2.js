@@ -23,7 +23,7 @@ import { ref, set, update, get } from 'https://www.gstatic.com/firebasejs/10.12.
 import { avatarHTML } from './avatars-profile.js';
 import { duelWinnerId } from './duel.js';
 import { buildOrderedPlayers } from './lobby-render.js';
-import { normalizeTableGrid, resizeTableSlots, swapTableSeats, tableLayoutEndSeatSides } from './lobby-table.js';
+import { normalizeTableGrid, resizeTableSlots, swapTableSeats, tableLayoutEndSeatSides, tableTurnOrder } from './lobby-table.js';
 import { db, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, tapArmed, tapFirstId } from './main.js';
 import { dialOn, lobbyDialHTML, spinDial } from './turn-dial.js';
 
@@ -273,7 +273,6 @@ function hintText() {
 }
 async function onSeatClick(e) {
   if (justDragged) { justDragged = false; return; }
-  if (e.target.closest('.tdial-spin') && isHost) { spinForFirst(); return; }
   const ghost = e.target.closest('.lv2-ghost');
   if (ghost && isHost) {
     if (ghost.dataset.cell) { const [r, c] = ghost.dataset.cell.split(',').map(Number); window.toggleGridCell && window.toggleGridCell(r, c); }
@@ -286,24 +285,63 @@ async function onSeatClick(e) {
   if (seat && tapArmed && firstPlayerOption === 'spot1') { window.lobbyTableTapSeat && window.lobbyTableTapSeat(seat.dataset.pid); afterRender(); }
 }
 
-// v551: Turn dial "Spin for 1st": the pointer spins and lands on a player,
-// who is then chosen as with Tap seat
+// v552: the Random 1st-player button picks someone right away, on screen:
+// Circle spins the dial's pointer, Square (Table or Seats look) runs a light
+// around the seats in turn order and stops on the pick. The pick is then
+// stored as a tapped seat (spot1 + tapFirstId, synced as before) and the
+// Random button shows "✓ name" while it stands.
 let spinning = false;
-function spinForFirst() {
-  if (spinning) return;
+let randomPick = null;
+const reduceMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function pickedByRandom() { return !!randomPick && firstPlayerOption === 'spot1' && tapFirstId === randomPick; }
+function randomFirst() {
   const ps = players();
-  const root = document.querySelector('#lv2-seats .tdial');
-  if (!root || ps.length < 2) return;
+  if (spinning || ps.length < 2) return;
   spinning = true;
-  spinDial(root, ps, pid => {
+  const pick = ps[Math.floor(Math.random() * ps.length)].id;
+  const finish = () => {
     spinning = false;
+    document.querySelectorAll('.lv2-roll').forEach(el => el.classList.remove('lv2-roll'));
     // Choose "Tap seat" (the classic button does its own bookkeeping), then tap the picked seat
     if (firstPlayerOption !== 'spot1') { const b = document.getElementById('first-opt-spot1'); if (b) b.click(); }
     if (!tapArmed) set_tapArmed(true);
-    if (window.lobbyTableTapSeat) window.lobbyTableTapSeat(pid);
+    if (window.lobbyTableTapSeat) window.lobbyTableTapSeat(pick);
+    randomPick = pick;
     try { if (window.haptic) window.haptic(18); } catch {}
     afterRender();
-  });
+  };
+  const dial = document.querySelector('#lv2-seats .tdial');
+  if (dial && dial.offsetParent) { if (!spinDial(dial, ps, finish, pick)) finish(); return; }
+  rollSeats(ps, pick, finish);
+}
+// The seat element for a player on the Square table (Seats look or classic Table)
+function seatEl(pid) {
+  const s = document.querySelector('#lv2-seats .lv2-seat[data-pid="' + (window.CSS && CSS.escape ? CSS.escape(pid) : pid) + '"]');
+  if (s && s.offsetParent) return s;
+  const layout = window._tableLayout;
+  const i = layout && Array.isArray(layout.slots) ? layout.slots.indexOf(pid) : -1;
+  return i >= 0 ? document.querySelector('#lobby-table-svg [data-lobby-table-seat="' + i + '"]') : null;
+}
+function rollSeats(ps, pick, done) {
+  // Turn order on the Square table follows the seats
+  let order = ps.map(p => p.id);
+  try { const o = tableTurnOrder(window._tableLayout); if (Array.isArray(o) && o.length) order = o.filter(id => ps.some(p => p.id === id)); } catch {}
+  const els = order.map(seatEl);
+  if (reduceMotion() || !els.some(Boolean)) { done(); return; }
+  const target = order.indexOf(pick);
+  const steps = order.length * 2 + (target < 0 ? 0 : target) + 1;
+  let k = 0;
+  const tick = () => {
+    els.forEach(el => el && el.classList.remove('lv2-roll'));
+    const el = els[k % els.length];
+    if (el) el.classList.add('lv2-roll');
+    try { if (window.haptic) window.haptic(4); } catch {}
+    k++;
+    if (k >= steps) { setTimeout(done, 450); return; }
+    const t = k / steps;
+    setTimeout(tick, 55 + 260 * t * t); // slows down as it nears the pick
+  };
+  tick();
 }
 
 // ── Drag and drop (Seats look) ────────────────
@@ -426,8 +464,11 @@ function drawChecklist(ps) {
   // Who goes 1st (needed): the classic buttons keep their own handlers and .selected
   const spot = document.getElementById('first-opt-spot1'), rnd = document.getElementById('first-opt-random'), duel = document.getElementById('first-opt-duel');
   const on = o => firstPlayerOption === o;
-  segBtn(spot, on('spot1') ? (tapFirstId ? '✓ ' + (done || 'Tapped') : 'Tap seat…') : 'Tap seat', on('spot1'), on('spot1') && tapWait ? 'Tap a seat on the table to choose who goes first' : 'Tap a seat to choose who goes first');
-  segBtn(rnd, on('random') ? '✓ Random' : 'Random', on('random'), 'Random first player');
+  const rp = pickedByRandom();
+  segBtn(spot, on('spot1') && !rp ? (tapFirstId ? '✓ ' + (done || 'Tapped') : 'Tap seat…') : 'Tap seat', on('spot1') && !rp, on('spot1') && tapWait ? 'Tap a seat on the table to choose who goes first' : 'Tap a seat to choose who goes first');
+  segBtn(rnd, rp ? '✓ ' + (done || 'Random') : on('random') ? '✓ Random' : 'Random', rp || on('random'), rp ? 'Random pick: ' + (done || '') + '. Tap to pick again' : 'Pick a random first player now');
+  if (spot) spot.classList.toggle('selected', on('spot1') && !rp);
+  if (rnd) rnd.classList.toggle('selected', rp || on('random'));
   segBtn(duel, on('duel') ? (duelWinnerId ? '✓ ' + (done || 'Duel') : 'Duel…') : 'Duel', on('duel'), on('duel') && duelWait ? 'Duel running' : 'Duel for first player');
   tag('first', done ? 'ok' : 'need', done ? '✓ set' : tapWait ? 'tap a seat' : duelWait ? 'duel running' : 'needed');
   const start = document.getElementById('start-btn');
@@ -446,8 +487,10 @@ async function onCardClick(e) {
     afterRender();
     return;
   }
+  // v552: Random picks someone now, with a spin (Circle) or a run around the seats (Square)
+  if (e.target.closest('#first-opt-random') && isHost) { e.stopPropagation(); e.preventDefault(); randomFirst(); return; }
   // a 1st-player choice: redraw once the classic handler has run
-  if (e.target.closest('.first-opt-btn')) setTimeout(afterRender, 0);
+  if (e.target.closest('.first-opt-btn')) { if (!e.target.closest('#first-opt-random')) randomPick = null; setTimeout(afterRender, 0); }
 }
 // A game chosen later (picker or vote) clears "Skipped"
 export function clearSkipIfGame(r) {

@@ -46,7 +46,6 @@ circle.tdial-slice { fill: none; stroke-opacity: 0.35; }
 .tdial-dir span { overflow: hidden; text-overflow: ellipsis; }
 .tdial-spin { height: 7.6cqw !important; min-height: 0 !important; margin: 0 !important; padding: 0 3.4cqw !important; width: auto !important; border: 0 !important; border-radius: 3.8cqw !important; background: #f5c451 !important; color: #14121c !important;
   font-size: 3cqw !important; font-weight: 900 !important; text-transform: none !important; letter-spacing: normal !important; box-shadow: 0 1cqw 3cqw rgba(245,196,81,0.3) !important; cursor: pointer; }
-.tdial.spinning .tdial-spin { opacity: 0.5; pointer-events: none; }
 .tdial-face { width: 13cqw; height: 13cqw; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 7cqw; box-shadow: 0 0 0 0.8cqw rgba(245,196,81,0.9); }
 .tdial-face img { width: 10cqw !important; height: 10cqw !important; border-radius: 50%; object-fit: cover; }
 .tdial.mine .tdial-lab { color: #34d399; }
@@ -84,3 +83,9 @@ body.theme-arcane .tdial-center { border-color: rgba(226,193,120,0.55); }
 body.theme-cozy .tdial-big { font-family: Fraunces, Georgia, serif; }
 
 @media (prefers-reduced-motion: reduce) { .tdial-slice { transition: none; } .tdial-ptr { transition: none !important; } }
+
+/* v552: Random's run around the Square table's seats */
+#lobby-table-svg .table-lobby-seat { transition: filter 0.08s; }
+#lobby-table-svg .table-lobby-seat.lv2-roll { filter: drop-shadow(0 0 3px #f5c451) drop-shadow(0 0 7px #f5c451); }
+#lv2-seats .lv2-seat.lv2-roll .lv2-seat-dot { box-shadow: 0 0 0 3px #f5c451, 0 0 18px 5px rgba(245,196,81,0.6); transform: scale(1.12); }
+#lv2-seats .lv2-seat .lv2-seat-dot { transition: transform 0.08s, box-shadow 0.08s; }

@@ -129,30 +129,30 @@ export function lobbyDialHTML(ps, opt) {
   let c = '<span class="tdial-lab">' + (fp ? 'Goes first' : tapping ? 'Tap a player' : random ? 'Random' : 'Who goes first?') + '</span>';
   c += '<span class="tdial-big">' + esc(fp ? fp.name || 'Player' : tapping ? 'Who’s 1st?' : random ? 'At start' : '—') + '</span>';
   c += '<span class="tdial-dir">' + d.icon + '<span>' + d.label + '</span></span>';
-  if (host && ps.length > 1) c += '<button type="button" class="tdial-spin">Spin for 1st</button>';
   return dialHTML({
     players: ps, viewerId: myId, focusId: fp ? fp.id : null, dir,
     numbers: fp ? turnNumbers(ps, fp.id, dir) : null, crownId: fp ? fp.id : null,
     tokenTag: host ? 'button' : 'div', tokenClass: host ? 'lv2-seat' : '', selfLabel: 'You', centerHTML: c
   });
 }
-// Spin the pointer, then make the picked player go first (host lobby).
+// Spin the pointer and land on `pick` (the host lobby's Random button, v552).
 // done(pickedId) is called once the pointer stops.
-export function spinDial(root, ps, done) {
+export function spinDial(root, ps, done, pickId) {
   const g = root && root.querySelector('.tdial-ptr');
   const list = fromViewer(ps, myId);
-  if (!g || list.length < 2) return;
-  const pick = list[Math.floor(Math.random() * list.length)];
+  if (!g || list.length < 2) return false;
+  const pick = list.find(p => p.id === pickId) || list[Math.floor(Math.random() * list.length)];
   const target = angleOf(list, pick.id);
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   g.classList.remove('none');
-  if (reduce) { done(pick.id); return; }
+  if (reduce) { done(pick.id); return true; }
   const cur = parseFloat((g.style.transform.match(/-?[\d.]+/) || [90])[0]);
   const end = cur + 720 + ((target - cur) % 360 + 360) % 360;
   root.classList.add('spinning');
   g.style.transition = 'transform 1.6s cubic-bezier(.15,.75,.2,1)';
   requestAnimationFrame(() => { g.style.transform = 'rotate(' + end + 'deg)'; });
   setTimeout(() => { root.classList.remove('spinning'); done(pick.id); }, 1700);
+  return true;
 }
 
 // ── In game: draws into the Circle overlay ('active' or 'wait') ──
