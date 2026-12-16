@@ -7,6 +7,19 @@ import { createStep, joinStep } from './main.js';
 // On phones the native keyboard is suppressed (readonly + inputmode=none)
 // and typing happens on the key grid: inline grids on Step 1 screens,
 // a fixed bottom panel for every other overlay/menu field.
+//
+// v559: text fields are moving to the phone's own keyboard (accents, other
+// languages, autocorrect, dictation); numbers keep this one, as a number pad.
+// Fields in PHONE_KB_IDS use the phone's keyboard. keyboard-space.js keeps the
+// screen visible above it. To go back to the app's letter keyboard for them set
+// USE_PHONE_KEYBOARD = false, or localStorage.sk_own_keyboard = '1' on one phone.
+const USE_PHONE_KEYBOARD = true;
+const PHONE_KB_IDS = ['host-name', 'join-name'];
+const phoneKbOn = (() => {
+  if (!USE_PHONE_KEYBOARD) return false;
+  try { return localStorage.getItem('sk_own_keyboard') !== '1'; } catch { return true; }
+})();
+const usesPhoneKb = (id) => phoneKbOn && PHONE_KB_IDS.includes(id);
 const KB_OVERLAY_IDS = ['collection-search', 'collection-db-input',
   'ce-name', 'ce-min', 'ce-max', 'ce-time', 'ce-notes',
   'preferred-name-input', 'edit-profile-name-input', 'standin-name',
@@ -54,9 +67,16 @@ function updateKbToggleBtn() {
 }
 export function applyCustomKbMode() {
   const on = isCustomKbEnabled();
-  ['host-name', 'join-name', 'join-code'].concat(KB_OVERLAY_IDS).forEach((id) => {
+  document.body.classList.toggle('kb-native', phoneKbOn);
+  if (phoneKbOn) PHONE_KB_IDS.forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
+    // A name: capital first letter, no spelling "fixes", a Done key
+    Object.entries({ autocapitalize: 'words', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done' }).forEach(([k, v]) => el.setAttribute(k, v));
+  });
+  ['host-name', 'join-name', 'join-code'].concat(KB_OVERLAY_IDS).forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || usesPhoneKb(id)) return;
     // readonly + inputmode=none keeps every phone keyboard shut (including
     // third-party ones that ignore inputmode); a custom caret is drawn instead
     if (on) { el.setAttribute('readonly', 'readonly'); el.setAttribute('inputmode', 'none'); }
@@ -124,8 +144,8 @@ function kbShouldStage(ctx) {
   const screen = document.getElementById(ctx === 'create' ? 'screen-create' : 'screen-join');
   if (!screen || !screen.classList.contains('active')) return false;
   // Join uses the keyboard on Step 1 (name) and Step 2 (room code)
-  if (ctx === 'join') return kbStepOf(ctx) === 1 || kbStepOf(ctx) === 2;
-  return kbStepOf(ctx) === 1;
+  if (ctx === 'join') return (kbStepOf(ctx) === 1 && !usesPhoneKb('join-name')) || kbStepOf(ctx) === 2;
+  return kbStepOf(ctx) === 1 && !usesPhoneKb('host-name');
 }
 // Reserve the keyboard's space on Step 1 (invisible) so tapping the field
 // only fades the keys in — the card never moves. Also collapses the flex
@@ -173,13 +193,16 @@ export function renderKb() {
     const box = document.getElementById(ctx + '-kb');
     if (!box) return;
     let html = '';
-    if (!kbSyms && kbIsNumField()) {
+    // The Join step 2 space is held before the code field is tapped: draw its pad already
+    const pad = !kbSyms && (kbActiveInput ? kbIsNumField() : ctx === 'join' && phoneKbOn);
+    box.classList.toggle('kb-pad', pad);
+    if (pad) {
       // Number layout for room-code / score fields: same 4-row space as alpha
       const digits = '123456789';
       html += '<div class="custom-kb-row">' + digits.slice(0, 3).split('').map((ch) => kbKeyHTML(ch, ch)).join('') + '</div>';
       html += '<div class="custom-kb-row">' + digits.slice(3, 6).split('').map((ch) => kbKeyHTML(ch, ch)).join('') + '</div>';
       html += '<div class="custom-kb-row">' + digits.slice(6, 9).split('').map((ch) => kbKeyHTML(ch, ch)).join('') + '</div>';
-      html += '<div class="custom-kb-row">' + kbActHTML('⌫', 'back') + kbKeyHTML('0', '0') + kbActHTML('Done', 'done') + '</div>';
+      html += '<div class="custom-kb-row">' + kbActHTML('<svg role="img" aria-label="Delete" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1.5 1.5 0 011.5 1.5v11A1.5 1.5 0 0120 19H9l-6.5-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg>', 'back') + kbKeyHTML('0', '0') + kbActHTML('Done', 'done') + '</div>';
     } else if (!kbSyms) {
       html += '<div class="custom-kb-row">' + KB_ALPHA_ROWS[0].split('').map((ch) => kbKeyHTML(kbShift ? ch.toUpperCase() : ch, ch)).join('') + '</div>';
       html += '<div class="custom-kb-row">' + KB_ALPHA_ROWS[1].split('').map((ch) => kbKeyHTML(kbShift ? ch.toUpperCase() : ch, ch)).join('') + '</div>';
@@ -402,7 +425,7 @@ function kbDone() {
   haptic(5);
 }
 function kbCtxFor(el) {
-  if (!el || !el.id) return null;
+  if (!el || !el.id || usesPhoneKb(el.id)) return null;
   if (el.id === 'host-name') return 'create';
   if (el.id === 'join-name' || el.id === 'join-code') return 'join';
   if (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') return null;
