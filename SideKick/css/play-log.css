@@ -89,3 +89,6 @@
 .pl-text span { font-size: 12px; color: var(--muted, #9c9ab8); }
 #library .pl-del { width: 36px; height: 36px; flex: none; border-radius: 18px; border: 0; background: transparent; color: var(--muted, #9c9ab8); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .pl-del svg { width: 16px; height: 16px; }
+
+/* Preset editor's game picker: the game already chosen */
+.pl-pick-row.on { border-color: var(--accent-light, #a07ee0) !important; background: color-mix(in srgb, var(--accent, #7c5cbf) 22%, transparent) !important; }

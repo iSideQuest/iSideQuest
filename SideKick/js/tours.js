@@ -1,6 +1,8 @@
 ﻿// SideKick Tours Module
 // Extracted from index.html inline module.
 // Dependencies are accessed via window.* (late-bound globals from main module).
+import { getSavedAvatar } from './account.js';
+import { set_roomAvatarSelection } from './avatars-profile.js';
 
 
 // ── GUIDED TOUR (home → create → lobby → play → exit, gated + auto-advance) ──
@@ -668,6 +670,7 @@ let _editingPresetColor = '';
 let _editingPresetAvatar = '';
 let _editingPresetDir = '';
 let _editingPresetFeatures = {};
+let _editingPresetGame = null; // v557: the board game this preset hosts, { name, cid, dbId } or null
 // Expose preset-edit state on window so index.html color/avatar pickers can access them
 function _exposePresetState() {
   const vars = ['_editingVoicePresetId','_editingPresetColor','_editingPresetAvatar','_editingPresetDir','_editingPresetFeatures'];
@@ -770,6 +773,8 @@ window.finishTutorial = async function() {
 window.openVoicePresetsOverlay = function() {
   renderVoicePresets();
   document.getElementById('voice-presets-overlay').classList.add('show');
+  // Covers come from My Collection: draw again once it is loaded
+  if (window.skEnsureCollection && window.getVoicePresets().some(p => p.boardGame)) window.skEnsureCollection().then(() => renderVoicePresets()).catch(() => {});
 };
 window.closeVoicePresetsOverlay = function() {
   document.getElementById('voice-presets-overlay').classList.remove('show');
@@ -791,7 +796,7 @@ function renderVoicePresets() {
     const esc = window.escapeHtml;
     const hidden = window.HIDDEN_FEATURES || [];
     const FEAT = { awards: 'Awards', nudge: 'Nudge', vp: 'Victory Points', rounds: 'Rounds', timers: 'Timers', undo: 'Undo Pass', playerSkip: 'Player Skip' };
-    const DIR = { cw: 'Left (Clockwise)', ccw: 'Right (Counter)', both: 'Both ways' };
+    const DIR = { cw: 'Left', ccw: 'Right', both: 'Both ways' };
     const isImg = (a) => typeof a === 'string' && /(\.(png|jpe?g|svg|webp|gif)(\?|$))|^data:image|^https?:/i.test(a);
     const pen = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>';
     const bin = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
@@ -803,12 +808,15 @@ function renderVoicePresets() {
       const dir = p.turn ? (DIR[p.turn.passDirection] || '') : '';
       const who = [prof.name ? esc(prof.name) : '', dir ? esc(dir) : ''].filter(Boolean).join(' · ');
       const chips = p.features ? Object.keys(p.features).filter(k => p.features[k] && !hidden.includes(k) && FEAT[k]).map(k => '<span>' + FEAT[k] + '</span>').join('') : '';
+      const gameChip = p.boardGame && p.boardGame.name ? '<span class="game">' + DIE_ICON + '<b>' + esc(p.boardGame.name) + '</b></span>' : '';
       el.innerHTML += `<div class="sv2-preset">
-        <div class="sv2-prow"><span class="sv2-face" style="${bg}">${face}</span>
+        <div class="sv2-prow">${p.boardGame && p.boardGame.name && window.skGameCover
+          ? '<span class="sv2-pgame">' + window.skGameCover(p.boardGame, 46) + '<span class="sv2-face" style="' + bg + '">' + face + '</span></span>'
+          : '<span class="sv2-face" style="' + bg + '">' + face + '</span>'}
           <div class="sv2-pname"><strong>${esc(p.name)}</strong>${who ? '<span>' + who + '</span>' : ''}</div>
           <button type="button" class="sv2-icon-btn" aria-label="Edit ${esc(p.name)}" onclick="openVoicePresetEdit('${p.id}')">${pen}</button>
           <button type="button" class="sv2-icon-btn danger" aria-label="Delete ${esc(p.name)}" onclick="deleteVoicePresetConfirm('${p.id}')">${bin}</button></div>
-        ${chips ? '<div class="sv2-chips">' + chips + '</div>' : ''}
+        ${chips || gameChip ? '<div class="sv2-chips">' + gameChip + chips + '</div>' : ''}
         <button type="button" class="sv2-host${i === 0 ? ' primary' : ''}" onclick="createRoomFromPresetId('${p.id}')">Host this room</button>
       </div>`;
     });
@@ -829,6 +837,41 @@ function renderVoicePresets() {
     </div>`;
   });
 }
+const DIE_ICON = '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg>';
+
+// ── The preset's game (v557) ──
+// The row sits in #preset-game-slot, which setup-v2.js adds to the editor.
+function renderPresetGame() {
+  const slot = document.getElementById('preset-game-slot');
+  if (!slot) return;
+  const esc = window.escapeHtml;
+  const g = _editingPresetGame;
+  const ic = (d, s) => '<svg aria-hidden="true" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+  slot.innerHTML = '<div class="sv2-flabel">Game' + (g ? '' : ' <span>· optional</span>') + '</div>'
+    + (g
+      ? '<div class="sv2-game"><button type="button" class="sv2-game-main" onclick="choosePresetGame()" aria-label="Game: ' + esc(g.name) + '. Change">'
+        + (window.skGameCover ? window.skGameCover(g, 42) : '')
+        + '<span class="sv2-game-txt"><strong>' + esc(g.name) + '</strong><span>Ready in the lobby</span></span><span class="sv2-game-act">Change</span></button>'
+        + '<button type="button" class="sv2-game-x" onclick="clearPresetGame()" aria-label="Remove ' + esc(g.name) + ' from this preset">' + ic('M6 6l12 12M18 6L6 18', 16) + '</button></div>'
+      : '<div class="sv2-game empty"><button type="button" class="sv2-game-main" onclick="choosePresetGame()"><span class="sv2-game-plus">' + ic('M12 5v14M5 12h14', 20) + '</span>'
+        + '<span class="sv2-game-txt"><strong>Add a game</strong><span>Or pick one in the lobby</span></span><span class="sv2-game-act">' + ic('M9 5l7 7-7 7', 18) + '</span></button></div>');
+}
+window.choosePresetGame = function() {
+  if (!window.openPresetGamePicker) return;
+  window.openPresetGamePicker(_editingPresetGame, g => { _editingPresetGame = g; renderPresetGame(); });
+};
+window.clearPresetGame = function() { _editingPresetGame = null; renderPresetGame(); window.haptic(5); };
+// My Collection → game page → "Create preset room": a new preset with the game filled in
+window.openPresetForGame = function(game) {
+  if (!window.requireHostAccount()) return;
+  window.openVoicePresetEdit();
+  _editingPresetGame = { name: String(game.name || '').slice(0, 60), cid: game.cid || null, dbId: game.dbId || null };
+  _editingPresetDir = 'cw';
+  document.getElementById('voice-preset-name').value = _editingPresetGame.name.slice(0, 40);
+  const tag = document.querySelector('#voice-preset-edit-overlay .sv2-tag');
+  if (tag) tag.textContent = 'From My Collection';
+  renderPresetGame();
+};
 window.openVoicePresetEdit = function(id) {
   _editingVoicePresetId = id || null;
   const preset = id ? window.getVoicePresets().find(p=>p.id===id) : null;
@@ -840,9 +883,11 @@ window.openVoicePresetEdit = function(id) {
     _editingPresetAvatar = preset.profile.avatar || '';
     document.getElementById('voice-preset-player-name').value = preset.profile.name || '';
   } else {
-    _editingPresetColor = '';
-    _editingPresetAvatar = '';
-    document.getElementById('voice-preset-player-name').value = '';
+    // New preset: start from the player's own profile
+    const savedAv = getSavedAvatar();
+    _editingPresetColor = (window.getSavedColor && window.getSavedColor()) || '';
+    _editingPresetAvatar = savedAv || '';
+    document.getElementById('voice-preset-player-name').value = (window.getSavedName && window.getSavedName()) || '';
   }
   updatePresetEditColorBtn();
   updatePresetEditAvatarBtn();
@@ -864,6 +909,13 @@ window.openVoicePresetEdit = function(id) {
     // New preset — start with no features selected
     _editingPresetFeatures = { nudge: false, awards: false, timers: false, vp: false, rounds: false, undo: false, playerSkip: false };
   }
+  _editingPresetGame = preset && preset.boardGame && preset.boardGame.name ? preset.boardGame : null;
+  const tag = document.querySelector('#voice-preset-edit-overlay .sv2-tag');
+  if (tag) tag.textContent = 'Set it once, host it any night.';
+  renderPresetGame();
+  if (_editingPresetGame && window.skEnsureCollection) window.skEnsureCollection().then(renderPresetGame).catch(() => {});
+  const modal = document.querySelector('#voice-preset-edit-overlay .tools-modal');
+  if (modal) modal.scrollTop = 0;
   document.getElementById('voice-preset-edit-overlay').classList.add('show');
   setTimeout(window.updatePresetEditUI, 50);
 };
@@ -890,6 +942,7 @@ window.closeVoicePresetEdit = function() {
   _editingPresetFeatures = {};
   _editingPresetColor = '';
   _editingPresetAvatar = '';
+  _editingPresetGame = null;
 };
 window.updatePresetEditColorBtn = function updatePresetEditColorBtn() {
   const btn = document.getElementById('preset-color-btn');
@@ -944,6 +997,7 @@ window.saveCurrentVoicePreset = async function() {
     phrase: window.normalizePhrase(name),
     gameName: name,
     voiceEnabled: false,
+    boardGame: _editingPresetGame ? { name: _editingPresetGame.name, cid: _editingPresetGame.cid || null, dbId: _editingPresetGame.dbId || null } : null,
     profile: { name: playerName || window.getSavedName()||'', color: _editingPresetColor || window.getSavedColor()||'', avatar: _editingPresetAvatar || getSavedAvatar()||'👤' },
     turn: { turnMode: _editingPresetDir === 'both' ? 'classic' : 'classic', passDirection: _editingPresetDir, speedMode: '' },
     features: {
@@ -960,12 +1014,14 @@ window.saveCurrentVoicePreset = async function() {
   await window.saveVoicePreset(preset);
   closeVoicePresetEdit();
   renderVoicePresets();
+  window.dispatchEvent(new CustomEvent('sk-presets-changed'));
   window.showToast('Preset saved');
 };
 window.deleteVoicePresetConfirm = async function(id) {
   if (await window.showConfirm('Delete this preset?')) {
     await window.deleteVoicePreset(id);
     renderVoicePresets();
+    window.dispatchEvent(new CustomEvent('sk-presets-changed'));
   }
 };
 window.createRoomFromPresetId = async function(id) {
@@ -979,7 +1035,7 @@ async function createRoomFromPreset(preset) {
   if (preset.profile) {
     if (preset.profile.name) window.myName = preset.profile.name;
     if (preset.profile.color) window.myColor = preset.profile.color;
-    if (preset.profile.avatar) window.roomAvatarSelection = preset.profile.avatar;
+    if (preset.profile.avatar) set_roomAvatarSelection(preset.profile.avatar);
   }
   // Apply turn mode if preset has it
   if (preset.turn && preset.turn.turnMode) {
@@ -1023,7 +1079,15 @@ async function createRoomFromPreset(preset) {
     undo: typeof window.featureUndoEnabled !== 'undefined' ? window.featureUndoEnabled : false,
     playerSkip: typeof window.featurePlayerSkipEnabled !== 'undefined' ? window.featurePlayerSkipEnabled : false
   };
+  // v557: the preset's game is the room's game from the start. A game left over
+  // from "Play this tonight" must not replace it.
+  window._skPendingRoomGame = null;
+  const gameNote = document.getElementById('create-game-note');
+  if (gameNote) gameNote.remove();
+  const bg = preset.boardGame && preset.boardGame.name ? preset.boardGame : null;
+  const roomAvatar = (preset.profile && preset.profile.avatar) || getSavedAvatar() || '👤';
   await window.set(roomRef, {
+    boardGame: bg ? { name: bg.name, cid: bg.cid || null, dbId: bg.dbId || null, fromPreset: true } : null,
     host: window.myId,
     hostAuthUid: window.currentUser ? window.currentUser.uid : null,
     status: 'lobby',
@@ -1032,7 +1096,7 @@ async function createRoomFromPreset(preset) {
     features: features,
     currentRound: 0,
     buzzCurrentRound: 0, buzzPhase: '', buzzScores: {}, buzzTapOrder: {},
-    players: { [window.myId]: { name: window.myName, order: 0, joinedAt: Date.now(), color: window.myColor, avatar: window.roomAvatarSelectionvatarSelection || '👤', authUid: currentUser ? currentUser.uid : null } }
+    players: { [window.myId]: { name: window.myName, order: 0, joinedAt: Date.now(), color: window.myColor, avatar: roomAvatar, authUid: currentUser ? currentUser.uid : null } }
   });
   window.haptic(20);
   document.getElementById('display-code').textContent = window.roomCode;

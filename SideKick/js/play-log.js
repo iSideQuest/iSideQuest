@@ -280,6 +280,37 @@ export function renderRoomGame(room) {
   if (wl) { wl.style.display = roomGame ? '' : 'none'; wl.innerHTML = roomGame ? 'Tonight: <strong>' + esc(roomGame.name) + '</strong>' : ''; }
 }
 
+const gameMeta = g => [g.minPlayers && g.maxPlayers ? (g.minPlayers === g.maxPlayers ? g.minPlayers : g.minPlayers + '–' + g.maxPlayers) + ' players' : '', g.playTime ? g.playTime + (/[a-z]/i.test(String(g.playTime)) ? '' : 'm') : ''].filter(Boolean).join(' · ');
+
+// Preset editor: which game does this preset host? onPick gets { name, cid, dbId } or null.
+window.skEnsureCollection = ensureCollection;
+window.openPresetGamePicker = async function(current, onPick) {
+  try { await ensureCollection(); } catch {}
+  const all = (collectionState.games || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const isCur = g => !!current && (current.cid ? current.cid === g.id : norm(current.name) === norm(g.name));
+  const listHTML = q => {
+    const nq = norm(q);
+    let h = all.filter(g => !nq || norm(g.name).includes(nq)).slice(0, 60).map(g => '<button class="pl-pick-row' + (isCur(g) ? ' on' : '') + '" data-pl="pick" data-v="' + esc(g.id) + '"' + (isCur(g) ? ' aria-current="true"' : '') + '>' + miniCover(g)
+      + '<span class="pl-pick-text"><strong>' + esc(g.name) + '</strong><span>' + esc(gameMeta(g)) + '</span></span>' + (isCur(g) ? '<span class="pl-fit">✓</span>' : '') + '</button>').join('');
+    if (q.trim() && !all.some(g => norm(g.name) === nq)) h += '<button class="pl-pick-row pl-pick-other" data-pl="other"><span class="pl-mini pl-mini-plus" aria-hidden="true">+</span><span class="pl-pick-text"><strong>Use “' + esc(q.trim()) + '”</strong><span>A game that isn’t in your collection</span></span></button>';
+    return h || '<p class="lib-note pl-empty">Your collection is empty. Type the game’s name to use it.</p>';
+  };
+  openSheet('<button class="sk-x" data-pl="close" aria-label="Close">' + X_ICON + '</button>'
+    + '<h2 class="pl-title">Choose a game</h2><p class="pl-hint">From My Collection</p>'
+    + '<label class="pl-search"><span class="pl-sr">Search your games</span><input id="pl-search" type="search" placeholder="Search or type a game" autocomplete="off"></label>'
+    + '<div class="pl-pick-list" id="pl-pick-list">' + listHTML('') + '</div>'
+    + '<button class="pl-secondary" data-pl="none">No game, pick in the lobby</button>',
+  (act, v) => {
+    let game = null;
+    if (act === 'pick') { const g = all.find(x => x.id === v); if (!g) return; game = { name: String(g.name || '').slice(0, 60), cid: g.id, dbId: g.dbId || null }; }
+    else if (act === 'other') { const q = ((document.getElementById('pl-search') || {}).value || '').trim(); if (!q) return; game = { name: q.slice(0, 60), cid: null, dbId: null }; }
+    else if (act !== 'none') return;
+    closeSheet();
+    onPick(game);
+  },
+  e => { if (e.target.id === 'pl-search') document.getElementById('pl-pick-list').innerHTML = listHTML(e.target.value); });
+};
+
 window.openRoomGamePicker = async function() {
   if (!isHost || !db || !roomCode) return;
   try { await loadCollection(); } catch {}
@@ -292,7 +323,7 @@ window.openRoomGamePicker = async function() {
     const match = all.filter(g => !nq || norm(g.name).includes(nq));
     const ordered = match.filter(fits).concat(match.filter(g => !fits(g)));
     let h = ordered.slice(0, 60).map(g => '<button class="pl-pick-row" data-pl="pick" data-v="' + esc(g.id) + '">' + miniCover(g)
-      + '<span class="pl-pick-text"><strong>' + esc(g.name) + '</strong><span>' + esc([g.minPlayers && g.maxPlayers ? (g.minPlayers === g.maxPlayers ? g.minPlayers : g.minPlayers + '–' + g.maxPlayers) + ' players' : '', g.playTime ? g.playTime + 'm' : ''].filter(Boolean).join(' · ')) + '</span></span>'
+      + '<span class="pl-pick-text"><strong>' + esc(g.name) + '</strong><span>' + esc(gameMeta(g)) + '</span></span>'
       + (fits(g) ? '<span class="pl-fit">Fits ' + count + '</span>' : '') + '</button>').join('');
     if (q.trim() && !all.some(g => norm(g.name) === nq)) h += '<button class="pl-pick-row pl-pick-other" data-pl="other"><span class="pl-mini pl-mini-plus" aria-hidden="true">+</span><span class="pl-pick-text"><strong>Use “' + esc(q.trim()) + '”</strong><span>A game that isn’t in your collection</span></span></button>';
     if (!h) h = '<p class="lib-note pl-empty">' + (all.length ? 'No game by that name. Type the full name to use it anyway.' : 'Your collection is empty. Type the game’s name to use it.') + '</p>';

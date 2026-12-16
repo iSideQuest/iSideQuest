@@ -423,3 +423,15 @@ body.lib-open { overflow: hidden; }
 .lib-band-rate svg { width: 0.85em; height: 0.85em; fill: #f2c14e; flex: none; }
 @container (max-width: 129px) { .lib-band-type i { display: none; } }
 @container (max-width: 99px) { .lib-band-rate { gap: 1px; } .lib-band-type { letter-spacing: 0.05em; } }
+
+/* Game page: preset rooms for this game (v557) */
+#library .lib-preset-new { background: color-mix(in srgb, var(--accent, #7c5cbf) 20%, transparent); border: 1.5px solid var(--accent-light, #a07ee0); }
+.lib-presets { padding: 12px 14px 4px; border-radius: 18px; background: color-mix(in srgb, var(--accent, #7c5cbf) 20%, transparent); border: 1.5px solid var(--accent-light, #a07ee0); display: flex; flex-direction: column; gap: 10px; }
+.lib-preset-row { display: flex; align-items: center; gap: 12px; }
+#library .lib-preset-main { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: var(--text, #f0eeff); text-align: left; cursor: pointer; }
+.lib-preset-main .lib-lists-text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-preset-face { width: 42px; height: 42px; flex: none; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 22px; background: rgba(var(--ink, 255,255,255),0.1); }
+.lib-preset-face img { width: 84%; height: 84%; object-fit: contain; }
+#library .lib-preset-host { height: 44px; padding: 0 20px; flex: none; border: 0; border-radius: 22px; background: var(--accent, #7c5cbf); color: #fff; font-size: 15px; font-weight: 900; cursor: pointer; }
+#library .lib-preset-add { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; color: var(--accent-light, #b9a3ee); font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.lib-preset-add svg { width: 15px; height: 15px; }

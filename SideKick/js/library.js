@@ -355,6 +355,7 @@ async function onDragKey(e) {
 // ── Rendering ──
 function root() { return document.getElementById('library'); }
 const ICON = {
+  bolt: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>',
   back: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
   search: '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   plus: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -578,6 +579,30 @@ function renderFilters(count) {
     + '<button class="lib-primary" data-act="filters-close">' + (count === 1 ? 'Show 1 game' : 'Show ' + count + ' games') + '</button></section>';
 }
 
+// Preset rooms that host this game (v557). Presets live in profile-sync.js; tours.js edits and hosts them.
+function presetsFor(g) {
+  if (!window.currentUser || !window.getVoicePresets) return [];
+  const key = v => String(v || '').trim().toLowerCase();
+  return window.getVoicePresets().filter(p => {
+    const b = p && p.boardGame;
+    if (!b || !b.name) return false;
+    if (b.cid && games().some(x => x.id === b.cid)) return b.cid === g.id;
+    return (b.dbId && g.dbId && String(b.dbId) === String(g.dbId)) || key(b.name) === key(g.name);
+  });
+}
+function presetsHTML(g) {
+  const list = presetsFor(g);
+  if (!list.length) return '<button class="lib-lists-card lib-preset-new" data-act="preset-new"><span class="lib-lists-icon">' + ICON.bolt + '</span><span class="lib-lists-text"><strong>Create preset room</strong><span>Then host ' + esc(g.name) + ' in one tap</span></span>' + ICON.chevron + '</button>';
+  const DIR = { cw: 'Left', ccw: 'Right', both: 'Both ways' }, FEAT = { nudge: 'Nudge', awards: 'Awards', vp: 'Victory Points' };
+  return '<section class="lib-presets" aria-label="Preset rooms for ' + esc(g.name) + '">' + list.map(p => {
+    const prof = p.profile || {}, av = String(prof.avatar || '');
+    const sub = [prof.name, p.turn && DIR[p.turn.passDirection]].concat(Object.keys(FEAT).filter(k => p.features && p.features[k]).map(k => FEAT[k])).filter(Boolean).join(' · ');
+    return '<div class="lib-preset-row"><button class="lib-preset-main" data-act="preset-edit" data-v="' + esc(p.id) + '" aria-label="Edit preset ' + esc(p.name) + '"><span class="lib-preset-face"' + (prof.color ? ' style="background:' + esc(prof.color) + '"' : '') + '>'
+      + (window.isImageAvatar && window.isImageAvatar(av) ? '<img src="' + esc(av) + '" alt="">' : esc(av)) + '</span><span class="lib-lists-text"><strong>' + esc(p.name) + '</strong><span>' + esc(sub) + '</span></span></button>'
+      + '<button class="lib-preset-host" data-act="preset-host" data-v="' + esc(p.id) + '" aria-label="Host ' + esc(p.name) + '">Host</button></div>';
+  }).join('') + '<button class="lib-preset-add" data-act="preset-new">' + ICON.plus + 'New preset for ' + esc(g.name) + '</button></section>';
+}
+
 function renderGame() {
   const g = games().find(x => x.id === st.gameId);
   if (!g) { st.gameId = null; return ''; }
@@ -593,6 +618,7 @@ function renderGame() {
     + '<div class="lib-game-info"><h1>' + esc(g.name) + '</h1>' + ratingHTML(starsOf(g), 'game', true)
     + (tags.length ? '<div class="lib-tags">' + tags.slice(0, 4).map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') + '</div></div>';
   h += '<button class="lib-primary lib-play-btn" data-act="play-tonight">' + ICON.play + 'Play this tonight</button>';
+  h += presetsHTML(g);
   const inLists = listsWith(g.id).filter(l => l.kind !== 'fav');
   h += '<button class="lib-lists-card" data-act="save-sheet"><span class="lib-lists-icon">' + ICON.list + '</span><span class="lib-lists-text"><strong>' + (inLists.length ? 'In ' + inLists.map(l => esc(l.name)).join(', ') : 'Save to a list') + '</strong><span>' + (inLists.length ? 'Tap to change' : 'Top 10, or lists you make') + '</span></span>' + ICON.plus + '</button>';
   h += '<div class="lib-stats">'
@@ -1816,6 +1842,20 @@ async function onClick(e) {
       break;
     }
     case 'add-done': st.add = null; window._skPendingUPC = ''; st.view = 'shelf'; st.list = 'all'; st.page = 0; try { localStorage.setItem(PREF_KEY, 'shelf'); } catch {} saveSorts(); break;
+    case 'preset-new': {
+      const g = games().find(x => x.id === st.gameId);
+      if (!g || !window.openPresetForGame) return;
+      try { haptic(8); } catch {}
+      window.openPresetForGame({ name: g.name, cid: g.id, dbId: g.dbId || null });
+      return;
+    }
+    case 'preset-edit': if (window.openVoicePresetEdit) window.openVoicePresetEdit(v); return;
+    case 'preset-host': {
+      if (!window.createRoomFromPresetId) return;
+      closeLibrary();
+      window.createRoomFromPresetId(v);
+      return;
+    }
     case 'play-tonight': {
       const g = games().find(x => x.id === st.gameId);
       if (!g || !window.showCreateRoom) return;
@@ -1975,4 +2015,16 @@ window.closeLibrary = closeLibrary;
 setMiniCover(g => usesPhoto(g)
   ? '<span class="pl-mini" aria-hidden="true" style="background-image:url(\'' + String(g.photo).replace(/'/g, '%27') + '\')"></span>'
   : '<span class="pl-mini" aria-hidden="true" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '">' + esc(String(g.name || '?').slice(0, 1)) + '</span>');
+window.addEventListener('sk-presets-changed', () => { if (st.open && st.gameId && !st.edit) render(); });
+// A small cover with the game's name for a preset's { name, cid, dbId } (tours.js).
+// Falls back to a designed cover when the game isn't in the collection.
+window.skGameCover = (b, w) => {
+  const key = s => String(s || '').trim().toLowerCase();
+  const g = games().find(x => b.cid && x.id === b.cid) || games().find(x => b.dbId && x.dbId && String(x.dbId) === String(b.dbId)) || games().find(x => key(x.name) === key(b.name)) || { name: b.name };
+  const size = 'width:' + w + 'px;height:' + Math.round(w * 1.3) + 'px;';
+  if (usesPhoto(g)) return '<span class="sk-gcover" aria-hidden="true" style="' + size + 'background-image:url(\'' + String(g.photo).replace(/'/g, '%27') + '\')"></span>';
+  const longest = Math.max(1, ...String(g.name || '?').split(/\s+/).map(x => x.length));
+  const font = Math.max(6.5, Math.min(11, (w - 6) / (longest * 0.64)));
+  return '<span class="sk-gcover" aria-hidden="true" style="' + size + 'font-size:' + font.toFixed(1) + 'px;background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '"><span>' + esc(g.name || '?') + '</span></span>';
+};
 window.addEventListener('sk-plays-changed', () => { if (st.open && st.gameId && !st.edit) render(); });

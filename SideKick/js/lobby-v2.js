@@ -480,7 +480,7 @@ function drawChecklist(ps) {
     segBtn(go.querySelector('[data-lv2-act="game-vote"]'), picking ? 'Voting…' : 'Vote', !!picking, picking ? 'Vote running. Tap to open it' : 'Vote on a game');
     segBtn(go.querySelector('[data-lv2-act="game-skip"]'), skipped ? '✓ Skipped' : 'Skip', !!skipped, skipped ? 'No game, skipped' : 'Skip the game');
   }
-  tag('game', game || skipped ? 'ok' : 'opt', game || skipped ? '✓ set' : 'optional');
+  tag('game', game || skipped ? 'ok' : 'opt', game && room.boardGame.fromPreset ? 'From preset' : game || skipped ? '✓ set' : 'optional');
   // Who goes 1st (needed): the classic buttons keep their own handlers and .selected
   const spot = document.getElementById('first-opt-spot1'), rnd = document.getElementById('first-opt-random'), duel = document.getElementById('first-opt-duel');
   const on = o => firstPlayerOption === o;

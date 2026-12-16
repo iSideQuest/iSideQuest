@@ -210,9 +210,6 @@ body.sk-setup-v2 .sv2-pick-sm { width: auto !important; height: 2.75rem !importa
 .sv2-pick-sm .sv2-sw { width: 1rem; height: 1rem; border-width: 0; }
 .sv2-pick-sm .sv2-sw.empty { border-width: 2px; }
 .sv2-pick-sm .sv2-avimg, .sv2-pick-sm .sv2-avimg.empty { width: 1.5rem; height: 1.5rem; }
-body.sk-setup-v2 .sv2-pick-sm.sv2-pick-avatar { width: 2.75rem !important; padding: 0 !important; justify-content: center !important; border-radius: 50% !important; }
-.sv2-pick-sm.sv2-pick-avatar .sv2-pl { display: none; }
-.sv2-pick-sm.sv2-pick-color .sv2-main { max-width: 5.5rem; }
 body.sk-setup-v2 .sv2-pcard-2 > div:last-child { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem !important; }
 body.sk-setup-v2 .sv2-pcard-2 .dir-option { height: 2.75rem !important; padding: 0 !important; border-radius: 999px !important; background: var(--sv2-soft) !important; border: 1px solid var(--sv2-line) !important; box-shadow: none !important; transform: none !important; display: flex !important; align-items: center; justify-content: center; }
 body.sk-setup-v2 .sv2-pcard-2 .dir-option.selected { background: var(--sv2-tint) !important; border: 1.5px solid var(--sv2-tline) !important; }
@@ -257,3 +254,58 @@ body.sk-setup-v2 .sv2-head { margin-bottom: 1.25rem !important; }
 .sk-req-note { white-space: pre-line; color: #ff8a8a; font-size: 0.9375rem; font-weight: 700; line-height: 1.5; text-align: center; margin: 0.75rem 0 0.25rem; }
 body.light-mode .sk-req-note { color: #b3261e; }
 #host-name.sk-need, #join-name.sk-need, .color-picker-btn.sk-need, body.sk-setup-v2 .sv2-pick.sk-need { outline: 2px solid #e05555 !important; outline-offset: 1px; }
+
+/* v557: preset editor. Name on its own row, Color and Avatar as two equal labeled
+   pills under it, plus the preset's game. Title on the same line as the close button. */
+body.sk-setup-v2 .sv2-full .tools-modal { padding-top: 0.875rem !important; }
+body.sk-setup-v2 .sv2-full .sv2-title { font-size: 1.9375rem !important; min-height: 2.25rem; display: flex; align-items: center; justify-content: center; }
+body.sk-setup-v2 .sv2-full .sv2-head { margin-bottom: 0.5rem; }
+body.sk-setup-v2 .sv2-edit-preset .sv2-tag { margin: -0.625rem 2.75rem 0; min-height: 1.1rem; }
+body.sk-setup-v2 .sv2-edit-preset .tools-modal { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)) !important; }
+body.sk-setup-v2 .sv2-edit-preset .tools-modal > * { flex-shrink: 0; }
+body.sk-setup-v2 .sv2-edit-preset #voice-preset-name { height: 2.875rem !important; margin: 0 !important; }
+body.sk-setup-v2 .sv2-edit-preset .sv2-savebar { padding-top: 0; }
+.sv2-preset .sv2-pname strong { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere; }
+.sv2-preset .sv2-prow { gap: 0.625rem; }
+.sv2-preset .sv2-icon-btn + .sv2-icon-btn { margin-left: -0.25rem; }
+body.sk-setup-v2 .sv2-pcard-1 > div:not(.sv2-hide) { flex-wrap: wrap; }
+body.sk-setup-v2 .sv2-pcard-1 > div > div { flex: 1 1 0 !important; min-width: 0; align-items: stretch !important; }
+body.sk-setup-v2 .sv2-pcard-1 > div > div:last-child { flex: 1 0 100% !important; }
+body.sk-setup-v2 .sv2-pick-sm { width: 100% !important; height: 3.125rem !important; min-width: 0; padding: 0 0.625rem !important; gap: 0.5rem; justify-content: flex-start !important; }
+body.sk-setup-v2 .sv2-pick-sm .sv2-sw { width: 1.875rem; height: 1.875rem; }
+body.sk-setup-v2 .sv2-pick-sm .sv2-avimg { flex: 0 0 2.125rem !important; width: 2.125rem !important; height: 2.125rem !important; border-radius: 50%; overflow: hidden; background: var(--sv2-face, transparent); display: flex !important; align-items: center; justify-content: center; }
+body.sk-setup-v2 .sv2-pick-sm .sv2-avimg img { width: 84% !important; height: 84% !important; }
+body.sk-setup-v2 .sv2-pick-sm .sv2-pl { flex: 1; min-width: 0; overflow: hidden; gap: 0.0625rem; }
+body.sk-setup-v2 .sv2-pick-sm .sv2-main { font-size: 0.84375rem; letter-spacing: -0.01em; line-height: 1.2; }
+body.sk-setup-v2 .sv2-pick-sm .sv2-cap { font-size: 0.75rem; }
+body.sk-setup-v2 .sv2-pick-sm, body.sk-setup-v2 .sv2-pcard-2 .dir-option { font-family: Inter, system-ui, sans-serif; }
+.sv2-edit-preset .sv2-pcard { gap: 0.625rem; padding: 0.75rem !important; }
+.sv2-edit-preset .sv2-ch { gap: 0.5625rem; }
+.sv2-edit-preset .sv2-ch .sv2-badge { width: 1.5rem; height: 1.5rem; font-size: 0.8125rem; }
+.sv2-edit-preset .sv2-cht strong { font-size: 1rem; }
+.sv2-edit-preset .sv2-cht > span { display: none; }
+body.sk-setup-v2 #preset-features-grid .feature-card { height: 2.75rem; }
+
+/* The game row */
+.sv2-gameslot { display: flex; flex-direction: column; gap: 0.5625rem; }
+.sv2-gameslot .sv2-flabel span { letter-spacing: 0; font-weight: 600; text-transform: none; }
+.sv2-game { display: flex; align-items: center; box-sizing: border-box; min-height: 4.5rem; padding: 0.375rem 0.375rem 0.375rem 0.625rem; border-radius: 1.25rem; background: var(--sv2-soft); border: 1px solid var(--sv2-line); }
+.sv2-game.empty { border: 1px dashed var(--sv2-tline); padding-right: 0.875rem; }
+body.sk-setup-v2 .sv2-game button { margin: 0; padding: 0; border: 0; border-radius: 0.5rem; background: none; box-shadow: none; transform: none; color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; text-transform: none; letter-spacing: normal; cursor: pointer; }
+body.sk-setup-v2 .sv2-game .sv2-game-main { flex: 1; width: auto; min-width: 0; min-height: 3.5rem; display: flex; align-items: center; justify-content: flex-start; gap: 0.75rem; text-align: left; }
+body.sk-setup-v2 .sv2-game .sv2-game-x { width: 2.75rem; height: 2.75rem; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted, #a3a1bd); }
+.sv2-game-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
+.sv2-game-txt strong { font-size: 1rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv2-game-txt span { font-size: 0.78125rem; font-weight: 600; color: var(--muted, #a3a1bd); }
+.sv2-game-act { flex: none; display: flex; font-size: 0.8125rem; font-weight: 800; color: var(--sv2-acc); }
+.sv2-game-plus { width: 2.625rem; height: 3.375rem; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 0.5rem; background: var(--sv2-tint); color: var(--sv2-acc); }
+.sk-gcover { flex: none; box-sizing: border-box; padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background-size: cover; background-position: center; color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; font-family: Inter, system-ui, sans-serif; font-weight: 900; line-height: 1.08; letter-spacing: -0.02em; overflow: hidden; }
+.sk-gcover > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+
+/* Preset list: the game's cover with the player's face on its corner, and a game chip */
+.sv2-pgame { position: relative; flex: none; width: 3.625rem; height: 3.875rem; }
+.sv2-pgame .sk-gcover { align-items: flex-start; padding-top: 9px; }
+.sv2-pgame .sv2-face { position: absolute; right: 0; bottom: 0; width: 1.875rem; height: 1.875rem; font-size: 1rem; box-shadow: 0 0 0 3px var(--bg, #0a0a0f); background-color: var(--surface, #15141d); }
+.sv2-chips .game { max-width: 100%; box-sizing: border-box; gap: 0.3125rem; background: var(--sv2-tint); border-color: var(--sv2-tline); }
+.sv2-chips .game svg { flex: none; color: var(--sv2-acc); }
+.sv2-chips .game b { min-width: 0; font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

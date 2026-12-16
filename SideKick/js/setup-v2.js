@@ -93,6 +93,8 @@ function syncPick(btn, kind) {
       const txt = label ? label.textContent.replace(/\s+/g, ' ').trim() : '';
       const chosen = !!c;
       if (main) main.textContent = chosen ? txt : tr('sv2Choose', 'Choose');
+      // Preset editor: the avatar sits on the player's color
+      const card = btn.closest('.sv2-pcard'); if (card) card.style.setProperty('--sv2-face', c || 'transparent');
     } else {
       const img = label && label.querySelector('img');
       const box = btn.querySelector('.sv2-avimg');
@@ -316,13 +318,15 @@ function dressPresets() {
       title.after(tag);
       const fix = () => {
         if (title.querySelector('.sv2-acc')) return;
-        setTitle(title, /edit/i.test(title.textContent) ? tr('sv2EditPreset', 'Edit Preset') : tr('sv2SavePreset', 'Save Preset'));
+        setTitle(title, /edit/i.test(title.textContent) ? tr('sv2EditPreset', 'Edit Preset') : tr('sv2NewPreset', 'New Preset'));
       };
       new MutationObserver(fix).observe(title, { childList: true, characterData: true, subtree: true });
       fix();
     }
     const nameIn = $('voice-preset-name');
     if (nameIn) { nameIn.classList.add('sv2-input'); const l = nameIn.previousElementSibling; if (l && !l.matches('input')) l.classList.add('sv2-flabel'); }
+    // v557: the preset's game (tours.js renderPresetGame fills this)
+    if (nameIn && !$('preset-game-slot')) { const slot = el('div', 'sv2-gameslot'); slot.id = 'preset-game-slot'; nameIn.after(slot); }
     const boxes = modal ? [...modal.children].filter(c => c.querySelector && c.querySelector(':scope > .step-dots')) : [];
     boxes.forEach((box, i) => {
       box.classList.add('sv2-pcard', 'sv2-pcard-' + (i + 1));
@@ -346,7 +350,8 @@ function dressPresets() {
         const sw = el('span', kind === 'color' ? 'sv2-sw' : 'sv2-avimg');
         const pl = el('span', 'sv2-pl'); const main = el('span', 'sv2-main');
         if (label) pl.append(label);
-        pl.append(main);
+        const cap = el('span', 'sv2-cap'); cap.setAttribute('data-i18n', kind === 'color' ? 'sv2Color' : 'sv2Avatar'); cap.textContent = tr(kind === 'color' ? 'sv2Color' : 'sv2Avatar', kind === 'color' ? 'Color' : 'Avatar');
+        pl.append(cap, main);
         btn.textContent = ''; btn.append(sw, pl);
         const sync = () => syncPick(btn, kind);
         new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['style'] });
