@@ -117,3 +117,6 @@
 .awards-trophy-line { margin-top: 12px; font: 700 14px Inter, system-ui, sans-serif; color: #e0cfa8; }
 
 @media (prefers-reduced-motion: reduce) { #trophy-case.show, .dc-drop, #dc-card { animation: none; } .dc-stand { transition: none; } }
+
+/* Rivalry cups: names can be longer than a trophy's */
+.dc-cups .dc-plate strong { overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; padding: 0 4px; }

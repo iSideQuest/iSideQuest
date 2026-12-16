@@ -121,6 +121,7 @@ function renderList() {
     + '<div class="fr-title"><h1>Friends</h1><span>' + (friends.length ? friends.length + ' of ' + MAX_FRIENDS : 'Play with people you know') + '</span></div>'
     + '<button class="fr-icon" data-act="code" aria-label="My friend code">' + ICON.qr + '</button>'
     + '<button class="fr-icon fr-icon-accent" data-act="add" aria-label="Add a friend">' + ICON.plus + '</button></header>';
+  if (window.rivalryTabs) h += window.rivalryTabs('friends'); // Friends | Rivalries (rivalries.js)
   h += '<div class="fr-scroll">';
   if (hosting() && friends.length) h += '<div class="fr-banner"><strong>You are hosting room ' + esc(roomCode) + '</strong><span>Tap Invite to send a friend an invite.</span></div>';
 

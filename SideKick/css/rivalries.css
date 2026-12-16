@@ -1,0 +1,138 @@
+/* Rivalries (js/rivalries.js). Built on the fr-* classes of friends.css. */
+#rivalries-screen { position: fixed; inset: 0; z-index: 9560; /* just over #friends-screen */ display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; text-align: left; --dc-soft: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); }
+#rivalries-screen.show { display: block; }
+#rivalries-screen.alone { z-index: 9730; animation: lib-in 0.22s ease-out; } /* opened from a card or the Display Case */
+
+/* Undo app-wide button/input styles here (low priority) */
+:where(#rivalries-screen) button { width: auto; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; line-height: normal; box-shadow: none; text-transform: none; letter-spacing: normal; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#rivalries-screen button:hover:not(:disabled):not(:active) { transform: none; }
+#rivalries-screen button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+#rivalries-screen label { text-transform: none; letter-spacing: 0; margin: 0; }
+#rivalries-screen h1, #rivalries-screen h2, #rivalries-screen p { margin: 0; }
+#rivalries-screen .fr-primary, #rivalries-screen .fr-danger { color: #fff; }
+
+.rv-title { flex: 1; min-width: 0; text-align: center; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.12; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+.rv-gap { width: 44px; flex: none; }
+.rv-scroll { gap: 12px; }
+.rv-scroll > * { flex: none; }
+.rv-scroll > .fr-empty { flex: 1 0 auto; }
+.rv-soft { font-size: 13px; font-weight: 600; color: var(--dc-soft, #b9b7cf); }
+#rivalries-screen p.rv-soft { line-height: 1.4; }
+
+/* Switches: Friends | Rivalries, kind, play to */
+.rv-seg { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: rgba(var(--ink, 255,255,255),0.06); border: 1px solid rgba(var(--ink, 255,255,255),0.12); }
+.fr-head + .rv-seg { margin: 0 20px 10px; }
+#rivalries-screen .rv-seg button, #friends-screen .rv-seg button { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 22px; background: transparent; color: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); font: 800 14.5px Inter, system-ui, sans-serif; cursor: pointer; }
+#rivalries-screen .rv-seg button[aria-selected="true"], #friends-screen .rv-seg button[aria-selected="true"], #rivalries-screen .rv-seg button[aria-checked="true"] { background: var(--accent, #7c5cbf); color: #fff; }
+
+/* Faces */
+.rv-face { flex: none; box-sizing: border-box; width: var(--sz); height: var(--sz); border-radius: 50%; border: 3px solid var(--ring); background: color-mix(in srgb, var(--ring) 30%, var(--bg, #0a0a0f)); display: inline-flex; align-items: center; justify-content: center; overflow: hidden; font-size: calc(var(--sz) * 0.5); line-height: 1; }
+.rv-face img { width: 100% !important; height: 100% !important; }
+.rv-faces { display: inline-flex; flex: none; }
+.rv-faces > * + * { margin-left: calc(var(--sz) * -0.28); }
+.rv-more { width: var(--sz); height: var(--sz); border-radius: 50%; background: #3a3647; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
+
+/* Cards */
+.rv-card { border-radius: 22px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid rgba(var(--ink, 255,255,255),0.12); padding: 14px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+#rivalries-screen .rv-tap { width: 100%; padding: 14px; border-radius: 22px; border: 1px solid rgba(var(--ink, 255,255,255),0.12); background: rgba(var(--ink, 255,255,255),0.05); text-align: left; }
+#rivalries-screen .rv-tap:active { background: rgba(var(--ink, 255,255,255),0.09); }
+.rv-name { font-size: 17px; font-weight: 900; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.rv-foot { font-size: 13px; font-weight: 600; color: var(--dc-soft, #b9b7cf); }
+.rv-versus { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rv-versus-mid { justify-content: center; gap: 18px; }
+.rv-score { display: inline-flex; align-items: center; gap: 6px; font-size: 34px; letter-spacing: -0.04em; line-height: 1; }
+.rv-score b { font-weight: 900; }
+.rv-score i { font-style: normal; font-size: 0.5em; font-weight: 900; color: var(--dc-soft, #b9b7cf); }
+.rv-score-big { font-size: 42px; margin-bottom: 24px; }
+.rv-bar { display: flex; gap: 3px; height: 8px; border-radius: 99px; overflow: hidden; background: rgba(var(--ink, 255,255,255),0.1); }
+.rv-bar > span { min-width: 4px; border-radius: 3px; }
+.rv-places { display: flex; justify-content: space-around; }
+.rv-places > span { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rv-places b { font-size: 18px; font-weight: 900; line-height: 1; }
+.rv-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rv-card-head h2 { font-size: 16px; font-weight: 900; letter-spacing: -0.01em; }
+.rv-card-head span { font-size: 12.5px; font-weight: 600; color: var(--dc-soft, #b9b7cf); }
+.rv-empty-art .dc-art { width: 130px; }
+
+/* One rivalry */
+.rv-hero { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-top: 6px; }
+.rv-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.rv-side strong { max-width: 100%; min-height: 18px; font-size: 14px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+#rivalries-screen .rv-lead { text-align: center; font-size: 17px; font-weight: 900; letter-spacing: -0.01em; }
+#rivalries-screen .rv-lead-big { font-size: 26px; letter-spacing: -0.035em; }
+.rv-first { display: flex; justify-content: center; padding-top: 10px; }
+.rv-cup { flex-direction: row; align-items: center; gap: 14px; background: radial-gradient(80% 140% at 12% 0%, rgba(255,205,120,0.24), rgba(255,205,120,0) 70%), rgba(var(--ink, 255,255,255),0.05); }
+.rv-cup .dc-art { flex: none; width: 62px; }
+.rv-cup > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.rv-cup h2 { font-size: 15.5px; font-weight: 900; letter-spacing: -0.01em; line-height: 1.25; }
+.rv-cup p { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--dc-soft, #b9b7cf); }
+.rv-dots { display: flex; gap: 4px; }
+.rv-dots > span { flex: 1; height: 13px; border-radius: 5px; box-sizing: border-box; }
+.rv-dots > span:not(.on) { background: rgba(var(--ink, 255,255,255),0.07); border: 1px solid rgba(var(--ink, 255,255,255),0.16); }
+.rv-board { gap: 16px; }
+.rv-board > div, .rv-game, .rv-season { display: flex; align-items: center; gap: 12px; }
+.rv-board-text, .rv-game-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.rv-board-text > span:first-child, .rv-game-text > span:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; }
+.rv-board-text strong, .rv-game-text strong { font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-board-text b, .rv-game-text b { flex: none; font-weight: 900; white-space: nowrap; }
+#rivalries-screen .rv-brag { font-size: 14px; font-weight: 700; line-height: 1.4; }
+#rivalries-screen .rv-row { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; text-align: left; }
+.rv-row > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rv-row strong { font-size: 14.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-row .rv-soft { font-size: 12.5px; }
+.rv-row > .rv-soft { flex: none; }
+.rv-row.off strong { text-decoration: line-through; opacity: 0.65; }
+.rv-dash { flex: none; width: 30px; height: 30px; border-radius: 50%; box-sizing: border-box; border: 2px dashed rgba(var(--ink, 255,255,255),0.25); }
+#rivalries-screen .rv-tip, #rivalries-screen .rv-rule, #rivalries-screen .rv-note { text-align: center; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--dc-soft, #b9b7cf); text-wrap: balance; }
+.rv-season .dc-art { flex: none; width: 34px; }
+.rv-season > span { display: flex; flex-direction: column; gap: 1px; }
+.rv-season strong { font-size: 14.5px; font-weight: 800; }
+.rv-none { padding: 20px 16px; border-radius: 22px; border: 1px dashed rgba(var(--ink, 255,255,255),0.24); display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.rv-none strong { font-size: 16px; font-weight: 900; }
+.rv-none span { font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--dc-soft, #b9b7cf); text-wrap: balance; }
+.rv-sheet > button { width: 100%; }
+
+/* New rivalry */
+.rv-boxes { display: flex; align-items: center; gap: 8px; }
+.rv-boxes > strong { font-size: 15px; font-weight: 900; color: var(--dc-soft, #b9b7cf); }
+.rv-box { --c: var(--accent-light, #a07ee0); flex: 1; min-width: 0; min-height: 96px; box-sizing: border-box; padding: 8px 4px; border-radius: 20px; border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
+.rv-mini { width: 60px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rv-mini > span:last-child { max-width: 100%; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-plus { width: auto; font-size: 15px; font-weight: 900; }
+#rivalries-screen .rv-hint { text-align: center; font-size: 13.5px; font-weight: 600; color: var(--dc-soft, #b9b7cf); }
+.rv-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px 2px; max-height: 190px; overflow-y: auto; }
+#rivalries-screen .rv-pick button { min-width: 0; padding: 4px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rv-pick .rv-face { border-color: transparent; box-shadow: 0 0 0 2px rgba(var(--ink, 255,255,255),0.16); }
+.rv-pick button:not(.on) .rv-face { opacity: 0.55; }
+.rv-pick .on .rv-face { border-color: var(--c); box-shadow: none; }
+.rv-pick button > span:last-child { max-width: 100%; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-field { display: flex; flex-direction: column; gap: 6px; }
+.rv-field > span { font-size: 14.5px; font-weight: 800; color: var(--text, #f0eeff); }
+#rivalries-screen .rv-field input { width: 100%; box-sizing: border-box; height: 48px; margin: 0; padding: 0 16px; border-radius: 16px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid rgba(var(--ink, 255,255,255),0.16); color: var(--text, #f0eeff); font: 700 16px Inter, system-ui, sans-serif; text-align: left; box-shadow: none; }
+#rivalries-screen .rv-field input:focus { outline: none; border-color: var(--accent, #7c5cbf); box-shadow: 0 0 0 3px rgba(124,92,191,0.3); }
+#rivalries-screen .rv-field input::placeholder { color: var(--dc-soft, #b9b7cf); opacity: 0.75; }
+#rivalries-screen .rv-switch { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; text-align: left; }
+.rv-switch span { flex: 1; font-size: 14.5px; font-weight: 800; }
+.rv-switch i { position: relative; flex: none; width: 48px; height: 28px; border-radius: 14px; background: rgba(var(--ink, 255,255,255),0.22); transition: background 0.15s; }
+.rv-switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.rv-switch[aria-checked="true"] i { background: var(--accent, #7c5cbf); }
+.rv-switch[aria-checked="true"] i::after { left: 22px; }
+.rv-footer { flex: none; padding: 10px 20px 16px; display: flex; }
+.rv-footer .fr-primary { flex: 1; }
+
+/* Someone won the cup: always a dark room with one light */
+#rivalries-screen .rv-won { max-width: none; background: radial-gradient(80% 46% at 50% 32%, rgba(255,205,110,0.4), rgba(255,205,110,0) 76%), #0a0a0f; color: #f0eeff; }
+#rivalries-screen .rv-won .fr-icon { border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.07); }
+.rv-won-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 0 22px 16px; }
+.rv-won-mid .dc-drop { margin: 4px 0; }
+.rv-won-mid .dc-art { width: min(52vw, 28vh, 210px); }
+.rv-won-top { font-size: 15px; font-weight: 700; color: #e0cfa8; }
+.rv-won h1 { font-size: 36px; font-weight: 900; letter-spacing: -0.045em; line-height: 1.04; text-wrap: balance; overflow-wrap: anywhere; }
+#rivalries-screen .rv-won p { font-size: 14.5px; font-weight: 600; line-height: 1.45; color: #cfcbe0; text-wrap: balance; }
+.rv-won .rv-score i { color: #cfcbe0; }
+.rv-won .rv-footer { width: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box; }
+.rv-bit { position: absolute; width: 8px; height: 14px; border-radius: 2px; }
+#dc-card .rv-card-score { flex: none; font-size: 24px; font-weight: 900; letter-spacing: -0.04em; }
+
+@media (max-width: 380px) { .fr-head + .rv-seg { margin-left: 14px; margin-right: 14px; } .rv-footer { padding-left: 14px; padding-right: 14px; } }
+@media (prefers-reduced-motion: reduce) { #rivalries-screen.alone { animation: none; } .rv-switch i, .rv-switch i::after { transition: none; } }

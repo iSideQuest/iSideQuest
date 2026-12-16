@@ -50,6 +50,11 @@ const START_ORDER = ['most-time', 'played', 'wins', 'least-nudged', 'shelf', 'mo
 const levelOf = (t, n) => t.steps.filter(s => n >= s).length;
 const unitOf = t => t.unit || ['win', 'wins'];
 
+// Rivalry cups (v561): one for every rivalry played to 5 or 10 wins (rivalries.js)
+const cups = () => { try { return (window.rivalryCups && window.rivalryCups()) || []; } catch { return []; } };
+const cupMetal = c => (!c.won ? 'lock' : c.won >= 3 ? 'crystal' : 'gold');
+const cupLine = c => (c.won ? (c.won === 1 ? 'Won once' : 'Won ' + c.won + ' times') : c.have + ' of ' + plural(c.goal, 'win', 'wins'));
+
 // ── The drawings (viewBox 0 0 100 120, on a plinth) ──
 const METAL = {
   bronze: ['#5a2c14', '#c9783f', '#f6c79b', '#a8592a', '#4a220e', '#3a1a0a'],
@@ -71,7 +76,7 @@ const ART = {
   shield: ({ F, S, L, H, ink, lock }) => `<path ${S} stroke-width="6" stroke-linecap="round" d="M14 14l72 66M86 14L14 80M10 70l14 16M90 70L76 86"/><path ${F} stroke="${ink}" stroke-opacity="0.35" d="M50 14l27 9c0 32-6 50-27 65-21-15-27-33-27-65z"/><path ${L} stroke-width="2" d="M50 22l19 6c0 24-5 39-19 50-14-11-19-26-19-50z"/><path fill="${ink}" fill-opacity="0.65" d="M50 35l4.5 9 10 1.4-7.2 7 1.7 10L50 57.700l-9 4.7 1.7-10-7.2-7 10-1.400z"/><path ${H} d="M34 31l10-4c-4 12-5 24-3 36-5-9-7-20-7-32z"/>`,
 };
 let artN = 0;
-function trophySVG(art, metal) {
+export function trophySVG(art, metal) {
   const m = METAL[metal] || METAL.lock, lock = metal === 'lock', id = 'dcm' + (++artN), ink = m[5];
   const parts = {
     ink, lock,
@@ -205,6 +210,7 @@ function caseView() {
       : head('Display Case', 'close', 'Back', ICON.back, '<button type="button" class="dc-icon" data-act="arrange" aria-label="Arrange the shelves">' + ICON.arrange + '</button>'))
     + '<div class="dc-scroll"><div class="dc-cabinet' + (st.arrange ? ' arranging' : '') + '"><div class="dc-inner">'
     + [0, 3, 6].map(i => '<div class="dc-shelf"><span class="dc-lamp"></span><div class="dc-row">' + ids.slice(i, i + 3).map(spot).join('') + '</div></div>').join('')
+    + (st.arrange ? '' : cupShelves())
     + '</div></div>'
     + (st.arrange ? '<p class="dc-hint" role="status">' + (st.sel ? 'Now tap where ' + esc(byId(st.sel).name) + ' should go.' : 'Drag a trophy to a new spot, or tap two to swap them.') + '</p>'
       : '<div class="dc-sum"><strong>' + got + ' of ' + TROPHIES.length + ' trophies</strong><span>' + esc(note) + '</span></div>')
@@ -212,6 +218,15 @@ function caseView() {
     + (st.arrange ? '<button type="button" class="dc-main" data-act="arrange-done">Done</button>'
       : '<button type="button" class="dc-main" data-act="all">All trophies</button><button type="button" class="dc-icon dc-share" data-act="share" aria-label="Share my display case">' + ICON.share + '</button>')
     + '</footer></div>';
+}
+
+function cupShelves() {
+  const all = cups();
+  let h = '';
+  for (let i = 0; i < all.length; i += 3) {
+    h += '<div class="dc-shelf"><span class="dc-lamp"></span><div class="dc-row dc-cups">' + all.slice(i, i + 3).map(c => '<button type="button" class="dc-spot' + (c.won ? '' : ' locked') + '" data-act="cup" data-id="' + esc(c.id) + '"><span class="dc-stand">' + trophySVG('shield', cupMetal(c)) + '</span><span class="dc-plate"><strong>' + esc(c.name) + '</strong><span>' + esc(cupLine(c)) + '</span></span></button>').join('') + '</div></div>';
+  }
+  return h;
 }
 
 const shortStat = s => String(s || '').replace(/ total turn time$/, '').replace(/ (received|sent)$/, '');
@@ -256,7 +271,11 @@ function allView() {
   };
   return '<div class="dc-screen">' + head('All trophies', 'all-back', 'Back to the Display Case', ICON.back)
     + '<div class="dc-scroll"><h2 class="dc-h2">Won at the table</h2><p class="dc-under">Turn on Awards when you host. Time trophies also need Timers, nudge trophies need Nudge.</p><div class="dc-card dc-list">' + TROPHIES.filter(t => !t.milestone).map(item).join('') + '</div>'
-    + '<h2 class="dc-h2">Milestones</h2><div class="dc-card dc-list">' + TROPHIES.filter(t => t.milestone).map(item).join('') + '</div></div></div>';
+    + '<h2 class="dc-h2">Milestones</h2><div class="dc-card dc-list">' + TROPHIES.filter(t => t.milestone).map(item).join('') + '</div>'
+    + '<h2 class="dc-h2">Rivalry cups</h2>' + (cups().length
+      ? '<div class="dc-card dc-list">' + cups().map(c => '<button type="button" class="dc-item" data-act="cup" data-id="' + esc(c.id) + '">' + trophySVG('shield', cupMetal(c)) + '<span class="dc-item-text"><strong>' + esc(c.name) + '</strong><span>' + esc((c.won ? cupLine(c) + ' · ' : '') + 'this season ' + c.have + ' of ' + c.goal) + '</span></span>' + ICON.chevron + '</button>').join('') + '</div>'
+      : '<p class="dc-under">Start a rivalry in Friends and play to 5 or 10 wins. The winner gets a cup here.</p>')
+    + '</div></div>';
 }
 function momentView() {
   const m = st.moments[0], t = byId(m.id), n = t.steps[m.level - 1];
@@ -326,6 +345,7 @@ function onClick(e) {
     case 'all': st.view = 'all'; render(); focusOn('.dc-icon'); return;
     case 'open': st.from = 'all'; st.id = id; st.view = 'info'; render(); focusOn('.dc-icon'); return;
     case 'move': st.view = 'case'; st.arrange = true; st.sel = st.id; render(); return;
+    case 'cup': if (window.openRivalry) window.openRivalry(id); return;
     case 'share': shareCase(b); return;
     case 'moment-next': st.moments.shift(); haptic(15); render(); focusOn('.dc-main'); return;
     case 'spot':
@@ -391,7 +411,8 @@ function endDrag() {
 
 // ── Share the case as a picture ──────────────────────
 async function casePicture() {
-  const W = 1080, H = 1500, cv = document.createElement('canvas');
+  const won = cups().filter(c => c.won).slice(0, 3), rows = won.length ? 4 : 3;
+  const W = 1080, H = 1500 + (rows - 3) * 383, cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
   const fill = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
@@ -401,29 +422,31 @@ async function casePicture() {
   fill(0, 0, W, H, lin(0, 0, 0, H, '#1d1630', '#0a0a0f'));
   const who = (document.getElementById('profile-name') || {}).textContent || '';
   text(who && who !== 'Guest' ? who + '’s Display Case' : 'My Display Case', W / 2, 118, 62, 900, '#f0eeff', W - 100);
-  const X = 50, Y = 170, CW = W - 100, CH = 1210, SH = (CH - 60) / 3;
+  const X = 50, Y = 170, CW = W - 100, CH = 60 + rows * (1150 / 3), SH = 1150 / 3;
   round(X, Y, CW, CH, 56, lin(X, Y, X + CW, Y + CH, '#5b3b34', '#37221f', '#4d302a'));
   round(X + 30, Y + 30, CW - 60, CH - 60, 30, lin(0, Y, 0, Y + CH, '#251a2e', '#17111f'));
   const ids = order();
-  for (let i = 0; i < 9; i++) {
-    const r = Math.floor(i / 3), c = i % 3, t = byId(ids[i]), n = st.counts[t.id] || 0, lv = levelOf(t, n);
+  const items = ids.slice(0, 9).map(id => { const t = byId(id), n = st.counts[id] || 0, lv = levelOf(t, n); return { art: t.art, metal: LEVELS[lv], name: t.name, line: subLine(t, n), lv }; })
+    .concat(won.map(c => ({ art: 'shield', metal: cupMetal(c), name: c.name, line: cupLine(c), lv: 1 })));
+  for (let i = 0; i < items.length; i++) {
+    const r = Math.floor(i / 3), c = i % 3, t = items[i], lv = t.lv;
     const sy = Y + 30 + r * SH, sx = X + 30, sw = CW - 60, cx = sx + sw * (c + 0.5) / 3;
     if (!c) {
       const glow = g.createRadialGradient(W / 2, sy, 10, W / 2, sy, sw * 0.46);
       glow.addColorStop(0, 'rgba(255,219,150,0.42)'); glow.addColorStop(1, 'rgba(255,219,150,0)');
       g.save(); g.beginPath(); g.rect(sx, sy, sw, SH); g.clip(); fill(sx, sy, sw, SH, glow); g.restore();
       fill(sx + sw * 0.24, sy, sw * 0.52, 8, '#ffe9bd');
-      fill(sx, sy + SH - 92, sw, 92 - (r === 2 ? 12 : 0), 'rgba(0,0,0,0.3)');
+      fill(sx, sy + SH - 92, sw, 92 - (r === rows - 1 ? 12 : 0), 'rgba(0,0,0,0.3)');
       fill(sx, sy + SH - 104, sw, 12, lin(0, sy + SH - 104, 0, sy + SH - 92, 'rgba(214,240,255,0.85)', 'rgba(150,190,220,0.3)'));
     }
     const img = new Image();
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(trophySVG(t.art, LEVELS[lv]).replace('width="100" height="120"', 'width="500" height="600"'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(trophySVG(t.art, t.metal).replace('width="100" height="120"', 'width="500" height="600"'));
     await new Promise((ok, no) => { img.onload = ok; img.onerror = no; });
     g.drawImage(img, cx - 105, sy + SH - 104 - 248, 210, 252);
     text(t.name, cx, sy + SH - 54, 30, 800, lv ? '#fff4dc' : '#b3aec4', sw / 3 - 14);
-    text(subLine(t, n), cx, sy + SH - 20, 25, 600, lv ? '#d5c3a4' : '#a09bb2', sw / 3 - 14);
+    text(t.line, cx, sy + SH - 20, 25, 600, lv ? '#d5c3a4' : '#a09bb2', sw / 3 - 14);
   }
-  text('SideKick', W / 2, 1452, 40, 900, '#a58be8');
+  text('SideKick', W / 2, H - 48, 40, 900, '#a58be8');
   return new Promise((ok, no) => cv.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png'));
 }
 async function shareCase(btn) {
@@ -471,8 +494,9 @@ function check(id, before, after) {
 const shown = id => { const el = document.getElementById(id); return !!(el && el.classList.contains('show')); };
 let cardTimer = 0, hideTimer = 0, cardUid = '';
 // Not during the ceremony, a turn, or while adding games
-function quiet() {
-  if (['awards-reveal', 'awards-standby', 'vp-standby', 'vp-rankings', 'library', 'trophy-case', 'app-dialog-overlay'].some(shown)) return false;
+export function gameIsQuiet() {
+  if (document.getElementById('dc-card')) return false; // one card at a time
+  if (['rivalries-screen', 'awards-reveal', 'awards-standby', 'vp-standby', 'vp-rankings', 'library', 'trophy-case', 'app-dialog-overlay'].some(shown)) return false;
   return shown('awards-gameover') || !document.body.classList.contains('in-game');
 }
 function waitForCard() {
@@ -480,7 +504,7 @@ function waitForCard() {
   cardUid = myUid();
   cardTimer = setInterval(() => {
     if (cardUid !== myUid() || !readJSON(pendingKey(), []).length) { clearInterval(cardTimer); cardTimer = 0; return; }
-    if (!quiet()) return;
+    if (!gameIsQuiet()) return;
     clearInterval(cardTimer); cardTimer = 0;
     showCard();
   }, 900);
