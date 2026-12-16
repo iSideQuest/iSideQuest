@@ -316,12 +316,10 @@ export async function sendFriendRequest(rawCode) {
     if (existing && existing.status === 'accepted') return { ok: false, message: t('alreadyFriends'), tone: 'warn', uid: targetUid };
     if (existing && existing.status === 'pending' && existing.sentBy === currentUser.uid) return { ok: false, message: t('requestAlreadyPending'), tone: 'warn', uid: targetUid };
     // They already asked you: accepting is what they want
-    if (existing && existing.status === 'pending') { await window.acceptFriend(targetUid); return { ok: true, accepted: true, message: '', tone: 'ok', uid: targetUid }; }
+    if (existing && existing.status === 'pending') { if (!await window.acceptFriend(targetUid)) return { ok: false, message: t('errorOccurred'), tone: 'error' }; return { ok: true, accepted: true, message: '', tone: 'ok', uid: targetUid }; }
     const acceptedCount = Object.values(friendsData).filter(v => v && v.status === 'accepted').length;
     if (acceptedCount >= MAX_FRIENDS) return { ok: false, message: t('maxFriendsReached'), tone: 'error' };
-    const targetSnap = await get(ref(db, friendsPath(targetUid)));
-    const targetAcceptedCount = Object.values(targetSnap.val() || {}).filter(v => v && v.status === 'accepted').length;
-    if (targetAcceptedCount >= MAX_FRIENDS) return { ok: false, message: t('friendListFull'), tone: 'error' };
+    // Nobody can read another player's friends list (v562): if theirs is full, they see that when they accept
     const rec = { status: 'pending', addedAt: Date.now(), sentBy: currentUser.uid };
     const updates = {};
     updates[friendPath(currentUser.uid, targetUid)] = rec;
@@ -348,11 +346,7 @@ window.addFriendByCode = async function() {
     const targetUid = snap.val();
     if (targetUid === currentUser.uid) { statusEl.textContent = t('cannotAddSelf'); statusEl.style.color = '#ff5c5c'; return; }
     const acceptedCount = Object.values(friendsData).filter(v => v && v.status === 'accepted').length;
-    const targetSnap = await get(ref(db, friendsPath(targetUid)));
-    const targetFriends = targetSnap.val() || {};
-    const targetAcceptedCount = Object.values(targetFriends).filter(v => v && v.status === 'accepted').length;
     if (acceptedCount >= MAX_FRIENDS) { statusEl.textContent = t('maxFriendsReached'); statusEl.style.color = '#ff5c5c'; return; }
-    if (targetAcceptedCount >= MAX_FRIENDS) { statusEl.textContent = t('friendListFull'); statusEl.style.color = '#ff5c5c'; return; }
     if (friendsData[targetUid] && friendsData[targetUid].status === 'accepted') { statusEl.textContent = t('alreadyFriends'); statusEl.style.color = '#f59e0b'; return; }
     if (friendsData[targetUid] && friendsData[targetUid].status === 'pending' && friendsData[targetUid].sentBy === currentUser.uid) { statusEl.textContent = t('requestAlreadyPending'); statusEl.style.color = '#f59e0b'; return; }
     const updates = {};
@@ -369,8 +363,13 @@ window.addFriendByCode = async function() {
   } catch (e) { statusEl.textContent = t('errorOccurred'); statusEl.style.color = '#ff5c5c'; }
 };
 
+// Only the person who was asked can accept (database rules). Returns true when it worked.
 window.acceptFriend = async function(friendUid) {
-  if (!db || !currentUser) return;
+  if (!db || !currentUser) return false;
+  if (Object.values(friendsData).filter(v => v && v.status === 'accepted').length >= MAX_FRIENDS) {
+    if (window.showAlert) window.showAlert(t('maxFriendsReached'));
+    return false;
+  }
   try {
     const updates = {};
     updates[friendPath(currentUser.uid, friendUid) + '/status'] = 'accepted';
@@ -380,7 +379,11 @@ window.acceptFriend = async function(friendUid) {
     saveFriendsLocal(friendsData);
     renderFriendsList();
     renderPendingRequests();
-  } catch (e) {}
+    return true;
+  } catch (e) {
+    if (window.showAlert) window.showAlert(t('errorOccurred'));
+    return false;
+  }
 };
 
 window.declineFriend = async function(friendUid) {
@@ -722,6 +725,10 @@ function startFriendProfileListeners() {
         if (inviteOverlayVisible) renderInviteFriendsList();
         // Also refresh lobby name matching if needed
       }
+    }, () => {
+      // Not allowed yet (your request is still waiting). Forget it, so their
+      // profile loads as soon as they accept instead of after a restart.
+      _friendProfileUnsubs.delete(uid);
     });
     _friendProfileUnsubs.set(uid, unsub);
   });
