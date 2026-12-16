@@ -3,6 +3,7 @@
 import { playBuzzerSound } from './sound.js?v=346';
 import { ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
+import { drawDie, isDie, stopThrow, throwDie } from './dice-throw.js';
 import { isCustomKbEnabled } from './keyboard.js';
 import { db, esc, isHost, localPlayers, roomCode } from './main.js';
 
@@ -41,6 +42,13 @@ let _revealTimer = null;
 window.showSharedReveal = function(text, sub, sr) {
   const overlay = document.getElementById('shared-reveal-overlay');
   if (!overlay) return;
+  // The host rolled a die: throw the same one here
+  if (sr && sr.die && isDie(Number(sr.die), Number(text))) {
+    if (_revealTimer) clearTimeout(_revealTimer);
+    overlay.style.display = 'none';
+    throwDie(Number(sr.die), Number(text), { who: sub || '', hold: 900 });
+    return;
+  }
   const textEl = document.getElementById('shared-reveal-text');
   document.getElementById('shared-reveal-sub').textContent = sub || '';
   textEl.innerHTML = '';
@@ -172,10 +180,14 @@ window.openTool = function(toolId) {
 // ── RANDOM NUMBER TOOL ───────────────────────────
 window.openRngOverlay = function() {
   document.getElementById('rng-result-value').textContent = '—';
-  document.getElementById('rng-result-sub').textContent = 'Pick a range or roll a die';
+  document.getElementById('rng-result-sub').textContent = 'Roll a die or pick from a range';
   document.getElementById('rng-overlay').classList.add('show');
+  const paint = () => document.querySelectorAll('#rng-overlay [data-die]').forEach(b => drawDie(b.querySelector('canvas'), Number(b.dataset.die)));
+  paint();
+  try { document.fonts.load('900 40px Inter').then(paint).catch(() => {}); } catch {}
 };
 window.closeRngOverlay = function() {
+  stopThrow();
   document.getElementById('rng-overlay').classList.remove('show');
   backToToolsIfHome();
 };
@@ -197,9 +209,13 @@ window.rollRangeNumber = function() {
 
 window.rollDie = function(sides) {
   const result = Math.floor(Math.random() * sides) + 1;
-  document.getElementById('rng-result-value').textContent = result;
-  document.getElementById('rng-result-sub').textContent = `d${sides} roll`;
-  broadcastSharedReveal(result, `d${sides} roll`);
+  const value = document.getElementById('rng-result-value'), sub = document.getElementById('rng-result-sub');
+  const btns = document.querySelectorAll('#rng-overlay .dice-btn, #rng-overlay .skc-primary');
+  const show = () => { value.textContent = result; sub.textContent = `d${sides} roll`; };
+  value.textContent = sub.textContent = ' '; // the number pops up under the die, then here
+  btns.forEach(b => { b.disabled = true; }); // one throw at a time
+  throwDie(sides, result, { onDone: () => { show(); btns.forEach(b => { b.disabled = false; }); } });
+  broadcastSharedReveal(result, `d${sides} roll`, { die: sides });
 };
 
 // ── TIMER TOOL ───────────────────────────────────

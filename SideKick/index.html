@@ -46,6 +46,7 @@
 <link rel="stylesheet" href="css/turn-dial.css">
 <link rel="stylesheet" href="css/square-table.css">
 <link rel="stylesheet" href="css/host-handoff.css">
+<link rel="stylesheet" href="css/dice-throw.css">
 <script type="module" src="js/setup-v2.js"></script>
 <script type="module" src="js/themes-plus.js"></script>
 </head>
@@ -1733,33 +1734,29 @@
 <!--  RANDOM NUMBER TOOL OVERLAY                 -->
 <!-- ═══════════════════════════════════════════ -->
 <div class="rng-overlay" id="rng-overlay">
-  <div class="sk-has-x rng-modal">
+  <div class="sk-has-x rng-modal skc-card" role="dialog" aria-label="Random Number">
     <button type="button" class="sk-x" onclick="closeRngOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="rng-modal-title">🎲 Random Number</div>
-
-    <div class="rng-section-label">Number Range</div>
-    <div class="rng-range-row">
-      <input type="number" id="rng-min" value="1" step="1">
-      <span>to</span>
-      <input type="number" id="rng-max" value="100" step="1">
-    </div>
-    <button class="btn-primary btn-sm" style="width:100%;" onclick="rollRangeNumber()">Pick a Number</button>
-
-    <div class="rng-section-label">Roll a Die</div>
+    <div class="skc-head"><h2>Random Number</h2></div>
+    <div class="skc-label">Roll a die</div>
     <div class="dice-grid">
-      <button class="dice-btn" onclick="rollDie(4)">d4</button>
-      <button class="dice-btn" onclick="rollDie(6)">d6</button>
-      <button class="dice-btn" onclick="rollDie(8)">d8</button>
-      <button class="dice-btn" onclick="rollDie(10)">d10</button>
-      <button class="dice-btn" onclick="rollDie(12)">d12</button>
-      <button class="dice-btn" onclick="rollDie(20)">d20</button>
+      <button type="button" class="dice-btn" data-die="4" onclick="rollDie(4)" aria-label="Roll a d4"><canvas width="186" height="186" aria-hidden="true"></canvas>d4</button>
+      <button type="button" class="dice-btn" data-die="6" onclick="rollDie(6)" aria-label="Roll a d6"><canvas width="186" height="186" aria-hidden="true"></canvas>d6</button>
+      <button type="button" class="dice-btn" data-die="8" onclick="rollDie(8)" aria-label="Roll a d8"><canvas width="186" height="186" aria-hidden="true"></canvas>d8</button>
+      <button type="button" class="dice-btn" data-die="10" onclick="rollDie(10)" aria-label="Roll a d10"><canvas width="186" height="186" aria-hidden="true"></canvas>d10</button>
+      <button type="button" class="dice-btn" data-die="12" onclick="rollDie(12)" aria-label="Roll a d12"><canvas width="186" height="186" aria-hidden="true"></canvas>d12</button>
+      <button type="button" class="dice-btn" data-die="20" onclick="rollDie(20)" aria-label="Roll a d20"><canvas width="186" height="186" aria-hidden="true"></canvas>d20</button>
     </div>
-
-    <div class="rng-result" id="rng-result">
+    <div class="rng-result" id="rng-result" role="status" aria-live="polite">
       <div class="rng-result-value" id="rng-result-value">—</div>
-      <div class="rng-result-sub" id="rng-result-sub">Pick a range or roll a die</div>
+      <div class="rng-result-sub" id="rng-result-sub">Roll a die or pick from a range</div>
     </div>
-
+    <div class="skc-label">Number range</div>
+    <div class="rng-range-row">
+      <input type="number" class="skc-field" id="rng-min" value="1" step="1" aria-label="Lowest number">
+      <span>to</span>
+      <input type="number" class="skc-field" id="rng-max" value="100" step="1" aria-label="Highest number">
+    </div>
+    <button type="button" class="skc-primary" onclick="rollRangeNumber()">Pick a number</button>
   </div>
 </div>
 
@@ -2592,18 +2589,18 @@ if ('serviceWorker' in navigator) {
     <div id="invite-friends-list" style="margin-bottom:0.8rem;"></div>
   </div>
 </div>
-<div class="tools-overlay" id="tools-overlay">
-  <div class="sk-has-x tools-modal" style="text-align:center;">
+<div class="tools-overlay skc-layer" id="tools-overlay" onclick="if(event.target===this)closeToolsOverlay()">
+  <div class="sk-has-x skc-card" role="dialog" aria-label="Tools">
     <button type="button" class="sk-x" onclick="closeToolsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="tools-modal-title">Tools</div>
-    <button class="tool-list-btn" onclick="openTool('timers')">Timers</button>
-    <button class="tool-list-btn" onclick="openTool('rng')">Random Number</button>
-    <button class="tool-list-btn" onclick="openTool('picker')">Player Picker</button>
-
-    <button class="tool-list-btn" onclick="openSpeedRoundFromTool()">Speed Round</button>
-    <button class="tool-list-btn" onclick="openTool('score')">Score Tracker</button>
-    <button class="tool-list-btn" onclick="openGameNotes()"><span data-i18n="gameNotes">📝 Game Notes</span></button>
-
+    <div class="skc-head"><h2>Tools</h2><div class="skc-sub">Handy extras for any game</div></div>
+    <div class="skc-tools">
+      <button type="button" class="skc-tool" onclick="openTool('timers')"><span class="skc-tool-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5"/></svg></span><span class="skc-tool-text"><strong>Timers</strong><span>Countdown and stopwatch</span></span><svg class="skc-tool-go" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="skc-tool" onclick="openTool('rng')"><span class="skc-tool-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8.5 4.800v9.400L12 21.5l-8.5-4.800V7.300z"/><path d="M12 7l5 8.5H7zM12 2.5V7M3.5 16.700L7 15.5M20.5 16.700L17 15.5"/></svg></span><span class="skc-tool-text"><strong>Random Number</strong><span>Roll dice or pick from a range</span></span><svg class="skc-tool-go" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="skc-tool" onclick="openTool('picker')"><span class="skc-tool-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.600 2.800-6 6.5-6 1.400 0 2.600.3 3.700.9"/><path d="M15 17.5l2.5 2.5 4.5-5"/></svg></span><span class="skc-tool-text"><strong>Player Picker</strong><span>Pick a player or make teams</span></span><svg class="skc-tool-go" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="skc-tool" onclick="openSpeedRoundFromTool()"><span class="skc-tool-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span><span class="skc-tool-text"><strong>Speed Round</strong><span>Tap fastest to score</span></span><svg class="skc-tool-go" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="skc-tool" onclick="openTool('score')"><span class="skc-tool-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg></span><span class="skc-tool-text"><strong>Score Tracker</strong><span>Keep points for everyone</span></span><svg class="skc-tool-go" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="skc-tool" onclick="openGameNotes()"><span class="skc-tool-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14.5 3v4.5H19M9.5 12h6M9.5 16h4"/></svg></span><span class="skc-tool-text"><strong data-i18n="gameNotes">Game Notes</strong><span>House rules and reminders</span></span><svg class="skc-tool-go" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
   </div>
 </div>
 <div class="themes-overlay" id="themes-overlay">

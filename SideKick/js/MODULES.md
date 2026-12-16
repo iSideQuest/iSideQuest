@@ -30,6 +30,7 @@ When something breaks, find the feature below and open only that file.
 | `game-notes.js` | Game notes |
 | `friends.js` | Friends, friend codes/QR, invites, friend profiles, friend-request popups |
 | `friends-screen.js` | Full-screen Friends UI: list, requests, add by code/QR, friend profile with their shelf (uses `coverHTML` from library.js). Styles in `css/friends.css`. friends.js keeps data, listeners and Firebase writes and calls the screen through `registerFriendsScreen`. v540: `openFriendsScreen({ invite: true })` shows the **Invite friends** view (used by the lobby's Invite Friends; `USE_INVITE_SCREEN` in friends.js switches back to the old pop-up) |
+| `dice-throw.js` (+ `css/dice-throw.css`) | v558: the 3D die (d4–d20, drawn on a canvas) thrown by Tools → Random Number, on the host's phone and on every player's phone in a room (`sharedReveal.die`). `throwDie`, `drawDie`, `stopThrow`. The CSS also styles the Tools menu and the Random Number pop-up |
 | `lists-store.js` | Favorites, Top 10 and custom game lists. Private lists sync to `privatePhotos/<uid>/_lists` (owner-only), lists shown on the profile to `users/<uid>/lists` (friends can read). Used by library.js and friends-screen.js |
 | `lobby-render.js` | Lobby list and wheel rendering |
 | `scrollbars.js` | Custom side scrollbars, listener cleanup |

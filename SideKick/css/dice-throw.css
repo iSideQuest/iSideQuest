@@ -1,0 +1,54 @@
+/* dice-throw.css — the 3D die throw (js/dice-throw.js) and the Tools menu /
+   Random Number pop-up in the sheets.css card style (v558). */
+
+/* ── The throw (above every pop-up, never takes taps) ── */
+#dice-throw { --dt: min(200px, 52vw); position: fixed; inset: 0; z-index: 9720; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity 0.18s, visibility 0s 0.18s; }
+#dice-throw.show { visibility: visible; opacity: 1; transition: none; }
+.dt-dim { position: absolute; inset: 0; background: rgba(5,5,8,0.62); opacity: 0; transition: opacity 0.25s; }
+#dice-throw.show .dt-dim { opacity: 1; }
+.dt-who { position: absolute; left: 0; right: 0; top: calc(4.5rem + env(safe-area-inset-top, 0px)); text-align: center; font: 800 13px/1 Inter, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.85); }
+.dt-stage { position: absolute; left: 50%; top: 42%; width: 0; height: 0; }
+.dt-shadow { position: absolute; left: calc(var(--dt) * -0.34); top: calc(var(--dt) * 0.36); width: calc(var(--dt) * 0.68); height: 26px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,0.75), rgba(0,0,0,0) 70%); opacity: 0; }
+.dt-fly { position: absolute; left: calc(var(--dt) / -2); top: calc(var(--dt) / -2); width: var(--dt); height: var(--dt); }
+.dt-die { display: block; width: var(--dt); height: var(--dt); }
+.dt-fly.go { animation: dt-left 1.15s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
+#dice-throw.from-right .dt-fly.go { animation-name: dt-right; }
+.dt-shadow.go { animation: dt-shadow 1.15s ease-out both; }
+.dt-pop { position: absolute; left: -120px; width: 240px; top: calc(var(--dt) * 0.5 + 6px); text-align: center; font: 900 56px/1 Inter, system-ui, sans-serif; letter-spacing: -0.02em; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,0.6); opacity: 0; }
+#dice-throw.landed .dt-pop { animation: dt-pop 0.35s ease-out forwards; }
+@keyframes dt-left { 0% { transform: translate(-150px, 330px) scale(0.42); } 38% { transform: translate(30px, -70px) scale(1.08); } 58% { transform: translate(-6px, 14px) scale(0.96); } 74% { transform: translate(4px, -14px) scale(1.03); } 88% { transform: translate(0, 4px) scale(0.99); } 100% { transform: none; } }
+@keyframes dt-right { 0% { transform: translate(150px, 330px) scale(0.42); } 38% { transform: translate(-30px, -70px) scale(1.08); } 58% { transform: translate(6px, 14px) scale(0.96); } 74% { transform: translate(-4px, -14px) scale(1.03); } 88% { transform: translate(0, 4px) scale(0.99); } 100% { transform: none; } }
+@keyframes dt-shadow { 0% { transform: scale(0.3); opacity: 0; } 38% { transform: scale(0.6); opacity: 0.25; } 58% { transform: scale(1.05); opacity: 0.55; } 74% { transform: scale(0.85); opacity: 0.4; } 100% { transform: scale(1); opacity: 0.55; } }
+@keyframes dt-pop { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dt-fly.go, .dt-shadow.go { animation-duration: 0.01s !important; } }
+
+/* ── Tools menu ── */
+.skc-tools { display: flex; flex-direction: column; gap: 8px; }
+.skc-card .skc-tool { width: 100%; min-height: 66px; box-sizing: border-box; padding: 10px 14px 10px 10px; border-radius: 20px; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer; transition: transform 0.12s, border-color 0.15s; }
+.skc-card .skc-tool:hover { border-color: color-mix(in srgb, var(--accent, #7c5cbf) 60%, transparent); }
+.skc-card .skc-tool:active { transform: scale(0.98); }
+.skc-tool-ic { width: 46px; height: 46px; flex: none; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent, #7c5cbf) 22%, transparent); color: var(--accent-light, #b9a3ee); }
+body.light-mode:not(.in-game) .skc-tool-ic { color: var(--accent, #7c5cbf); }
+.skc-tool-ic svg { width: 24px; height: 24px; }
+.skc-tool-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.skc-tool-text strong { font-size: 16px; font-weight: 900; line-height: 1.2; }
+.skc-tool-text > span { font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--muted, #9c9ab8); }
+.skc-tool-go { flex: none; width: 18px; height: 18px; color: var(--muted, #9c9ab8); }
+
+/* ── Random Number ── */
+.rng-overlay { background: rgba(0,0,0,0.66); padding: 20px; box-sizing: border-box; }
+.rng-modal.skc-card { width: 100%; padding: 14px 16px 18px; gap: 12px; }
+.rng-modal .skc-label { margin: 2px 4px -4px; }
+.rng-modal .rng-range-row { gap: 10px; }
+.rng-modal.skc-card input.skc-field { flex: 1; min-width: 0; height: 52px; text-align: center; }
+.rng-modal .skc-primary { height: 50px; font-size: 16px; }
+.rng-modal .dice-grid { gap: 8px; }
+.rng-modal.skc-card .dice-btn { height: 88px; padding: 0 0 8px; border-radius: 18px; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-size: 14px; font-weight: 900; line-height: 1; }
+.rng-modal .dice-btn canvas { width: 62px; height: 62px; display: block; }
+.rng-modal .dice-btn:disabled { opacity: 0.55; cursor: default; }
+.rng-modal .rng-result { margin: 0; min-height: 84px; padding: 10px; box-sizing: border-box; border-radius: 18px; border: 1px solid var(--skc-line); background: color-mix(in srgb, var(--accent, #7c5cbf) 14%, transparent); }
+.rng-modal .rng-result-value { font: 900 40px/1 Inter, system-ui, sans-serif; letter-spacing: -0.02em; color: var(--text, #f0eeff); }
+.rng-modal .rng-result-sub { margin-top: 5px; font-size: 13px; font-weight: 600; color: var(--muted, #9c9ab8); }
+.rng-modal.skc-card > * { flex: none; }
+body.light-mode:not(.in-game) .rng-modal.skc-card .dice-btn { background: var(--skc-soft); }
+body.light-mode:not(.in-game) .rng-modal.skc-card .rng-result { background: color-mix(in srgb, var(--accent, #7c5cbf) 12%, transparent); }
