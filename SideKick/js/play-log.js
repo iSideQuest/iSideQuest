@@ -18,6 +18,7 @@ const X_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="
 
 // Library registers a small cover drawer so lists here look like the Library.
 let miniCover = g => '<span class="pl-mini" aria-hidden="true">' + esc((g.name || '?').slice(0, 1)) + '</span>';
+export function playCover(g) { return miniCover(g); }
 export function setMiniCover(fn) { if (typeof fn === 'function') miniCover = fn; }
 
 // ── Stored plays ─────────────────────────────────────
@@ -26,6 +27,9 @@ const localKey = () => 'sk_plays_' + (currentUser ? currentUser.uid : 'guest');
 function readLocal() { try { return JSON.parse(localStorage.getItem(localKey()) || '[]') || []; } catch { return []; } }
 function writeLocal() { try { localStorage.setItem(localKey(), JSON.stringify(plays.list)); } catch {} }
 function playsPath(uid, id) { return 'privatePhotos/' + uid + '/_plays' + (id ? '/' + id : ''); }
+
+// Everything loaded so far (the Display Case counts these)
+export function allPlays() { return plays.list; }
 
 // Loads once per signed-in user; resolves true when the list changed.
 export function loadPlays() {
@@ -62,7 +66,7 @@ async function storePlay(play) {
   plays.list.push(play);
   writeLocal();
   if (db && currentUser) { try { await set(ref(db, playsPath(currentUser.uid, play.id)), play); } catch {} }
-  window.dispatchEvent(new CustomEvent('sk-plays-changed'));
+  window.dispatchEvent(new CustomEvent('sk-plays-changed', { detail: { added: play } }));
   return true;
 }
 

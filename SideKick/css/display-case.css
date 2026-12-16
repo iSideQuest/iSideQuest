@@ -1,0 +1,119 @@
+/* Display Case (js/display-case.js). Same house style as Friends and the Library. */
+#trophy-case { position: fixed; inset: 0; z-index: 9720; display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; text-align: left; --dc-soft: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); }
+#trophy-case.show { display: block; animation: lib-in 0.22s ease-out; }
+
+/* Undo app-wide button styles here (low priority) */
+:where(#trophy-case, #dc-card) button, :where(#dc-card) { width: auto; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; line-height: normal; box-shadow: none; text-transform: none; letter-spacing: normal; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#trophy-case button:hover:not(:disabled):not(:active) { transform: none; }
+#trophy-case button:focus-visible, #dc-card:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+#trophy-case h1, #trophy-case h2, #trophy-case h3, #trophy-case p { margin: 0; }
+.dc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dc-art { display: block; height: auto; overflow: visible; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.5)); }
+
+.dc-screen { position: relative; height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; box-sizing: border-box; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.dc-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px; }
+.dc-head h1 { flex: 1; min-width: 0; text-align: center; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
+#trophy-case .dc-icon { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid rgba(var(--ink, 255,255,255),0.13); background: rgba(var(--ink, 255,255,255),0.06); display: flex; align-items: center; justify-content: center; }
+.dc-icon-gap { width: 44px; flex: none; }
+.dc-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.dc-scroll > * { flex: none; }
+.dc-foot { flex: none; display: flex; gap: 8px; padding: 10px 16px 16px; }
+#trophy-case .dc-main { flex: 1; height: 54px; border-radius: 27px; background: var(--accent, #7c5cbf); color: #fff; font-size: 16px; font-weight: 900; text-align: center; }
+#trophy-case .dc-main:active { filter: brightness(0.92); }
+#trophy-case .dc-share { width: 54px; height: 54px; }
+#trophy-case .dc-share:disabled { opacity: 0.5; }
+
+/* The cabinet: wood frame, lit shelves, glass edges. It looks the same in every theme. */
+.dc-cabinet { padding: 9px; border-radius: 20px; background: linear-gradient(135deg, #5b3b34, #37221f 45%, #4d302a); box-shadow: inset 0 1px 0 rgba(255,220,180,0.35), 0 10px 24px rgba(0,0,0,0.4); }
+.dc-inner { border-radius: 12px; background: linear-gradient(180deg, #251a2e, #17111f); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6); }
+.dc-shelf { position: relative; padding-top: clamp(8px, 2vh, 16px); background: radial-gradient(70% 92% at 50% 0%, rgba(255,219,150,0.36), rgba(255,219,150,0) 78%); }
+.dc-lamp { position: absolute; left: 22%; right: 22%; top: 0; height: 3px; border-radius: 0 0 99px 99px; background: #ffe9bd; box-shadow: 0 0 14px 3px rgba(255,222,160,0.6); }
+.dc-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dc-row::after { content: ''; position: absolute; left: 0; right: 0; bottom: 41px; height: 5px; background: linear-gradient(180deg, rgba(214,240,255,0.75), rgba(150,190,220,0.22)); pointer-events: none; }
+.dc-row::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 41px; background: linear-gradient(180deg, rgba(0,0,0,0.4), rgba(0,0,0,0.12)); pointer-events: none; }
+.dc-shelf:last-child .dc-row::before { border-radius: 0 0 12px 12px; }
+#trophy-case .dc-spot { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; color: #fff4dc; }
+.dc-stand { width: min(88%, 13.4vh, 112px); display: block; transition: transform 0.16s; }
+.dc-stand .dc-art { width: 100%; }
+.dc-plate { position: relative; z-index: 1; box-sizing: border-box; width: 100%; height: 46px; padding: 8px 2px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.15; }
+.dc-plate strong { max-width: 100%; font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
+.dc-plate > span { font-size: 12px; font-weight: 600; color: #d5c3a4; white-space: nowrap; }
+#trophy-case .dc-spot.locked { color: #c0bbcf; }
+.dc-spot.locked .dc-plate > span { color: #aaa5bb; }
+#trophy-case .dc-spot:active .dc-stand { transform: scale(0.96); }
+.arranging .dc-spot { touch-action: none; user-select: none; -webkit-user-select: none; }
+.arranging .dc-spot::before { content: ''; position: absolute; inset: 4px 4px 45px; border-radius: 12px; border: 1.5px dashed rgba(255,233,189,0.3); pointer-events: none; }
+.arranging .dc-spot.sel::before, .arranging .dc-spot.over::before { border: 2px solid #ffe0a0; background: rgba(255,224,160,0.14); }
+.dc-spot.dragging { z-index: 5; pointer-events: none; }
+#trophy-case .dc-spot.dragging .dc-stand { transition: none; }
+.dc-sum { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; padding: 2px 4px; font-size: 14px; }
+.dc-sum strong { font-weight: 800; }
+.dc-sum span, .dc-hint { font-size: 13px; font-weight: 600; color: var(--dc-soft, #b9b7cf); }
+.dc-hint { text-wrap: balance; text-align: center; line-height: 1.4; }
+
+/* One trophy */
+.dc-info { background: radial-gradient(75% 340px at 50% 90px, rgba(255,205,120,0.32), rgba(255,205,120,0) 78%); }
+.dc-hero { margin-top: -40px; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }
+.dc-hero .dc-art { width: min(44vw, 22vh, 170px); }
+.dc-hero h2 { margin-top: 14px; font-size: 34px; font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+#trophy-case .dc-hero p { margin-top: 7px; font-size: 14.5px; font-weight: 600; color: var(--dc-soft, #b9b7cf); }
+.dc-card { border-radius: 22px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid rgba(var(--ink, 255,255,255),0.12); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.dc-levels { display: flex; justify-content: space-between; padding: 0 2px; }
+.dc-levels > span { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 800; }
+.dc-levels .dc-art { width: 46px; }
+.dc-levels .todo { color: var(--dc-soft, #b9b7cf); }
+.dc-levels .todo .dc-art { opacity: 0.45; }
+.dc-next { text-align: center; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.dc-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dc-card-head h3 { font-size: 16px; font-weight: 900; letter-spacing: -0.01em; }
+.dc-card-head span { font-size: 12.5px; font-weight: 600; color: var(--dc-soft, #b9b7cf); }
+.dc-win { display: flex; align-items: center; gap: 12px; min-height: 42px; }
+.dc-win > :first-child { flex: none; }
+.dc-nogame { width: 32px; display: flex; justify-content: center; }
+.dc-nogame .dc-art { width: 30px; }
+.dc-win-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dc-win-text strong { font-size: 14.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-win-text span { font-size: 12.5px; font-weight: 600; color: var(--dc-soft, #b9b7cf); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-win b { flex: none; font-size: 14.5px; font-weight: 900; }
+
+/* All trophies */
+.dc-h2 { font-size: 16px; font-weight: 900; letter-spacing: -0.01em; padding: 4px 4px 0; }
+#trophy-case .dc-under { margin: -8px 4px 0; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--dc-soft, #b9b7cf); }
+.dc-list { padding: 4px 12px; gap: 0; }
+#trophy-case .dc-item { width: 100%; min-height: 72px; padding: 8px 0; display: flex; align-items: center; gap: 14px; text-align: left; }
+#trophy-case .dc-item + .dc-item { border-top: 1px solid rgba(var(--ink, 255,255,255),0.08); }
+.dc-item .dc-art { flex: none; width: 46px; }
+.dc-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dc-item-text strong { font-size: 15px; font-weight: 900; }
+.dc-item-text > span { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--dc-soft, #b9b7cf); }
+.dc-item b { flex: none; font-size: 15px; font-weight: 900; }
+.dc-item > svg:last-child { flex: none; color: var(--dc-soft, #b9b7cf); }
+.dc-bar { height: 6px; margin-top: 4px; border-radius: 99px; background: rgba(var(--ink, 255,255,255),0.12); display: flex; overflow: hidden; }
+.dc-bar span { border-radius: 99px; background: #e0a52e; }
+
+/* The moment: always a dark room with one light, in every theme */
+.dc-moment { max-width: none; background: radial-gradient(85% 48% at 50% 38%, rgba(255,205,110,0.42), rgba(255,205,110,0) 76%), #0a0a0f; color: #f0eeff; }
+#trophy-case .dc-moment .dc-icon { border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.07); }
+.dc-moment .dc-foot { width: 100%; max-width: 480px; margin: 0 auto; box-sizing: border-box; }
+.dc-moment-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 28px 24px; }
+.dc-moment-top { font-size: 15px; font-weight: 700; color: #e0cfa8; }
+.dc-drop { margin: 18px 0 22px; animation: dc-drop 0.7s cubic-bezier(0.3,1.4,0.5,1) both; }
+.dc-drop .dc-art { width: min(62vw, 34vh, 260px); }
+.dc-moment h2 { font-size: 44px; font-weight: 900; letter-spacing: -0.05em; line-height: 1; }
+#trophy-case .dc-moment p { text-wrap: balance; margin-top: 12px; font-size: 16px; font-weight: 600; line-height: 1.45; color: #cfcbe0; }
+@keyframes dc-drop { from { opacity: 0; transform: translateY(-50px) scale(0.85); } to { opacity: 1; transform: none; } }
+
+/* Card after a game */
+#dc-card { position: fixed; z-index: 9400; top: calc(env(safe-area-inset-top) + 10px); left: 50%; width: min(400px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 14px 10px 12px; border-radius: 22px; border: 1px solid rgba(255,220,150,0.6); background: #2b2130; color: #fff4dc; font-family: Inter, system-ui, sans-serif; display: flex; align-items: center; gap: 12px; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,0.55); transform: translateX(-50%); animation: dc-card 0.35s ease-out both; }
+#dc-card:hover:not(:active), #dc-card:active { transform: translateX(-50%); }
+#dc-card .dc-art { flex: none; width: 44px; }
+#dc-card > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#dc-card strong { font-size: 16px; font-weight: 900; }
+#dc-card span span { font-size: 13px; font-weight: 600; color: #d5c3a4; }
+@keyframes dc-card { from { opacity: 0; transform: translate(-50%, -70px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* The winner's phone during the ceremony */
+#awards-trophy .dc-art { width: min(46vw, 24vh, 190px); margin: 0 auto 10px; }
+.awards-trophy-line { margin-top: 12px; font: 700 14px Inter, system-ui, sans-serif; color: #e0cfa8; }
+
+@media (prefers-reduced-motion: reduce) { #trophy-case.show, .dc-drop, #dc-card { animation: none; } .dc-stand { transition: none; } }

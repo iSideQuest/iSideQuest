@@ -101,6 +101,7 @@ export async function saveCollectionRecord(game, photoDataUrl) {
   if (index === -1) collectionState.games.push(game);
   else collectionState.games[index] = game;
   saveCollectionLocal(collectionState.games);
+  if (index === -1) window.dispatchEvent(new CustomEvent('sk-collection-added', { detail: { count: collectionState.games.length } })); // Full Shelf trophy
   const user = collectionServices.getCurrentUser();
   const db = collectionServices.getDb();
   if (db && user) {

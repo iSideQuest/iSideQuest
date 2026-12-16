@@ -390,7 +390,7 @@ export function handleCeremonyState(room) {
     hideAllAwardOverlays();
 
     if (isWinner) {
-      showWinnerReveal(award);
+      showWinnerReveal(award, room);
     } else {
       showStandby();
     }
@@ -441,24 +441,49 @@ export function hideAllAwardOverlays() {
   stopFireworks();
 }
 
-function showWinnerReveal(award) {
+function showWinnerReveal(award, room) {
+  let isNew = false;
   try {
     const uid = currentUser?.uid || '';
     if (uid) {
       const key = 'sk_awards_' + uid;
       const list = JSON.parse(localStorage.getItem(key) || '[]');
-      list.push({ key: award.key, category: award.category, trophy: award.trophy, stat: award.stat, date: Date.now() });
-      localStorage.setItem(key, JSON.stringify(list));
-      // Sync to Firebase
-      if (db) set(ref(db, `users/${uid}/awards`), list).catch(() => {});
+      // Any change in the room calls this again while the award is on screen, and so
+      // does reopening the app: one win is saved once. `play` is the id the game gets
+      // in play history, so the Display Case can show what was played and with whom.
+      const now = Date.now();
+      const play = room && room.startedAt ? 'r' + room.startedAt + '_' + roomCode : null;
+      isNew = !list.some(a => a && a.key === award.key && (play && a.play ? a.play === play : now - (a.date || 0) < 60000));
+      if (isNew) {
+        const rec = { key: award.key, category: award.category, trophy: award.trophy, stat: award.stat, date: now };
+        if (play) rec.play = play;
+        if (room && room.boardGame && room.boardGame.name) rec.game = room.boardGame.name;
+        list.push(rec);
+        localStorage.setItem(key, JSON.stringify(list));
+        // Sync to Firebase
+        if (db) set(ref(db, `users/${uid}/awards`), list).catch(() => {});
+      }
     }
   } catch {}
   const reveal = document.getElementById('awards-reveal');
   document.getElementById('awards-category-label').textContent = award.category;
-  document.getElementById('awards-trophy').textContent = award.trophy;
+  // The drawn trophy and its level (display-case.js); the emoji if that isn't there
+  const trophyEl = document.getElementById('awards-trophy');
+  const art = window.trophyForReveal ? window.trophyForReveal(award, isNew) : null;
+  if (art) trophyEl.innerHTML = art.svg; else trophyEl.textContent = award.trophy;
   document.getElementById('awards-winner-name').textContent = award.winnerName;
   document.getElementById('awards-winner-name').style.color = award.winnerColor;
   document.getElementById('awards-winner-stat').textContent = award.stat;
+  let lineEl = document.getElementById('awards-trophy-line');
+  if (!lineEl) {
+    lineEl = document.createElement('div');
+    lineEl.id = 'awards-trophy-line';
+    lineEl.className = 'awards-trophy-line';
+    document.getElementById('awards-winner-stat').after(lineEl);
+  }
+  if (isNew || !art || !reveal.dataset.line || reveal.dataset.key !== award.key) reveal.dataset.line = art ? art.line : '';
+  reveal.dataset.key = award.key;
+  lineEl.textContent = reveal.dataset.line;
   reveal.classList.add('show');
   startFireworks(award.winnerColor);
 }

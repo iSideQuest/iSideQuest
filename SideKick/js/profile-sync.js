@@ -47,6 +47,7 @@ export async function syncProfileFromFirebase() {
     if (profile.hostedCount != null) localStorage.setItem('sk_hosted_count', String(profile.hostedCount));
     if (profile.roomsCount != null) localStorage.setItem('sk_rooms_count', String(profile.roomsCount));
     if (profile.awards) localStorage.setItem('sk_awards_' + uid, JSON.stringify(profile.awards));
+    if (profile.awardCase) localStorage.setItem('sk_case_' + uid, JSON.stringify(profile.awardCase)); // order in the Display Case
     if (profile.title != null) localStorage.setItem('sk_title_' + uid, profile.title || '');
     // Theme: use timestamp to decide which is newer (local vs Firebase)
     const localTs = parseInt(localStorage.getItem('sk_theme_ts') || '0', 10);

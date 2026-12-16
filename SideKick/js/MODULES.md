@@ -19,6 +19,7 @@ When something breaks, find the feature below and open only that file.
 | `qr.js` | Room QR code and camera scanner |
 | `room-settings.js` | Host game menu, mid-game settings, feature grids (Step 3 and mid-game), round indicator, feature info/help |
 | `nudge.js` | Nudge countdown and sending |
+| `display-case.js` | Display Case (v560): awards and milestones as trophies, levels, arrange, share, the card after a game. Replaces the My Awards pop-up |
 | `timers-ceremony.js` | Turn/round/game timers, end game, awards ceremony, winner reveal, game over |
 | `effects.js` | Speech synthesis, fireworks, confetti |
 | `colors-settings.js` | Player colors, color picker, settings overlay |
