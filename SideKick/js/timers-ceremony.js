@@ -7,6 +7,7 @@ import { updateFeaturesSummary } from './room-settings.js';
 import { speakText, startFireworks, stopFireworks } from './effects.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { cleanupListeners } from './scrollbars.js';
+import { gameOverRoomGone, resetGameOver } from './game-over.js';
 import { runVPCeremonyAsHost } from './victory-points.js';
 import { finishUnrecorded, startUpdates } from './play-log.js';
 import { ceremonyAborted, clearSession, currentUser, db, featureAwardsEnabled, featureNudgeEnabled, featureRoundsEnabled, featureTimersEnabled, featureVPEnabled, isHost, lastActivePlayerId, localPlayers, myId, roomCode, serverNow, set_ceremonyAborted, set_featureAwardsEnabled, set_featureNudgeEnabled, set_featureTimersEnabled, set_lastActivePlayerId, set_myId, set_roomCode, showScreen, timerCfg } from './main.js';
@@ -489,29 +490,43 @@ function showWinnerReveal(award, room) {
 }
 
 export function showGameOver() {
+  const el = document.getElementById('awards-gameover');
+  const open = el.classList.contains('show');
   hideAllAwardOverlays();
-  // Set text dynamically so cached SW doesn't serve stale strings.
-  // Only brand this as "Achievement Awards" when that feature was actually
-  // on — otherwise show a plain, feature-neutral game-over message.
-  const iconEl  = document.getElementById('awards-gameover-icon');
-  const titleEl = document.getElementById('awards-gameover-title-text');
-  const subEl   = document.getElementById('awards-gameover-sub-text');
-  if (featureAwardsEnabled) {
-    if (iconEl)  iconEl.textContent = '🎉';
-    if (titleEl) titleEl.textContent = 'Achievement Awards';
-    if (subEl)   subEl.textContent = "That's a wrap — great game!";
-  } else {
-    if (iconEl)  iconEl.textContent = '🏁';
-    if (titleEl) titleEl.textContent = 'Game Over';
-    if (subEl)   subEl.textContent = "That's a wrap — great game!";
-  }
-  // Show correct options based on role
-  const hostOpts = document.getElementById('awards-host-options');
-  const waitMsg  = document.getElementById('awards-wait-msg');
-  if (hostOpts) hostOpts.style.display = isHost ? 'flex' : 'none';
-  if (waitMsg)  waitMsg.style.display  = isHost ? 'none' : 'block';
-  document.getElementById('awards-gameover').classList.add('show');
+  // Who won, scores and buttons are drawn by onGameOver (play-log.js) on every room
+  // update; start from an empty screen only when it opens, so it doesn't flicker.
+  if (!open) resetGameOver();
+  el.classList.add('show');
 }
+
+// The room no longer exists: the host went home, or ended the game. Called on every
+// phone in it. There is no "Room Closed" screen: whoever is looking at the result keeps
+// it and gets a Go Back To Home button, everyone else goes straight home.
+window.roomClosed = function() {
+  leaveHostRole();
+  cleanupListeners();
+  if (!roomCode) return; // this phone closed it
+  clearSession(); // reopening the app must not look for this room
+  const over = document.getElementById('awards-gameover'), buzz = document.getElementById('buzz-complete');
+  if (!isHost && over && over.classList.contains('show')) { gameOverRoomGone(); return; }
+  if (!isHost && buzz && buzz.classList.contains('show')) {
+    document.getElementById('buzz-guest-text').textContent = 'The host has gone home.';
+    document.getElementById('buzz-guest-home').hidden = false;
+    return;
+  }
+  const guest = !isHost;
+  window.endGameFinal();
+  if (guest && window.showToast) window.showToast('The host ended the game');
+};
+
+// Guests: Go Back To Home on the Game Over screen. If the room is still open, the
+// others can play on without this player.
+window.leaveGameOver = async function() {
+  let there = false;
+  try { there = (await get(ref(db, `rooms/${roomCode}/status`))).exists(); } catch {}
+  if (there) { hideAllAwardOverlays(); stopFireworks(); await window.leaveRoom(); }
+  else window.endGameFinal();
+};
 
 // Also set standby text dynamically at ceremony start to avoid SW cache issues
 function showStandby() {
@@ -575,14 +590,22 @@ window.playAgain = async function() {
 };
 
 // Close Room — deletes room, everyone goes to game over then home
+let closing = false;
 window.closeRoomFinal = async function() {
-  if (!db || !roomCode || !isHost) return;
+  if (!db || !roomCode || !isHost || closing) return;
+  closing = true;
+  const btns = [...document.querySelectorAll('#awards-host-options button, #buzz-complete-host-btns button')];
+  btns.forEach(b => { b.disabled = true; });
+  try { await closeRoomNow(); } finally { closing = false; btns.forEach(b => { b.disabled = false; }); }
+};
+async function closeRoomNow() {
   // Play history: log the game if no winner was picked, and give phones a moment to save it
   try { const s = await get(ref(db, `rooms/${roomCode}/result`)); if (!s.exists()) { await finishUnrecorded(); await new Promise(r => setTimeout(r, 800)); } } catch {}
   hideAllAwardOverlays();
   stopFireworks();
   window.speechSynthesis && window.speechSynthesis.cancel();
   leaveHostRole(); // before the room goes, so this phone can't mark it "host away" later
+  cleanupListeners(); // and stop listening, or this phone hears its own room close
   // Push a 'closed' status so non-hosts know to go home
   await update(ref(db, `rooms/${roomCode}`), { status: 'closed' });
   await remove(ref(db, `rooms/${roomCode}`));
@@ -595,11 +618,14 @@ window.closeRoomFinal = async function() {
   releaseWakeLock();
   resetOrientation();
   cleanupListeners();
+  hideBuzzComplete();
+  countRoom();
   showScreen('home');
-};
+}
+function hideBuzzComplete() { const b = document.getElementById('buzz-complete'); if (b) b.classList.remove('show'); const h = document.getElementById('buzz-guest-home'); if (h) h.hidden = true; }
 
-// Non-host taps home from gameover screen
-window.endGameFinal = async function() {
+// Rooms finished on this phone (synced with the profile)
+function countRoom() {
   try {
     const prevHosted = parseInt(localStorage.getItem('sk_hosted_count') || '0', 10);
     const newHosted = prevHosted + 1;
@@ -614,6 +640,12 @@ window.endGameFinal = async function() {
       set(ref(db, `users/${uid}/roomsCount`), newRooms).catch(() => {});
     }
   } catch {}
+}
+
+// This phone goes home after its room is gone
+window.endGameFinal = async function() {
+  countRoom();
+  hideBuzzComplete();
   hideAllAwardOverlays();
   stopFireworks();
   window.speechSynthesis && window.speechSynthesis.cancel();

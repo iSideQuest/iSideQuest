@@ -2137,23 +2137,7 @@ export function listenGameState() {
   const roomRef = ref(db, `rooms/${roomCode}`);
   const unsub = onValue(roomRef, snap => {
     if (!snap.exists()) {
-      leaveHostRole();
-      // Room deleted by host — non-hosts get a home button
-      hideAllAwardOverlays();
-      const iconEl  = document.getElementById('awards-gameover-icon');
-      const titleEl = document.getElementById('awards-gameover-title-text');
-      const subEl   = document.getElementById('awards-gameover-sub-text');
-      if (iconEl)  iconEl.textContent = '🚪';
-      if (titleEl) titleEl.textContent = 'Room Closed';
-      if (subEl)   subEl.textContent = 'The host closed this room.';
-      const hostOpts = document.getElementById('awards-host-options');
-      const waitMsg  = document.getElementById('awards-wait-msg');
-      if (hostOpts) hostOpts.style.display = 'none';
-      if (waitMsg) {
-        waitMsg.style.display = 'block';
-        waitMsg.innerHTML = '<button class="btn-secondary btn-sm" style="margin-top:0.5rem;width:auto;padding:0.5rem 1.5rem;" onclick="endGameFinal()">🏠 Back to Home</button>';
-      }
-      document.getElementById('awards-gameover').classList.add('show');
+      window.roomClosed(); // timers-ceremony.js: go home, or stay on Game Over with a Go Back To Home button
       return;
     }
     const room = snap.val();
@@ -2165,8 +2149,8 @@ export function listenGameState() {
     }
     // Play history: keep my copy of the finished game (also when the host closes the room)
     if (room.result) { try { savePlayCopy(room.result); } catch (e) { console.error('[SK] savePlayCopy', e); } }
-    // Room closed by host — send everyone home immediately
-    if (room.status === 'closed') { leaveHostRole(); hideAllAwardOverlays(); showScreen('home'); return; }
+    // The host is closing the room
+    if (room.status === 'closed') { window.roomClosed(); return; }
     // Shared tool reveals (host RNG / picker results) — show for 3s
     try {
       const sr = room.sharedReveal;

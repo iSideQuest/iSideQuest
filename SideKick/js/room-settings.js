@@ -13,6 +13,8 @@ window.openHostCrownMenu = function() {
   if (codeEl) codeEl.textContent = roomCode || '----';
   const erBtn = document.getElementById('host-crown-endround-btn');
   if (erBtn) erBtn.style.display = featureRoundsEnabled ? '' : 'none';
+  const round = document.getElementById('hm-round');
+  if (round) round.textContent = 'Round ' + (currentRound || 1) + ' of ' + (roundsTotal || 3) + ' now';
   document.getElementById('host-crown-overlay').classList.add('show');
 };
 

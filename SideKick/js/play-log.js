@@ -11,6 +11,7 @@ import { collectionState, loadCollection, ensureCollection, collectionIsCurrent 
 import { buildOrderedPlayers } from './lobby-render.js';
 import { currentUser, db, isHost, myId, myName, roomCode, serverNow } from './main.js';
 import { getSavedName } from './account.js';
+import { drawGameOver, pickerHTML } from './game-over.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
@@ -365,14 +366,16 @@ export function startUpdates(code) {
 function vpWinners(room, players) {
   const vp = room.vpScores || {};
   if (!Object.keys(vp).length) return null;
+  // "Lowest score wins" games: compare the other way round (v563)
+  const flip = room.features && room.features.vpHighestWins === false ? -1 : 1;
   let best = -Infinity, ids = [];
-  players.forEach(p => { const s = Number(vp[p.id]) || 0; if (s > best) { best = s; ids = [p.id]; } else if (s === best) ids.push(p.id); });
+  players.forEach(p => { const s = (Number(vp[p.id]) || 0) * flip; if (s > best) { best = s; ids = [p.id]; } else if (s === best) ids.push(p.id); });
   return ids;
 }
 function buildResult(room, outcome, winners) {
   const players = buildOrderedPlayers(room.players || {});
   const ps = {};
-  players.forEach(p => { ps[p.id] = { name: p.name || 'Player', uid: p.authUid || null }; });
+  players.forEach(p => { ps[p.id] = { name: p.name || 'Player', uid: ((room.players || {})[p.id] || {}).authUid || null }; }); // buildOrderedPlayers drops authUid
   const host = players.find(p => p.id === myId);
   const hostName = String((host && host.name) || myName || '').slice(0, 20);
   const res = {
@@ -408,38 +411,30 @@ export function savePlayCopy(res) {
 }
 function showSavedNote(res) {
   const box = document.getElementById('pl-gameover');
-  if (box && !isHost) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history · ' + esc(res.game.name) + '</p>';
+  if (box && !isHost) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>';
 }
 
 let askedFor = null;
 // listenGameState calls this on every room update while the status is gameover.
 export function onGameOver(room) {
-  const wrap = document.getElementById('awards-gameover');
-  if (!wrap || !room) return;
-  let box = document.getElementById('pl-gameover');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'pl-gameover';
-    box.className = 'pl-gameover';
-    const opts = document.getElementById('awards-host-options');
-    wrap.insertBefore(box, opts || null);
-  }
-  if (!room.boardGame || !room.boardGame.name) { box.innerHTML = ''; return; }
-  if (room.result) {
-    savePlayCopy(room.result);
-    const r = room.result;
-    const w = r.outcome === 'coop-won' ? 'Everyone won' : r.outcome === 'coop-lost' ? 'Everyone lost' : (r.winners || []).length ? (r.winners.map(id => (r.players[id] || {}).name || 'Someone').join(' & ') + ' won') : 'No winner recorded';
-    box.innerHTML = '<p class="pl-saved">✓ ' + esc(r.game.name) + ' · ' + esc(w) + '<br><span>Saved to play history</span></p>';
+  const box = document.getElementById('pl-gameover');
+  if (!box || !room) return;
+  const players = buildOrderedPlayers(room.players || {});
+  const game = room.boardGame && room.boardGame.name;
+  if (room.result) savePlayCopy(room.result);
+  // With Victory Points on, the scores already say who won
+  const vpw = !room.result && game ? vpWinners(room, players) : null;
+  const ask = !!(isHost && game && !room.result && !(vpw && vpw.length));
+  drawGameOver(room, players, ask);
+  if (room.result) { box.onclick = null; box._ask = null; box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>'; return; }
+  if (!ask) {
+    box.innerHTML = '';
+    if (isHost && vpw && vpw.length && askedFor !== room.startedAt) { askedFor = room.startedAt; writeResult(room, 'win', vpw); }
     return;
   }
-  if (!isHost) { box.innerHTML = '<p class="pl-wait">The host is recording who won ' + esc(room.boardGame.name) + '…</p>'; return; }
-  const players = buildOrderedPlayers(room.players || {});
-  const vpw = vpWinners(room, players);
-  if (vpw && vpw.length) { if (askedFor !== room.startedAt) { askedFor = room.startedAt; writeResult(room, 'win', vpw); } return; }
-  // Host picks the winner
-  box.innerHTML = '<h3 class="pl-q">Who won ' + esc(room.boardGame.name) + '?</h3>'
-    + '<div class="pl-chips">' + players.map(p => '<button class="pl-chip" data-win="' + esc(p.id) + '" style="--pc:' + esc(p.color || '#7c5cbf') + '">' + esc(p.name || 'Player') + '</button>').join('') + '</div>'
-    + '<div class="pl-chips pl-chips-quiet"><button class="pl-chip" data-win="@coop-won">We all won</button><button class="pl-chip" data-win="@coop-lost">We all lost</button><button class="pl-chip" data-win="@none">Skip</button></div>';
+  // Host picks the winner. Leave the buttons alone on later updates, so a tap isn't lost
+  const html = pickerHTML(players);
+  if (box._ask !== html || !box.firstChild) { box._ask = html; box.innerHTML = html; }
   box.onclick = e => {
     const b = e.target.closest('[data-win]'); if (!b) return;
     const v = b.dataset.win;

@@ -76,6 +76,7 @@ const ART = {
   shield: ({ F, S, L, H, ink, lock }) => `<path ${S} stroke-width="6" stroke-linecap="round" d="M14 14l72 66M86 14L14 80M10 70l14 16M90 70L76 86"/><path ${F} stroke="${ink}" stroke-opacity="0.35" d="M50 14l27 9c0 32-6 50-27 65-21-15-27-33-27-65z"/><path ${L} stroke-width="2" d="M50 22l19 6c0 24-5 39-19 50-14-11-19-26-19-50z"/><path fill="${ink}" fill-opacity="0.65" d="M50 35l4.5 9 10 1.4-7.2 7 1.7 10L50 57.700l-9 4.7 1.7-10-7.2-7 10-1.400z"/><path ${H} d="M34 31l10-4c-4 12-5 24-3 36-5-9-7-20-7-32z"/>`,
 };
 let artN = 0;
+window.trophyArt = (art, metal) => trophySVG(art, metal); // Game Over draws one
 export function trophySVG(art, metal) {
   const m = METAL[metal] || METAL.lock, lock = metal === 'lock', id = 'dcm' + (++artN), ink = m[5];
   const parts = {

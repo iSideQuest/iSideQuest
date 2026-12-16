@@ -120,6 +120,30 @@ function entryFor(r, p) {
   if (Object.keys(winners).length) e.winners = winners;
   return e;
 }
+// Games finished before v563 were saved without account ids. Each phone still knows
+// which player it was, so every member says "I was there, and I won / didn't win":
+//   rivalries/<id>/was/<play id>/<uid> = true / false
+// Nothing else is shared, so games the others weren't in stay private. When everyone
+// has answered for the same play, a phone that has it adds the game like any other.
+function claimFor(r, p) {
+  const uid = myUid(), ps = (p && p.players) || {};
+  if (!p || !p.id || !goodId(p.id) || p.manual || !p.me || !ps[p.me] || !p.game || !p.game.name || p.outcome !== 'win' || !(p.winners || []).length) return null;
+  if (Object.keys(ps).some(k => ps[k] && ps[k].uid) || !p.endedAt || p.endedAt < (r.since || 0)) return null;
+  if (Object.keys(ps).length < Object.keys(r.members).length || Object.values(r.members).some(m => m.left)) return null;
+  if ((r.games && r.games[p.id]) || (r.was && r.was[p.id] && r.was[p.id][uid] != null)) return null;
+  return { won: p.winners.includes(p.me) };
+}
+function confirmed(r) {
+  const out = {}, ids = Object.keys(r.members);
+  Object.keys(r.was || {}).forEach(pid => {
+    const w = r.was[pid], p = allPlays().find(x => x && x.id === pid);
+    if (!p || !p.game || !p.game.name || (r.games && r.games[pid]) || !goodId(pid) || ids.some(u => w[u] == null)) return;
+    const e = { at: p.endedAt, game: String(p.game.name).slice(0, 80), by: myUid() }, won = ids.filter(u => w[u] === true);
+    if (won.length) e.winners = Object.fromEntries(won.map(u => [u, true]));
+    out[pid] = e;
+  });
+  return out;
+}
 const goodId = id => /^[A-Za-z0-9_-]{1,60}$/.test(id);
 function missing(id, r) {
   const out = {};
@@ -135,11 +159,16 @@ async function addMyGames(id) {
   try { await loadPlays(); } catch {}
   const r = data.list[id];
   if (!r || uid !== myUid()) return;
-  const add = missing(id, r), keys = Object.keys(add);
-  if (!keys.length) return;
-  const paths = {};
+  const add = Object.assign(missing(id, r), confirmed(r)), keys = Object.keys(add).filter(k => !data.sent[id + k]);
+  const paths = {}, claims = [];
+  if (!r.members[uid].left) allPlays().forEach(p => {
+    const c = p && !data.sent['was' + id + p.id] && claimFor(r, p);
+    if (c) { paths['rivalries/' + id + '/was/' + p.id + '/' + uid] = c.won; claims.push('was' + id + p.id); }
+  });
+  if (!keys.length && !claims.length) return;
+  claims.forEach(k => { data.sent[k] = true; });
   keys.forEach(k => { paths['rivalries/' + id + '/games/' + k] = add[k]; data.sent[id + k] = true; });
-  try { await save(paths); } catch { keys.forEach(k => { delete data.sent[id + k]; }); }
+  try { await save(paths); } catch { keys.forEach(k => { delete data.sent[id + k]; }); claims.forEach(k => { delete data.sent[k]; }); }
 }
 
 // ── Score ────────────────────────────────────────────
@@ -354,6 +383,9 @@ function detailView() {
     h += '<div class="rv-none"><strong>No games yet</strong><span>Pick a game in the lobby, play with everyone here signed in, and choose who won at the end.</span></div>';
   }
   if (t.seasons.length) h += card('Cups won', '', t.seasons.slice().reverse().slice(0, 12).map((x, i) => '<div class="rv-season">' + trophySVG('shield', 'gold') + '<span><strong>' + esc(list(x.champs.map(c => sideName(r, c)))) + '</strong><span class="rv-soft">Season ' + (t.seasons.length - i) + ' · ' + (two ? s.map(y => x.score[y]).join('–') : plural(x.score[x.champs[0]], 'win', 'wins')) + ' · ' + esc(dayOf(x.at)) + '</span></span></div>').join(''));
+  // Older games: say what is going on until everyone's phone has answered
+  const answered = new Set(Object.values(r.was || {}).flatMap(x => Object.keys(x)));
+  if (answered.size && Object.keys(r.members).some(u => !answered.has(u)) && Date.now() - r.createdAt < 14 * 86400000) h += '<p class="rv-tip">Games you played before are added once everyone here opens the updated app.</p>';
   h += '<p class="rv-rule">A game counts when ' + (two && !isTeams(r) ? 'you both play' : 'everyone here plays') + '.' + (isTeams(r) ? ' A team wins when anyone on it wins.' : '') + '</p></div>';
   if (st.sheet) {
     const mine = r.createdBy === myUid();
@@ -483,6 +515,7 @@ async function create() {
     haptic(20);
     st.draft = null; st.busy = false; st.view = 'detail'; st.id = id;
     changed(); render(); focusOn('.fr-icon');
+    addMyGames(id);
   } catch (e) { delete data.list[id]; st.busy = false; if (st.open && st.draft) render(true); oops(e); }
 }
 
