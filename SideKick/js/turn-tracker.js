@@ -1,0 +1,313 @@
+// turn-tracker.js — the turn screens (v566): one look for Simple, Circle and Square,
+// on your turn and while someone else plays.
+// Mockup: Design canvas "SideKick – Turn tracker".
+//
+// This is only a new drawing on top. main.js still runs the game and still fills in
+// the original screens (#screen-active / #screen-waiting), which are hidden by
+// css/turn-tracker.css while body has the class tt-on. Passing, nudging, Undo and
+// Skip call the same functions as before.
+//
+// TO GO BACK TO THE ORIGINAL SCREENS
+//   • for everyone: set USE_TURN_TRACKER to false below
+//   • on one phone: open SideKick once with ?turns=original at the end of the
+//     address (?turns=new brings this look back)
+import { avatarHTML } from './avatars-profile.js';
+import { currentRound, featureNudgeEnabled, featureRoundsEnabled, localPlayers, myId, nudgeMode, nudgeUnlocked, nudgeUsedThisTurn, passDirection, roomCode, roundsTotal, uiMode } from './main.js';
+import { soundMode } from './sound.js?v=346';
+import { autoSquareLayout, squareSeats } from './square-table.js';
+import { tableLayoutWithSeatsFor, tableTurnOrder } from './lobby-table.js';
+import { timerValues } from './timers-ceremony.js';
+
+const USE_TURN_TRACKER = true;
+try {
+  const q = new URLSearchParams(location.search).get('turns');
+  if (q === 'original') localStorage.setItem('sk_turns_original', '1');
+  if (q === 'new') localStorage.removeItem('sk_turns_original');
+} catch {}
+const ttOn = () => { try { if (localStorage.getItem('sk_turns_original') === '1') return false; } catch {} return USE_TURN_TRACKER; };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = (p, w) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+const I = {
+  exit: '<path d="M6 6l12 12M18 6L6 18"/>',
+  tone: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/>',
+  name: '<path d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v7a2.5 2.5 0 01-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 014 13.5z"/><path d="M8.5 8.5h7M8.5 11.8h4"/>',
+  mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  host: '<path d="M3.5 8l4 3.5L12 5l4.5 6.5 4-3.5-1.8 10H5.3z"/>',
+  classic: '<rect x="6" y="3.5" width="12" height="17" rx="3"/>',
+  wheel: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>',
+  table: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 4v16M4 12h16"/>',
+  skip: '<path d="M5 5l8 7-8 7zM17 5v14"/>',
+  undo: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/>',
+  left: '<path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/>',
+  right: '<path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/>',
+  chev: '<path d="M9 5l7 7-7 7"/>',
+  hand: '<path d="M8.5 13V5.2a1.7 1.7 0 013.4 0V11"/><path d="M11.9 11V9.7a1.6 1.6 0 013.2 0v1.8M15.1 11.5v-.8a1.5 1.5 0 013 0V15c0 3.6-2.2 6-5.6 6-2.6 0-4-1-5.3-3l-2.6-4c-.6-1 .6-2.2 1.7-1.5l2.2 2"/>'
+};
+const VIEW = { classic: 'Simple', wheel: 'Circle', table: 'Square' };
+const who = p => (p && p.name) || 'Player';
+// Font size step for a name, so long ones still fit
+const len = (s, a, b) => s.length > b ? ' xlong' : s.length > a ? ' long' : '';
+
+// ── Colors ──
+function rgb(hex) {
+  let h = String(hex || '').replace('#', '');
+  if (h.length === 3) h = h.replace(/./g, '$&$&');
+  return /^[0-9a-f]{6}/i.test(h) ? [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)) : [124, 92, 191];
+}
+const mix = (a, b, k) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',') + ')';
+const NIGHT = [12, 10, 20];
+function lum(c) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+// --pc the player's color, --pd a dark shade of it, --pb one that shows up on black
+function vars(p) {
+  const c = rgb(p && p.color);
+  return '--pc:' + mix(c, c, 0) + ';--pd:' + mix(c, NIGHT, 0.62) + ';--pb:' + (lum(c) < 0.06 ? mix(c, [255, 255, 255], 0.38) : mix(c, c, 0)) + ';--pi:' + (lum(c) > 0.3 ? '#14121c' : '#fff');
+}
+const face = (p, cls) => '<span class="tt-face ' + (cls || '') + '" style="' + vars(p) + '">' + avatarHTML(p.avatar || '👤', 64) + (p.knockedOut ? '<i class="tt-x" aria-hidden="true"></i>' : '') + '</span>';
+
+// ── Who is next (players who were skipped are left out, like passTurn in main.js) ──
+function neighbours(players, active) {
+  const inn = players.filter(p => !p.knockedOut), n = inn.length;
+  if (!n) return { left: null, right: null, n };
+  const i = inn.findIndex(p => p.id === active.id);
+  return { left: inn[(i + 1) % n], right: inn[((i - 1) % n + n) % n], n };
+}
+const oneWay = dir => dir === 'cw' || dir === 'ccw';
+function nextUp(players, active, dir) {
+  if (!oneWay(dir)) return null;
+  const nb = neighbours(players, active), p = dir === 'cw' ? nb.left : nb.right;
+  return p && p.id !== active.id ? p : null;
+}
+
+// ── The frame: built once for each of the two screens, then filled in piece by piece,
+//    so a room update never replaces a button while it is being pressed ──
+const last = { s: null };
+function frame(ctx) {
+  const screen = $(ctx === 'active' ? 'screen-active' : 'screen-waiting');
+  let el = screen.querySelector(':scope > .tt');
+  if (el) return el;
+  el = document.createElement('div');
+  el.className = 'tt';
+  el.innerHTML = '<div class="tt-in"><header class="tt-top"></header><div class="tt-times"></div><div class="tt-mid"></div><div class="tt-play"></div><div class="tt-act"></div><nav class="tt-dock" aria-label="Game controls"></nav></div>';
+  el.addEventListener('click', press);
+  screen.appendChild(el);
+  return el;
+}
+function put(root, sel, html) {
+  const el = root.querySelector(sel);
+  if (el && el._html !== html) { el._html = html; el.innerHTML = html; }
+}
+
+let passing = 0;
+function press(e) {
+  const b = e.target.closest('[data-tt]');
+  if (!b) return;
+  const a = b.dataset.tt;
+  if (a === 'pass') {
+    // One tap, one pass: a double tap must not also pass the next player's turn
+    // when the host plays for several people on this phone
+    if (Date.now() - passing < 700) return;
+    passing = Date.now();
+    if (b.dataset.dir === 'one') window.passTurnSingle(); else window.passTurn(b.dataset.dir);
+  } else if (a === 'nudge') {
+    if (!b.classList.contains('ready')) return;
+    b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+    Promise.resolve(window.sendNudge()).then(drawNudge, drawNudge);
+  } else if (a === 'exit') window.confirmLeaveRoom();
+  else if (a === 'sound') window.openSoundModeMenu(b);
+  else if (a === 'host') window.openHostCrownMenu();
+  else if (a === 'view') window.openUIModeMenu(b);
+  else if (a === 'skip') window.toggleSelfSkip();
+  else if (a === 'undo') window.undoTurn();
+}
+
+// ── Pieces ──
+function topHTML() {
+  const round = featureRoundsEnabled ? (currentRound >= roundsTotal ? 'Final round' : 'Round ' + currentRound + ' of ' + roundsTotal) : '';
+  const room = 'Room ' + esc(roomCode || '');
+  const snd = { tone: 'Sound: tone', name: 'Sound: says the name', mute: 'Sound: off' }[soundMode] || 'Sound';
+  return '<button type="button" class="tt-ico tt-exit" data-tt="exit" aria-label="Exit room">' + ic(I.exit, 2.4) + '</button>'
+    + '<div class="tt-where"><strong>' + (round || room) + '</strong>' + (round ? '<span>' + room + '</span>' : '') + '</div>'
+    + '<button type="button" class="tt-ico tt-sound" data-tt="sound" aria-label="' + snd + '">' + ic(I[soundMode] || I.tone) + '</button>';
+}
+const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+// The countdown is a big ring in the middle of Simple on your turn, and sits with the other timers everywhere else
+const ringShown = s => s.mine && s.mode === 'classic' && !s.practice;
+function timesHTML(s) {
+  const v = timerValues();
+  const list = [['Turn', v.turn], ['Round', v.round], ['Game', v.game]];
+  if (!ringShown(s)) list.push(['Left', v.countdown, v.countdown != null && v.countdown <= 10]);
+  const on = list.filter(x => x[1] != null);
+  return on.length ? '<div class="tt-timer n' + on.length + '">' + on.map(x => '<span' + (x[2] ? ' class="low"' : '') + '><i>' + x[0] + '</i><b>' + clock(x[1]) + '</b></span>').join('') + '</div>' : '';
+}
+const turnTitle = s => s.mine ? 'Your turn' : esc(who(s.active)) + '’s turn';
+const titleHTML = s => '<h1 class="tt-title' + (s.mine ? '' : len(who(s.active), 7, 12)) + '" aria-live="polite">' + turnTitle(s) + '</h1>';
+
+function simpleHTML(s) {
+  const left = ringShown(s) ? timerValues().countdown : null;
+  const R = 43, C = 2 * Math.PI * R;
+  const hero = left != null
+    ? '<div class="tt-ring"><svg aria-hidden="true" viewBox="0 0 100 100"><circle class="b" cx="50" cy="50" r="' + R + '"/><circle class="f" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg><span><strong></strong><em>left</em></span></div>'
+    : face(s.active, 'tt-hero');
+  return '<div class="tt-simple">' + hero + titleHTML(s) + '</div>' + (s.mine ? '' : lineupHTML(s));
+}
+function drawRing(root) {
+  const ring = root.querySelector('.tt-ring');
+  if (!ring) return;
+  const v = timerValues(), total = Math.max(v.countdownSecs || 1, 1), C = 2 * Math.PI * 43;
+  ring.querySelector('strong').textContent = clock(v.countdown || 0);
+  ring.querySelector('.f').style.strokeDashoffset = (C * (1 - Math.min(1, (v.countdown || 0) / total))).toFixed(1);
+  ring.classList.toggle('low', v.countdown <= 10);
+}
+// Simple, waiting: how long until this phone's player is up (only when turns go one way)
+function lineupHTML(s) {
+  const me = s.players.find(p => p.id === s.me);
+  if (me && me.knockedOut) return '<div class="tt-line"><strong>You’re being skipped</strong><p>Tap Unskip below to come back in.</p></div>';
+  if (!oneWay(s.dir) || !me) return '';
+  const inn = s.players.filter(p => !p.knockedOut), n = inn.length;
+  const i = inn.findIndex(p => p.id === s.active.id), step = s.dir === 'ccw' ? -1 : 1;
+  if (i < 0 || n < 2) return '';
+  const q = [];
+  for (let k = 0; k < n; k++) { const p = inn[((i + step * k) % n + n) % n]; q.push(p); if (p.id === s.me) break; }
+  const away = q.length - 1;
+  const show = q.length > 4 ? [q[0], q[1], null, q[q.length - 1]] : q;
+  const item = p => p ? '<span class="tt-q' + (p.id === s.active.id ? ' on' : '') + '">' + face(p) + '<b>' + esc(who(p)) + '</b></span>'
+    : '<span class="tt-q"><span class="tt-face tt-more">+' + (q.length - 3) + '</span><b>more</b></span>';
+  return '<div class="tt-line"><strong>' + (away === 1 ? 'You’re up next' : 'You’re up in ' + away + ' turns') + '</strong><div class="tt-qs">' + show.map(item).join('<i class="tt-go">' + ic(I.chev, 2.6) + '</i>') + '</div></div>';
+}
+
+// Circle: this phone's player at the bottom, turn order runs clockwise from there
+function circleHTML(s) {
+  const at = s.players.findIndex(p => p.id === s.me);
+  const list = at > 0 ? s.players.slice(at).concat(s.players.slice(0, at)) : s.players;
+  const n = list.length, seg = 360 / n, next = nextUp(s.players, s.active, s.dir);
+  const rad = d => d * Math.PI / 180;
+  const pt = (r, a) => (50 + r * Math.cos(rad(a))).toFixed(2) + ' ' + (50 + r * Math.sin(rad(a))).toFixed(2);
+  const mid = n > 6 ? 37.5 : 35.8;
+  // Faces shrink as the ring fills up; names get the room between neighbours
+  const size = Math.min(18.5, 2 * Math.PI * mid / n * 0.62).toFixed(1), nw = Math.min(27, 2 * Math.PI * mid / n * 0.94).toFixed(1);
+  let svg = '', toks = '', on = '';
+  list.forEach((p, i) => {
+    const a = 90 + i * seg, act = p.id === s.active.id, g = n > 1 ? 0.8 : 0;
+    const big = seg > 180 ? 1 : 0;
+    const path = n === 1 ? '<circle class="tt-slice on" cx="50" cy="50" r="35.5" style="' + vars(p) + '"/>'
+      : '<path class="tt-slice' + (act ? ' on' : '') + (p.knockedOut ? ' out' : '') + '" style="' + vars(p) + '" d="M' + pt(49, a - seg / 2 + g) + 'A49 49 0 ' + big + ' 1 ' + pt(49, a + seg / 2 - g) + 'L' + pt(22, a + seg / 2 - g * 2.2) + 'A22 22 0 ' + big + ' 0 ' + pt(22, a - seg / 2 + g * 2.2) + 'Z"/>';
+    if (act) on = path; else svg += path; // the bright one last, so its edge is on top
+    toks += '<span class="tt-tok' + (act ? ' on' : '') + (p.knockedOut ? ' out' : '') + '" style="left:' + (50 + mid * Math.cos(rad(a))).toFixed(2) + '%;top:' + (50 + mid * Math.sin(rad(a))).toFixed(2) + '%">' + face(p) + '<b class="' + len(who(p), 8, 11) + '">' + esc(who(p)) + '</b></span>';
+  });
+  svg += on;
+  if (n > 1 && oneWay(s.dir)) list.forEach((p, i) => {
+    const a = 90 + i * seg + seg / 2;
+    svg += '<g transform="translate(' + pt(46.2, a).replace(' ', ',') + ') rotate(' + (a + (s.dir === 'cw' ? 90 : -90)).toFixed(1) + ')"><circle class="tt-chev" r="3"/><path class="tt-chev-a" d="M-1.1-1.5L1.6 0L-1.1 1.5Z"/></g>';
+  });
+  const t = s.mine ? 'Your<br>turn' : esc(who(s.active)) + '’s<br>turn';
+  return '<div class="tt-dialbox"><div class="tt-dial' + (n > 6 ? ' many' : '') + '" style="--fs:' + size + 'cqw;--nw:' + nw + 'cqw"><svg role="img" aria-label="Players around the table" viewBox="0 0 100 100">' + svg + '</svg>' + toks
+    + '<div class="tt-hub"><strong class="' + (s.mine ? '' : len(who(s.active), 6, 10)) + '" aria-live="polite">' + t + '</strong>' + (next ? '<span>Next: ' + esc(who(next)) + '</span>' : '') + '</div></div></div>';
+}
+
+// Square: the host's seats (js/square-table.js says where everyone sits)
+function squareHTML(s) {
+  let layout = window._tableLayout;
+  // Seats the host really gave out are kept; with none (a Circle room), sit in turn order
+  const seated = layout && layout.template === 'grid' && Array.isArray(layout.grid) && (layout.slots || []).some(id => s.players.some(p => p.id === id));
+  layout = seated ? tableLayoutWithSeatsFor(layout, s.players) : autoSquareLayout(s.players);
+  let seats = squareSeats(layout, s.players).filter(x => x.on);
+  // Everyone must be visible: a layout that misses someone falls back to turn order
+  if (s.players.length <= 10 && seats.filter(x => x.p).length < s.players.length) { layout = autoSquareLayout(s.players); seats = squareSeats(layout, s.players).filter(x => x.on); }
+  if (seats.filter(x => x.p).length < s.players.length) return circleHTML(s); // more than 10 players
+  const next = nextUp(s.players, s.active, s.dir);
+  // Direction arrows only when the seats follow the turn order round the table
+  const ring = tableTurnOrder(layout).filter(id => s.players.some(p => p.id === id)), at = ring.indexOf(s.players[0].id);
+  const inOrder = s.players.every((p, i) => ring[(at + i) % ring.length] === p.id);
+  const lines = [0, 1, 2, 3].filter(c => seats.some(x => x.kind === 'grid' && x.line === c));
+  const top = seats.some(x => x.side === 'T'), bottom = seats.some(x => x.side === 'B');
+  const first = top ? 2 : 1, rows = lines.length + (top ? 1 : 0) + (bottom ? 1 : 0);
+  let h = '<span class="tt-wood' + (s.dir === 'ccw' ? ' ccw' : '') + '" style="grid-row:' + first + ' / span ' + Math.max(lines.length, 1) + '" aria-hidden="true">' + (oneWay(s.dir) && inOrder ? ic('<path d="M6 9l6 6 6-6"/>', 3) + ic('<path d="M6 15l6-6 6 6"/>', 3) : '') + '</span>';
+  seats.forEach(x => {
+    const pos = x.side === 'T' ? 'grid-row:1;grid-column:1 / 4' : x.side === 'B' ? 'grid-row:' + rows + ';grid-column:1 / 4' : 'grid-row:' + (first + lines.indexOf(x.line)) + ';grid-column:' + (x.side === 'L' ? 1 : 3);
+    const p = x.p, end = x.side === 'T' || x.side === 'B' ? ' end' : '';
+    if (!p) { h += '<span class="tt-seat empty' + end + '" style="' + pos + '" aria-hidden="true"></span>'; return; }
+    const act = p.id === s.active.id, sub = act ? 'Playing' : p.knockedOut ? 'Skipped' : next && next.id === p.id ? 'Next' : '';
+    const long = Math.max(...who(p).split(/\s+/).map(w => w.length)) > 9 ? ' tight' : '';
+    h += '<span class="tt-seat' + end + (act ? ' on' + (lum(rgb(p.color)) > 0.3 ? ' lt' : '') : '') + (p.knockedOut ? ' out' : '') + long + '" style="' + pos + ';' + vars(p) + '">' + face(p) + '<span class="tt-seat-t"><b class="' + len(who(p), 7, 9) + '">' + esc(who(p)) + '</b>' + (sub ? '<i>' + sub + '</i>' : '') + '</span></span>';
+  });
+  return '<div class="tt-square r' + rows + '">' + titleHTML(s) + '<div class="tt-seats" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + h + '</div></div>';
+}
+
+function passHTML(s) {
+  const nb = neighbours(s.players, s.active);
+  const card = (p, dir, arrow, wide) => {
+    const ar = '<span class="tt-arrow">' + ic(arrow, 3) + '</span>';
+    const label = '<span class="tt-to"><i>Pass to</i><b class="' + len(who(p), wide ? 8 : 7, wide ? 13 : 11) + '">' + esc(who(p)) + '</b></span>';
+    const say = dir === 'left' ? 'Pass left to ' : dir === 'right' ? 'Pass right to ' : 'Pass to ';
+    return '<button type="button" class="tt-pass' + (wide ? ' wide' : '') + '" data-tt="pass" data-dir="' + dir + '" style="' + vars(p) + '" aria-label="' + say + esc(who(p)) + '">'
+      + (wide ? face(p) + label + ar : '<span class="tt-pair">' + (dir === 'left' ? ar + face(p) : face(p) + ar) + '</span>' + label) + '</button>';
+  };
+  if (!nb.left || nb.left.id === s.active.id) return '<div class="tt-alone">Everyone else is being skipped</div>';
+  if (oneWay(s.dir)) return '<div class="tt-passes">' + card(s.dir === 'cw' ? nb.left : nb.right, 'one', I.right, true) + '</div>';
+  if (nb.left.id === nb.right.id) return '<div class="tt-passes">' + card(nb.left, 'left', I.right, true) + '</div>';
+  return '<div class="tt-passes">' + card(nb.left, 'left', I.left) + card(nb.right, 'right', I.right) + '</div>';
+}
+function dockHTML(ctx) {
+  const w = ctx === 'active' ? '' : '-wait';
+  const it = (act, label, icon) => '<button type="button" data-tt="' + act + '" class="tt-d-' + act + '">' + ic(icon, 2.1) + '<span>' + esc(label) + '</span></button>';
+  // main.js decides who may use these, on the original buttons
+  const host = $('host-game-menu-btn' + (w || '-active')), skip = $('active-skip-btn' + w), undo = $(ctx === 'active' ? 'undo-turn-btn-active' : 'undo-turn-btn');
+  let h = '';
+  if (host && host.classList.contains('visible')) h += it('host', 'Host Menu', I.host);
+  if (!document.body.classList.contains('qg-on')) h += it('view', VIEW[uiMode] || 'View', I[uiMode] || I.classic);
+  if (skip && skip.style.display !== 'none') h += it('skip', skip.textContent || 'Skip', I.skip);
+  if (undo && undo.classList.contains('visible') && !document.body.classList.contains('qg-on')) h += it('undo', 'Undo', I.undo);
+  return h;
+}
+
+// ── Drawing ──
+// Runs after every room update (renderRoundIndicator in room-settings.js, which main.js
+// calls each time) and when the view or sound changes. Timers and nudges use the two below.
+window.drawTurnTracker = function() {
+  document.body.classList.toggle('tt-on', ttOn());
+  if (!ttOn()) return;
+  const shown = id => $(id).classList.contains('active');
+  const ctx = shown('screen-active') ? 'active' : shown('screen-waiting') ? 'waiting' : null;
+  const players = localPlayers || [], a = players.find(p => p.id === window._currentActivePlayerId); // set by main.js
+  if (!ctx || !a) return;
+  // screen-active is also the host's phone playing for a created player: that is not "Your turn"
+  const practice = document.body.classList.contains('qg-on');
+  const s = { ctx, active: a, mine: ctx === 'active' && a.id === myId, players, me: myId, dir: passDirection || 'both', mode: practice ? 'classic' : uiMode, practice };
+  last.s = s;
+  const root = frame(s.ctx), c = rgb(a.color), L = lum(c);
+  const view = s.mode === 'wheel' ? 'wheel' : s.mode === 'table' ? 'table' : 'classic';
+  root.className = 'tt tt-' + view + (s.ctx === 'active' ? ' mine' : ' waits') + (s.ctx === 'active' && L > 0.3 ? ' lite' : '') + (s.practice ? ' practice' : '');
+  root.setAttribute('style', vars(a) + ';--shade:' + mix(c, [5, 5, 12], L > 0.3 ? 0.2 : 0.62));
+  put(root, '.tt-top', topHTML());
+  put(root, '.tt-times', timesHTML(s));
+  put(root, '.tt-mid', view === 'wheel' ? circleHTML(s) : view === 'table' ? squareHTML(s) : simpleHTML(s));
+  drawRing(root);
+  // Practice game: its Bank or Bust panel goes above the pass cards
+  const panel = $(s.ctx === 'active' ? 'qg-panel-active' : 'qg-panel-wait'), slot = root.querySelector('.tt-play');
+  if (panel && panel.parentElement !== slot) slot.appendChild(panel);
+  if (s.ctx === 'active') put(root, '.tt-act', passHTML(s)); else drawNudge();
+  put(root, '.tt-dock', dockHTML(s.ctx));
+};
+export function drawTimes() {
+  if (!last.s || !ttOn()) return;
+  const root = frame(last.s.ctx);
+  put(root, '.tt-times', timesHTML(last.s));
+  if (ringShown(last.s) && !!root.querySelector('.tt-ring') !== (timerValues().countdown != null)) put(root, '.tt-mid', simpleHTML(last.s));
+  drawRing(root);
+}
+export function drawNudge() {
+  const s = last.s;
+  if (!s || s.ctx === 'active' || !ttOn()) return;
+  let h = '';
+  if (featureNudgeEnabled) {
+    const n = who(s.active), lim = $('nudge-limit-msg'), full = lim && lim.style.display !== 'none';
+    const secs = parseInt(($('nudge-countdown') || {}).textContent, 10) || 0;
+    const used = nudgeMode === 'single' && nudgeUsedThisTurn;
+    const ready = nudgeUnlocked && !used && !full;
+    const text = full ? 'That’s enough nudging this turn' : used ? 'Nudged ' + n : nudgeUnlocked ? 'Nudge ' + n : 'Nudge ' + n + ' in ' + clock(secs);
+    h = '<button type="button" class="tt-nudge' + (ready ? ' ready' : '') + len(n, 8, 13) + '" data-tt="nudge"' + (ready ? '' : ' aria-disabled="true"') + '>' + ic(I.hand) + '<span>' + esc(text) + '</span></button>';
+  }
+  put(frame(s.ctx), '.tt-act', h);
+}

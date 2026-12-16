@@ -7,6 +7,7 @@ import { updateFeaturesSummary } from './room-settings.js';
 import { speakText, startFireworks, stopFireworks } from './effects.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { cleanupListeners } from './scrollbars.js';
+import { drawTimes } from './turn-tracker.js';
 import { gameOverRoomGone, resetGameOver } from './game-over.js';
 import { runVPCeremonyAsHost } from './victory-points.js';
 import { finishUnrecorded, startUpdates } from './play-log.js';
@@ -50,9 +51,9 @@ function startTimerTick(isActive) {
     if (timerCfg.turn)  timerTurn++;
     if (timerCfg.round) timerRound++;
     if (timerCfg.game)  timerGame++;
-    if (timerCfg.countdown && timerIsActive) {
+    if (timerCfg.countdown) { // every phone counts down; only the active player's phone buzzes
       timerCountdown = Math.max(0, timerCountdown - 1);
-      if (timerCountdown === 0) playBuzzerSound();
+      if (timerCountdown === 0 && timerIsActive) playBuzzerSound();
     }
     renderTimers();
     // Active player pushes their current turn time to Firebase every 5s
@@ -96,8 +97,15 @@ async function resetRoundTimer() {
   renderTimers();
 }
 
+// The timers to show, for the turn screens (turn-tracker.js); null = switched off or hidden
+export function timerValues() {
+  const on = (key, v) => featureTimersEnabled && timerCfg[key] && timerCfg[key + 'Visible'] ? Math.max(0, Math.round(v)) : null;
+  return { turn: on('turn', timerTurn), round: on('round', timerRound), game: on('game', timerGame), countdown: on('countdown', timerCountdown), countdownSecs: timerCfg.countdownSecs };
+}
+
 // Render all timer pills into both screens
 export function renderTimers() {
+  try { drawTimes(); } catch (e) { console.error('[SK] turn tracker timers', e); }
   const slots = [
     { key: 'turn',      label: '🙋',  value: fmtTime(timerTurn),      visible: timerCfg.turnVisible,      enabled: timerCfg.turn      },
     { key: 'round',     label: '🔁',  value: fmtTime(timerRound),     visible: timerCfg.roundVisible,     enabled: timerCfg.round     },
@@ -524,7 +532,8 @@ window.roomClosed = function() {
 window.leaveGameOver = async function() {
   let there = false;
   try { there = (await get(ref(db, `rooms/${roomCode}/status`))).exists(); } catch {}
-  if (there) { hideAllAwardOverlays(); stopFireworks(); await window.leaveRoom(); }
+  // Game Over stays up until Home is showing, or the old turn screen flashes by
+  if (there) { stopFireworks(); await window.leaveRoom(); hideAllAwardOverlays(); }
   else window.endGameFinal();
 };
 
@@ -601,26 +610,29 @@ window.closeRoomFinal = async function() {
 async function closeRoomNow() {
   // Play history: log the game if no winner was picked, and give phones a moment to save it
   try { const s = await get(ref(db, `rooms/${roomCode}/result`)); if (!s.exists()) { await finishUnrecorded(); await new Promise(r => setTimeout(r, 800)); } } catch {}
-  hideAllAwardOverlays();
+  const code = roomCode;
   stopFireworks();
   window.speechSynthesis && window.speechSynthesis.cancel();
   leaveHostRole(); // before the room goes, so this phone can't mark it "host away" later
   cleanupListeners(); // and stop listening, or this phone hears its own room close
-  // Push a 'closed' status so non-hosts know to go home
-  await update(ref(db, `rooms/${roomCode}`), { status: 'closed' });
-  await remove(ref(db, `rooms/${roomCode}`));
   set_lastActivePlayerId(null);
   set_featureAwardsEnabled(false);
   set_featureNudgeEnabled(false);
   set_roomCode(null); set_myId(null);
   clearSession();
-  leaveHostRole();
   releaseWakeLock();
   resetOrientation();
-  cleanupListeners();
-  hideBuzzComplete();
   countRoom();
+  // Home first, then the room: waiting for the database in between let the old turn
+  // screen show for a moment under the closed Game Over screen (fixed in v566)
+  hideBuzzComplete();
+  hideAllAwardOverlays();
   showScreen('home');
+  try {
+    // Push a 'closed' status so non-hosts know to go home
+    await update(ref(db, `rooms/${code}`), { status: 'closed' });
+    await remove(ref(db, `rooms/${code}`));
+  } catch (e) { console.error('[SK] close room', e); }
 }
 function hideBuzzComplete() { const b = document.getElementById('buzz-complete'); if (b) b.classList.remove('show'); const h = document.getElementById('buzz-guest-home'); if (h) h.hidden = true; }
 

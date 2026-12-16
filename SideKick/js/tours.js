@@ -1,7 +1,7 @@
 ﻿// SideKick Tours Module
 // Extracted from index.html inline module.
 // Dependencies are accessed via window.* (late-bound globals from main module).
-import { getSavedAvatar } from './account.js';
+import { getSavedAvatar, getSavedName } from './account.js';
 import { set_roomAvatarSelection } from './avatars-profile.js';
 
 
@@ -31,8 +31,8 @@ const TOUR_ALLOW = {
   5: ['#screen-lobby [data-act="create"]', '#standin-player-overlay *', '#color-picker-overlay *', '#avatar-overlay *', '#room-avatar-overlay *', '.custom-kb *'],
   6: ['#screen-lobby [id^="first-opt-"]'],
   7: ['#screen-lobby #start-btn'],
-  8: ['#btn-left', '#btn-right', '#pass-tap-btn'],
-  9: ['.screen.active .exit-btn', '#app-dialog-overlay *'],
+  8: ['#btn-left', '#btn-right', '#pass-tap-btn', '.tt-pass'],
+  9: ['.screen.active .exit-btn', '.screen.active .tt-exit', '#app-dialog-overlay *'],
   10: []
 };
 function tourGuard(e) {
@@ -71,6 +71,8 @@ function tourFocusEl(step) {
       case 6: return document.querySelector('#screen-lobby #first-opt-random');
       case 7: return document.querySelector('#screen-lobby #start-btn');
       case 8: {
+        const tt = document.body.classList.contains('tt-on') && document.querySelector('.screen.active .tt-passes');
+        if (tt) return tt;
         const cands = document.querySelectorAll('.screen.active #btn-left, .screen.active #btn-right, .screen.active #pass-tap-btn');
         for (const c of cands) {
           try { const r = c.getBoundingClientRect(); if (r.width && r.height) return c; } catch {}
@@ -81,7 +83,7 @@ function tourFocusEl(step) {
         } catch {}
         return cands[0] || null;
       }
-      case 9: return document.querySelector('.screen.active .exit-btn');
+      case 9: return document.querySelector(document.body.classList.contains('tt-on') ? '.screen.active .tt-exit' : '.screen.active .exit-btn');
       default: return null;
     }
   } catch { return null; }
@@ -510,6 +512,8 @@ function tourJoinOpenAvatars() {
     if (sp) sp.click();
   } catch {}
 }
+// The player's own name in the pretend lobby
+const tourMyName = () => { try { return (getSavedName() || '').trim() || 'Alex'; } catch { return 'Alex'; } };
 function tourJoinMockLobby() {
   tourJoinClosePickers();
   try {
@@ -518,7 +522,7 @@ function tourJoinMockLobby() {
     if (code) code.textContent = '1234';
     renderWaitingLobbyList([
       { id: 'tour-dante', name: 'Dante', color: '#005ee7', avatar: 'img/Dante2.png' },
-      { id: 'tour-you', name: 'You', color: '#e74c3c', avatar: 'img/avatars/sidekick-set/png/sk-fox.png' }
+      { id: 'tour-you', name: tourMyName(), color: '#e74c3c', avatar: 'img/avatars/sidekick-set/png/sk-fox.png' }
     ]);
   } catch {}
 }
@@ -576,7 +580,7 @@ function quickLobby() {
     if (code) code.textContent = '1234';
     renderWaitingLobbyList([
       { id: 'tour-dante', name: 'Dante', color: '#005ee7', avatar: 'img/Dante2.png' },
-      { id: 'tour-you', name: 'You', color: '#e74c3c', avatar: 'img/avatars/sidekick-set/png/sk-fox.png' }
+      { id: 'tour-you', name: tourMyName(), color: '#e74c3c', avatar: 'img/avatars/sidekick-set/png/sk-fox.png' }
     ]);
   } catch {}
 }

@@ -9,8 +9,6 @@ import { currentRound, db, featureAwardsEnabled, featureNudgeEnabled, featurePla
 
 // ── HOST GAME MENU ──────────────────────────────
 window.openHostCrownMenu = function() {
-  const codeEl = document.getElementById('host-crown-room-code');
-  if (codeEl) codeEl.textContent = roomCode || '----';
   const erBtn = document.getElementById('host-crown-endround-btn');
   if (erBtn) erBtn.style.display = featureRoundsEnabled ? '' : 'none';
   const round = document.getElementById('hm-round');
@@ -508,6 +506,8 @@ window.closeFeatureSettings = function(key) {
 
 // ── ROUND INDICATOR ──────────────────────────
 export function renderRoundIndicator(round, total) {
+  // Once main.js has finished this room update, draw the new turn screen (turn-tracker.js)
+  if (window.drawTurnTracker) queueMicrotask(() => { try { window.drawTurnTracker(); } catch (e) { console.error('[SK] turn tracker', e); } });
   const isFinal = round >= total;
   ['active','wait'].forEach(screen => {
     const wrap  = document.getElementById(`round-indicator-${screen}`);

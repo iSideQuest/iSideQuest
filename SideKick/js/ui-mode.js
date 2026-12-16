@@ -29,7 +29,7 @@ window.openUIModeMenu = function(anchor) {
   menu.style.right = right + 'px';
   menu.style.left = 'auto';
   menu.classList.add('show');
-  menu.querySelectorAll('.ui-mode-opt').forEach(o => {
+  menu.querySelectorAll('.sound-mode-opt').forEach(o => {
     o.classList.toggle('active', o.getAttribute('data-mode') === uiMode);
   });
   setTimeout(() => {
@@ -144,6 +144,7 @@ export function applyUIMode() {
     // Hide waiting screen text behind wheel/table overlay
     const waitWrap = document.getElementById('wait-content-wrap');
     if (waitWrap) waitWrap.style.display = (isWheel || isTable) ? 'none' : '';
+    if (window.drawTurnTracker) window.drawTurnTracker(); // the v566 look, drawn on top (turn-tracker.js)
   } catch(e) { console.error('[SideKick] applyUIMode error:', e); }
 }
 export function renderCurrentUI(ctx, players, activePlayerId, myIdParam, passDir, isMyTurn) {

@@ -20,6 +20,7 @@ When something breaks, find the feature below and open only that file.
 | `room-settings.js` | Host game menu, mid-game settings, feature grids (Step 3 and mid-game), round indicator, feature info/help |
 | `nudge.js` | Nudge countdown and sending |
 | `game-over.js` | Draws the Game Over screen (v563): winner, pick-the-winner, scores, buttons. Logic stays in play-log.js (`onGameOver`) and timers-ceremony.js (`showGameOver`, `roomClosed`) |
+| `turn-tracker.js` | The turn screens (v566): Simple, Circle and Square, your turn and waiting. Drawn on top of the original `#screen-active` / `#screen-waiting`, which main.js still fills in. Back to the original: `USE_TURN_TRACKER = false`, or open the app once with `?turns=original` on one phone. Styles in `css/turn-tracker.css` |
 | `rivalries.js` | Rivalries (v561): 1 on 1, teams or group scores shared by everyone in them, seasons and cups. Second tab of Friends. Needs the `rivalries` and `userRivalries` database rules |
 | `display-case.js` | Display Case (v560): awards and milestones as trophies, levels, arrange, share, the card after a game. Replaces the My Awards pop-up |
 | `timers-ceremony.js` | Turn/round/game timers, end game, awards ceremony, winner reveal, game over |

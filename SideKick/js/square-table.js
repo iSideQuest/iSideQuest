@@ -93,11 +93,11 @@ function tableHTML(layout, players, o) {
     const num = o.numbers && o.numbers[p.id];
     const act = p.id === o.activeId, nxt = p.id === o.nextId;
     const cls = 'sqt-card' + sideCls + (o.host ? ' lv2-seat' : '') + (you ? ' you' : '') + (first ? ' first' : '') + (act ? ' now' : '') + (nxt ? ' next' : '') + (p.knockedOut ? ' out' : '');
-    const name = you ? 'You' : (p.name || 'Player');
+    const name = p.name || 'Player';
     const inner = '<span class="sqt-face lv2-seat-dot" style="background:' + esc(p.color || '#7c5cbf') + '">' + avatarHTML(p.avatar || '👤', 64)
       + (num ? '<span class="sqt-num">' + num + '</span>' : '') + (first ? '<span class="sqt-crown">' + CROWN + '</span>' : '')
       + (p.knockedOut ? '<span class="tdial-x" aria-hidden="true"></span>' : '') + '</span>'
-      + '<span class="sqt-txt"><span class="sqt-name">' + esc(name) + '</span>' + (act ? '<span class="sqt-tag">Now</span>' : nxt ? '<span class="sqt-tag">Next</span>' : '') + '</span>';
+      + '<span class="sqt-txt"><span class="sqt-name">' + esc(name) + '</span>' + (act ? '<span class="sqt-tag">Playing</span>' : nxt ? '<span class="sqt-tag">Next</span>' : '') + '</span>';
     const label = esc((p.name || 'Player') + (num ? ', turn ' + num : '') + (first ? ', goes first' : ''));
     if (o.host) h += '<button type="button" class="' + cls + '" data-pid="' + esc(p.id) + '" data-slot="' + s.slot + '" style="' + pos + ';--pc:' + esc(p.color || '#7c5cbf') + '" aria-label="' + label + '">' + inner + '</button>';
     else h += '<div class="' + cls + '" style="' + pos + ';--pc:' + esc(p.color || '#7c5cbf') + '">' + inner + '</div>';
@@ -153,7 +153,7 @@ export function renderGameSquare(ctx, players, activePlayerId, myIdParam, passDi
   const mine = active.id === myIdParam;
   const d = dirInfo(passDir || 'both');
   const bar = '<div class="sqt-status' + (mine ? ' mine' : '') + '"><span class="sqt-sface" style="background:' + esc(active.color || '#7c5cbf') + '">' + avatarHTML(active.avatar || '👤', 64) + '</span>'
-    + '<span class="sqt-stxt"><span class="sqt-slab">' + (mine ? 'Your turn' : 'Now playing') + '</span><span class="sqt-sname">' + esc(active.name || 'Player') + '</span></span>'
+    + '<span class="sqt-stxt"><span class="sqt-slab">' + (mine ? 'Your turn' : 'Playing') + '</span><span class="sqt-sname">' + esc(active.name || 'Player') + '</span></span>'
     + '<span class="tdial-dir">' + d.icon + '<span>' + (next ? 'Next: ' + esc(next.name || 'Player') : d.label) + '</span></span></div>';
   box.innerHTML = bar + tableHTML(layout || window._tableLayout, players, { viewerId: myIdParam, activeId: active.id, nextId: next ? next.id : null, dir: passDir || 'both', game: true });
   return true;

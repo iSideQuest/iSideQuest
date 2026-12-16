@@ -51,6 +51,7 @@
 <link rel="stylesheet" href="css/display-case.css">
 <link rel="stylesheet" href="css/rivalries.css">
 <link rel="stylesheet" href="css/game-over.css">
+<link rel="stylesheet" href="css/turn-tracker.css">
 <script type="module" src="js/setup-v2.js"></script>
 <script type="module" src="js/themes-plus.js"></script>
 </head>
@@ -2034,7 +2035,6 @@ if ('serviceWorker' in navigator) {
   <div class="sk-has-x skc-card hm-card" role="dialog" aria-label="Host Menu">
     <button type="button" class="sk-x" onclick="closeHostCrownMenu()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="skc-head"><h2>Host Menu</h2></div>
-    <div class="hm-code"><span><strong>Room code</strong><span>To join this game</span></span><b id="host-crown-room-code">----</b></div>
     <div class="hm-grid">
       <button type="button" class="hm-tile" onclick="closeHostCrownMenu(); openManagePanel()"><span class="skc-tool-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.8-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.8 3.5 2.8 3.5 5.6"/></svg></span><span class="skc-tool-text"><strong>Manage Players</strong><span>Add or skip</span></span></button>
       <button type="button" class="hm-tile" onclick="closeHostCrownMenu(); openMidGameSettings()"><span class="skc-tool-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="skc-tool-text"><strong>Room Settings</strong><span>Edit features</span></span></button>
@@ -2125,16 +2125,16 @@ if ('serviceWorker' in navigator) {
 
 <!-- UI mode menu (Classic / Wheel / Table) -->
 <div class="sound-mode-menu" id="ui-mode-menu">
-  <button class="sound-mode-opt" data-mode="classic" onclick="setUIMode('classic')"><span class="smo-icon">📋</span> Classic</button>
-  <button class="sound-mode-opt" data-mode="wheel" onclick="setUIMode('wheel')"><span class="smo-icon">🎡</span> Circle</button>
-  <button class="sound-mode-opt" data-mode="table" onclick="setUIMode('table')"><span class="smo-icon">🪑</span> Table</button>
+  <button class="sound-mode-opt" data-mode="classic" onclick="setUIMode('classic')"><span class="smo-icon"><svg viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="3"/></svg></span> Simple</button>
+  <button class="sound-mode-opt" data-mode="wheel" onclick="setUIMode('wheel')"><span class="smo-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg></span> Circle</button>
+  <button class="sound-mode-opt" data-mode="table" onclick="setUIMode('table')"><span class="smo-icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 4v16M4 12h16"/></svg></span> Square</button>
 </div>
 
 <!-- Sound mode menu (Tone / Name / Mute) -->
 <div class="sound-mode-menu" id="sound-mode-menu">
-  <button class="sound-mode-opt" data-mode="tone" onclick="setSoundMode('tone')"><span class="smo-icon">🔊</span> Tone</button>
-  <button class="sound-mode-opt" data-mode="name" onclick="setSoundMode('name')"><span class="smo-icon">🗣️</span> Name</button>
-  <button class="sound-mode-opt" data-mode="mute" onclick="setSoundMode('mute')"><span class="smo-icon">🔇</span> Mute</button>
+  <button class="sound-mode-opt" data-mode="tone" onclick="setSoundMode('tone')"><span class="smo-icon"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg></span> Tone</button>
+  <button class="sound-mode-opt" data-mode="name" onclick="setSoundMode('name')"><span class="smo-icon"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v7a2.5 2.5 0 01-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 014 13.5zM8.5 8.5h7M8.5 11.8h4"/></svg></span> Name</button>
+  <button class="sound-mode-opt" data-mode="mute" onclick="setSoundMode('mute')"><span class="smo-icon"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg></span> Mute</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>

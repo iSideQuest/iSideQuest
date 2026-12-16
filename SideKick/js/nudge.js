@@ -2,6 +2,7 @@
 // Extracted from the main script. Shared state and helpers come from ./main.js.
 import { playNudgeSound, soundMode } from './sound.js?v=346';
 import { get, ref, runTransaction, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { drawNudge } from './turn-tracker.js';
 import { haptic } from './haptics.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { NUDGE_CAP, activeNudgeCount, db, featureNudgeEnabled, isHost, localPlayers, myId, nudgeCapTargetId, nudgeCountdownTimer, nudgeMode, nudgeSentToActive, nudgeUnlocked, nudgeUsedThisTurn, roomCode, set_activeNudgeCount, set_nudgeCapTargetId, set_nudgeCountdownTimer, set_nudgeSentToActive, set_nudgeUnlocked, set_nudgeUsedThisTurn } from './main.js';
@@ -18,6 +19,7 @@ export function startNudgeCountdown(seconds) {
   let remaining = seconds;
   if (countdownEl) countdownEl.textContent = remaining;
   if (lockedLabel) lockedLabel.style.display = 'block';
+  drawNudge();
   set_nudgeCountdownTimer(setInterval(() => {
     remaining--;
     if (countdownEl) countdownEl.textContent = remaining;
@@ -27,6 +29,7 @@ export function startNudgeCountdown(seconds) {
       if (btn) btn.style.opacity = '1';
       if (lockedLabel) lockedLabel.style.display = 'none';
     }
+    drawNudge();
   }, 1000));
 }
 

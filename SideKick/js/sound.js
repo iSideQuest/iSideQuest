@@ -91,6 +91,7 @@ export function updateSoundButtons() {
   if (activeBtn) activeBtn.textContent = icon;
   const waitBtn = document.getElementById('active-sound-btn-wait');
   if (waitBtn) waitBtn.textContent = icon;
+  if (window.drawTurnTracker) window.drawTurnTracker(); // turn-tracker.js
 }
 // Back-compat alias used by older code paths
 export function toggleSound() { openSoundModeMenu(); }

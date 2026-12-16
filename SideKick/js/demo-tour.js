@@ -20,6 +20,7 @@
 
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { auth, isCreator } from './main.js';
+import { getSavedName } from './account.js';
 import { isCreatorUser, isCreatorByEmail } from './creators.js';
 import { coverHTML, fitCoverNames } from './library.js';
 
@@ -372,6 +373,7 @@ function renderDots() {
 }
 
 // ── Mission: Game Night Pick (final round; your vote breaks a 3-way tie) ──
+function myVoterName() { try { return (getSavedName() || '').trim() || 'Alex'; } catch { return 'Alex'; } }
 function pickHTML() {
   const finalists = VOTERS.map(v => gameByName(v[2]));
   let h = '<div class="dt-page dt-mission' + (s.pick ? ' dt-glow-bg' : '') + '">' + missionHead('Game Night Pick', s.pick ? 'The table has decided' : 'Final round · one vote each');
@@ -379,7 +381,7 @@ function pickHTML() {
     h += '<div class="dt-gnp-steps"><span>1 · Games here</span><span>2 · Vote</span><span class="on">3 · Final</span></div>'
       + '<section class="dt-voters" aria-label="Who has voted">'
       + VOTERS.map(([name, color]) => '<span class="dt-voter"><span class="dt-voter-face" style="background:' + color + '">' + name[0] + '<i aria-hidden="true">✓</i></span><b>' + name + '</b><small>voted</small></span>').join('')
-      + '<span class="dt-voter"><span class="dt-voter-face dt-voter-you">?<i aria-hidden="true">…</i></span><b>You</b><small>your turn</small></span></section>'
+      + '<span class="dt-voter"><span class="dt-voter-face dt-voter-you">?<i aria-hidden="true">…</i></span><b>' + esc(myVoterName()) + '</b><small>your turn</small></span></section>'
       + '<div class="dt-finalists" role="radiogroup" aria-label="Finalists">'
       + finalists.map((g, i) => '<button type="button" role="radio" aria-checked="false" class="dt-finalist" data-act="vote" data-v="' + esc(g.name) + '">'
         + '<span class="dt-finalist-cover">' + coverHTML(g, { bare: true }) + '</span>'

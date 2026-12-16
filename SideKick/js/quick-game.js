@@ -534,7 +534,7 @@ function render() {
   const r = roundNow();
   const scores = S.qg.scores || {};
   const mine = a.id === myId;
-  const name = mine ? 'You' : a.name;
+  const name = a.name;
   const me = actor && mine; // a created player's turn is on the host's phone, but it isn't "your" turn
   // First-time tips (this phone only)
   if (!S.anim) {
@@ -552,7 +552,7 @@ function render() {
   if (t.phase === 'bust') { kicker = 'BUST! · ROUND ' + r + ' OF ' + ROUNDS; kCls = 'bust'; big = '0'; msg = actor ? 'Rolled a 1. Now pass the turn.' : esc(a.name) + ' rolled a 1. Bust!'; }
   if (S.anim) msg = actor ? 'Rolling…' : esc(a.name) + ' is rolling…';
   const dieCls = (t.phase === 'bust' ? 'bust' : (t.lastRoll ? '' : 'blank')) + (S.anim ? ' away' : '') + (S.landPop ? ' land' : '');
-  const scoreHTML = players().map(p => '<span class="' + (p.id === a.id ? 'on' : '') + '">' + esc(p.id === myId ? 'You' : p.name) + ' <b>' + (scores[p.id] || 0) + '</b></span>').join('');
+  const scoreHTML = players().map(p => '<span class="' + (p.id === a.id ? 'on' : '') + '">' + esc(p.name) + ' <b>' + (scores[p.id] || 0) + '</b></span>').join('');
   const head = '<div class="qg-row">' + dieHTML(t.lastRoll || 0, dieCls) + '<div class="qg-info"><span class="qg-kicker ' + kCls + '">' + kicker + '</span>'
     + '<span class="qg-big-num">' + big + '</span><span class="qg-msg">' + msg + '</span></div></div>';
   const tip = S.tip ? '<div class="qg-tip"><b>Tip · </b>' + esc(S.tip) + '</div>' : '';
@@ -565,11 +565,12 @@ function render() {
         + '<button type="button" class="qg-btn qg-bank" data-qg="bank"' + (t.turnPts && !S.anim ? '' : ' disabled') + '>' + (t.turnPts ? 'Bank +' + t.turnPts : 'Bank') + '</button></div>';
     } else if (actor) {
       mid = passDirection === 'both'
-        ? '<div class="qg-passnow"><b>◀</b> Now Pass Left or Pass Right <b>▶</b></div>'
-        : '<div class="qg-passnow">Now tap <b>Pass</b> <b>↻</b> above</div>';
+        ? '<div class="qg-passnow">Pick who to pass to</div>'
+        : '<div class="qg-passnow">Tap Pass to end the turn</div>';
     }
     pa.innerHTML = head + mid + '<div class="qg-scores">' + scoreHTML + '</div>' + (actor ? tip : '');
   }
+  if (window.drawTurnTracker) window.drawTurnTracker(); // puts the panels in the turn screen
   const pw = $('qg-panel-wait');
   if (pw) pw.innerHTML = head + '<div class="qg-scores">' + scoreHTML + '</div>' + (!actor ? tip : '');
   if (act) {

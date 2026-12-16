@@ -65,7 +65,7 @@ function turnNumbers(list, firstId, dir) {
 // ── The dial ──
 // o: { players (table order), viewerId, focusId (gets the pointer + bright slice),
 //      dir, numbers {id: n}, tokenTag 'button'|'div', tokenClass, centerHTML,
-//      selfLabel ('You'), crownId, nextId }
+//      crownId, nextId }
 function dialHTML(o) {
   const list = fromViewer(o.players || [], o.viewerId);
   const n = list.length;
@@ -96,7 +96,7 @@ function dialHTML(o) {
     const num = o.numbers && o.numbers[p.id];
     const crown = o.crownId && p.id === o.crownId;
     const on = p.id === o.focusId;
-    const nm = self && o.selfLabel ? o.selfLabel : (p.name || 'Player');
+    const nm = p.name || 'Player';
     const tag = o.tokenTag || 'div';
     const attrs = tag === 'button'
       ? ' type="button" data-pid="' + esc(p.id) + '" aria-label="' + esc((p.name || 'Player') + (num ? ', turn ' + num : '') + (crown ? ', goes first' : '')) + '"'
@@ -136,7 +136,7 @@ export function lobbyDialHTML(ps, opt) {
   return dialHTML({
     players: ps, viewerId: myId, focusId: fp ? fp.id : null, dir,
     numbers: fp ? turnNumbers(ps, fp.id, dir) : null, crownId: fp ? fp.id : null,
-    tokenTag: host ? 'button' : 'div', tokenClass: host ? 'lv2-seat' : '', selfLabel: 'You', centerHTML: c
+    tokenTag: host ? 'button' : 'div', tokenClass: host ? 'lv2-seat' : '', centerHTML: c
   });
 }
 // Spin the pointer and land on `pick` (the host lobby's Random button, v552).
@@ -178,11 +178,11 @@ export function renderGameDial(ctx, players, activePlayerId, myIdParam, passDir,
     }
     const d = dirInfo(passDir || 'both');
     const mine = activePlayerId === myIdParam;
-    let c = '<span class="tdial-lab">' + (mine ? 'Your turn' : 'Now playing') + '</span>'
+    let c = '<span class="tdial-lab">' + (mine ? 'Your turn' : 'Playing') + '</span>'
       + '<span class="tdial-face" style="background:' + esc(active.color || '#7c5cbf') + '">' + avatarHTML(active.avatar || '👤', 64) + '</span>'
       + '<span class="tdial-big' + longCls(active.name) + '">' + esc(active.name || 'Player') + '</span>'
       + '<span class="tdial-dir' + longCls(next ? 'Next: ' + (next.name || '') : d.label) + '">' + d.icon + '<span>' + (next ? 'Next: ' + esc(next.name || 'Player') : d.label) + '</span></span>';
-    box.innerHTML = dialHTML({ players, viewerId: myIdParam, focusId: active.id, dir: passDir || 'both', selfLabel: 'You', centerHTML: c, nextId: next ? next.id : null });
+    box.innerHTML = dialHTML({ players, viewerId: myIdParam, focusId: active.id, dir: passDir || 'both', centerHTML: c, nextId: next ? next.id : null });
     box.firstChild.classList.toggle('mine', mine);
     drawPassArea(ctx, players, active, passDir, isMyTurn);
   } catch (e) { console.error('[SK] turn dial', e); }
