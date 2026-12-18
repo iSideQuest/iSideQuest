@@ -376,6 +376,7 @@ window.acceptFriend = async function(friendUid) {
     updates[friendPath(friendUid, currentUser.uid) + '/status'] = 'accepted';
     await update(ref(db), updates);
     if (friendsData[friendUid]) friendsData[friendUid].status = 'accepted';
+    closeFriendRequestPopup(friendUid);
     saveFriendsLocal(friendsData);
     renderFriendsList();
     renderPendingRequests();
@@ -394,6 +395,7 @@ window.declineFriend = async function(friendUid) {
     updates[friendPath(friendUid, currentUser.uid)] = null;
     await update(ref(db), updates);
     delete friendsData[friendUid];
+    closeFriendRequestPopup(friendUid);
     saveFriendsLocal(friendsData);
     renderFriendsList();
     renderPendingRequests();
@@ -662,19 +664,35 @@ window.dismissRoomInvite = async function() {
 };
 
 let _friendPopupTimer = null;
+let _friendPopupUid = null;
+// Closes the friend-request pop-up. With a uid, only when it is showing that person's request.
+function closeFriendRequestPopup(uid) {
+  if (uid && uid !== _friendPopupUid) return;
+  const popup = document.getElementById('friend-request-popup');
+  if (popup) popup.classList.remove('show');
+  if (_friendPopupTimer) { clearTimeout(_friendPopupTimer); _friendPopupTimer = null; }
+  _friendPopupUid = null;
+}
+// Is this request still waiting for my answer?
+const stillPending = uid => { const v = friendsData[uid]; return !!(v && v.status === 'pending' && v.sentBy !== (currentUser && currentUser.uid)); };
 async function showFriendRequestPopup(fromName, fromUid) {
   const popup = document.getElementById('friend-request-popup');
   if (!popup) return;
+  // The Friends screen already lists the request (and covers this pop-up), so don't stack a second copy under it.
+  if (screen.isOpen()) return;
   // The request may arrive before we know who sent it: look the name up first.
   if (!friendProfiles.has(fromUid) && db) {
     try { const snap = await get(ref(db, `users/${fromUid}`)); if (snap.exists()) cacheProfile(fromUid, snap.val()); } catch {}
   }
+  // It may have been answered (or the Friends screen opened) while we were looking the name up.
+  if (screen.isOpen() || !stillPending(fromUid)) return;
+  _friendPopupUid = fromUid;
   const name = friendProfiles.has(fromUid) ? friendName(fromUid) : fromName;
   document.getElementById('friend-request-from').textContent = name;
   const av = document.getElementById('friend-request-avatar');
   if (av) av.innerHTML = avatarHTML(friendAvatar(fromUid), 56);
   popup.classList.add('show');
-  const close = () => { popup.classList.remove('show'); if (_friendPopupTimer) { clearTimeout(_friendPopupTimer); _friendPopupTimer = null; } };
+  const close = () => closeFriendRequestPopup(fromUid);
   const acceptBtn = document.getElementById('friend-request-accept-btn');
   const declineBtn = document.getElementById('friend-request-decline-btn');
   if (acceptBtn) acceptBtn.onclick = function() { acceptFriend(fromUid); close(); };
@@ -747,6 +765,7 @@ export function startFriendRequestListener() {
       friendsData = data;
       saveFriendsLocal(friendsData);
       startFriendProfileListeners();
+      if (_friendPopupUid && (screen.isOpen() || !stillPending(_friendPopupUid))) closeFriendRequestPopup();
       const inviteOverlayVisible = document.getElementById('invite-friends-overlay')?.classList.contains('show');
       if (screen.isOpen()) screen.render();
       if (inviteOverlayVisible) {
