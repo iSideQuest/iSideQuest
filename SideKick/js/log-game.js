@@ -178,7 +178,7 @@ function formView() {
 }
 function rivalryHits(d) {
   const have = new Set(d.people.map(id => (id === 'me' ? myUid() : id)).filter(id => id && !id.startsWith('g:')));
-  return rivalries().filter(r => r.uids.length >= 2 && r.uids.every(u => have.has(u)));
+  return rivalries().filter(r => r.uids.length >= 2 && r.uids.every(u => have.has(u)) && (!r.game || !d.game || norm(r.game) === norm(d.game.name)));
 }
 function canSave(d) { return !!(d && d.game && d.win); }
 
@@ -393,7 +393,12 @@ async function onClick(e) {
     case 'win': d.win = d.win === arg ? null : arg; haptic(8); render(true); return;
     case 'kind': d.game.kind = d.game.kind === 'coop' ? 'versus' : 'coop'; d.win = null; render(true); return;
     case 'min': d.minutes = d.minutes === +arg ? 0 : +arg; render(true); return;
-    case 'rival': d.rival = arg; d.side = null; render(true); return;
+    case 'rival': {
+      d.rival = arg; d.side = null;
+      const rv = rivalries().find(x => x.id === arg); // v576: a rivalry about one game fills that game in
+      if (rv && rv.game && (!d.game || norm(d.game.name) !== norm(rv.game))) { const g = games().find(x => norm(x.name) === norm(rv.game)); d.game = g ? gameRef(g) : { name: rv.game, cid: null, dbId: null, kind: 'versus' }; }
+      render(true); return;
+    }
     case 'side': d.side = d.side === arg ? null : arg; haptic(8); render(true); return;
     case 'save':
       if (!canSave(d)) { toast(!d.game ? 'Pick the game first' : d.game.kind === 'coop' ? 'Tap how it went' : 'Tap who won'); return; }
@@ -458,7 +463,7 @@ async function save(play) {
   // Rivalry scores now and after, worked out here (rivalries.js adds the game to each one)
   const have = new Set(Object.values(play.players).map(x => x.uid).filter(Boolean));
   const winUids = new Set(play.winners.map(w => play.players[w].uid).filter(Boolean));
-  const hits = play.outcome === 'win' ? rivalries().filter(r => r.uids.length >= 2 && r.uids.every(u => have.has(u)) && play.endedAt >= (r.since || 0)).map(r => {
+  const hits = play.outcome === 'win' ? rivalries().filter(r => r.uids.length >= 2 && r.uids.every(u => have.has(u)) && play.endedAt >= (r.since || 0) && (!r.game || norm(r.game) === norm(play.game && play.game.name))).map(r => {
     if (r.sides.length !== 2) return { name: r.name, after: 'Updated' };
     const won = r.sides.filter(s => s.uids.some(u => winUids.has(u)));
     const sc = r.sides.map(s => s.score + (won.length === 1 && won[0] === s ? 1 : 0));

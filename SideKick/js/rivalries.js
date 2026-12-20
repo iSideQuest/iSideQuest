@@ -2,7 +2,7 @@
 // Styles: css/rivalries.css (plus the fr-* classes of css/friends.css).
 //
 // Stored once and shared by everyone in it (rules: rivalries, userRivalries):
-//   rivalries/<id>  { name, kind: duel|teams|group, goal: 0 (no end) or 1–99 wins, since, createdBy, createdAt,
+//   rivalries/<id>  { name, kind: duel|teams|group, goal: 0 (no end) or 1–999 wins, game?: one game's name (v576), since, createdBy, createdAt,
 //                     members: { <uid>: { name, color, avatar, side: a|b|s, left?, pending?, declined? } },
 // v575: friends you add start as pending: true. They get a request (a pop-up right away, and at the top
 // of Rivalries) to Accept (pending removed) or Decline (declined: true, and it leaves their list).
@@ -21,8 +21,12 @@ import { getSavedName, getSavedAvatar } from './account.js';
 import { trophySVG, gameIsQuiet } from './display-case.js';
 import { haptic } from './haptics.js';
 import { currentUser, db } from './main.js';
+import { collectionState, ensureCollection } from './collection-store.js?v=353';
 
-const MAX_RIVALRIES = 20, MAX_PEOPLE = 10, NAME_MAX = 30;
+const MAX_RIVALRIES = 20, MAX_PEOPLE = 10, NAME_MAX = 30, GAME_MAX = 80;
+// v576: a rivalry can be about one game. Names match without case, spaces or punctuation ("Ticket to Ride" = "ticket-to-ride").
+const gameKey = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
+const rightGame = (r, name) => !r.game || gameKey(r.game) === gameKey(name);
 const TEAM = { a: '#3f8cff', b: '#f0703a' };
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -154,6 +158,7 @@ function freshenMe(id, r) {
 // Everyone in the rivalry played, signed in, and someone won. Co-op games don't count.
 function entryFor(r, p) {
   if (!p || !p.id || !p.game || !p.game.name || p.outcome !== 'win' || !Array.isArray(p.winners) || !p.winners.length) return null;
+  if (!rightGame(r, p.game.name)) return null;
   const at = p.endedAt || 0;
   if (!at || at < (r.since || 0)) return null;
   const ps = p.players || {}, there = new Set(Object.keys(ps).map(k => ps[k] && ps[k].uid).filter(Boolean));
@@ -173,6 +178,7 @@ function entryFor(r, p) {
 function claimFor(r, p) {
   const uid = myUid(), ps = (p && p.players) || {};
   if (!p || !p.id || !goodId(p.id) || p.manual || !p.me || !ps[p.me] || !p.game || !p.game.name || p.outcome !== 'win' || !(p.winners || []).length) return null;
+  if (!rightGame(r, p.game.name)) return null;
   if (Object.keys(ps).some(k => ps[k] && ps[k].uid) || !p.endedAt || p.endedAt < (r.since || 0)) return null;
   if (Object.keys(ps).length < Object.keys(r.members).length || Object.values(r.members).some(m => m.left)) return null;
   if ((r.games && r.games[p.id]) || (r.was && r.was[p.id] && r.was[p.id][uid] != null)) return null;
@@ -363,6 +369,16 @@ function root() {
   box.addEventListener('click', onClick);
   box.addEventListener('input', e => {
     if (e.target.id === 'rv-name') st.draft.name = e.target.value;
+    if (e.target.id === 'rv-game') {
+      // Redraw the suggestions and the hint around the box, but keep the box itself (no lost keyboard)
+      st.draft.gameText = e.target.value;
+      const field = root().querySelector('#rv-gamefield'), tmp = document.createElement('div');
+      tmp.innerHTML = gameField(st.draft);
+      const fresh = tmp.firstElementChild, spot = fresh && fresh.querySelector('#rv-game');
+      if (field && spot) { spot.replaceWith(e.target); field.replaceWith(fresh); e.target.focus({ preventScroll: true }); }
+      const go = root().querySelector('[data-act="create"]'), bad = draftProblem(st.draft);
+      if (go && !st.busy) { go.disabled = !!bad; go.textContent = bad || 'Start rivalry'; }
+    }
     if (e.target.id === 'rv-goal') { // typing a number: keep it 1–99 without redrawing under the finger
       const n = parseInt(e.target.value.replace(/\D/g, ''), 10);
       if (e.target.value !== e.target.value.replace(/\D/g, '')) e.target.value = e.target.value.replace(/\D/g, '');
@@ -374,7 +390,8 @@ function root() {
 }
 const accepted = () => Object.entries(getFriendsData()).filter(([, v]) => v && v.status === 'accepted').map(([u]) => u).sort((a, b) => friendName(a).localeCompare(friendName(b)));
 
-const goalWords = r => (r.goal ? 'First to ' + r.goal + ' wins' : 'No end');
+const goalWords = r => (r.game ? r.game + ' · ' : '') + (r.goal ? 'First to ' + r.goal + ' wins' : 'No end');
+const gameTag = r => (r.game ? '<span class="rv-gametag">' + esc(r.game) + ' only</span>' : '');
 const kindWords = r => (r.kind === 'duel' ? '1 on 1' : r.kind === 'teams' ? 'Teams' : 'Group');
 function requestCard(id, r) {
   const s = shownSides(r), maker = person(r, r.createdBy);
@@ -393,7 +410,7 @@ function listView() {
   if (asks.length && ids.length) h += '<div class="rv-label">Your rivalries</div>';
   ids.forEach(({ id, r, t }) => {
     const s = shownSides(r);
-    h += '<button type="button" class="rv-card rv-tap" data-act="open" data-id="' + esc(id) + '"><span class="rv-name">' + esc(r.name) + '</span>';
+    h += '<button type="button" class="rv-card rv-tap" data-act="open" data-id="' + esc(id) + '"><span class="rv-name">' + esc(r.name) + '</span>' + gameTag(r);
     if (s.length === 2) h += '<span class="rv-versus">' + faces(r, s[0], 46, 1) + '<span class="rv-score"><b>' + t.score[s[0]] + '</b><i>–</i><b>' + t.score[s[1]] + '</b></span>' + faces(r, s[1], 46, 1) + '</span>' + bar(r, s, t.score);
     else h += '<span class="rv-places">' + ranked(t, t.score).slice(0, 5).map(x => '<span>' + face(person(r, x), 46, 1) + '<b>' + t.score[x] + '</b></span>').join('') + '</span>';
     h += '<span class="rv-foot">' + esc(statusLine(r, t)) + '</span></button>';
@@ -420,6 +437,7 @@ function needs(r, t) {
 function detailView() {
   const r = data.list[st.id], t = tally(r), s = shownSides(r), games = perGame(t), two = s.length === 2;
   let h = '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="back" aria-label="Back">' + ICON.back + '</button><h1 class="rv-title">' + esc(r.name) + '</h1><button type="button" class="fr-icon" data-act="sheet" aria-label="Rivalry options">' + ICON.edit + '</button></header><div class="fr-scroll rv-scroll">';
+  if (r.game) h += '<p class="rv-gameline">' + gameTag(r) + '</p>';
   if (isPending(r, myUid())) h += requestCard(st.id, r);
   else if (waitingOn(r).length) h += '<p class="rv-note rv-wait">' + esc(statusLine(r, t)) + '. Games you play together still count.</p>';
   if (two) {
@@ -458,7 +476,7 @@ function detailView() {
   // Older games: say what is going on until everyone's phone has answered
   const answered = new Set(Object.values(r.was || {}).flatMap(x => Object.keys(x)));
   if (answered.size && Object.keys(r.members).some(u => !answered.has(u)) && Date.now() - r.createdAt < 14 * 86400000) h += '<p class="rv-tip">Games you played before are added once everyone here opens the updated app.</p>';
-  h += '<p class="rv-rule">A game counts when ' + (two && !isTeams(r) ? 'you both play' : 'everyone here plays') + '.' + (isTeams(r) ? ' A team wins when anyone on it wins.' : '') + '</p></div>';
+  h += '<p class="rv-rule">' + (r.game ? 'A game of ' + esc(r.game) : 'A game') + ' counts when ' + (two && !isTeams(r) ? 'you both play' : 'everyone here plays') + '.' + (isTeams(r) ? ' A team wins when anyone on it wins.' : '') + '</p></div>';
   if (st.sheet) {
     const mine = r.createdBy === myUid();
     h += '<div class="fr-sheet-back" data-act="sheet-close"></div><div class="fr-sheet rv-sheet" role="dialog" aria-label="Rivalry options"><div class="fr-grab"></div><h2>' + esc(r.name) + '</h2>'
@@ -470,13 +488,29 @@ function detailView() {
 
 // New rivalry
 const KINDS = [['duel', '1 on 1'], ['teams', 'Teams'], ['group', 'Group']];
-const GOAL_MAX = 99;
+const GOAL_MAX = 999;
+// Which games count: any game, or one game picked from your collection or typed in
+function gameField(d) {
+  const all = (collectionState.games || []).filter(g => g && g.name), q = gameKey(d.gameText);
+  const picks = d.gameMode === 'one' ? all.filter(g => !q || gameKey(g.name).includes(q)).sort((a, b) => String(a.name).localeCompare(String(b.name))).slice(0, 8) : [];
+  const chosen = d.gameMode === 'one' && clean2(d.gameText);
+  return '<div class="rv-field" id="rv-gamefield"><span>Which games count</span>'
+    + '<div class="rv-seg" role="radiogroup" aria-label="Which games count"><button type="button" role="radio" aria-checked="' + (d.gameMode !== 'one') + '" data-act="game-mode" data-v="any">Any game</button><button type="button" role="radio" aria-checked="' + (d.gameMode === 'one') + '" data-act="game-mode" data-v="one">One game</button></div>'
+    + (d.gameMode === 'one'
+      ? '<input id="rv-game" type="text" maxlength="' + GAME_MAX + '" autocomplete="off" enterkeyhint="done" placeholder="' + (all.length ? 'Search your collection or type a game' : 'Type the name of the game') + '" aria-label="Game name" value="' + esc(d.gameText) + '">'
+        + (picks.length ? '<div class="rv-gamepicks" aria-label="From your collection">' + picks.map(g => '<button type="button" class="rv-gamepick' + (gameKey(g.name) === q ? ' on' : '') + '" data-act="game-pick" data-v="' + esc(g.name) + '" aria-pressed="' + (gameKey(g.name) === q) + '">' + esc(g.name) + '</button>').join('') + '</div>' : '')
+        + '<p class="rv-soft">' + (chosen ? 'Only games of <b>' + esc(chosen) + '</b> count in this rivalry.' : all.length ? 'Tap one of your games, or type any game, even one you don’t own.' : 'Type any game, even one you don’t own.') + '</p>'
+      : '<p class="rv-soft">Every game you play together counts.</p>')
+    + '</div>';
+}
+const clean2 = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, GAME_MAX);
 function autoName(d) {
   const b = Object.keys(d.side).filter(u => d.side[u]);
   if (d.kind === 'duel') return b.length ? clean(meNow().name + ' vs ' + friendName(b[0])) : 'Name this rivalry';
   return d.kind === 'teams' ? 'Team Cup' : 'Group of ' + (b.length + 1);
 }
 function draftProblem(d) {
+  if (d.gameMode === 'one' && !clean2(d.gameText)) return 'Name the game';
   const a = Object.values(d.side).filter(x => x === 'a').length, b = Object.values(d.side).filter(x => x === 'b').length;
   if (d.kind === 'duel') return b ? '' : 'Pick a friend';
   if (d.kind === 'group') return b >= 2 ? '' : b ? 'Pick one more friend' : 'Pick at least 2 friends';
@@ -494,9 +528,10 @@ function newView() {
   h += '<p class="rv-hint">' + (d.kind === 'teams' ? 'Tap a friend to switch sides.' : d.kind === 'duel' ? 'Tap the friend you want to beat.' : 'Tap everyone in the group. It’s each player for themselves.') + '</p><div class="rv-pick">'
     + all.map(u => { const k = d.side[u] || '', p = fr(u); return '<button type="button" data-act="pick" data-id="' + esc(u) + '" class="' + (k ? 'on' : '') + '" style="--c:' + (k === 'a' ? TEAM.a : d.kind === 'group' ? 'var(--accent-light, #a07ee0)' : TEAM.b) + '" aria-pressed="' + !!k + '" aria-label="' + esc(p.name + (!k ? '' : d.kind === 'teams' ? (k === 'a' ? ', on your team' : ', on the other team') : ', picked')) + '">' + face(p, 50) + '<span>' + esc(p.name) + '</span></button>'; }).join('') + '</div>'
     + '<label class="rv-field"><span>Name</span><input id="rv-name" type="text" maxlength="' + NAME_MAX + '" autocomplete="off" enterkeyhint="done" placeholder="' + esc(autoName(d)) + '" value="' + esc(d.name) + '"></label>'
+    + gameField(d)
     + '<div class="rv-field"><span>Play to</span>' + radios([['win', 'A number of wins'], ['none', 'No end']], d.goal ? 'win' : 'none', 'goal-mode', 'Play to')
     + (d.goal ? '<div class="rv-goal"><button type="button" class="rv-step" data-act="goal-step" data-v="-1" aria-label="One fewer win"' + (d.goal <= 1 ? ' disabled' : '') + '>−</button>'
-      + '<label class="rv-goal-n"><input id="rv-goal" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="done" aria-label="Wins to take the cup" value="' + d.goal + '"><span>' + (d.goal === 1 ? 'win' : 'wins') + '</span></label>'
+      + '<label class="rv-goal-n"><input id="rv-goal" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" aria-label="Wins to take the cup" value="' + d.goal + '"><span>' + (d.goal === 1 ? 'win' : 'wins') + '</span></label>'
       + '<button type="button" class="rv-step" data-act="goal-step" data-v="1" aria-label="One more win"' + (d.goal >= GOAL_MAX ? ' disabled' : '') + '>+</button></div>' : '')
     + '<p class="rv-soft">' + (d.goal ? 'First to ' + d.goal + (d.goal === 1 ? ' win' : ' wins') + ' takes a cup for the Display Case. Then a new season starts.' : 'No cup. The score just keeps going.') + '</p></div>'
     + '<button type="button" class="rv-switch" role="switch" aria-checked="' + d.past + '" data-act="past"><span>Count games you’ve already played</span><i></i></button></div>'
@@ -577,7 +612,8 @@ async function create() {
     members[u] = { side: side(d.side[u]), name: clean(friendName(u)) || 'Player', color: goodColor(p.color || localStorage.getItem('sk_color_' + u)), avatar: av.length <= 300 ? av : '', pending: true }; // v575: they Accept or Decline
   });
   const goal = d.goal ? Math.max(1, Math.min(GOAL_MAX, Math.round(d.goal))) : 0;
-  const r = { name: clean(d.name) || autoName(d), kind: d.kind, goal, since: d.past ? 0 : now, createdBy: uid, createdAt: now, members };
+  const game = d.gameMode === 'one' ? clean2(d.gameText) : '';
+  const r = { name: clean(d.name) || autoName(d), kind: d.kind, goal, ...(game ? { game } : {}), since: d.past ? 0 : now, createdBy: uid, createdAt: now, members };
   try { await loadPlays(); } catch {}
   const games = missing(id, r);
   if (Object.keys(games).length) r.games = games;
@@ -609,7 +645,8 @@ async function onClick(e) {
     case 'open': st.view = 'detail'; st.id = id; render(); focusOn('.fr-icon'); return;
     case 'new':
       if (!accepted().length) { window.showAlert('Rivalries are between you and your friends. Add a friend first.'); return; }
-      st.draft = { kind: 'duel', side: {}, name: '', goal: 10, past: true };
+      st.draft = { kind: 'duel', side: {}, name: '', goal: 10, past: true, gameMode: 'any', gameText: '' };
+      ensureCollection().then(() => { if (st.open && st.view === 'new') render(true); }).catch(() => {});
       st.view = 'new'; render(); focusOn('.fr-icon'); return;
     case 'kind': {
       // Keep who was picked when it still makes sense
@@ -628,6 +665,8 @@ async function onClick(e) {
     }
     case 'goal-mode': if (v === 'none') { if (d.goal) d.last = d.goal; d.goal = 0; } else d.goal = d.last || 10; again('[data-act="goal-mode"][data-v="' + v + '"]'); return;
     case 'goal-step': d.goal = Math.max(1, Math.min(GOAL_MAX, (d.goal || 10) + Number(v))); haptic(5); again('[data-act="goal-step"][data-v="' + v + '"]'); return;
+    case 'game-mode': d.gameMode = v; again('[data-act="game-mode"][data-v="' + v + '"]'); if (v === 'one' && !d.gameText) focusOn('#rv-game'); return;
+    case 'game-pick': d.gameText = v; haptic(5); again('[data-act="game-pick"][data-v="' + CSS.escape(v) + '"]'); return;
     case 'rv-yes': case 'rv-no': answer(id, b.getAttribute('data-act') === 'rv-yes'); return;
     case 'past': d.past = !d.past; again('[data-act="past"]'); return;
     case 'create': create(); return;
@@ -752,7 +791,7 @@ function openAsk(id) {
     + '<span class="rv-ask-art">' + trophySVG('shield', 'gold') + '</span>'
     + '<strong class="rv-ask-name">' + esc(r.name) + '</strong>'
     + (s.length === 2 ? '<span class="rv-versus rv-ask-vs">' + faces(r, s[0], 52, 1) + '<strong class="rv-vs">vs</strong>' + faces(r, s[1], 52, 1) + '</span>' : '<span class="rv-places rv-ask-vs">' + s.slice(0, 6).map(x => '<span>' + face(person(r, x), 44, 1) + '</span>').join('') + '</span>')
-    + '<p class="rv-ask-line">' + esc(kindWords(r) + ' · ' + goalWords(r)) + (r.goal ? ' takes the cup' : '') + '</p>'
+    + '<p class="rv-ask-line">' + esc(kindWords(r) + ' · ' + goalWords(r)) + (r.goal ? ' takes the cup' : '') + '</p>' + (r.game ? '<p class="rv-ask-line">Only games of ' + esc(r.game) + ' count.</p>' : '')
     + '<button type="button" class="skc-primary" data-ra="yes">Accept</button>'
     + '<button type="button" class="rv-ask-no" data-ra="no">Decline</button>'
     + '<button type="button" class="rv-ask-later" data-ra="later">Decide later</button></div>';
@@ -804,7 +843,7 @@ window.skRivalries = function() {
   return Object.keys(data.list).map(id => {
     const r = data.list[id], t = tally(r);
     return {
-      id, name: r.name, kind: r.kind, since: r.since || 0, status: statusLine(r, t), uids: Object.keys(r.members),
+      id, name: r.name, kind: r.kind, game: r.game || '', since: r.since || 0, status: statusLine(r, t), uids: Object.keys(r.members),
       stopped: Object.keys(r.members).some(u => r.members[u].left),
       names: Object.fromEntries(Object.keys(r.members).map(u => [u, person(r, u).name])),
       sides: shownSides(r).map(k => ({ key: k, name: sideName(r, k), color: sideColor(r, k), uids: teamUids(r, k), score: t.score[k] || 0 })),

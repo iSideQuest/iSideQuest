@@ -112,3 +112,7 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 ## v575
 - Rivalry requests (rivalries.js): friends added to a new rivalry start as `members/<uid>/pending: true`. On their phone a pop-up comes right away (`#rv-ask`, waits until no game is running; Accept / Decline / Decide later), the request sits at the top of Rivalries (`requestCard`) and the Profile Rivalries button shows a red count (`#pm-rivalries-btn .pm-rv-badge`). Accept removes `pending`; Decline sets `declined: true` and removes their `userRivalries` entry. Declined people are dropped when a rivalry is read (`withoutDeclined`); the maker hears "<name> said no", and if too few are left the maker's phone deletes the rivalry. A pending phone adds no games. Database rules: members may hold `pending` / `declined` (true).
 - Play to: "A number of wins" (− / typed number / +, 1–99) or "No end". Rules: `goal` is a number 0–99. Goals over 15 show a progress bar instead of dots.
+
+## v576
+- Rivalries can be about one game: "Which games count" in New rivalry = Any game, or One game (tap one from your collection or type any name). Saved as `rivalries/<id>/game`; `entryFor` / `claimFor` only count plays whose game name matches (`gameKey`: no case, spaces or punctuation). Shown as "<game> only" on the card and page. Log a Game fills that game in when you pick such a rivalry and only offers rivalries that match the game.
+- Play to takes up to 3 digits (1–999). Rules: `goal` 0–999, `game` a string of 1–80.
