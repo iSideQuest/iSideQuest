@@ -9,7 +9,7 @@
 //
 // What Back does, top layer first:
 //  • a confirm dialog → Cancel
-//  • Library / Friends / Rivalries / Display Case → one step back (same as their Escape key)
+//  • Library / Friends / Rivalries / Display Case / Roleplaying → one step back (same as their Escape key)
 //  • Duel → closes its sheet, else its top-left Back button
 //  • any other pop-up → its Back / Cancel / Close / Done button
 //  • a screen → the screen's own Back/Home button (Room Settings, Join, Profile…)
@@ -79,7 +79,7 @@ function backFromLayer(layer) {
   const id = layer.id;
   if (SKIP.has(id)) return id !== 'overlay-kb'; // needs an answer: Back does nothing
   if (id === 'app-dialog-overlay') { const c = document.getElementById('app-dialog-cancel'); if (c && visible(c)) c.click(); return true; }
-  if (id === 'library' || id === 'friends-screen' || id === 'trophy-case' || id === 'rivalries-screen') { pressEscape(); return true; }
+  if (id === 'library' || id === 'friends-screen' || id === 'trophy-case' || id === 'rivalries-screen' || id === 'rpg-screen') { pressEscape(); return true; }
   if (id === 'duel-screen') {
     const b = layer.querySelector('[data-act="sheet-close"]') || layer.querySelector('.fr-head [data-act]');
     if (b) b.click();
