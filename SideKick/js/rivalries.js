@@ -639,5 +639,20 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('#friends-screen [data-act="tab-rivalries"]');
   if (b) window.openRivalries();
 });
+// For Log a Game (v570, log-game.js): the rivalries this person is in, read-only.
+// Games are still added the usual way, from play history (entryFor).
+window.skRivalries = function() {
+  if (data.uid !== myUid()) return [];
+  return Object.keys(data.list).map(id => {
+    const r = data.list[id], t = tally(r);
+    return {
+      id, name: r.name, kind: r.kind, since: r.since || 0, status: statusLine(r, t), uids: Object.keys(r.members),
+      stopped: Object.keys(r.members).some(u => r.members[u].left),
+      names: Object.fromEntries(Object.keys(r.members).map(u => [u, person(r, u).name])),
+      sides: shownSides(r).map(k => ({ key: k, name: sideName(r, k), color: sideColor(r, k), uids: teamUids(r, k), score: t.score[k] || 0 })),
+      at: lastAt({ r, t }),
+    };
+  }).sort((a, b) => b.at - a.at);
+};
 setInterval(listen, 2500);
 listen();

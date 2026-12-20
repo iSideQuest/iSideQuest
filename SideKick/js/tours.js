@@ -661,7 +661,7 @@ const INDEPTH_STEPS = [
   { sel: '#lang-btn', title: 'Language', text: 'SideKick currently supports 8 different languages. Select this to choose which language you would like.' },
   { sel: '#account-btn', title: 'Account', text: 'By creating and logging into a profile, you gain access to a lot more features and personalization!' },
   { sel: '#screen-home [onclick="showCreateRoom()"]', title: 'Host New Room', text: 'Host New Room is how you start using SideKick for your game' },
-  { sel: '#host-preset-room-btn', text: 'To use Host Preset, Room You must create and log into your profile, afterwards you can create quick start settings for any of your games so you are only 2 button presses from inviting friends to join you.' },
+  { sel: '#log-game-btn', title: 'Log a Game', text: 'Played without a room? Log the game here to keep your records, win rate and rivalries up to date. You need to be logged into your profile. Your saved preset rooms are now inside Host Room.' },
   { sel: '#screen-home [onclick="showJoinRoom()"]', title: 'Join Room', text: 'If your friend is already hosting a room, you can join their room to start playing.' },
   { sel: '#theme-toggle-btn', title: 'Light & Dark', text: 'SideKick allows you to toggle between light or dark mode.' },
   { sel: '#screen-home [onclick="openSidekickInfo()"]', title: 'Tour', text: 'Here is how you learn about SideKick and all it has to offer!' },

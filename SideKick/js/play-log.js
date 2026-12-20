@@ -71,6 +71,9 @@ async function storePlay(play) {
   return true;
 }
 
+// Log a Game (log-game.js) saves its plays here too
+export function savePlay(play) { return storePlay(play); }
+
 export async function deletePlay(id) {
   await loadPlays();
   plays.list = plays.list.filter(p => p.id !== id);

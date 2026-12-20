@@ -53,6 +53,7 @@
 <link rel="stylesheet" href="css/game-over.css">
 <link rel="stylesheet" href="css/turn-tracker.css">
 <link rel="stylesheet" href="css/rpg.css">
+<link rel="stylesheet" href="css/log-game.css">
 <script type="module" src="js/setup-v2.js"></script>
 <script type="module" src="js/themes-plus.js"></script>
 </head>
@@ -194,7 +195,8 @@
   <div class="card home-card">
     <div class="btn-group home-actions">
       <button class="btn-primary home-btn home-btn-host" onclick="showCreateRoom()"><svg class="home-ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="hostNewRoom">Host New Room</span></button>
-      <button class="btn-secondary home-btn home-btn-preset" id="host-preset-room-btn" onclick="openHostPresetGame()"><svg class="home-ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span data-i18n="hostPresetGame">Host Preset Room</span></button>
+      <!-- v570: Log a Game replaced Host Preset Room here; presets are on Host Room's first step (host-presets.js) -->
+      <button class="btn-secondary home-btn home-btn-preset" id="log-game-btn" onclick="openLogGame()"><svg class="home-ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 13l2 2 4-4"/></svg><span>Log a Game</span></button>
       <button class="btn-secondary home-btn home-btn-join" onclick="showJoinRoom()"><svg class="home-ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5"/><path d="M3 12h12M11 8l4 4-4 4"/></svg><span data-i18n="joinRoom">Join Room</span></button>
     </div>
   </div>
@@ -1903,6 +1905,8 @@
 <script type="module" src="./js/display-case.js"></script>
 <script type="module" src="./js/rivalries.js"></script>
 <script type="module" src="./js/rpg.js"></script>
+<script type="module" src="./js/log-game.js"></script>
+<script type="module" src="./js/host-presets.js"></script>
 <script type="module" src="./js/review.js"></script>
 <script type="module" src="./js/demo-tour.js"></script>
 <script type="module" src="./js/quick-game.js"></script>

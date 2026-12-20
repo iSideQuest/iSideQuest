@@ -1730,7 +1730,7 @@ async function onClick(e) {
       break;
     }
     case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; st.report = null; st.playsAll = false; try { haptic(5); } catch {} break;
-    case 'log-play': openLogPlay(games().find(x => x.id === st.gameId)); return;
+    case 'log-play': { const g = games().find(x => x.id === st.gameId); if (window.openLogGame) window.openLogGame({ game: g }); else openLogPlay(g); return; }
     case 'plays-all': st.playsAll = !st.playsAll; break;
     case 'plays-menu': openPlaysMenu(games().find(x => x.id === st.gameId)); return;
     case 'play-delete': {
