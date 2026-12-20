@@ -14,6 +14,7 @@
 //                                  recaps/<id> { ... }, poll { dates[], votes/<uid> } }
 //   rpgLimits/<campId>/<uid>     a player's content limits (only they and the GM can read)
 //   userRpg/<uid>/<campId> = true  campaigns a person is in
+//   rpgInvites/<uid>/<campId>    { name, gmName, code, cover, rs, at } a GM invited this friend (v569)
 import { onValue, ref, update, get } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { currentUser, db } from './main.js';
 
@@ -125,7 +126,7 @@ const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); 
 const plain = o => JSON.parse(JSON.stringify(o));
 
 // ── Shared data ──────────────────────────────────────
-export const D = { uid: null, chars: {}, camps: {}, ready: false, offline: false, subs: {}, unChars: null, unIndex: null };
+export const D = { uid: null, chars: {}, camps: {}, invites: {}, ready: false, offline: false, subs: {}, unChars: null, unIndex: null, unInv: null };
 const listeners = new Set();
 export function onData(fn) { listeners.add(fn); }
 let tick = 0;
@@ -133,8 +134,8 @@ function changed(why) { if (tick) return; tick = requestAnimationFrame(() => { t
 const charKey = () => 'sk_rpg_chars_' + myUid();
 
 function stop() {
-  [D.unChars, D.unIndex].concat(Object.values(D.subs)).forEach(f => { if (f) { try { f(); } catch {} } });
-  Object.assign(D, { chars: {}, camps: {}, ready: false, offline: false, subs: {}, unChars: null, unIndex: null });
+  [D.unChars, D.unIndex, D.unInv].concat(Object.values(D.subs)).forEach(f => { if (f) { try { f(); } catch {} } });
+  Object.assign(D, { chars: {}, camps: {}, invites: {}, ready: false, offline: false, subs: {}, unChars: null, unIndex: null, unInv: null });
 }
 // Follows the signed-in account. Cheap to call again.
 export function listen() {
@@ -157,6 +158,11 @@ export function listen() {
     if (Object.keys(up).length) update(ref(db), up).catch(() => {});
     changed('chars');
   }, () => { D.offline = true; changed('chars'); });
+  D.unInv = onValue(ref(db, 'rpgInvites/' + uid), snap => {
+    if (D.uid !== uid) return;
+    D.invites = snap.val() || {};
+    changed('invites');
+  }, () => {});
   D.unIndex = onValue(ref(db, 'userRpg/' + uid), snap => {
     if (D.uid !== uid) return;
     const ids = Object.keys(snap.val() || {}).slice(0, 60);
@@ -253,8 +259,10 @@ export async function joinCampaign(rawCode, me) {
   const s = await get(ref(db, 'rpgCodes/' + code));
   if (!s.exists()) return { ok: false, msg: 'No campaign has that code. Check it with your Game Master.' };
   const id = s.val();
-  if (D.camps[id]) return { ok: true, id, already: true };
-  await update(ref(db), { ['rpgCampaigns/' + id + '/members/' + uid]: { name: clean(me.name) || 'Player', code, joinedAt: Date.now() }, ['userRpg/' + uid + '/' + id]: true });
+  if (D.camps[id]) { if (D.invites[id]) declineInvite(id); return { ok: true, id, already: true }; }
+  const u = { ['rpgCampaigns/' + id + '/members/' + uid]: { name: clean(me.name) || 'Player', code, joinedAt: Date.now() }, ['userRpg/' + uid + '/' + id]: true };
+  if (D.invites[id]) u['rpgInvites/' + uid + '/' + id] = null;
+  await update(ref(db), u);
   return { ok: true, id };
 }
 export function campUpdate(id, patch) {
@@ -279,10 +287,12 @@ export function leaveCampaign(id) {
   const uid = myUid();
   return update(ref(db), { ['rpgCampaigns/' + id + '/members/' + uid]: null, ['userRpg/' + uid + '/' + id]: null, ['rpgLimits/' + id + '/' + uid]: null });
 }
-export function deleteCampaign(id) {
+export function deleteCampaign(id, friendUids) {
   const c = D.camps[id], uid = myUid();
   if (!c) return Promise.resolve();
-  return update(ref(db), { ['rpgCampaigns/' + id]: null, ['rpgCodes/' + c.code]: null, ['userRpg/' + uid + '/' + id]: null, ['rpgLimits/' + id]: null, ['rpgNotes/' + uid + '/' + id]: null });
+  const u = { ['rpgCampaigns/' + id]: null, ['rpgCodes/' + c.code]: null, ['userRpg/' + uid + '/' + id]: null, ['rpgLimits/' + id]: null, ['rpgNotes/' + uid + '/' + id]: null };
+  (friendUids || []).forEach(f => { if (!(c.members && c.members[f])) u['rpgInvites/' + f + '/' + id] = null; }); // invites still waiting
+  return update(ref(db), u);
 }
 export function removeMember(id, who) {
   return update(ref(db), { ['rpgCampaigns/' + id + '/members/' + who]: null });
@@ -290,6 +300,15 @@ export function removeMember(id, who) {
 export function addRoll(id, r) {
   return update(ref(db), { ['rpgCampaigns/' + id + '/rolls/' + newId()]: Object.assign({ by: myUid(), at: Date.now() }, r) }).catch(() => {});
 }
+// Invites from the friends list
+export function sendInvite(id, friendUid) {
+  const c = D.camps[id];
+  if (!c) return Promise.resolve();
+  return update(ref(db), { ['rpgInvites/' + friendUid + '/' + id]: { name: c.name, gmName: clean(c.gmName) || 'Game Master', code: c.code, cover: c.cover | 0, rs: c.rs, at: Date.now() } });
+}
+export function cancelInvite(id, friendUid) { return update(ref(db), { ['rpgInvites/' + friendUid + '/' + id]: null }); }
+export function declineInvite(id) { return update(ref(db), { ['rpgInvites/' + myUid() + '/' + id]: null }).catch(() => {}); }
+export function inviteSent(id, friendUid) { return get(ref(db, 'rpgInvites/' + friendUid + '/' + id)).then(s => s.exists()).catch(() => false); }
 export function getNotes(id) { return get(ref(db, 'rpgNotes/' + myUid() + '/' + id)).then(s => s.val() || '').catch(() => ''); }
 export function setNotes(id, text) { return update(ref(db), { ['rpgNotes/' + myUid() + '/' + id]: String(text || '').slice(0, 5000) || null }).catch(() => {}); }
 export function getMyLimits(id) { return get(ref(db, 'rpgLimits/' + id + '/' + myUid())).then(s => s.val() || '').catch(() => ''); }

@@ -12,8 +12,10 @@ import {
   statsOf, mod, signed, POINTS, cost, spent, QUICK_SET, maxHealth, defense, rollDice, roll4d6, statCheck, makeName,
   myUid, newId, clean, D, onData, listen, saveChar, deleteChar, charSummary,
   createCampaign, joinCampaign, campUpdate, linkChar, leaveCampaign, deleteCampaign, removeMember, addRoll,
-  getNotes, setNotes, getMyLimits, setMyLimits, getAllLimits,
+  getNotes, setNotes, getMyLimits, setMyLimits, getAllLimits, sendInvite, cancelInvite, declineInvite, inviteSent,
 } from './rpg-data.js';
+import { getFriendsData, friendName, friendAvatar } from './friends.js';
+import { gameIsQuiet } from './display-case.js';
 import { getSavedName, getSavedAvatar } from './account.js';
 import { avatarHTML } from './avatars-profile.js';
 import { haptic } from './haptics.js';
@@ -30,6 +32,7 @@ const I = {
   list: icon('<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>', 20, 1.9),
   heart: icon('<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>'), bag: icon('<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
   star: icon('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'), up: icon('<path d="M6 15l6-6 6 6"/>', 18, 2.6),
+  friends: icon('<path d="M16 19v-1a4 4 0 0 0-8 0v1"/><circle cx="12" cy="8" r="3"/><path d="M20 19v-1a3 3 0 0 0-2-2.8M17 5.2a3 3 0 0 1 0 5.6"/>'),
   gear: icon('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>', 20, 1.9),
 };
 const STEPS = ['Concept', 'Origin', 'Calling', 'Stats', 'Gear', 'Story'];
@@ -106,6 +109,11 @@ function homeView() {
   if (!uid) return h + empty('Sign in to use Roleplaying', 'Your characters and campaigns are saved to your account.') + '</div>';
   if (D.offline) h += '<div class="rp-note">Roleplaying needs the new database rules. Until they are published, characters are saved on this phone and campaigns can’t be made.</div>';
   const camps = Object.keys(D.camps).map(id => ({ id, c: D.camps[id] })).sort((a, b) => ((b.c.live && b.c.live.on) ? 1 : 0) - ((a.c.live && a.c.live.on) ? 1 : 0) || (b.c.createdAt || 0) - (a.c.createdAt || 0));
+  Object.keys(D.invites || {}).filter(id => !D.camps[id]).sort((a, b) => (D.invites[b].at || 0) - (D.invites[a].at || 0)).forEach(id => {
+    const v = D.invites[id];
+    h += '<div class="rp-card rp-invite"><span class="rp-thumb" style="background:' + COVERS[(v.cover | 0) % COVERS.length] + '"></span><span class="rp-row-t"><span class="rp-label gold">Campaign invite</span><strong>' + esc(v.name) + '</strong><span>' + esc(v.gmName) + ' wants you in the party' + (RULESETS[v.rs] ? ' · ' + esc(RULESETS[v.rs].name) : '') + '</span>'
+      + '<span class="rp-line"><button type="button" class="rp-btn small" data-act="inv-no" data-arg="' + esc(id) + '">Decline</button><button type="button" class="rp-primary small" data-act="inv-yes" data-arg="' + esc(id) + '">Join</button></span></span></div>';
+  });
   camps.filter(x => x.c.live && x.c.live.on).forEach(({ id, c }) => {
     const gm = isGM(c);
     h += '<button type="button" class="rp-live" data-act="' + (gm ? 'open-gm' : 'open-live') + '" data-arg="' + esc(id) + '"><span class="rp-dot"></span><span class="rp-row-t"><strong>' + esc(c.name) + ' is live</strong><span>Session ' + (c.live.session || 1) + (gm ? ' · you are the Game Master' : ' · ' + esc(c.gmName) + ' (GM)') + '</span></span><span class="rp-pill">' + (gm ? 'Open' : 'Join') + '</span></button>';
@@ -270,6 +278,7 @@ function campView(t) {
   h += cover(c.cover, 92, '<span class="rp-cover-name">' + esc(c.name) + '</span>' + (live ? '<span class="rp-cover-btn live">Live</span>' : ''));
   if (gm) {
     h += '<div class="rp-card rp-code"><span class="rp-row-t"><span class="rp-label">Campaign code</span><strong class="rp-codeval">' + esc(c.code) + '</strong><span>Players type this in Roleplaying, or scan the QR</span></span><button type="button" class="rp-btn small" data-act="qr">' + I.qr + ' QR</button></div>';
+    h += '<button type="button" class="rp-btn" data-act="invite">' + I.friends + ' Invite friends</button>';
     h += '<button type="button" class="rp-primary" data-act="' + (live ? 'open-gm' : 'start') + '" data-arg="' + esc(t.id) + '">' + (live ? 'Open the GM screen' : 'Start session ' + ((c.session || 0) + 1)) + '</button>';
   } else {
     if (live) h += '<button type="button" class="rp-primary" data-act="open-live" data-arg="' + esc(t.id) + '">Join the session</button>';
@@ -278,7 +287,7 @@ function campView(t) {
     else h += '<button type="button" class="rp-card rp-rowc rp-new" data-act="pick" data-arg="' + esc(t.id) + '">' + I.plus + '<span class="rp-row-t"><strong>Pick your character</strong><span>Choose one you made, or make a new one for ' + esc(rsOf(c).name) + '</span></span></button>';
   }
   h += label(gm ? 'Players (' + members.length + (c.maxPlayers ? ' of ' + c.maxPlayers : '') + ')' : 'Party');
-  if (!members.length) h += empty('Nobody has joined yet', 'Share the campaign code with your players.');
+  if (!members.length) h += empty('Nobody has joined yet', gm ? 'Invite friends, or share the campaign code.' : 'Share the campaign code with your players.');
   if (!gm) h += '<div class="rp-card rp-rowc"><span class="rp-av gm" style="--sz:40px">GM</span><span class="rp-row-t"><strong>' + esc(c.gmName) + '</strong><span>Game Master</span></span></div>';
   members.forEach(uid => {
     const m = c.members[uid], x = m.char;
@@ -512,6 +521,22 @@ function sheetHTML() {
   if (s.k === 'join') {
     return sheetBox('Join a campaign', '<label class="rp-field"><span>Campaign code from your Game Master</span><input class="rp-codein" data-f="s.code" maxlength="7" value="' + esc(s.code || '') + '" placeholder="4KX92M" autocomplete="off" autocapitalize="characters"></label>' + (s.msg ? '<p class="rp-err">' + esc(s.msg) + '</p>' : ''),
       '<button type="button" class="rp-primary grow" data-act="join-go"' + (s.busy ? ' disabled' : '') + '>' + (s.busy ? 'Joining…' : 'Join') + '</button>');
+  }
+  if (s.k === 'invite') {
+    const c = camp(t.id);
+    if (!c) return '';
+    const friends = Object.entries(getFriendsData() || {}).filter(([, v]) => v && v.status === 'accepted').map(([u]) => u).sort((a, b) => friendName(a).localeCompare(friendName(b)));
+    const full = c.maxPlayers && Object.keys(c.members || {}).length >= c.maxPlayers;
+    let b = '';
+    if (!friends.length) b = '<div class="rp-empty"><strong>No friends yet</strong><span>Add friends from Friends on your Profile, or share the campaign code instead.</span></div>';
+    friends.forEach(u => {
+      const joined = c.members && c.members[u], sent = s.sent && s.sent[u];
+      b += '<div class="rp-card rp-rowc"><span class="rp-face">' + avatarHTML(friendAvatar(u), 40) + '</span><span class="rp-row-t"><strong>' + esc(friendName(u)) + '</strong><span>' + (joined ? 'In the campaign' : sent ? 'Invited · waiting for them' : s.loading ? 'Checking…' : 'Friend') + '</span></span>'
+        + (joined ? '<span class="rp-tag gm">JOINED</span>' : sent ? '<button type="button" class="rp-btn small" data-act="inv-cancel" data-arg="' + esc(u) + '">Cancel</button>' : '<button type="button" class="rp-primary small" data-act="inv-send" data-arg="' + esc(u) + '"' + (full || s.loading ? ' disabled' : '') + '>Invite</button>') + '</div>';
+    });
+    if (full) b += '<p class="rp-soft">The campaign is full (' + c.maxPlayers + ' players). Raise the limit in Settings to invite more.</p>';
+    else if (friends.length) b += '<p class="rp-soft">They get the invite in Roleplaying and can join with one tap.</p>';
+    return sheetBox('Invite friends', b, '<button type="button" class="rp-btn grow" data-act="qr">' + I.qr + ' Show the code instead</button>');
   }
   if (s.k === 'qr') {
     const c = camp(t.id);
@@ -818,6 +843,32 @@ async function onClick(e) {
     }
     // Campaign page
     case 'qr': st.sheet = { k: 'qr' }; render(true); return;
+    case 'invite': {
+      const c = camp(t.id), sheet = { k: 'invite', sent: {}, loading: true };
+      st.sheet = sheet; render(true);
+      const friends = Object.entries(getFriendsData() || {}).filter(([, v]) => v && v.status === 'accepted').map(([u]) => u).filter(u => !(c.members && c.members[u]));
+      const res = await Promise.all(friends.map(u => inviteSent(t.id, u)));
+      friends.forEach((u, i) => { if (res[i]) sheet.sent[u] = true; });
+      sheet.loading = false;
+      if (st.sheet === sheet) render(true);
+      return;
+    }
+    case 'inv-send': { const s = st.sheet; b.disabled = true; try { await sendInvite(t.id, arg); s.sent[arg] = true; haptic(15); toast('Invite sent to ' + friendName(arg)); } catch (err) { oops(err); } if (st.sheet === s) render(true); return; }
+    case 'inv-cancel': { const s = st.sheet; try { await cancelInvite(t.id, arg); delete s.sent[arg]; } catch (err) { oops(err); } if (st.sheet === s) render(true); return; }
+    case 'inv-yes': {
+      const v = D.invites[arg];
+      if (!v) return;
+      b.disabled = true;
+      try {
+        const r = await joinCampaign(v.code, me());
+        if (!r.ok) { declineInvite(arg); say('That campaign isn’t open anymore. The Game Master may have deleted it.'); render(true); return; }
+        haptic(20);
+        push({ v: 'camp', id: r.id });
+        setTimeout(() => { const c = camp(r.id); if (c && !myChar(c)) { st.sheet = { k: 'pick', camp: r.id }; render(true); } }, 900);
+      } catch (err) { b.disabled = false; oops(err); }
+      return;
+    }
+    case 'inv-no': { const v = D.invites[arg]; if (v && await ask('Decline the invite to ' + v.name + '?')) { await declineInvite(arg); render(true); } return; }
     case 'copy-code': { const c = camp(t.id); try { await navigator.clipboard.writeText(c.code); toast('Code copied'); } catch { toast(c.code); } return; }
     case 'share-code': { const c = camp(t.id), txt = 'Join my SideKick campaign "' + c.name + '": open Roleplaying from your Profile and type ' + c.code; try { if (navigator.share) await navigator.share({ title: c.name, text: txt, url: joinLink(c.code) }); else { await navigator.clipboard.writeText(txt + ' ' + joinLink(c.code)); toast('Invite copied'); } } catch {} return; }
     case 'start': startSession(arg); return;
@@ -839,7 +890,7 @@ async function onClick(e) {
     case 'c-sched': { const c = camp(t.id), n = await window.showPrompt('When do you play? (for example Sat Jan 3, 7 PM)', c.sched || ''); if (n != null) campUpdate(t.id, { sched: clean(n, 40) }).catch(oops); return; }
     case 'c-hp': { const c = camp(t.id); campUpdate(t.id, { showHp: !c.showHp }).catch(oops); return; }
     case 'c-limits': { const c = camp(t.id); campUpdate(t.id, { limits: !c.limits }).catch(oops); return; }
-    case 'c-del': { const c = camp(t.id); if (await ask('Delete ' + c.name + ' for everyone? Recaps and the journal are deleted too.')) { try { await deleteCampaign(t.id); back(); } catch (err) { oops(err); } } return; }
+    case 'c-del': { const c = camp(t.id); if (await ask('Delete ' + c.name + ' for everyone? Recaps and the journal are deleted too.')) { try { await deleteCampaign(t.id, Object.entries(getFriendsData() || {}).filter(([, v]) => v && v.status === 'accepted').map(([u]) => u)); back(); } catch (err) { oops(err); } } return; }
     case 'c-leave': { const c = camp(t.id); if (await ask('Leave ' + c.name + '?')) { try { const x = myChar(c); await leaveCampaign(t.id); if (x) { x.camp = null; saveChar(x); } back(); } catch (err) { oops(err); } } return; }
     // Game Master
     case 'sel': st.sel = st.sel === arg ? null : arg; render(true); return;
@@ -916,6 +967,41 @@ onData(() => {
     if (gained) { ch.xp = (ch.xp || 0) + gained; saveChar(ch, true); toast(ch.name + ' gained ' + gained + ' XP'); }
   });
 });
+
+// A new invite: a card at the top of the screen (when no game is busy) and a count on the Profile button
+let inviteTimer = 0;
+function pendingInvites() { return Object.keys(D.invites || {}).filter(id => !D.camps[id]); }
+function showInviteNotices() {
+  const uid = myUid(), ids = pendingInvites();
+  const btn = document.querySelector('#screen-profile .pm-rpg');
+  if (btn) {
+    let badge = btn.querySelector('.pm-rpg-badge');
+    if (ids.length && !badge) { badge = document.createElement('span'); badge.className = 'pm-rpg-badge'; btn.querySelector('.pm-rpg-t strong').after(badge); }
+    if (badge) { if (ids.length) badge.textContent = ids.length === 1 ? '1 invite' : ids.length + ' invites'; else badge.remove(); }
+  }
+  if (!uid || !ids.length || inviteTimer) return;
+  const key = 'sk_rpg_inv_seen_' + uid;
+  let seen; try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch { seen = []; }
+  const fresh = ids.filter(id => !seen.includes(id + ':' + (D.invites[id].at || 0)));
+  if (!fresh.length) return;
+  inviteTimer = setInterval(() => {
+    if (myUid() !== uid) { clearInterval(inviteTimer); inviteTimer = 0; return; }
+    if (st.open) { clearInterval(inviteTimer); inviteTimer = 0; return; } // they see it on the Roleplaying home
+    if (!gameIsQuiet()) return;
+    clearInterval(inviteTimer); inviteTimer = 0;
+    const id = fresh[0], v = D.invites[id];
+    if (!v) return;
+    try { localStorage.setItem(key, JSON.stringify(seen.concat(fresh.map(x => x + ':' + (D.invites[x] ? D.invites[x].at || 0 : 0))).slice(-100))); } catch {}
+    const el = document.createElement('button');
+    el.type = 'button'; el.id = 'dc-card';
+    el.innerHTML = '<span class="rp-card-art">' + icon(DIE, 30, 1.8) + '</span><span><strong>' + esc(v.gmName) + ' invited you</strong><span>' + esc(v.name) + (fresh.length > 1 ? ' · ' + (fresh.length - 1) + ' more' : '') + ' · tap to see</span></span>';
+    const end = setTimeout(() => el.remove(), 10000);
+    el.addEventListener('click', () => { clearTimeout(end); el.remove(); window.openRoleplaying(); });
+    document.body.appendChild(el);
+  }, 1500);
+}
+onData(showInviteNotices);
+setInterval(showInviteNotices, 5000); // the Profile screen may be drawn after the data arrives
 
 // A campaign QR opens SideKick with ?rpg=CODE: open Join once signed in
 (function joinFromLink() {
