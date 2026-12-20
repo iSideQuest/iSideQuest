@@ -973,11 +973,11 @@ let inviteTimer = 0;
 function pendingInvites() { return Object.keys(D.invites || {}).filter(id => !D.camps[id]); }
 function showInviteNotices() {
   const uid = myUid(), ids = pendingInvites();
-  const btn = document.querySelector('#screen-profile .pm-rpg');
+  const btn = document.querySelector('#screen-profile .pm-rpg-row');
   if (btn) {
     let badge = btn.querySelector('.pm-rpg-badge');
-    if (ids.length && !badge) { badge = document.createElement('span'); badge.className = 'pm-rpg-badge'; btn.querySelector('.pm-rpg-t strong').after(badge); }
-    if (badge) { if (ids.length) badge.textContent = ids.length === 1 ? '1 invite' : ids.length + ' invites'; else badge.remove(); }
+    if (ids.length && !badge) { badge = document.createElement('span'); badge.className = 'pm-rpg-badge'; btn.appendChild(badge); }
+    if (badge) { if (ids.length) { badge.textContent = ids.length; badge.setAttribute('aria-label', ids.length === 1 ? '1 campaign invite' : ids.length + ' campaign invites'); } else badge.remove(); }
   }
   if (!uid || !ids.length || inviteTimer) return;
   const key = 'sk_rpg_inv_seen_' + uid;
