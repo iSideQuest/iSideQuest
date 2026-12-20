@@ -15,6 +15,9 @@ import {
   getNotes, setNotes, getMyLimits, setMyLimits, getAllLimits, sendInvite, cancelInvite, declineInvite, inviteSent,
 } from './rpg-data.js';
 import { getFriendsData, friendName, friendAvatar } from './friends.js';
+// v578: running campaigns is Legendary; free accounts keep up to 3 characters
+const canGM = () => !window.skIsLegendary || window.skIsLegendary();
+const charMax = () => (canGM() ? MAX_CHARS : 3);
 import { gameIsQuiet } from './display-case.js';
 import { getSavedName, getSavedAvatar } from './account.js';
 import { avatarHTML } from './avatars-profile.js';
@@ -118,10 +121,10 @@ function homeView() {
     const gm = isGM(c);
     h += '<button type="button" class="rp-live" data-act="' + (gm ? 'open-gm' : 'open-live') + '" data-arg="' + esc(id) + '"><span class="rp-dot"></span><span class="rp-row-t"><strong>' + esc(c.name) + ' is live</strong><span>Session ' + (c.live.session || 1) + (gm ? ' · you are the Game Master' : ' · ' + esc(c.gmName) + ' (GM)') + '</span></span><span class="rp-pill">' + (gm ? 'Open' : 'Join') + '</span></button>';
   });
-  h += '<div class="rp-grid2"><button type="button" class="rp-card rp-action" data-act="camp-new"><span class="rp-ico">' + I.book + '</span><strong>New campaign</strong><span>Run a story as the Game Master</span></button>'
+  h += '<div class="rp-grid2' + (canGM() ? '' : ' rp-grid1') + '">' + (canGM() ? '<button type="button" class="rp-card rp-action" data-act="camp-new"><span class="rp-ico">' + I.book + '</span><strong>New campaign</strong><span>Run a story as the Game Master</span></button>' : '')
     + '<button type="button" class="rp-card rp-action" data-act="join"><span class="rp-ico">' + I.qr + '</span><strong>Join campaign</strong><span>Type the code your GM shares</span></button></div>';
   h += label('My campaigns');
-  if (!camps.length) h += empty('No campaigns yet', 'Start one, or join your Game Master’s with their code.');
+  if (!camps.length) h += empty('No campaigns yet', canGM() ? 'Start one, or join your Game Master’s with their code.' : 'Join your Game Master’s campaign with their code.');
   camps.forEach(({ id, c }) => {
     const gm = isGM(c), n = Object.keys(c.members || {}).length, ch = myChar(c);
     const line = c.live && c.live.on ? '<span class="rp-green">Live now</span>' : gm ? (c.sched ? 'Next: ' + esc(c.sched) : plural(n, 'player', 'players')) : ch ? 'Playing ' + esc(ch.name) : '<span class="rp-goldt">Pick your character</span>';
@@ -188,7 +191,7 @@ function wizardView(t) {
   return h;
 }
 async function finishWizard(d) {
-  if (Object.keys(D.chars).length >= MAX_CHARS) { say('You can have up to ' + MAX_CHARS + ' characters. Delete one first.'); return; }
+  if (Object.keys(D.chars).length >= charMax()) { say('You can have up to ' + charMax() + ' characters' + (charMax() < MAX_CHARS ? ' on a free account' : '') + '. Delete one first.'); return; }
   const rs = RULESETS[d.rs] || RULESETS.fantasy, mx = maxHealth(d.vals, 1);
   const ch = { id: newId(), name: clean(d.name), color: d.color, rs: d.rs, stats: d.stats.slice(), vals: d.vals.slice(), origin: clean(d.origin, 24), calling: clean(d.calling, 24),
     level: 1, xp: 0, hp: mx, max: mx, def: defense(d.vals), conds: [], resources: rs.resources.map(r => ({ name: r.name, max: r.max, used: 0 })), abilities: [],
@@ -753,6 +756,7 @@ async function onClick(e) {
     }
     // Home
     case 'camp-new':
+      if (!canGM()) return;
       if (D.offline) { say('Campaigns need the new database rules, and they may not be published yet.'); return; }
       if (Object.keys(D.camps).length >= MAX_CAMPS) { say('You can be in up to ' + MAX_CAMPS + ' campaigns.'); return; }
       push({ v: 'campNew', d: { name: '', cover: 0, rs: 'fantasy', stats: RULESETS.fantasy.stats.slice(), maxPlayers: 5, sched: '', limits: true, showHp: false } }); return;
@@ -773,7 +777,7 @@ async function onClick(e) {
     case 'open-live': push({ v: 'live', id: arg }); return;
     case 'open-char': st.tab = 'overview'; st.lastRoll = null; push({ v: 'sheet', id: arg }); return;
     case 'char-new':
-      if (Object.keys(D.chars).length >= MAX_CHARS) { say('You can have up to ' + MAX_CHARS + ' characters. Delete one first.'); return; }
+      if (Object.keys(D.chars).length >= charMax()) { say('You can have up to ' + charMax() + ' characters' + (charMax() < MAX_CHARS ? ' on a free account' : '') + '. Delete one first.'); return; }
       push({ v: 'wizard', d: newDraft(arg && camp(arg) ? arg : '') }); return;
     case 'dice': st.dice.last = null; st.dice.share = true; st.sheet = { k: 'dice', camp: arg || '' }; render(true); return;
     case 'names': st.names.list = Array.from({ length: 6 }, () => makeName(st.names.kind)); st.sheet = { k: 'names' }; render(true); return;

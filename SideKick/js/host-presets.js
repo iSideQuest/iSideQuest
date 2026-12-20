@@ -18,7 +18,7 @@ function uses() { try { return JSON.parse(localStorage.getItem('sk_preset_uses')
 function counted(id) { const u = uses(); u[id] = (u[id] || 0) + 1; try { localStorage.setItem('sk_preset_uses', JSON.stringify(u)); } catch {} }
 
 function list() {
-  if (!signedIn() || typeof window.getVoicePresets !== 'function') return [];
+  if (!signedIn() || typeof window.getVoicePresets !== 'function' || (window.skIsLegendary && !window.skIsLegendary())) return []; // v578: presets are Legendary
   const u = uses();
   return window.getVoicePresets().slice().sort((a, b) => (u[b.id] || 0) - (u[a.id] || 0) || (b.createdAt || 0) - (a.createdAt || 0));
 }
@@ -40,7 +40,7 @@ function render() {
   const step = document.querySelector('#create-cards-area .create-step[data-step="1"]');
   if (!step) return;
   let box = step.querySelector('.hp-box');
-  if (!signedIn()) { if (box) box.remove(); return; }
+  if (!signedIn() || (window.skIsLegendary && !window.skIsLegendary())) { if (box) box.remove(); return; }
   if (!box) {
     box = document.createElement('div');
     box.className = 'hp-box';

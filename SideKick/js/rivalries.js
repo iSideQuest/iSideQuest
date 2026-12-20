@@ -388,6 +388,7 @@ function root() {
   box.addEventListener('focusout', e => { if (e.target.id === 'rv-goal' && st.draft) render(true); });
   return box;
 }
+const canStart = () => !window.skIsLegendary || window.skIsLegendary(); // v578: starting a rivalry is Legendary
 const accepted = () => Object.entries(getFriendsData()).filter(([, v]) => v && v.status === 'accepted').map(([u]) => u).sort((a, b) => friendName(a).localeCompare(friendName(b)));
 
 const goalWords = r => (r.game ? r.game + ' · ' : '') + (r.goal ? 'First to ' + r.goal + ' wins' : 'No end');
@@ -405,7 +406,7 @@ function listView() {
   const asks = requests();
   const ids = Object.keys(data.list).filter(id => !asks.includes(id)).map(id => ({ id, r: data.list[id], t: tally(data.list[id]) }))
     .sort((a, b) => lastAt(b) - lastAt(a));
-  let h = '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="close" aria-label="Back">' + ICON.back + '</button><div class="fr-title"><h1>Rivalries</h1><span>' + (ids.length ? plural(ids.length, 'rivalry', 'rivalries') : 'Keep score with friends') + '</span></div><button type="button" class="fr-icon fr-icon-accent" data-act="new" aria-label="New rivalry">' + ICON.plus + '</button></header><div class="fr-scroll rv-scroll">';
+  let h = '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="close" aria-label="Back">' + ICON.back + '</button><div class="fr-title"><h1>Rivalries</h1><span>' + (ids.length ? plural(ids.length, 'rivalry', 'rivalries') : 'Keep score with friends') + '</span></div>' + (canStart() ? '<button type="button" class="fr-icon fr-icon-accent" data-act="new" aria-label="New rivalry">' + ICON.plus + '</button>' : '<span class="rv-gap"></span>') + '</header><div class="fr-scroll rv-scroll">';
   if (asks.length) h += '<div class="rv-label">' + (asks.length === 1 ? 'Request' : asks.length + ' requests') + '</div>' + asks.map(id => requestCard(id, data.list[id])).join('');
   if (asks.length && ids.length) h += '<div class="rv-label">Your rivalries</div>';
   ids.forEach(({ id, r, t }) => {
@@ -418,7 +419,8 @@ function listView() {
   if (!ids.length && !asks.length && !data.ready && db) h += '<p class="rv-hint">Loading…</p>';
   else if (!ids.length && !asks.length) {
     const some = accepted().length;
-    h += '<div class="fr-empty"><span class="rv-empty-art">' + trophySVG('shield', 'gold') + '</span><h2>Who wins more?</h2><p>' + (some ? 'Pick a friend, two teams or a whole group. SideKick keeps the score every time you play together.' : 'Rivalries are between you and your friends. Add a friend first, then start one.') + '</p>'
+    if (!canStart()) h += '<div class="fr-empty"><span class="rv-empty-art">' + trophySVG('shield', 'gold') + '</span><h2>Who wins more?</h2><p>When a Legendary friend starts a rivalry with you, it shows up here. SideKick keeps the score every time you play together.</p>' + (some ? '' : '<button type="button" class="fr-primary" data-act="add-friend">Add a friend</button>') + '</div>';
+    else h += '<div class="fr-empty"><span class="rv-empty-art">' + trophySVG('shield', 'gold') + '</span><h2>Who wins more?</h2><p>' + (some ? 'Pick a friend, two teams or a whole group. SideKick keeps the score every time you play together.' : 'Rivalries are between you and your friends. Add a friend first, then start one.') + '</p>'
       + (some ? '<button type="button" class="fr-primary" data-act="new">Start a rivalry</button>' : '<button type="button" class="fr-primary" data-act="add-friend">Add a friend</button>') + '</div>';
   }
   return h + '</div></div>';
@@ -644,6 +646,7 @@ async function onClick(e) {
     case 'add-friend': closeRivalries(); if (window.openFriendsOverlay) window.openFriendsOverlay(); setTimeout(() => { const a = document.querySelector('#friends-screen [data-act="add"]'); if (a) a.click(); }, 80); return;
     case 'open': st.view = 'detail'; st.id = id; render(); focusOn('.fr-icon'); return;
     case 'new':
+      if (!canStart()) return;
       if (!accepted().length) { window.showAlert('Rivalries are between you and your friends. Add a friend first.'); return; }
       st.draft = { kind: 'duel', side: {}, name: '', goal: 10, past: true, gameMode: 'any', gameText: '' };
       ensureCollection().then(() => { if (st.open && st.view === 'new') render(true); }).catch(() => {});
@@ -838,6 +841,8 @@ document.addEventListener('click', e => {
 });
 // For Log a Game (v570, log-game.js): the rivalries this person is in, read-only.
 // Games are still added the usual way, from play history (entryFor).
+// v578 (play-log.js): would this play count in one of my rivalries?
+window.skCountsInRivalry = play => Object.keys(data.list).some(id => { try { return !!entryFor(data.list[id], Object.assign({}, play, { me: play.me })); } catch { return false; } });
 window.skRivalries = function() {
   if (data.uid !== myUid()) return [];
   return Object.keys(data.list).map(id => {

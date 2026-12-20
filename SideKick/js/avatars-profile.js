@@ -32,7 +32,8 @@ const AVATAR_CATEGORIES = [
 
 export function isLegendaryAvatar(val) { return LEGENDARY_SET.has(val); }
 // Legendary avatars unlock with a real (not anonymous) account
-function hasAccount() { return !!(currentUser && !currentUser.isAnonymous); }
+// v578: and now need Legendary (free accounts and No Account don't see them)
+function hasAccount() { return !!(currentUser && !currentUser.isAnonymous) && (!window.skIsLegendary || window.skIsLegendary()); }
 
 // Preload all avatar images once so tab switching is instant
 (function() {
@@ -105,13 +106,13 @@ function renderAvatarPicker(pickerId, current, onPick) {
   const tabsEl = document.getElementById(pickerId + '-tabs');
   const gridEl = document.getElementById(pickerId + '-grid');
   if (!tabsEl || !gridEl) return;
-  if (!avatarTabState[pickerId] || !AVATAR_CATEGORIES.some(c => c.key === avatarTabState[pickerId])) avatarTabState[pickerId] = 'all';
+  if (!avatarTabState[pickerId] || !AVATAR_CATEGORIES.some(c => c.key === avatarTabState[pickerId]) || (avatarTabState[pickerId] === 'legendary' && !hasAccount())) avatarTabState[pickerId] = 'all';
 
   const activeKey = avatarTabState[pickerId];
 
   // Tabs
   tabsEl.innerHTML = '';
-  AVATAR_CATEGORIES.forEach(cat => {
+  AVATAR_CATEGORIES.filter(cat => hasAccount() || cat.key !== 'legendary').forEach(cat => {
     const tab = document.createElement('button');
     tab.className = 'avatar-tab' + (cat.key === activeKey ? ' active' : '');
     tab.textContent = cat.label;
@@ -128,6 +129,7 @@ function renderAvatarPicker(pickerId, current, onPick) {
   const unlocked = hasAccount();
   getCategoryAvatars(activeKey).forEach(avatar => {
     const locked = !unlocked && isLegendaryAvatar(avatar);
+    if (locked && avatar !== current) return; // v578: hidden, not shown locked
     const pick = locked
       ? () => { haptic(10); if (window.showToast) window.showToast('Legendary avatar · sign in to use it'); }
       : () => onPick(avatar);

@@ -116,3 +116,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 ## v576
 - Rivalries can be about one game: "Which games count" in New rivalry = Any game, or One game (tap one from your collection or type any name). Saved as `rivalries/<id>/game`; `entryFor` / `claimFor` only count plays whose game name matches (`gameKey`: no case, spaces or punctuation). Shown as "<game> only" on the card and page. Log a Game fills that game in when you pick such a rivalry and only offers rivalries that match the game.
 - Play to takes up to 3 digits (1–999). Rules: `goal` 0–999, `game` a string of 1–80.
+
+## v578 — account levels
+- `tier.js`: `tier()` = 'guest' | 'sidekick' | 'legendary' | 'creator' (`window.skTier`, `skIsLegendary`, `skAnyLegendary(uids)`). Stored at `tiers/default` and `tiers/users/<uid>` ('legendary' | 'sidekick'), written only by a Creator (rules). No entry = `tiers/default`; nothing read yet = Legendary. Body classes `tier-*`; `css/tier.css` hides what a level can't use. Event `sk-tier-changed`.
+- `account-levels.js`: Profile → Account Levels (creator-only): the default level, find an account by friend code, and every friend, each set to Default / SideKick / Legendary.
+- Free SideKick: no My Collection (tile hidden, Library won't open, Log a Game shows no shelf, no Full Shelf trophy, no collection in My Stats), no presets, no Arcane/Retro/Cozy themes, no Legendary avatars or title, can't start rivalries or run campaigns, 3 characters, 50 friends (Legendary 100). Profile card's third number is Friends. Keeps a game (room or Log a Game) only when a Legendary player was in it or it counts in one of their rivalries (`mayKeep` in play-log.js; Log a Game says why when it can't save); the Display Case shows only awards from kept games.
+- No Account: Log a Game hidden on Home.
+- Themes: NEW badges removed.

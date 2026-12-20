@@ -56,6 +56,7 @@
 <link rel="stylesheet" href="css/log-game.css">
 <link rel="stylesheet" href="css/my-stats.css">
 <link rel="stylesheet" href="css/host-menus.css">
+<link rel="stylesheet" href="css/tier.css">
 <script type="module" src="js/setup-v2.js"></script>
 <script type="module" src="js/themes-plus.js"></script>
 </head>
@@ -1294,7 +1295,7 @@
       <div class="profile-hero-stats ms-tap" id="profile-stats" hidden role="button" tabindex="0" aria-label="See my stats" onclick="event.stopPropagation();openMyStats()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openMyStats();}">
         <div class="profile-hero-stat"><strong id="pstat-played">–</strong><span>Games played</span></div>
         <div class="profile-hero-stat"><strong id="pstat-win">–</strong><span>Win rate</span></div>
-        <div class="profile-hero-stat"><strong id="pstat-coll">–</strong><span>In collection</span></div>
+        <div class="profile-hero-stat"><strong id="pstat-coll">–</strong><span id="pstat-coll-label">In collection</span></div>
         <span class="ms-see" aria-hidden="true">See all stats<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </div>
     </div>
@@ -1306,11 +1307,13 @@
       <!-- v573: Rivalries has its own button (was a tab inside Friends) -->
       <button type="button" class="profile-menu-item pm-row" id="pm-rivalries-btn" onclick="openRivalries()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg></span><span class="profile-menu-title">Rivalries</span></button>
       <button type="button" class="profile-menu-item pm-row" onclick="openThemesOverlay()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></svg></span><span class="profile-menu-title" data-i18n="themes">Themes</span></button>
-      <button type="button" class="profile-menu-item pm-row" onclick="openLibrary()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><path d="M16.5 5l3 14.5"/></svg></span><span class="profile-menu-title">My Collection</span></button>
+      <button type="button" class="profile-menu-item pm-row" id="pm-collection-btn" onclick="openLibrary()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><path d="M16.5 5l3 14.5"/></svg></span><span class="profile-menu-title">My Collection</span></button>
       <button type="button" class="profile-menu-item pm-row" onclick="openToolsOverlay(true)"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="profile-menu-title" data-i18n="SideKick Tools">Game Features</span></button>
       <button type="button" class="profile-menu-item pm-row" onclick="openAccountSettingsOverlay()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span class="profile-menu-title">Settings</span></button>
       <!-- v571: Check For Updates removed (the app checks on open, every 5 min and on return, then asks to reload); Roleplaying is a normal tile here -->
       <button type="button" class="profile-menu-item pm-row pm-rpg-row" onclick="openRoleplaying()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 2.5L7.2 10.6h9.6zM7.2 10.6L12 21.5l4.8-10.9"/></svg></span><span class="profile-menu-title">Roleplaying</span></button>
+      <!-- v578: Creators only: set who is SideKick or Legendary (account-levels.js) -->
+      <button type="button" class="profile-menu-item pm-row creator-only pm-tier-row" onclick="openAccountLevels()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></span><span class="profile-menu-title">Account Levels</span></button>
     </div>
 
     <!-- Footer -->
@@ -1906,6 +1909,8 @@
 <script type="module" src="./js/rpg.js"></script>
 <script type="module" src="./js/log-game.js"></script>
 <script type="module" src="./js/my-stats.js"></script>
+<script type="module" src="./js/tier.js"></script>
+<script type="module" src="./js/account-levels.js"></script>
 <script type="module" src="./js/host-presets.js"></script>
 <script type="module" src="./js/review.js"></script>
 <script type="module" src="./js/demo-tour.js"></script>

@@ -45,6 +45,7 @@ const TROPHIES = [
   { id: 'shelf',        art: 'boxes',  name: 'Full Shelf',   how: 'Add games to My Collection',     milestone: true, unit: ['game', 'games'], steps: [5, 10, 25, 50], said: n => plural(n, 'game on your shelf', 'games on your shelf') },
 ];
 const byId = id => TROPHIES.find(t => t.id === id);
+const trophyList = () => TROPHIES.filter(t => t.id !== 'shelf' || !window.skIsLegendary || window.skIsLegendary()); // v578: no Full Shelf without a collection
 const LEVELS = ['lock', 'bronze', 'silver', 'gold', 'crystal'];
 const START_ORDER = ['most-time', 'played', 'wins', 'least-nudged', 'shelf', 'most-vp', 'most-nudged', 'most-sent', 'least-time'];
 const levelOf = (t, n) => t.steps.filter(s => n >= s).length;
@@ -110,12 +111,14 @@ function cleanAwards(list) {
       return !(last && last.stat === a.stat && Math.abs((a.date || 0) - (last.date || 0)) < 12000);
     }).reverse();
 }
-const myAwards = () => (myUid() ? cleanAwards(readJSON('sk_awards_' + myUid(), [])) : []);
+const freeLevel = () => !!(window.skTier && window.skTier() === 'sidekick');
+// v578: a free account's case holds only awards from games it kept
+const myAwards = () => (myUid() ? cleanAwards(readJSON('sk_awards_' + myUid(), [])).filter(a => !freeLevel() || !!playOf(a)) : []);
 const winsOf = (t, awards) => awards.filter(a => keyOf(a) === t.id);
 
 function countsNow() {
   const awards = myAwards(), s = myPlayStats(), c = {};
-  TROPHIES.forEach(t => { if (!t.milestone) c[t.id] = winsOf(t, awards).length; });
+  trophyList().forEach(t => { if (!t.milestone) c[t.id] = winsOf(t, awards).length; });
   c.wins = s.wins;
   c.played = s.played;
   c.shelf = collectionIsCurrent() ? (collectionState.games || []).length : 0;
@@ -180,7 +183,7 @@ function nextLine(t, n) {
 // The trophy closest to its next level
 function closest(c) {
   let best = null;
-  TROPHIES.forEach(t => {
+  trophyList().forEach(t => {
     const n = c[t.id] || 0, lv = levelOf(t, n);
     if (!n || lv >= 4) return;
     const r = n / t.steps[lv];
@@ -201,7 +204,7 @@ function caseView() {
     return '<button type="button" class="dc-spot' + (lv ? '' : ' locked') + (st.sel === id ? ' sel' : '') + '" data-act="spot" data-id="' + id + '"' + (st.arrange ? ' aria-pressed="' + (st.sel === id) + '"' : '') + '>'
       + '<span class="dc-stand">' + trophySVG(t.art, LEVELS[lv]) + '</span><span class="dc-plate"><strong>' + esc(t.name) + '</strong><span>' + (lv ? '<span class="dc-sr">' + LEVELS[lv] + ', </span>' : '') + esc(subLine(t, n)) + '</span></span></button>';
   };
-  const got = TROPHIES.filter(t => levelOf(t, c[t.id] || 0)).length;
+  const got = trophyList().filter(t => levelOf(t, c[t.id] || 0)).length;
   let note = closest(c);
   if (!myUid()) note = 'Sign in to keep the trophies you win';
   else if (!got && !note) note = 'Play a game with Awards on to win one';
@@ -214,7 +217,7 @@ function caseView() {
     + (st.arrange ? '' : cupShelves())
     + '</div></div>'
     + (st.arrange ? '<p class="dc-hint" role="status">' + (st.sel ? 'Now tap where ' + esc(byId(st.sel).name) + ' should go.' : 'Drag a trophy to a new spot, or tap two to swap them.') + '</p>'
-      : '<div class="dc-sum"><strong>' + got + ' of ' + TROPHIES.length + ' trophies</strong><span>' + esc(note) + '</span></div>')
+      : '<div class="dc-sum"><strong>' + got + ' of ' + trophyList().length + ' trophies</strong><span>' + esc(note) + '</span></div>')
     + '</div><footer class="dc-foot">'
     + (st.arrange ? '<button type="button" class="dc-main" data-act="arrange-done">Done</button>'
       : '<button type="button" class="dc-main" data-act="all">All trophies</button><button type="button" class="dc-icon dc-share" data-act="share" aria-label="Share my display case">' + ICON.share + '</button>')
@@ -271,8 +274,8 @@ function allView() {
       + (t.milestone && lv < 4 ? '<span class="dc-bar"><span style="width:' + Math.max(3, Math.min(100, Math.round(n / next * 100))) + '%"></span></span>' : '') + '</span>' + (t.milestone ? '' : '<b>' + (n ? n + '×' : '') + '</b>') + ICON.chevron + '</button>';
   };
   return '<div class="dc-screen">' + head('All trophies', 'all-back', 'Back to the Display Case', ICON.back)
-    + '<div class="dc-scroll"><h2 class="dc-h2">Won at the table</h2><p class="dc-under">Turn on Awards when you host. Time trophies also need Timers, nudge trophies need Nudge.</p><div class="dc-card dc-list">' + TROPHIES.filter(t => !t.milestone).map(item).join('') + '</div>'
-    + '<h2 class="dc-h2">Milestones</h2><div class="dc-card dc-list">' + TROPHIES.filter(t => t.milestone).map(item).join('') + '</div>'
+    + '<div class="dc-scroll"><h2 class="dc-h2">Won at the table</h2><p class="dc-under">Turn on Awards when you host. Time trophies also need Timers, nudge trophies need Nudge.</p><div class="dc-card dc-list">' + trophyList().filter(t => !t.milestone).map(item).join('') + '</div>'
+    + '<h2 class="dc-h2">Milestones</h2><div class="dc-card dc-list">' + trophyList().filter(t => t.milestone).map(item).join('') + '</div>'
     + '<h2 class="dc-h2">Rivalry cups</h2>' + (cups().length
       ? '<div class="dc-card dc-list">' + cups().map(c => '<button type="button" class="dc-item" data-act="cup" data-id="' + esc(c.id) + '">' + trophySVG('shield', cupMetal(c)) + '<span class="dc-item-text"><strong>' + esc(c.name) + '</strong><span>' + esc((c.won ? cupLine(c) + ' · ' : '') + 'this season ' + c.have + ' of ' + c.goal) + '</span></span>' + ICON.chevron + '</button>').join('') + '</div>'
       : '<p class="dc-under">Start a rivalry in Friends and play to 5 or 10 wins. The winner gets a cup here.</p>')

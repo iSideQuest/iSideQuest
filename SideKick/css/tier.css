@@ -1,0 +1,44 @@
+/* tier.css (v578): what each account level sees (js/tier.js puts tier-* on the body).
+   No Account = tier-guest, free account = tier-sidekick, Legendary and Creator = tier-legendary. */
+
+/* No Account: nothing to log */
+body.tier-guest #log-game-btn { display: none !important; }
+
+/* SideKick (free): no collection, presets, Legendary themes or Legendary avatars */
+body:not(.tier-legendary) #pm-collection-btn,
+body:not(.tier-legendary) .hp-box,
+body:not(.tier-legendary) #theme-opt-arcane,
+body:not(.tier-legendary) #theme-opt-retro,
+body:not(.tier-legendary) #theme-opt-cozy { display: none !important; }
+
+/* Profile → Account Levels (Creators) */
+#tier-screen { position: fixed; inset: 0; z-index: 9580; display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; text-align: left; --tl-line: rgba(var(--ink, 255,255,255),0.12); --tl-soft: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); }
+#tier-screen.show { display: block; }
+:where(#tier-screen) button { width: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; box-shadow: none; text-transform: none; letter-spacing: normal; cursor: pointer; }
+#tier-screen .fr-icon { border: 1px solid var(--tl-line); background: rgba(var(--ink, 255,255,255),0.05); border-radius: 22px; }
+#tier-screen .fr-primary { flex: none; height: 48px; min-height: 48px; padding: 0 20px; border-radius: 24px; background: var(--accent, #7c5cbf); color: #fff; font-weight: 900; }
+#tier-screen .fr-scroll { gap: 10px; }
+#tier-screen .fr-scroll > * { flex: none; }
+.tl-gap { width: 44px; flex: none; }
+.tl-card { padding: 14px; border-radius: 18px; border: 1px solid var(--tl-line); background: rgba(var(--ink, 255,255,255),0.05); display: flex; flex-direction: column; gap: 10px; }
+.tl-card > strong { font-size: 15.5px; font-weight: 800; }
+.tl-card > p, .tl-soft { margin: -4px 0 0; font-size: 13px; line-height: 1.45; color: var(--tl-soft); }
+.tl-soft { margin: 6px 4px 0; text-align: center; }
+.tl-label { margin: 10px 4px 0; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tl-soft); }
+.tl-find { display: flex; gap: 8px; }
+#tier-screen .tl-find input { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0 14px; box-sizing: border-box; border-radius: 14px; border: 1px solid var(--tl-line); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font: 800 17px Inter, sans-serif; letter-spacing: 0.08em; }
+.tl-msg { margin: 0; font-size: 13px; font-weight: 700; color: #f0c76a; }
+.tl-row { display: flex; align-items: center; gap: 10px; }
+.tl-face { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--c, #5b5f66); display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: #fff; font-weight: 800; font-size: 18px; }
+.tl-face img { width: 100% !important; height: 100% !important; object-fit: cover; }
+.tl-face-plain { background: rgba(var(--ink, 255,255,255),0.1); color: var(--tl-soft); }
+.tl-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tl-name strong { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-name span { font-size: 12.5px; color: var(--tl-soft); }
+.tl-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid var(--tl-line); }
+#tier-screen .tl-seg button { height: 42px; border-radius: 12px; font-size: 13.5px; font-weight: 800; color: var(--tl-soft); }
+#tier-screen .tl-seg button[aria-checked="true"] { background: var(--accent, #7c5cbf); color: #fff; }
+#tier-screen .tl-seg button.gold[aria-checked="true"] { background: #c9962e; color: #1c1408; }
+#tier-screen button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+.rp-grid2.rp-grid1 { grid-template-columns: minmax(0, 1fr) !important; }
+#screen-profile .pm-tier-row .pm-icon { color: #f0c76a; }

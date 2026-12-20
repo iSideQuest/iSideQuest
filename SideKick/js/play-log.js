@@ -60,10 +60,21 @@ export function loadPlays() {
   return job;
 }
 
+// v578: a free SideKick account keeps a game only when a Legendary player was in it,
+// or it counts in one of their rivalries (Legendary and Creator keep every game).
+async function mayKeep(play) {
+  if (!currentUser || currentUser.isAnonymous || !window.skTier) return true;
+  const t = window.skTier();
+  if (t !== 'sidekick') return true;
+  if (window.skCountsInRivalry && window.skCountsInRivalry(play)) return true;
+  const others = Object.values(play.players || {}).map(x => x && x.uid).filter(u => u && u !== currentUser.uid);
+  try { return others.length ? await window.skAnyLegendary(others) : false; } catch { return false; }
+}
 async function storePlay(play) {
   if (!play || !play.id) return false;
   await loadPlays();
   if (plays.list.some(p => p.id === play.id)) return false;
+  if (!(await mayKeep(play))) return false;
   plays.list.push(play);
   writeLocal();
   if (db && currentUser) { try { await set(ref(db, playsPath(currentUser.uid, play.id)), play); } catch {} }
@@ -143,7 +154,10 @@ function drawProfileStats() {
   const put = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   put('pstat-played', String(s.played));
   put('pstat-win', s.decided ? Math.round(s.wins / s.decided * 100) + '%' : '–');
-  put('pstat-coll', String((collectionState.games || []).length));
+  // v578: free accounts have no collection, so their third number is friends
+  const leg = !window.skIsLegendary || window.skIsLegendary(), lab = document.getElementById('pstat-coll-label');
+  if (lab) lab.textContent = leg ? 'In collection' : 'Friends';
+  put('pstat-coll', String(leg ? (collectionState.games || []).length : (window.skFriendCount ? window.skFriendCount() : 0)));
 }
 window.renderProfileStats = async function() {
   const box = document.getElementById('profile-stats');
@@ -154,12 +168,14 @@ window.renderProfileStats = async function() {
   if (!show) return;
   // The collection in memory may belong to the account used before: count this account's games
   if (collectionIsCurrent()) drawProfileStats();
-  else { drawProfileStats(); const el = document.getElementById('pstat-coll'); if (el) el.textContent = '–'; }
+  else { drawProfileStats(); const el = document.getElementById('pstat-coll'); if (el && (!window.skIsLegendary || window.skIsLegendary())) el.textContent = '–'; }
   try { await loadPlays(); } catch {}
   try { await ensureCollection(); } catch {}
   drawProfileStats();
 };
 window.addEventListener('sk-plays-changed', () => { if (document.getElementById('profile-stats') && !document.getElementById('profile-stats').hidden) drawProfileStats(); });
+window.addEventListener('sk-tier-changed', () => { if (document.getElementById('profile-stats')) drawProfileStats(); }); // v578: In collection ↔ Friends
+setInterval(() => { const l = document.getElementById('pstat-coll-label'), leg = !window.skIsLegendary || window.skIsLegendary(); if (l && (l.textContent === 'Friends') === leg) drawProfileStats(); }, 2000);
 
 // Your own name as you set it in your profile (older plays saved "You")
 function myDisplayName() { try { return (getSavedName() || myName || '').trim() || 'Me'; } catch { return myName || 'Me'; } }
@@ -414,7 +430,7 @@ export function savePlayCopy(res) {
 }
 function showSavedNote(res) {
   const box = document.getElementById('pl-gameover');
-  if (box && !isHost) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>';
+  if (box) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>';
 }
 
 let askedFor = null;
@@ -429,7 +445,7 @@ export function onGameOver(room) {
   const vpw = !room.result && game ? vpWinners(room, players) : null;
   const ask = !!(isHost && game && !room.result && !(vpw && vpw.length));
   drawGameOver(room, players, ask);
-  if (room.result) { box.onclick = null; box._ask = null; box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>'; return; }
+  if (room.result) { box.onclick = null; box._ask = null; if (plays.list.some(p => p && p.id === room.result.id)) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>'; else if (!box.querySelector('.pl-saved')) box.innerHTML = ''; return; } // v578: only once it's really kept
   if (!ask) {
     box.innerHTML = '';
     if (isHost && vpw && vpw.length && askedFor !== room.startedAt) { askedFor = room.startedAt; writeResult(room, 'win', vpw); }

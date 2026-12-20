@@ -70,7 +70,7 @@ function lastPlayPeople() {
 }
 
 // ── Games ────────────────────────────────────────────
-const games = () => collectionState.games || [];
+const games = () => ((!window.skIsLegendary || window.skIsLegendary()) ? collectionState.games || [] : []); // v578: free accounts have no collection
 const gameKind = g => ((g && g.categories) || []).includes('coop') ? 'coop' : 'versus';
 function gameRef(g) { return { name: String(g.name || '').slice(0, 80), cid: g.id || null, dbId: g.dbId || null, kind: gameKind(g) }; }
 function recentGames() {
@@ -459,6 +459,13 @@ function buildRival(d, r) {
 }
 async function save(play) {
   if (st.busy) return;
+  // v578: a free account keeps a game only with a Legendary player in it, or as a rivalry game
+  if (window.skTier && window.skTier() === 'sidekick' && !(window.skCountsInRivalry && window.skCountsInRivalry(play))) {
+    const others = Object.values(play.players || {}).map(x => x && x.uid).filter(u => u && u !== myUid());
+    let ok = false;
+    try { ok = others.length ? await window.skAnyLegendary(others) : false; } catch {}
+    if (!ok) { if (window.showAlert) window.showAlert('Free accounts save games played with a Legendary player, and rivalry games. Add the Legendary friend who played, or log it as a Rivalry game.', { title: 'Can’t Save This One', ok: 'Got it', icon: 'info' }); return; }
+  }
   st.busy = true;
   // Rivalry scores now and after, worked out here (rivalries.js adds the game to each one)
   const have = new Set(Object.values(play.players).map(x => x.uid).filter(Boolean));
@@ -485,7 +492,7 @@ async function save(play) {
 function dressHomeButton() {
   const b = document.getElementById('log-game-btn');
   if (!b) return;
-  const locked = !myUid();
+  const locked = false; // v578: hidden for No Account (css/tier.css) instead of locked
   if (b.classList.contains('lg-locked') === locked && b.dataset.dressed) return;
   b.dataset.dressed = '1';
   b.classList.toggle('lg-locked', locked);

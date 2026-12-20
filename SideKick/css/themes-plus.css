@@ -39,7 +39,7 @@ body.theme-retro #tp-scan { display: block; }
 
 /* ── Theme picker tiles ──────────────────────────────────────────────── */
 .theme-option.tp-new { position: relative; }
-.theme-option.tp-new::after { content: 'NEW'; position: absolute; top: -0.4rem; right: -0.3rem; padding: 0.1rem 0.35rem; border-radius: 0.4rem; background: #ff4fa3; color: #fff; font: 900 0.55rem Inter, system-ui, sans-serif; letter-spacing: 0.06em; }
+.theme-option.tp-new::after { display: none; content: 'NEW'; position: absolute; top: -0.4rem; right: -0.3rem; padding: 0.1rem 0.35rem; border-radius: 0.4rem; background: #ff4fa3; color: #fff; font: 900 0.55rem Inter, system-ui, sans-serif; letter-spacing: 0.06em; }
 .theme-preview.preview-arcane { background: radial-gradient(circle at 50% 55%, #7a55e0 0 28%, #1d1045 29% 40%, transparent 41%), radial-gradient(circle at 30% 20%, #e2c178 0 2px, transparent 3px), #0b0918; border: 0.125rem solid #e2c178; box-shadow: 0 0 0.6rem rgba(154,123,255,0.5); }
 .theme-preview.preview-retro { background: linear-gradient(180deg, #ffd83d 0 30%, #ff9a3d 30% 45%, #ff4fa3 45% 58%, #140b30 58%); border-radius: 0 !important; border: 0.125rem solid #f4f1ff; box-shadow: 0.15rem 0.15rem 0 #000; }
 .theme-preview.preview-cozy { background: radial-gradient(circle at 50% 42%, #cf4f35 0 22%, transparent 23%), linear-gradient(180deg, #f7eedb 0 62%, #a87447 62%); border: 0.125rem solid #6b4223; }

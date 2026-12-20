@@ -2247,7 +2247,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#screen-create .sk-back, [onclick^="showCreateRoom"]')) clearPendingRoomGame();
 }, true);
 
-window.openLibrary = () => { setup(); return openLibrary(); };
+window.openLibrary = () => { if (window.skIsLegendary && !window.skIsLegendary()) return; setup(); return openLibrary(); }; // v578: the collection is Legendary
 window.closeLibrary = closeLibrary;
 
 // Play history (play-log.js): small covers in its lists, and refresh the game page when a play is saved.

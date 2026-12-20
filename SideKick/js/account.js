@@ -361,7 +361,7 @@ window.openTitlePicker = function() {
   const list = document.getElementById('title-picker-list');
   if (!list) return;
   list.innerHTML = '';
-  PROFILE_TITLES.concat(['']).forEach((title) => {
+  PROFILE_TITLES.filter(x => x !== 'Legendary SideKick' || !window.skIsLegendary || window.skIsLegendary() || x === editProfileTitleSelection).concat(['']).forEach((title) => { // v578
     const btn = document.createElement('button');
     btn.className = 'tool-list-btn';
     btn.textContent = (title || 'No Title') + (title === editProfileTitleSelection ? ' ✓' : '');

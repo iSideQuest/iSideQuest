@@ -12,7 +12,10 @@ import { currentUser, db, isHost, requireDb, roomCode, t } from './main.js';
 
 // ── FRIENDS SYSTEM ────────────────────────────────────
 const FRIEND_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const MAX_FRIENDS = 50;
+let MAX_FRIENDS = 50; // v578: 100 for Legendary (tier.js)
+const fitFriendCap = () => { MAX_FRIENDS = (window.skIsLegendary && window.skIsLegendary()) ? 100 : 50; };
+window.addEventListener('sk-tier-changed', fitFriendCap); setTimeout(fitFriendCap, 1500);
+window.skFriendCount = () => Object.values(friendsData || {}).filter(v => v && v.status === 'accepted').length;
 let friendsData = {}; // { friendUid: { status, addedAt, addedBy } }
 let friendRequestUnsub = null;
 // Latest profile of every friend and request (name, avatar, title, collection…)
@@ -318,7 +321,7 @@ export async function sendFriendRequest(rawCode) {
     // They already asked you: accepting is what they want
     if (existing && existing.status === 'pending') { if (!await window.acceptFriend(targetUid)) return { ok: false, message: t('errorOccurred'), tone: 'error' }; return { ok: true, accepted: true, message: '', tone: 'ok', uid: targetUid }; }
     const acceptedCount = Object.values(friendsData).filter(v => v && v.status === 'accepted').length;
-    if (acceptedCount >= MAX_FRIENDS) return { ok: false, message: t('maxFriendsReached'), tone: 'error' };
+    if ((fitFriendCap(), acceptedCount >= MAX_FRIENDS)) return { ok: false, message: t('maxFriendsReached'), tone: 'error' };
     // Nobody can read another player's friends list (v562): if theirs is full, they see that when they accept
     const rec = { status: 'pending', addedAt: Date.now(), sentBy: currentUser.uid };
     const updates = {};
@@ -346,7 +349,7 @@ window.addFriendByCode = async function() {
     const targetUid = snap.val();
     if (targetUid === currentUser.uid) { statusEl.textContent = t('cannotAddSelf'); statusEl.style.color = '#ff5c5c'; return; }
     const acceptedCount = Object.values(friendsData).filter(v => v && v.status === 'accepted').length;
-    if (acceptedCount >= MAX_FRIENDS) { statusEl.textContent = t('maxFriendsReached'); statusEl.style.color = '#ff5c5c'; return; }
+    if ((fitFriendCap(), acceptedCount >= MAX_FRIENDS)) { statusEl.textContent = t('maxFriendsReached'); statusEl.style.color = '#ff5c5c'; return; }
     if (friendsData[targetUid] && friendsData[targetUid].status === 'accepted') { statusEl.textContent = t('alreadyFriends'); statusEl.style.color = '#f59e0b'; return; }
     if (friendsData[targetUid] && friendsData[targetUid].status === 'pending' && friendsData[targetUid].sentBy === currentUser.uid) { statusEl.textContent = t('requestAlreadyPending'); statusEl.style.color = '#f59e0b'; return; }
     const updates = {};
@@ -366,6 +369,7 @@ window.addFriendByCode = async function() {
 // Only the person who was asked can accept (database rules). Returns true when it worked.
 window.acceptFriend = async function(friendUid) {
   if (!db || !currentUser) return false;
+  fitFriendCap();
   if (Object.values(friendsData).filter(v => v && v.status === 'accepted').length >= MAX_FRIENDS) {
     if (window.showAlert) window.showAlert(t('maxFriendsReached'));
     return false;
