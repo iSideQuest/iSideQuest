@@ -136,3 +136,39 @@
 
 @media (max-width: 380px) { .fr-head + .rv-seg { margin-left: 14px; margin-right: 14px; } .rv-footer { padding-left: 14px; padding-right: 14px; } }
 @media (prefers-reduced-motion: reduce) { #rivalries-screen.alone { animation: none; } .rv-switch i, .rv-switch i::after { transition: none; } }
+
+/* ── v575: rivalry requests ── */
+.rv-label { margin: 6px 4px -4px; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dc-soft, #b9b7cf); }
+.rv-request { border-color: color-mix(in srgb, var(--accent, #7c5cbf) 55%, transparent); background: color-mix(in srgb, var(--accent, #7c5cbf) 12%, transparent); }
+.rv-req-top { display: flex; align-items: center; gap: 10px; }
+.rv-req-top > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rv-req-top strong { font-size: 15px; font-weight: 800; }
+.rv-req-top .rv-soft { font-size: 13px; }
+.rv-request .rv-versus { justify-content: center; gap: 16px; }
+.rv-vs { font-size: 15px; font-weight: 900; color: var(--dc-soft, #b9b7cf); }
+.rv-req-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rv-req-btns button { width: 100%; height: 48px; min-height: 48px; }
+.rv-wait { padding: 10px 12px; border-radius: 16px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px dashed rgba(var(--ink, 255,255,255),0.2); }
+#screen-profile #pm-rivalries-btn { position: relative; }
+#screen-profile .pm-rv-badge { position: absolute; top: -0.4rem; right: -0.3rem; min-width: 1.35rem; height: 1.35rem; padding: 0 0.35rem; box-sizing: border-box; border-radius: 0.7rem; background: #ef4444; color: #fff; font: 800 0.75rem/1.35rem Inter, system-ui, sans-serif; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+
+/* The pop-up when a request arrives */
+.rv-ask-card { align-items: stretch; text-align: center; }
+.rv-ask-art { align-self: center; width: 64px; height: 64px; display: flex; }
+.rv-ask-art svg { width: 100%; height: 100%; }
+.rv-ask-name { font-size: 19px; font-weight: 900; letter-spacing: -0.01em; overflow-wrap: anywhere; margin-top: -4px; }
+.rv-ask-vs { justify-content: center; gap: 18px; }
+.rv-ask-line { margin: -2px 0 2px; font-size: 14px; font-weight: 600; color: var(--muted, #9c9ab8); }
+.skc-card .rv-ask-no { height: 50px; width: 100%; border-radius: 25px; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); font-size: 16px; font-weight: 800; cursor: pointer; }
+.skc-card .rv-ask-later { align-self: center; height: 40px; padding: 0 14px; border: 0; background: none; color: var(--muted, #9c9ab8); font-size: 14px; font-weight: 700; cursor: pointer; }
+
+/* ── v575: Play to any number ── */
+.rv-goal { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 2px; }
+#rivalries-screen .rv-step { width: 52px; height: 52px; flex: none; border-radius: 26px; border: 1px solid rgba(var(--ink, 255,255,255),0.15); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#rivalries-screen .rv-step:disabled { opacity: 0.35; }
+.rv-goal-n { display: flex; align-items: baseline; gap: 6px; }
+#rivalries-screen .rv-goal-n input { width: 76px; height: 56px; padding: 0; text-align: center; font-size: 28px; font-weight: 900; }
+.rv-goal-n span { font-size: 15px; font-weight: 800; color: var(--dc-soft, #b9b7cf); }
+.rv-dots-bar { position: relative; height: 16px; border-radius: 8px; background: rgba(var(--ink, 255,255,255),0.07); border: 1px solid rgba(var(--ink, 255,255,255),0.16); overflow: hidden; }
+.rv-dots-bar > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; }
+.rv-dots-bar b { position: absolute; right: 8px; top: 0; font-size: 11px; line-height: 14px; font-weight: 900; }

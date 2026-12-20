@@ -2,8 +2,11 @@
 // Styles: css/rivalries.css (plus the fr-* classes of css/friends.css).
 //
 // Stored once and shared by everyone in it (rules: rivalries, userRivalries):
-//   rivalries/<id>  { name, kind: duel|teams|group, goal: 0|5|10, since, createdBy, createdAt,
-//                     members: { <uid>: { name, color, avatar, side: a|b|s, left? } },
+//   rivalries/<id>  { name, kind: duel|teams|group, goal: 0 (no end) or 1–99 wins, since, createdBy, createdAt,
+//                     members: { <uid>: { name, color, avatar, side: a|b|s, left?, pending?, declined? } },
+// v575: friends you add start as pending: true. They get a request (a pop-up right away, and at the top
+// of Rivalries) to Accept (pending removed) or Decline (declined: true, and it leaves their list).
+// Declined people are dropped when the rivalry is read; if too few are left, the maker's phone deletes it.
 //                     games:   { <play id>: { at, game, by, winners: { <uid>: true }, off? } } }
 //   userRivalries/<uid>/<id> = true      which rivalries a person is in
 //
@@ -64,15 +67,46 @@ function listen() {
     changed();
   }, () => { data.ready = true; changed(); });
 }
-function got(uid, id, r) {
+const isPending = (r, u) => !!(r && r.members[u] && r.members[u].pending);
+const waitingOn = r => Object.keys(r.members).filter(u => r.members[u].pending);
+function withoutDeclined(raw) {
+  const m = {};
+  Object.keys(raw.members || {}).forEach(u => { if (raw.members[u] && !raw.members[u].declined) m[u] = raw.members[u]; });
+  return Object.assign({}, raw, { members: m });
+}
+function viable(r) {
+  const ids = Object.keys(r.members);
+  if (ids.length < 2) return false;
+  return !isTeams(r) || ['a', 'b'].every(s => ids.some(u => r.members[u].side === s));
+}
+function got(uid, id, raw) {
   if (data.uid !== uid) return;
-  if (!r || !r.members || !r.members[uid]) { drop(uid, id); return; }
+  if (!raw || !raw.members || !raw.members[uid] || raw.members[uid].declined) { drop(uid, id); return; }
+  const r = withoutDeclined(raw);
   const first = !data.list[id];
   data.list[id] = r;
-  if (first && r.createdBy !== uid) tellNew(id, r);
+  if (first && r.createdBy !== uid) { if (isPending(r, uid)) askAnswer(id, r); else tellNew(id, r); }
+  if (r.createdBy === uid) checkDeclines(id, raw, r);
   changed();
+  if (isPending(r, uid)) return; // nothing counts from this phone until they say yes
   addMyGames(id);
   freshenMe(id, r);
+}
+// The maker hears who said no; when too few are left, the rivalry is called off
+function checkDeclines(id, raw, r) {
+  const no = Object.keys(raw.members).filter(u => raw.members[u] && raw.members[u].declined);
+  if (!no.length) return;
+  const k = 'sk_rivalry_no_' + myUid(), told = readJSON(k, []), fresh = no.filter(u => !told.includes(id + u));
+  const names = list(no.map(u => (raw.members[u] && raw.members[u].name) || friendName(u) || 'A friend'));
+  if (!viable(r)) {
+    const p = { ['rivalries/' + id]: null };
+    Object.keys(raw.members).forEach(u => { if (!raw.members[u].declined) p['userRivalries/' + u + '/' + id] = null; });
+    save(p).catch(() => {});
+    if (fresh.length) queue({ art: trophySVG('shield', 'silver'), title: names + ' said no', sub: r.name + ' was called off', id: 'no' + id, go: () => window.openRivalries() });
+  } else if (fresh.length) {
+    queue({ art: trophySVG('shield', 'silver'), title: list(fresh.map(u => (raw.members[u] && raw.members[u].name) || 'A friend')) + ' said no', sub: r.name + ' goes on without them', id: 'no' + id, go: () => window.openRivalry(id) });
+  }
+  if (fresh.length) writeJSON(k, told.concat(fresh.map(u => id + u)).slice(-200));
 }
 // Deleted by the person who made it: forget it here too
 function drop(uid, id) {
@@ -81,7 +115,18 @@ function drop(uid, id) {
   if (data.subs[id]) { try { data.subs[id](); } catch {} delete data.subs[id]; }
   changed();
 }
+function requests() { const me = myUid(); return Object.keys(data.list).filter(id => isPending(data.list[id], me)); }
+function badge() {
+  const btn = document.getElementById('pm-rivalries-btn');
+  if (!btn) return;
+  const n = requests().length;
+  let b = btn.querySelector('.pm-rv-badge');
+  if (n && !b) { b = document.createElement('span'); b.className = 'pm-rv-badge'; btn.appendChild(b); }
+  if (b) { if (n) { b.textContent = n; b.setAttribute('aria-label', n + (n === 1 ? ' rivalry request' : ' rivalry requests')); } else b.remove(); }
+}
 function changed() {
+  badge();
+  if (ask0 && !(data.list[ask0.id] && isPending(data.list[ask0.id], myUid()))) closeAsk();
   writeJSON(cacheKey(), data.list);
   if (st.open && st.view !== 'new' && !st.won) render(true);
 }
@@ -244,6 +289,9 @@ function leadLine(r, t) {
   return sideName(r, top) + (many(r, top) ? ' lead by ' : ' leads by ') + gap;
 }
 function statusLine(r, t) {
+  const wait = waitingOn(r);
+  if (wait.includes(myUid())) return 'Waiting for you to accept';
+  if (wait.length) return 'Waiting for ' + list(wait.map(u => person(r, u).name)) + ' to accept';
   if (Object.keys(r.members).some(u => r.members[u].left)) return 'Stopped: ' + list(Object.keys(r.members).filter(u => r.members[u].left).map(u => person(r, u).name)) + ' left';
   if (!t.together) return 'Play a game together to start the score';
   if (r.goal) {
@@ -313,15 +361,36 @@ function root() {
   box.setAttribute('aria-label', 'Rivalries');
   document.body.appendChild(box);
   box.addEventListener('click', onClick);
-  box.addEventListener('input', e => { if (e.target.id === 'rv-name') st.draft.name = e.target.value; });
+  box.addEventListener('input', e => {
+    if (e.target.id === 'rv-name') st.draft.name = e.target.value;
+    if (e.target.id === 'rv-goal') { // typing a number: keep it 1–99 without redrawing under the finger
+      const n = parseInt(e.target.value.replace(/\D/g, ''), 10);
+      if (e.target.value !== e.target.value.replace(/\D/g, '')) e.target.value = e.target.value.replace(/\D/g, '');
+      if (n >= 1) st.draft.goal = Math.min(GOAL_MAX, n);
+    }
+  });
+  box.addEventListener('focusout', e => { if (e.target.id === 'rv-goal' && st.draft) render(true); });
   return box;
 }
 const accepted = () => Object.entries(getFriendsData()).filter(([, v]) => v && v.status === 'accepted').map(([u]) => u).sort((a, b) => friendName(a).localeCompare(friendName(b)));
 
+const goalWords = r => (r.goal ? 'First to ' + r.goal + ' wins' : 'No end');
+const kindWords = r => (r.kind === 'duel' ? '1 on 1' : r.kind === 'teams' ? 'Teams' : 'Group');
+function requestCard(id, r) {
+  const s = shownSides(r), maker = person(r, r.createdBy);
+  return '<section class="rv-card rv-request" aria-label="Rivalry request: ' + esc(r.name) + '">'
+    + '<span class="rv-req-top">' + face(maker, 40) + '<span><strong>' + esc(maker.name) + ' challenged you</strong><span class="rv-soft">' + esc(kindWords(r) + ' · ' + goalWords(r)) + '</span></span></span>'
+    + '<span class="rv-name">' + esc(r.name) + '</span>'
+    + (s.length === 2 ? '<span class="rv-versus">' + faces(r, s[0], 42, 1) + '<strong class="rv-vs">vs</strong>' + faces(r, s[1], 42, 1) + '</span>' : '<span class="rv-places">' + s.slice(0, 6).map(x => '<span>' + face(person(r, x), 42, 1) + '</span>').join('') + '</span>')
+    + '<span class="rv-req-btns"><button type="button" class="fr-secondary" data-act="rv-no" data-id="' + esc(id) + '">Decline</button><button type="button" class="fr-primary" data-act="rv-yes" data-id="' + esc(id) + '">Accept</button></span></section>';
+}
 function listView() {
-  const ids = Object.keys(data.list).map(id => ({ id, r: data.list[id], t: tally(data.list[id]) }))
+  const asks = requests();
+  const ids = Object.keys(data.list).filter(id => !asks.includes(id)).map(id => ({ id, r: data.list[id], t: tally(data.list[id]) }))
     .sort((a, b) => lastAt(b) - lastAt(a));
   let h = '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="close" aria-label="Back">' + ICON.back + '</button><div class="fr-title"><h1>Rivalries</h1><span>' + (ids.length ? plural(ids.length, 'rivalry', 'rivalries') : 'Keep score with friends') + '</span></div><button type="button" class="fr-icon fr-icon-accent" data-act="new" aria-label="New rivalry">' + ICON.plus + '</button></header><div class="fr-scroll rv-scroll">';
+  if (asks.length) h += '<div class="rv-label">' + (asks.length === 1 ? 'Request' : asks.length + ' requests') + '</div>' + asks.map(id => requestCard(id, data.list[id])).join('');
+  if (asks.length && ids.length) h += '<div class="rv-label">Your rivalries</div>';
   ids.forEach(({ id, r, t }) => {
     const s = shownSides(r);
     h += '<button type="button" class="rv-card rv-tap" data-act="open" data-id="' + esc(id) + '"><span class="rv-name">' + esc(r.name) + '</span>';
@@ -329,8 +398,8 @@ function listView() {
     else h += '<span class="rv-places">' + ranked(t, t.score).slice(0, 5).map(x => '<span>' + face(person(r, x), 46, 1) + '<b>' + t.score[x] + '</b></span>').join('') + '</span>';
     h += '<span class="rv-foot">' + esc(statusLine(r, t)) + '</span></button>';
   });
-  if (!ids.length && !data.ready && db) h += '<p class="rv-hint">Loading…</p>';
-  else if (!ids.length) {
+  if (!ids.length && !asks.length && !data.ready && db) h += '<p class="rv-hint">Loading…</p>';
+  else if (!ids.length && !asks.length) {
     const some = accepted().length;
     h += '<div class="fr-empty"><span class="rv-empty-art">' + trophySVG('shield', 'gold') + '</span><h2>Who wins more?</h2><p>' + (some ? 'Pick a friend, two teams or a whole group. SideKick keeps the score every time you play together.' : 'Rivalries are between you and your friends. Add a friend first, then start one.') + '</p>'
       + (some ? '<button type="button" class="fr-primary" data-act="new">Start a rivalry</button>' : '<button type="button" class="fr-primary" data-act="add-friend">Add a friend</button>') + '</div>';
@@ -340,6 +409,7 @@ function listView() {
 const lastAt = x => Math.max(x.r.createdAt || 0, x.t.games.length ? x.t.games[x.t.games.length - 1].at : 0);
 
 function dots(n, of, color, label) {
+  if (of > 15) return '<span class="rv-dots rv-dots-bar" role="img" aria-label="' + esc(label) + ', ' + n + ' of ' + of + ' wins"><span style="width:' + Math.min(100, Math.round(n / of * 100)) + '%;background:' + color + '"></span><b>' + n + '/' + of + '</b></span>';
   return '<span class="rv-dots" role="img" aria-label="' + esc(label) + ', ' + n + ' of ' + of + ' wins">' + Array.from({ length: of }, (_, i) => '<span' + (i < n ? ' style="background:' + color + '" class="on"' : '') + '></span>').join('') + '</span>';
 }
 function needs(r, t) {
@@ -350,6 +420,8 @@ function needs(r, t) {
 function detailView() {
   const r = data.list[st.id], t = tally(r), s = shownSides(r), games = perGame(t), two = s.length === 2;
   let h = '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="back" aria-label="Back">' + ICON.back + '</button><h1 class="rv-title">' + esc(r.name) + '</h1><button type="button" class="fr-icon" data-act="sheet" aria-label="Rivalry options">' + ICON.edit + '</button></header><div class="fr-scroll rv-scroll">';
+  if (isPending(r, myUid())) h += requestCard(st.id, r);
+  else if (waitingOn(r).length) h += '<p class="rv-note rv-wait">' + esc(statusLine(r, t)) + '. Games you play together still count.</p>';
   if (two) {
     const side = x => '<span class="rv-side">' + faces(r, x, many(r, x) ? 60 : 78) + '<strong>' + esc(sideName(r, x)) + '</strong></span>';
     h += '<div class="rv-hero">' + side(s[0]) + '<span class="rv-score rv-score-big"><b>' + t.score[s[0]] + '</b><i>–</i><b>' + t.score[s[1]] + '</b></span>' + side(s[1]) + '</div>' + bar(r, s, t.score) + '<p class="rv-lead">' + esc(leadLine(r, t)) + '</p>';
@@ -398,7 +470,7 @@ function detailView() {
 
 // New rivalry
 const KINDS = [['duel', '1 on 1'], ['teams', 'Teams'], ['group', 'Group']];
-const GOALS = [[5, '5 wins'], [10, '10 wins'], [0, 'No end']];
+const GOAL_MAX = 99;
 function autoName(d) {
   const b = Object.keys(d.side).filter(u => d.side[u]);
   if (d.kind === 'duel') return b.length ? clean(meNow().name + ' vs ' + friendName(b[0])) : 'Name this rivalry';
@@ -422,7 +494,11 @@ function newView() {
   h += '<p class="rv-hint">' + (d.kind === 'teams' ? 'Tap a friend to switch sides.' : d.kind === 'duel' ? 'Tap the friend you want to beat.' : 'Tap everyone in the group. It’s each player for themselves.') + '</p><div class="rv-pick">'
     + all.map(u => { const k = d.side[u] || '', p = fr(u); return '<button type="button" data-act="pick" data-id="' + esc(u) + '" class="' + (k ? 'on' : '') + '" style="--c:' + (k === 'a' ? TEAM.a : d.kind === 'group' ? 'var(--accent-light, #a07ee0)' : TEAM.b) + '" aria-pressed="' + !!k + '" aria-label="' + esc(p.name + (!k ? '' : d.kind === 'teams' ? (k === 'a' ? ', on your team' : ', on the other team') : ', picked')) + '">' + face(p, 50) + '<span>' + esc(p.name) + '</span></button>'; }).join('') + '</div>'
     + '<label class="rv-field"><span>Name</span><input id="rv-name" type="text" maxlength="' + NAME_MAX + '" autocomplete="off" enterkeyhint="done" placeholder="' + esc(autoName(d)) + '" value="' + esc(d.name) + '"></label>'
-    + '<div class="rv-field"><span>Play to</span>' + radios(GOALS, d.goal, 'goal', 'Play to') + '<p class="rv-soft">' + (d.goal ? 'First to ' + d.goal + ' wins a cup for the Display Case. Then a new season starts.' : 'No cup. The score just keeps going.') + '</p></div>'
+    + '<div class="rv-field"><span>Play to</span>' + radios([['win', 'A number of wins'], ['none', 'No end']], d.goal ? 'win' : 'none', 'goal-mode', 'Play to')
+    + (d.goal ? '<div class="rv-goal"><button type="button" class="rv-step" data-act="goal-step" data-v="-1" aria-label="One fewer win"' + (d.goal <= 1 ? ' disabled' : '') + '>−</button>'
+      + '<label class="rv-goal-n"><input id="rv-goal" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="done" aria-label="Wins to take the cup" value="' + d.goal + '"><span>' + (d.goal === 1 ? 'win' : 'wins') + '</span></label>'
+      + '<button type="button" class="rv-step" data-act="goal-step" data-v="1" aria-label="One more win"' + (d.goal >= GOAL_MAX ? ' disabled' : '') + '>+</button></div>' : '')
+    + '<p class="rv-soft">' + (d.goal ? 'First to ' + d.goal + (d.goal === 1 ? ' win' : ' wins') + ' takes a cup for the Display Case. Then a new season starts.' : 'No cup. The score just keeps going.') + '</p></div>'
     + '<button type="button" class="rv-switch" role="switch" aria-checked="' + d.past + '" data-act="past"><span>Count games you’ve already played</span><i></i></button></div>'
     + '<footer class="rv-footer"><button type="button" class="fr-primary" data-act="create"' + (bad || st.busy ? ' disabled' : '') + '>' + (st.busy ? 'Starting…' : bad || 'Start rivalry') + '</button></footer></div>';
   return h;
@@ -498,9 +574,10 @@ async function create() {
   const members = { [uid]: Object.assign({ side: side('a') }, meNow()) };
   Object.keys(d.side).filter(u => d.side[u]).forEach(u => {
     const av = String(friendAvatar(u) || ''), p = getFriendProfile(u) || {};
-    members[u] = { side: side(d.side[u]), name: clean(friendName(u)) || 'Player', color: goodColor(p.color || localStorage.getItem('sk_color_' + u)), avatar: av.length <= 300 ? av : '' };
+    members[u] = { side: side(d.side[u]), name: clean(friendName(u)) || 'Player', color: goodColor(p.color || localStorage.getItem('sk_color_' + u)), avatar: av.length <= 300 ? av : '', pending: true }; // v575: they Accept or Decline
   });
-  const r = { name: clean(d.name) || autoName(d), kind: d.kind, goal: d.goal, since: d.past ? 0 : now, createdBy: uid, createdAt: now, members };
+  const goal = d.goal ? Math.max(1, Math.min(GOAL_MAX, Math.round(d.goal))) : 0;
+  const r = { name: clean(d.name) || autoName(d), kind: d.kind, goal, since: d.past ? 0 : now, createdBy: uid, createdAt: now, members };
   try { await loadPlays(); } catch {}
   const games = missing(id, r);
   if (Object.keys(games).length) r.games = games;
@@ -549,7 +626,9 @@ async function onClick(e) {
       }
       haptic(8); again('[data-act="pick"][data-id="' + CSS.escape(id) + '"]'); return;
     }
-    case 'goal': d.goal = Number(v); again('[data-act="goal"][data-v="' + v + '"]'); return;
+    case 'goal-mode': if (v === 'none') { if (d.goal) d.last = d.goal; d.goal = 0; } else d.goal = d.last || 10; again('[data-act="goal-mode"][data-v="' + v + '"]'); return;
+    case 'goal-step': d.goal = Math.max(1, Math.min(GOAL_MAX, (d.goal || 10) + Number(v))); haptic(5); again('[data-act="goal-step"][data-v="' + v + '"]'); return;
+    case 'rv-yes': case 'rv-no': answer(id, b.getAttribute('data-act') === 'rv-yes'); return;
     case 'past': d.past = !d.past; again('[data-act="past"]'); return;
     case 'create': create(); return;
     case 'sheet': st.sheet = true; render(true); focusOn('.fr-sheet button'); return;
@@ -605,6 +684,86 @@ function tellNew(id, r) {
   if (Date.now() - (r.createdAt || 0) > 14 * 86400000) return;
   queue({ art: trophySVG('shield', 'gold'), title: person(r, r.createdBy).name + ' started a rivalry', sub: r.name, id, go: () => window.openRivalry(id) });
 }
+// ── Rivalry requests (v575) ──────────────────────────
+async function answer(id, yes) {
+  const me = myUid(), r = data.list[id];
+  if (!r || !me || !isPending(r, me)) return;
+  if (!yes && !await (window.showConfirm ? window.showConfirm(person(r, r.createdBy).name + ' will see that you said no.', { title: 'Decline ' + r.name + '?', ok: 'Decline', cancel: 'Go Back', icon: 'leave', danger: true }) : Promise.resolve(true))) return;
+  const base = 'rivalries/' + id + '/members/' + me;
+  const p = yes ? { [base + '/pending']: null } : { [base + '/pending']: null, [base + '/declined']: true, ['userRivalries/' + me + '/' + id]: null };
+  closeAsk();
+  try {
+    await save(p);
+    haptic(yes ? 20 : 10);
+    if (yes) {
+      const m = Object.assign({}, r.members[me]); delete m.pending;
+      data.list[id] = Object.assign({}, r, { members: Object.assign({}, r.members, { [me]: m }) });
+      changed(); addMyGames(id); freshenMe(id, data.list[id]);
+      if (st.open && st.view === 'list') render(true);
+      else if (!st.open) window.openRivalry(id);
+    } else {
+      drop(me, id);
+      if (st.open && st.view === 'detail' && st.id === id) { if (st.alone) closeRivalries(); else { st.view = 'list'; render(); } }
+    }
+  } catch (e) { oops(e); }
+}
+// A pop-up as soon as the request arrives (after the game if one is running)
+let ask0 = null, askWait = 0;
+const askQueue = [];
+function askAnswer(id, r) {
+  const k = 'sk_rivalry_asked_' + myUid(), seen = readJSON(k, []);
+  if (seen.includes(id)) return;
+  writeJSON(k, seen.concat(id).slice(-100));
+  askQueue.push(id);
+  showAsk();
+}
+function showAsk() {
+  if (ask0 || askWait) return;
+  askWait = setInterval(() => {
+    while (askQueue.length && !(data.list[askQueue[0]] && isPending(data.list[askQueue[0]], myUid()))) askQueue.shift();
+    if (!askQueue.length) { clearInterval(askWait); askWait = 0; return; }
+    if (st.open || !gameIsQuiet() || document.querySelector('#app-dialog-overlay.show')) return; // Rivalries shows it at the top anyway
+    clearInterval(askWait); askWait = 0;
+    openAsk(askQueue.shift());
+  }, 700);
+}
+function openAsk(id) {
+  const r = data.list[id];
+  if (!r) return;
+  ask0 = { id };
+  let el = document.getElementById('rv-ask');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'rv-ask'; el.className = 'tools-overlay skc-layer';
+    el.addEventListener('click', e => {
+      if (e.target === el) { closeAsk(); return; }
+      const b = e.target.closest('[data-ra]'); if (!b || !ask0) return;
+      const a = b.getAttribute('data-ra'), rid = ask0.id;
+      if (a === 'later') { closeAsk(); return; }
+      if (a === 'see') { closeAsk(); window.openRivalry(rid); return; }
+      answer(rid, a === 'yes');
+    });
+    document.body.appendChild(el);
+  }
+  const s = shownSides(r), maker = person(r, r.createdBy);
+  el.innerHTML = '<div class="sk-has-x skc-card rv-ask-card" role="dialog" aria-modal="true" aria-labelledby="rv-ask-title">'
+    + '<button type="button" class="sk-x" data-ra="later" aria-label="Decide later">' + ICON.x + '</button>'
+    + '<div class="skc-head"><h2 id="rv-ask-title">Rivalry Request</h2><div class="skc-sub">' + esc(maker.name) + ' challenged you</div></div>'
+    + '<span class="rv-ask-art">' + trophySVG('shield', 'gold') + '</span>'
+    + '<strong class="rv-ask-name">' + esc(r.name) + '</strong>'
+    + (s.length === 2 ? '<span class="rv-versus rv-ask-vs">' + faces(r, s[0], 52, 1) + '<strong class="rv-vs">vs</strong>' + faces(r, s[1], 52, 1) + '</span>' : '<span class="rv-places rv-ask-vs">' + s.slice(0, 6).map(x => '<span>' + face(person(r, x), 44, 1) + '</span>').join('') + '</span>')
+    + '<p class="rv-ask-line">' + esc(kindWords(r) + ' · ' + goalWords(r)) + (r.goal ? ' takes the cup' : '') + '</p>'
+    + '<button type="button" class="skc-primary" data-ra="yes">Accept</button>'
+    + '<button type="button" class="rv-ask-no" data-ra="no">Decline</button>'
+    + '<button type="button" class="rv-ask-later" data-ra="later">Decide later</button></div>';
+  el.classList.add('show');
+  haptic(15);
+  const b = el.querySelector('[data-ra="yes"]'); if (b) b.focus({ preventScroll: true });
+}
+function closeAsk() { ask0 = null; const el = document.getElementById('rv-ask'); if (el) { el.classList.remove('show'); el.innerHTML = ''; } showAsk(); }
+document.addEventListener('keydown', e => { if (ask0 && e.key === 'Escape' && !document.querySelector('#app-dialog-overlay.show')) { e.preventDefault(); e.stopImmediatePropagation(); closeAsk(); } }, true);
+window.addEventListener('sk-profile-shown', badge);
+
 const cards = [];
 let cardTimer = 0;
 function queue(c) {
