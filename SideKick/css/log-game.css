@@ -160,3 +160,5 @@
   .lg-person .lg-face { transition: none; }
   .hp-dot::before { transition: none; }
 }
+/* v577: the presets only show on step 1 itself; once Create Player is done (step 1 folds up), they go */
+.create-step.collapsed .hp-box { display: none !important; }
