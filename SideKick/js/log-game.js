@@ -120,7 +120,7 @@ function pickView() {
   const q = norm(st.q), list = games().slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
   let h = head(titleHTML, 'Played without a room? Keep the record.', true) + '<div class="fr-scroll lg-scroll">' + seg();
   if (st.mode === 'rival' && !rivalries().length) {
-    h += '<div class="lg-note">You have no rivalries yet. Start one from Friends → Rivalries, or log a normal play: games with exactly a rivalry’s people count there automatically.</div>';
+    h += '<div class="lg-note">You have no rivalries yet. Start one from Profile → Rivalries, or log a normal play: games with exactly a rivalry’s people count there automatically.</div>';
   }
   h += '<label class="fr-search">' + I.search + '<span class="lg-hide">Search games</span><input data-f="q" value="' + esc(st.q) + '" placeholder="Search your collection" autocomplete="off" enterkeyhint="search"></label>';
   if (!q) {
@@ -187,7 +187,7 @@ function rivalView() {
   const d = st.d, list = rivalries();
   let h = head(titleHTML, 'The score updates for everyone in it', st.stack.length <= 1) + '<div class="fr-scroll lg-scroll">' + seg();
   h += label('Which rivalry?');
-  if (!list.length) h += '<div class="lg-note">You have no rivalries yet. Start one from Friends → Rivalries.</div>';
+  if (!list.length) h += '<div class="lg-note">You have no rivalries yet. Start one from Profile → Rivalries.</div>';
   h += '<div class="lg-list">' + list.map(r => {
     const on = d.rival === r.id, faces = r.sides.slice(0, 2).map(s => face(fid(s.uids[0]), 32)).join('');
     const score = r.sides.length === 2 ? r.sides[0].score + '–' + r.sides[1].score : '';

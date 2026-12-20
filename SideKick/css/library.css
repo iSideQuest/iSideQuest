@@ -60,6 +60,16 @@ body.lib-open { overflow: hidden; }
 .lib-page { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; display: grid; justify-content: center; align-content: start; }
 .lib-tile { container-type: size; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; min-width: 0; min-height: 0; border-radius: 16px; transition: transform 0.12s; }
 .lib-tile:active { transform: scale(0.96); }
+/* v573: hold a game on a ranked shelf to move it; hold a list chip for its menu */
+.lib-tile, .lib-listchip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.lib-tile img { -webkit-user-drag: none; pointer-events: none; }
+.lib-arranging { overflow-x: hidden !important; touch-action: none; }
+.lib-arranging .lib-tile:active { transform: none; }
+.lib-tile-slot { opacity: 0.22; outline: 2px dashed rgba(var(--ink, 255,255,255),0.55); outline-offset: -2px; }
+.lib-drag-ghost { position: fixed; z-index: 50; margin: 0; pointer-events: none; transform-origin: center; filter: drop-shadow(0 14px 22px rgba(0,0,0,0.55)); transition: none; will-change: transform; }
+.lib-menu-row { width: 100%; justify-content: space-between; }
+.lib-menu-row > svg { flex: none; opacity: 0.6; }
+.lib-menu-delete { width: 100%; margin-top: 6px; }
 .lib-dots { display: flex; justify-content: center; align-items: center; gap: 2px; min-height: 30px; flex: none; }
 .lib-dot { width: 20px; height: 30px; border: 0; background: transparent; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .lib-dot::after { content: ''; width: 8px; height: 8px; border-radius: 4px; background: rgba(var(--ink, 255,255,255),0.2); transition: width 0.2s, background 0.2s; }
@@ -97,8 +107,8 @@ body.lib-open { overflow: hidden; }
 .lib-cover-big .lib-cover-name { font-size: 24px; }
 
 /* More filters sheet */
-.lib-sheet-back { position: absolute; inset: 0; background: rgba(0,0,0,0.6); }
-.lib-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-width: 600px; margin: 0 auto; max-height: 88%; overflow-y: auto; background: var(--sheet-bg, #15141d); border-top: 1px solid rgba(var(--ink, 255,255,255),0.12); border-radius: 26px 26px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation: lib-sheet 0.25s ease-out; }
+.lib-sheet-back { position: absolute; inset: 0; z-index: 5; background: rgba(0,0,0,0.6); } /* v573: above the rank badges on the shelf */
+.lib-sheet { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; max-width: 600px; margin: 0 auto; max-height: 88%; overflow-y: auto; background: var(--sheet-bg, #15141d); border-top: 1px solid rgba(var(--ink, 255,255,255),0.12); border-radius: 26px 26px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation: lib-sheet 0.25s ease-out; }
 .lib-grip { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: rgba(var(--ink, 255,255,255),0.2); }
 .lib-sheet-head { display: flex; align-items: center; justify-content: space-between; }
 .lib-sheet-head h2 { margin: 0; font-size: 22px; font-weight: 900; }

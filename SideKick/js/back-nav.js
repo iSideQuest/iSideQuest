@@ -79,7 +79,7 @@ function backFromLayer(layer) {
   const id = layer.id;
   if (SKIP.has(id)) return id !== 'overlay-kb'; // needs an answer: Back does nothing
   if (id === 'app-dialog-overlay') { const c = document.getElementById('app-dialog-cancel'); if (c && visible(c)) c.click(); return true; }
-  if (id === 'library' || id === 'friends-screen' || id === 'trophy-case' || id === 'rivalries-screen' || id === 'rpg-screen' || id === 'lg-screen') { pressEscape(); return true; }
+  if (id === 'library' || id === 'friends-screen' || id === 'trophy-case' || id === 'rivalries-screen' || id === 'rpg-screen' || id === 'lg-screen' || id === 'ms-screen') { pressEscape(); return true; }
   if (id === 'duel-screen') {
     const b = layer.querySelector('[data-act="sheet-close"]') || layer.querySelector('.fr-head [data-act]');
     if (b) b.click();

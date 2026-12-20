@@ -1,0 +1,92 @@
+/* My Stats (js/my-stats.js), v573. Built on the fr-* pieces of friends.css, so it follows every theme. */
+#ms-screen { position: fixed; inset: 0; z-index: 9565; display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; text-align: left;
+  --ms-soft: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); --ms-line: rgba(var(--ink, 255,255,255),0.11); --ms-fill: rgba(var(--ink, 255,255,255),0.05);
+  --ms-win: #4ade80; --ms-loss: #f87171; }
+#ms-screen.show { display: block; animation: lib-in 0.22s ease-out; }
+:where(#ms-screen) button { width: auto; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; line-height: normal; box-shadow: none; text-transform: none; letter-spacing: normal; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#ms-screen button:hover:not(:disabled):not(:active) { transform: none; }
+#ms-screen button:active:not(:disabled) { transform: scale(0.97); }
+#ms-screen button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+#ms-screen h1, #ms-screen h2, #ms-screen p { margin: 0; }
+#ms-screen .fr-icon { border: 1px solid var(--ms-line); background: var(--ms-fill); border-radius: 22px; }
+#ms-screen .fr-icon-accent { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+#ms-screen .fr-primary { color: #fff; background: var(--accent, #7c5cbf); border-radius: 26px; padding: 0 22px; }
+
+.ms-title { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.ms-title h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; }
+.ms-title h1 b { color: var(--accent-light, #a07ee0); font-weight: 900; }
+.ms-title > span { font-size: 13px; color: var(--ms-soft); }
+.ms-scroll { gap: 14px; padding-bottom: 28px; }
+.ms-scroll > * { flex: none; }
+
+.ms-sec { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.ms-label { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ms-soft); }
+
+/* Win rate ring + record */
+.ms-ring-row { display: flex; align-items: center; gap: 18px; padding: 16px; border-radius: 22px; background: var(--ms-fill); border: 1px solid var(--ms-line); }
+.ms-ring { --p: 0; flex: none; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent-light, #a07ee0) calc(var(--p) * 1%), rgba(var(--ink, 255,255,255),0.1) 0); }
+.ms-ring > span { width: 88px; height: 88px; border-radius: 50%; background: var(--bg, #0a0a0f); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ms-ring strong { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.ms-ring em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ms-soft); margin-top: 3px; }
+.ms-record { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ms-record div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--ms-line); }
+.ms-record div:last-child { border-bottom: 0; padding-bottom: 0; }
+.ms-record strong { font-size: 20px; font-weight: 900; order: 2; }
+.ms-record span { font-size: 13.5px; font-weight: 700; color: var(--ms-soft); }
+.ms-w { color: var(--ms-win); }
+.ms-l { color: var(--ms-loss); }
+
+/* Number tiles */
+.ms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ms-tile { padding: 13px 14px; border-radius: 18px; background: var(--ms-fill); border: 1px solid var(--ms-line); display: flex; flex-direction: column; gap: 3px; }
+.ms-tile strong { font-size: 24px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; display: flex; align-items: center; gap: 4px; }
+.ms-tile span { font-size: 12.5px; font-weight: 700; color: var(--ms-soft); }
+.ms-hot strong { color: #fb923c; }
+.ms-line { font-size: 13.5px; line-height: 1.45; color: var(--ms-soft); }
+.ms-line b { color: var(--text, #f0eeff); font-weight: 800; }
+
+/* Last 6 months */
+.ms-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; height: 150px; padding: 14px 14px 10px; border-radius: 18px; background: var(--ms-fill); border: 1px solid var(--ms-line); box-sizing: border-box; }
+.ms-bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; min-height: 0; }
+.ms-bar b { font-size: 12px; font-weight: 800; min-height: 15px; }
+.ms-bar i { width: 100%; max-width: 30px; border-radius: 7px 7px 3px 3px; background: color-mix(in srgb, var(--accent, #7c5cbf) 55%, transparent); }
+.ms-bar.now i { background: var(--accent-light, #a07ee0); }
+.ms-bar span { font-size: 11.5px; font-weight: 700; color: var(--ms-soft); }
+.ms-bar.now span { color: var(--text, #f0eeff); }
+
+/* Lists */
+.ms-list { border-radius: 18px; background: var(--ms-fill); border: 1px solid var(--ms-line); overflow: hidden; }
+.ms-row { display: flex; align-items: center; gap: 11px; padding: 9px 13px; min-height: 60px; box-sizing: border-box; }
+.ms-row + .ms-row { border-top: 1px solid var(--ms-line); }
+.ms-row .sk-gcover, .ms-cover-x { flex: none; border-radius: 6px; }
+.ms-cover-x { display: inline-flex; align-items: center; justify-content: center; background: var(--accent, #7c5cbf); color: #fff; font-weight: 900; }
+.ms-num { width: 16px; flex: none; text-align: center; font-size: 14px; font-weight: 900; color: var(--ms-soft); }
+.ms-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ms-row-text strong { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-row-text span { font-size: 12.5px; color: var(--ms-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-pill, .ms-res { flex: none; font-size: 12.5px; font-weight: 800; padding: 4px 9px; border-radius: 12px; background: rgba(var(--ink, 255,255,255),0.08); color: var(--ms-soft); }
+.ms-pill.up, .ms-res.up { color: var(--ms-win); background: color-mix(in srgb, var(--ms-win) 14%, transparent); }
+.ms-res.down { color: var(--ms-loss); background: color-mix(in srgb, var(--ms-loss) 14%, transparent); }
+.ms-face { flex: none; box-sizing: border-box; width: var(--sz); height: var(--sz); border-radius: 50%; background: var(--c, #5b5f66); display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: #fff; font-weight: 800; font-size: calc(var(--sz) * 0.4); line-height: 1; }
+.ms-face img { width: 100% !important; height: 100% !important; object-fit: cover; }
+.ms-nemesis { display: flex; align-items: center; gap: 10px; padding: 10px 13px; border-radius: 16px; background: color-mix(in srgb, var(--ms-loss) 10%, transparent); border: 1px solid color-mix(in srgb, var(--ms-loss) 35%, transparent); font-size: 13.5px; line-height: 1.4; }
+.ms-nemesis b { font-weight: 800; }
+.ms-foot { font-size: 12px; line-height: 1.45; color: var(--ms-soft); text-align: center; margin-top: 4px; }
+
+.ms-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 40px 10px 20px; }
+.ms-empty h2 { font-size: 22px; font-weight: 900; }
+.ms-empty p { max-width: 300px; font-size: 15px; line-height: 1.5; color: var(--ms-soft); margin-bottom: 6px; }
+.ms-empty .fr-primary { height: 52px; font-weight: 900; font-size: 16px; }
+
+body.light-mode .ms-ring > span { background: var(--bg, #fff); }
+body.light-mode #ms-screen { --ms-win: #15803d; --ms-loss: #dc2626; }
+body.light-mode .ms-hot strong { color: #c2410c; }
+
+/* Profile card: the stats row opens My Stats */
+.profile-hero-stats.ms-tap { cursor: pointer; border-radius: 0 0 14px 14px; -webkit-tap-highlight-color: transparent; transition: background 0.15s; }
+.profile-hero-stats.ms-tap:active { background: rgba(var(--ink, 255,255,255),0.06); }
+.profile-hero-stats.ms-tap:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+@media (hover: hover) { .profile-hero-stats.ms-tap:hover { background: rgba(var(--ink, 255,255,255),0.04); } }
+.ms-see { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.72rem; font-weight: 800; color: var(--accent-light, #a07ee0); margin-top: -0.1rem; }
+@media (prefers-reduced-motion: reduce) { #ms-screen.show { animation: none; } }

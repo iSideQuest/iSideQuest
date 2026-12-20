@@ -54,6 +54,7 @@
 <link rel="stylesheet" href="css/turn-tracker.css">
 <link rel="stylesheet" href="css/rpg.css">
 <link rel="stylesheet" href="css/log-game.css">
+<link rel="stylesheet" href="css/my-stats.css">
 <script type="module" src="js/setup-v2.js"></script>
 <script type="module" src="js/themes-plus.js"></script>
 </head>
@@ -1282,7 +1283,7 @@
   <div class="screen-content-scaler" id="scaler-profile">
 
     <!-- Hero Section -->
-    <!-- The whole card opens Edit Profile; the trophy opens My Awards (v529) -->
+    <!-- The whole card opens Edit Profile; the trophy opens My Awards (v529); the stats row opens My Stats (v573) -->
     <div class="profile-hero profile-hero-tap" style="width:min(23.75rem,92vw); margin-bottom:0.75rem;" role="button" tabindex="0" aria-label="Edit profile" onclick="openEditProfileOverlay()" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openEditProfileOverlay();}">
       <div role="button" tabindex="0" aria-label="Display Case" id="profile-awards-trophy" onclick="event.stopPropagation();openMyAwards()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openMyAwards();}" style="display:none; position:absolute; top:0.75rem; right:0.85rem; font-size:1.5rem; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; user-select:none; z-index:2;" title="Display Case">🏆</div>
       <div class="profile-avatar-ring">
@@ -1294,10 +1295,11 @@
         <span class="profile-badge-dot"></span>
         <span id="profile-role-text">Host Account</span>
       </div>
-      <div class="profile-hero-stats" id="profile-stats" hidden>
+      <div class="profile-hero-stats ms-tap" id="profile-stats" hidden role="button" tabindex="0" aria-label="See my stats" onclick="event.stopPropagation();openMyStats()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openMyStats();}">
         <div class="profile-hero-stat"><strong id="pstat-played">–</strong><span>Games played</span></div>
         <div class="profile-hero-stat"><strong id="pstat-win">–</strong><span>Win rate</span></div>
         <div class="profile-hero-stat"><strong id="pstat-coll">–</strong><span>In collection</span></div>
+        <span class="ms-see" aria-hidden="true">See all stats<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </div>
     </div>
 
@@ -1305,6 +1307,8 @@
     <!-- Menu Items -->
     <div class="profile-menu" style="width:min(23.75rem,92vw); margin-bottom:0.75rem;">
       <button type="button" class="profile-menu-item pm-row" onclick="openFriendsOverlay()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 19v-1a4 4 0 0 0-8 0v1"/><circle cx="12" cy="8" r="3"/><path d="M20 19v-1a3 3 0 0 0-2-2.8M17 5.2a3 3 0 0 1 0 5.6"/></svg></span><span class="profile-menu-title" data-i18n="Friends List">Friends</span></button>
+      <!-- v573: Rivalries has its own button (was a tab inside Friends) -->
+      <button type="button" class="profile-menu-item pm-row" onclick="openRivalries()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5L18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg></span><span class="profile-menu-title">Rivalries</span></button>
       <button type="button" class="profile-menu-item pm-row" onclick="openThemesOverlay()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></svg></span><span class="profile-menu-title" data-i18n="themes">Themes</span></button>
       <button type="button" class="profile-menu-item pm-row" onclick="openLibrary()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><path d="M16.5 5l3 14.5"/></svg></span><span class="profile-menu-title">My Collection</span></button>
       <button type="button" class="profile-menu-item pm-row" onclick="openToolsOverlay(true)"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="profile-menu-title" data-i18n="SideKick Tools">Game Features</span></button>
@@ -1905,6 +1909,7 @@
 <script type="module" src="./js/rivalries.js"></script>
 <script type="module" src="./js/rpg.js"></script>
 <script type="module" src="./js/log-game.js"></script>
+<script type="module" src="./js/my-stats.js"></script>
 <script type="module" src="./js/host-presets.js"></script>
 <script type="module" src="./js/review.js"></script>
 <script type="module" src="./js/demo-tour.js"></script>

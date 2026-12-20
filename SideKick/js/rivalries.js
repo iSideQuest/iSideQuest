@@ -321,7 +321,7 @@ const accepted = () => Object.entries(getFriendsData()).filter(([, v]) => v && v
 function listView() {
   const ids = Object.keys(data.list).map(id => ({ id, r: data.list[id], t: tally(data.list[id]) }))
     .sort((a, b) => lastAt(b) - lastAt(a));
-  let h = '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="close" aria-label="Back">' + ICON.back + '</button><div class="fr-title"><h1>Friends</h1><span>' + (ids.length ? plural(ids.length, 'rivalry', 'rivalries') : 'Play with people you know') + '</span></div><button type="button" class="fr-icon fr-icon-accent" data-act="new" aria-label="New rivalry">' + ICON.plus + '</button></header>' + tabs('rivalries') + '<div class="fr-scroll rv-scroll">';
+  let h = '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="close" aria-label="Back">' + ICON.back + '</button><div class="fr-title"><h1>Rivalries</h1><span>' + (ids.length ? plural(ids.length, 'rivalry', 'rivalries') : 'Keep score with friends') + '</span></div><button type="button" class="fr-icon fr-icon-accent" data-act="new" aria-label="New rivalry">' + ICON.plus + '</button></header><div class="fr-scroll rv-scroll">';
   ids.forEach(({ id, r, t }) => {
     const s = shownSides(r);
     h += '<button type="button" class="rv-card rv-tap" data-act="open" data-id="' + esc(id) + '"><span class="rv-name">' + esc(r.name) + '</span>';
@@ -464,11 +464,10 @@ function closeRivalries() {
   root().classList.remove('show');
   root().innerHTML = '';
 }
-function closeAll() { closeRivalries(); if (window.closeFriendsOverlay) window.closeFriendsOverlay(); }
 function back() {
   if (st.won) { const w = st.won; st.won = null; if (w.after) render(); else closeRivalries(); return; }
   if (st.sheet) st.sheet = false;
-  else if (st.view === 'list') { closeAll(); return; }
+  else if (st.view === 'list') { closeRivalries(); return; } // v573: opened from Profile, Friends is not underneath
   else if (st.alone) { closeRivalries(); return; }
   else { st.view = 'list'; st.draft = null; }
   render();
@@ -525,11 +524,11 @@ async function onClick(e) {
   const v = b.getAttribute('data-v'), id = b.getAttribute('data-id'), d = st.draft, r = data.list[st.id], path = 'rivalries/' + st.id;
   const again = sel => { render(true); focusOn(sel); };
   switch (b.getAttribute('data-act')) {
-    case 'close': closeAll(); return;
+    case 'close': closeRivalries(); return;
     case 'back': case 'won-close': back(); return;
     case 'tab-friends': closeRivalries(); return;
     case 'tab-rivalries': return;
-    case 'add-friend': closeRivalries(); { const a = document.querySelector('#friends-screen [data-act="add"]'); if (a) a.click(); } return;
+    case 'add-friend': closeRivalries(); if (window.openFriendsOverlay) window.openFriendsOverlay(); setTimeout(() => { const a = document.querySelector('#friends-screen [data-act="add"]'); if (a) a.click(); }, 80); return;
     case 'open': st.view = 'detail'; st.id = id; render(); focusOn('.fr-icon'); return;
     case 'new':
       if (!accepted().length) { window.showAlert('Rivalries are between you and your friends. Add a friend first.'); return; }
