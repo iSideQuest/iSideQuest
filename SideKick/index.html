@@ -55,6 +55,7 @@
 <link rel="stylesheet" href="css/rpg.css">
 <link rel="stylesheet" href="css/log-game.css">
 <link rel="stylesheet" href="css/my-stats.css">
+<link rel="stylesheet" href="css/host-menus.css">
 <script type="module" src="js/setup-v2.js"></script>
 <script type="module" src="js/themes-plus.js"></script>
 </head>
@@ -1176,25 +1177,20 @@
 <!-- ═══════════════════════════════════════════ -->
 <!--  MID-GAME ROOM SETTINGS OVERLAY (host only) -->
 <!-- ═══════════════════════════════════════════ -->
-<div class="info-overlay" id="midgame-settings-overlay">
-  <div class="sk-has-x info-modal" style="width:min(22.5rem,92vw);max-height:88vh;overflow-y:auto;padding:1.5rem 1.25rem;">
+<div class="info-overlay hmx-layer" id="midgame-settings-overlay">
+  <div class="sk-has-x skc-card hmx-card" role="dialog" aria-label="Room Settings">
     <button type="button" class="sk-x" onclick="closeMidGameSettings()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div style="font-size:1.05rem;font-weight:800;color:var(--text);text-align:center;margin-bottom:1.1rem;">⚙️ Room Settings</div>
-
-    <!-- Turn Direction -->
-    <div class="feature-section-label">Turn Direction</div>
-    <div id="mg-direction-buttons" style="display:flex;gap:0.4rem;margin-bottom:0.75rem;">
-      <button class="mg-dir-btn" data-dir="cw" onclick="mgSetDirection('cw')" style="flex:1;padding:0.55rem 0;border-radius:0.625rem;background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--text);font-size:0.82rem;font-weight:700;cursor:pointer;">↻ Clockwise</button>
-      <button class="mg-dir-btn" data-dir="both" onclick="mgSetDirection('both')" style="flex:1;padding:0.55rem 0;border-radius:0.625rem;background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--text);font-size:0.82rem;font-weight:700;cursor:pointer;">⇅ Left & Right</button>
-      <button class="mg-dir-btn" data-dir="ccw" onclick="mgSetDirection('ccw')" style="flex:1;padding:0.55rem 0;border-radius:0.625rem;background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--text);font-size:0.82rem;font-weight:700;cursor:pointer;">↺ Counter</button>
+    <div class="skc-head"><h2>Room Settings</h2><div class="skc-sub">Changes apply for everyone</div></div>
+    <div class="skc-label">Turn direction</div>
+    <div id="mg-direction-buttons" class="hmx-seg" role="radiogroup" aria-label="Turn direction">
+      <button type="button" class="mg-dir-btn" data-dir="cw" role="radio" onclick="mgSetDirection('cw')"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Clockwise</button>
+      <button type="button" class="mg-dir-btn" data-dir="both" role="radio" onclick="mgSetDirection('both')"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/></svg>Both ways</button>
+      <button type="button" class="mg-dir-btn" data-dir="ccw" role="radio" onclick="mgSetDirection('ccw')"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5"/></svg>Counter</button>
     </div>
-
-    <div class="feature-section-label">Tap To Add Game Feature</div>
+    <div class="skc-label">Game features <span>Tap to turn on or off</span></div>
     <div class="feature-grid" id="mg-features-grid"></div>
-
-    <p id="mg-status" style="font-size:0.78rem;color:var(--accent-light);text-align:center;min-height:1.1em;margin:0.5rem 0;"></p>
-
-    <button class="info-modal-close" onclick="saveMidGameSettings()">✓ Apply Changes</button>
+    <p id="mg-status" class="hmx-status" aria-live="polite"></p>
+    <button type="button" class="skc-primary" onclick="saveMidGameSettings()">Apply Changes</button>
   </div>
 </div>
 
@@ -1996,9 +1992,9 @@ if ('serviceWorker' in navigator) {
 <!-- ═══════════════════════════════════════════ -->
 <!-- SETTINGS OVERLAY (⚙️ gear — all players) -->
 <div class="manage-overlay" id="settings-overlay">
-  <div class="sk-has-x manage-card" style="max-width:18.75rem; padding:1.25rem;">
+  <div class="sk-has-x manage-card skc-card hmx-card" style="max-width:18.75rem; padding:1.25rem;">
     <button type="button" class="sk-x" onclick="closeSettingsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div style="font-size:1rem; font-weight:800; color:var(--text); text-align:center; margin-bottom:1.1rem;">⚙️ Settings</div>
+    <div class="skc-head"><h2>Settings</h2></div>
 
     <!-- Sound -->
     <div class="ctrl-row" style="justify-content:space-between; margin-bottom:0.75rem;">
@@ -2017,14 +2013,12 @@ if ('serviceWorker' in navigator) {
 </div>
 
 <div class="manage-overlay" id="manage-overlay">
-  <div class="sk-has-x manage-card" style="max-width:30rem; padding:1.25rem; max-height:92vh; overflow-y:auto;">
+  <div class="sk-has-x manage-card skc-card hmx-card hmx-wide" role="dialog" aria-label="Manage Players">
     <button type="button" class="sk-x" onclick="closeManagePanel()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div style="text-align:center; margin-bottom:0.75rem;">
-      <div style="font-size:1.05rem; font-weight:800; color:var(--text);">👥 Manage Players</div>
-    </div>
-    <div style="display:flex; gap:0.4rem; margin-bottom:0.6rem; justify-content:center;">
-      <button class="ctrl-btn" id="mg-view-circle" onclick="toggleManageView('circle')" style="padding:0.35rem 0.75rem; font-size:0.8rem;">Circle</button>
-      <button class="ctrl-btn" id="mg-view-table" onclick="toggleManageView('table')" style="padding:0.35rem 0.75rem; font-size:0.8rem;">Table</button>
+    <div class="skc-head"><h2>Manage Players</h2><div class="skc-sub">Tap ✕ on a seat to remove a player</div></div>
+    <div class="hmx-seg hmx-seg-sm" role="group" aria-label="View">
+      <button type="button" class="ctrl-btn" id="mg-view-circle" onclick="toggleManageView('circle')">Circle</button>
+      <button type="button" class="ctrl-btn" id="mg-view-table" onclick="toggleManageView('table')">Table</button>
     </div>
     <div id="mg-wheel-wrap" class="lobby-wheel-wrap">
       <svg id="mg-wheel-svg" viewBox="0 0 400 400"></svg>
@@ -2035,11 +2029,12 @@ if ('serviceWorker' in navigator) {
       <svg id="mg-table-svg" viewBox="0 0 400 400"></svg>
       <div id="mg-table-unseated" class="lobby-table-unseated" style="display:none; margin-top:0.5rem;"></div>
     </div>
-    <div style="display:flex; gap:0.4rem; margin-top:0.75rem; justify-content:center;">
-      <button class="btn-secondary btn-sm" onclick="openStandinOverlay()" style="flex:1;">+ Create Player</button>
-      <button class="btn-secondary btn-sm" onclick="openInviteFriendsOverlay()" style="flex:1;">Invite Friends</button>
+    <div class="hmx-pair">
+      <button type="button" class="hmx-btn" onclick="openStandinOverlay()"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Create Player</button>
+      <button type="button" class="hmx-btn" onclick="openInviteFriendsOverlay()"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.8-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6"/></svg>Invite Friends</button>
     </div>
-    <div id="mg-skip-list" style="margin-top:0.75rem;"></div>
+    <div class="skc-label">Skip a player <span>Skipped players miss their turns</span></div>
+    <div id="mg-skip-list" class="hmx-list"></div>
   </div>
 </div>
 
@@ -2063,9 +2058,9 @@ if ('serviceWorker' in navigator) {
 </div>
 <!-- Nudge Settings Overlay (mid-game) -->
 <div class="feature-settings-overlay" id="mg-nudge-settings-overlay">
-  <div class="sk-has-x manage-card" style="max-width:20rem; padding:1.25rem;">
+  <div class="sk-has-x manage-card skc-card hmx-card" style="max-width:20rem; padding:1.25rem;">
     <button type="button" class="sk-x" onclick="closeNudgeOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div style="font-size:1rem; font-weight:800; color:var(--text); text-align:center; margin-bottom:1rem;">👉 Nudge Settings</div>
+    <div class="skc-head"><h2>Nudge Settings</h2></div>
     <div style="font-size:0.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;">Unlock After</div>
     <div class="nd-dial-wrapper">
       <div class="nd-dial-value" id="mg-nd-dial-value">1m</div>
@@ -2099,9 +2094,9 @@ if ('serviceWorker' in navigator) {
 </div>
 <!-- Rounds Settings Overlay (mid-game) -->
 <div class="feature-settings-overlay" id="mg-rounds-settings-overlay">
-  <div class="sk-has-x manage-card" style="max-width:20rem; padding:1.25rem;">
+  <div class="sk-has-x manage-card skc-card hmx-card" style="max-width:20rem; padding:1.25rem;">
     <button type="button" class="sk-x" onclick="closeRoundsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div style="font-size:1rem; font-weight:800; color:var(--text); text-align:center; margin-bottom:1rem;">🔢 Rounds Settings</div>
+    <div class="skc-head"><h2>Rounds Settings</h2></div>
     <div style="font-size:0.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;">Total Rounds</div>
     <div class="nd-dial-wrapper">
       <div class="nd-dial-value" id="mg-rd-dial-value" style="color:var(--accent);">3</div>
@@ -2121,7 +2116,8 @@ if ('serviceWorker' in navigator) {
 </div>
 <div id="error-toast"></div>
 <div id="app-dialog-overlay">
-  <div id="app-dialog-box">
+  <div id="app-dialog-box" role="dialog" aria-modal="true" aria-describedby="app-dialog-msg">
+    <div id="app-dialog-head" hidden></div>
     <div id="app-dialog-msg"></div>
     <input type="text" id="app-dialog-input" style="display:none;">
     <div id="app-dialog-btns">

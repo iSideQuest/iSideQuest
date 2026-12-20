@@ -179,7 +179,7 @@ export function othersWithPhones() { return candidates().length > 0; }
 
 window.openHostLeave = async function() {
   if (!othersWithPhones()) {
-    const ok = await window.showConfirm('Nobody else is here on their own phone, so leaving ends the game. Leave anyway?');
+    const ok = await window.showConfirm('Nobody else is here on their own phone, so leaving ends the game for everyone.', { title: 'Leave and End the Game?', ok: 'Leave', cancel: 'Stay', icon: 'leave', danger: true });
     if (ok) endForEveryone();
     return;
   }
@@ -187,7 +187,7 @@ window.openHostLeave = async function() {
 };
 window.openChangeHost = function() {
   if (!isHost) return;
-  if (!othersWithPhones()) { window.showAlert('Nobody else is here on their own phone yet. The host needs a phone in the room.'); return; }
+  if (!othersWithPhones()) { window.showAlert('The new host needs their own phone in the room. Invite someone to join with the room code first.', { title: 'No One to Pass To', ok: 'Got it', icon: 'crown' }); return; }
   openSheet(false);
 };
 
@@ -248,7 +248,7 @@ async function onSheetClick(e) {
   else if (act === 'pick') { sheet.pick = b.dataset.pid; haptic(5); drawSheetList(); }
   else if (act === 'end') {
     const lobby = inLobbyPhase();
-    if (await window.showConfirm(lobby ? 'Close the room for everyone?' : 'End the game for everyone? The room closes and no scores are saved.')) { closeHostSheet(); endForEveryone(); }
+    if (await window.showConfirm(lobby ? 'Everyone in the lobby is sent home.' : 'The room closes and no scores are saved.', { title: lobby ? 'Close the Room?' : 'End for Everyone?', ok: lobby ? 'Close Room' : 'End for Everyone', cancel: 'Go Back', icon: 'leave', danger: true })) { closeHostSheet(); endForEveryone(); }
   } else if (act === 'hand') {
     const { leave, pick } = sheet;
     sheet.busy = true; drawSheetList();

@@ -30,7 +30,7 @@ window.hostMenuAction = async function(action) {
     const doEndRound = async () => {
       // If Rounds is enabled, collect scores for this round first
       if (featureRoundsEnabled) {
-        if (await showConfirm(`End Round ${currentRound} and collect Victory Points?`)) {
+        if (await showConfirm('Everyone enters their Victory Points for this round.', { title: 'End Round ' + currentRound + '?', ok: 'End Round', icon: 'round' })) {
           // Close host menu
           closeHostCrownMenu();
           // Set status to round-vp-entry so all players see the VP input overlay
@@ -58,22 +58,16 @@ window.hostMenuAction = async function(action) {
         await update(ref(db), updates);
       }
       if (!featureRoundsEnabled && !featureTimersEnabled) {
-        showAlert('No round-based features are currently enabled.');
+        showAlert('Turn on Rounds or a round timer in Room Settings to use End Round.', { title: 'No Rounds Yet', ok: 'Got it', icon: 'info' });
       }
     };
     doEndRound();
   } else if (action === 'end-game') {
-    let msg = 'End the game';
-    if (featureVPEnabled && featureRoundsEnabled) {
-      msg += ' and show the final Victory Point results?';
-    } else if (featureAwardsEnabled) {
-      msg += ' and start the Achievement Awards?';
-    } else if (featureVPEnabled) {
-      msg += ' and start the Victory Point ceremony?';
-    } else {
-      msg += '?';
-    }
-    if (await showConfirm(msg)) {
+    let msg = 'Everyone goes to the results.';
+    if (featureVPEnabled && featureRoundsEnabled) msg = 'Everyone sees the final Victory Point results.';
+    else if (featureAwardsEnabled) msg = 'Everyone goes to the Achievement Awards.';
+    else if (featureVPEnabled) msg = 'Everyone goes to the Victory Point ceremony.';
+    if (await showConfirm(msg, { title: 'End the Game?', ok: 'End Game', cancel: 'Keep Playing', icon: 'flag', danger: true })) {
       triggerEndGame();
     }
   }
@@ -198,9 +192,8 @@ function renderMGFeatureGrid() {
 window.mgHighlightDirection = function(dir) {
   document.querySelectorAll('.mg-dir-btn').forEach(btn => {
     const active = btn.dataset.dir === dir;
-    btn.style.background = active ? 'var(--accent)' : 'rgba(255,255,255,0.06)';
-    btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
-    btn.style.color = active ? '#fff' : 'var(--text)';
+    btn.classList.toggle('on', active); // v574: styled in host-menus.css
+    btn.setAttribute('aria-checked', active ? 'true' : 'false');
   });
 };
 

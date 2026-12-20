@@ -8,6 +8,7 @@ import { loadGameDatabase, learnBarcode, shareHandAddedGame, findGameByName, fin
 import { statusLabel, REPORT_REASONS } from './barcode-trust.js';
 import { haptic } from './haptics.js';
 import { deletePlay, loadPlays, openLogPlay, openPlaysMenu, playHistoryHTML, setMiniCover } from './play-log.js';
+import { tagsState, loadTags, allTags, gameHasTag, tagLabel, tagKey, addTag, removeTag, cleanTag, TAG_MAX, TAG_EXAMPLES } from './game-tags.js';
 import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, moveInList, createList, deleteList, saveList, forgetGame, TOP10_MAX } from './lists-store.js';
 
 // ── Cover design ──
@@ -149,6 +150,7 @@ const st = {
   report: null,       // game page: Something wrong? { reason, note }
   newList: null,      // { name, ranked, forGame, renameId }
   listView: null,     // list settings / ranking screen
+  tagSheet: null,     // v574: { text, err } while the Style tags sheet is open
   chipMenu: null,     // v573: list id whose menu is open (hold a list chip)
   pickFor: null,      // add games to a list
 };
@@ -201,7 +203,7 @@ function filtered() {
     if (st.time) { const t = parseTime(g.playTime); if (t && t.max > st.time) return false; }
     if (st.type !== 'all') { const ty = gameType(g); if (st.type === 'competitive' ? !(ty === 'competitive' || ty === '') : ty !== st.type) return false; }
     if (st.cats.size && ![...st.cats].some(c => (g.categories || []).includes(c))) return false;
-    if (st.mechs.size && ![...st.mechs].some(m => (g.mechanics || []).includes(m))) return false;
+    if (st.mechs.size && ![...st.mechs].some(m => gameHasTag(g, m))) return false; // v574: your own tags
     if (st.favorites && !isFavorite(g.id)) return false;
     return true;
   });
@@ -415,7 +417,7 @@ function render() {
   if (!el) return;
   stopStackCamera();
   if (st.edit && st.crop) { el.innerHTML = renderCrop(); afterCrop(); return; }
-  if (st.edit) { el.innerHTML = renderEditor(); afterEditor(); return; }
+  if (st.edit) { el.innerHTML = renderEditor() + renderTagSheet(); afterEditor(); afterTagSheet(); return; }
   if (st.add) { el.innerHTML = renderAdd(); afterAdd(); return; }
   if (st.gameId) { el.innerHTML = renderGame() + renderSheets(); afterSheets(); fitCoverNames(el); loadPlays().then(changed => { if (changed && st.open && st.gameId) render(); }); return; }
   if (st.listView) { el.innerHTML = renderListScreen() + renderSheets(); afterSheets(); return; }
@@ -473,7 +475,7 @@ function render() {
   else h += '<div class="lib-foot-space"></div>';
   h += '</div>';
   if (st.filtersOpen) h += renderFilters(list.length);
-  h += renderSheets();
+  h += renderSheets() + renderTagSheet();
   el.innerHTML = h;
   afterSheets();
   layoutPages();
@@ -587,7 +589,7 @@ function renderFilters(count) {
     + '<section class="lib-sheet" role="dialog" aria-modal="true" aria-label="More filters"><div class="lib-grip"></div>'
     + '<div class="lib-sheet-head"><h2>More filters</h2><button data-act="filters-reset">Reset</button></div>'
     + '<h3>How you play</h3><div class="lib-wrap">' + CATS.map(([v, l]) => chip(st.cats.has(v), 'cat', v, l)).join('') + '</div>'
-    + '<h3>Style of game</h3><div class="lib-wrap">' + MECHS.map(([v, l]) => chip(st.mechs.has(v), 'mech', v, l)).join('') + '</div>'
+    + tagFilterHTML(chip)
     + '<h3>Show only</h3><div class="lib-wrap">' + chip(st.favorites, 'fav', '1', 'My favorites') + '</div>'
     + '<button class="lib-primary" data-act="filters-close">' + (count === 1 ? 'Show 1 game' : 'Show ' + count + ' games') + '</button></section>';
 }
@@ -620,7 +622,7 @@ function renderGame() {
   const g = games().find(x => x.id === st.gameId);
   if (!g) { st.gameId = null; return ''; }
   const tags = (g.categories || []).map(c => (CATS.find(x => x[0] === c) || [0, c])[1])
-    .concat((g.mechanics || []).map(m => (MECHS.find(x => x[0] === m) || [0, m])[1]));
+    .concat((g.mechanics || []).map(tagLabel));
   let h = '<div class="lib-screen lib-slide">';
   const fav = isFavorite(g.id);
   h += '<header class="lib-head"><button class="lib-icon" data-act="game-back" aria-label="Back to Library">' + ICON.back + '</button><div class="lib-title"></div>'
@@ -989,6 +991,9 @@ function draftFromDb(g) {
   // Current database: categories and mechanics already use the Library's names
   (g.categories || []).forEach(c => { if (CAT_IDS.includes(c) && !draft.categories.includes(c)) draft.categories.push(c); });
   (g.mechanics || []).forEach(m => { if (MECH_IDS.includes(m) && !draft.mechanics.includes(m)) draft.mechanics.push(m); });
+  // v574: styles are your own tags, so a found game only gets the ones you already made
+  const mine = allTags(games());
+  draft.mechanics = [...new Set(draft.mechanics.map(m => mine.find(t => tagKey(t) === tagKey(tagLabel(m)))).filter(Boolean))];
   if (g.id) draft.dbId = String(g.id);
   ['year', 'publisher', 'bestPlayers', 'minAge', 'weight', 'expansionOf'].forEach(k => { if (g[k] !== undefined && g[k] !== '') draft[k] = g[k]; });
   return draft;
@@ -1080,7 +1085,7 @@ export async function openLibrary() {
   if (!el) return;
   try { st.view = localStorage.getItem(PREF_KEY) === 'shelf' ? 'shelf' : 'browse'; } catch {}
   st.open = true; st.gameId = null; st.add = null; st.edit = null; st.crop = null; st.filtersOpen = false; st.fpick = null; st.page = 0; st.picked = null;
-  st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.chipMenu = null;
+  st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.chipMenu = null; st.tagSheet = null;
   try { st.sorts = JSON.parse(localStorage.getItem(SORT_KEY) || '{}') || {}; } catch { st.sorts = {}; }
   try { st.list = localStorage.getItem(LIST_KEY) || 'all'; } catch { st.list = 'all'; }
   el.classList.add('show');
@@ -1090,6 +1095,7 @@ export async function openLibrary() {
   try { await loadCollection(); } catch {}
   await migrateLootShelf();
   try { await loadLists(); } catch {}
+  try { await loadTags(); } catch {}
   if (st.list !== 'all' && !getList(st.list)) st.list = 'all';
   render();
 }
@@ -1266,7 +1272,7 @@ function renderEditor() {
     + '<input id="ed-time" class="lib-input" type="text" inputmode="text" autocomplete="off" placeholder="45-90 min" value="' + esc(d.playTime || '') + '">'
     + '<div class="lib-wrap">' + [['15 min', '15m'], ['30 min', '30m'], ['45 min', '45m'], ['60 min', '1h'], ['60-90 min', '1–1.5h'], ['120 min', '2h']].map(([v, l]) => '<button class="lib-pill lib-pill-small" data-act="ed-time" data-v="' + v + '">' + l + '</button>').join('') + '</div></section>';
   h += '<section class="lib-card"><span class="lib-label">How you play</span><div class="lib-wrap">' + CATS.map(([v, l]) => chip((d.categories || []).includes(v), 'ed-cat', v, l)).join('') + '</div>'
-    + '<span class="lib-label">Style of game</span><div class="lib-wrap">' + MECHS.map(([v, l]) => chip((d.mechanics || []).includes(v), 'ed-mech', v, l)).join('') + '</div></section>';
+    + tagEditorHTML(d) + '</section>';
   h += '<section class="lib-card"><label class="lib-label" for="ed-upc">Barcode</label><div class="lib-upc-row">'
     + '<input id="ed-upc" class="lib-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Numbers under the bars" value="' + esc(d.upc || '') + '">'
     + '<button class="lib-option lib-upc-scan" data-act="ed-scan" aria-label="Scan barcode">' + ICON.barcode + '</button></div>'
@@ -1637,7 +1643,15 @@ async function onEditorClick(t, act, v) {
       const time = document.getElementById('ed-time'); if (time) time.value = v;
       refreshEditorCover(); return true;
     }
-    case 'ed-cat': case 'ed-mech': {
+    case 'ed-mech': {
+      const before = (d.mechanics || []).slice(), k = tagKey(v);
+      const kept = before.filter(m => tagKey(tagLabel(m)) !== k), on = kept.length === before.length;
+      d.mechanics = on ? kept.concat(v) : kept;
+      t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on));
+      try { haptic(5); } catch {}
+      return true;
+    }
+    case 'ed-cat': {
       const key = act === 'ed-cat' ? 'categories' : 'mechanics';
       const list = d[key] = (d[key] || []).slice();
       const i = list.indexOf(v);
@@ -1685,6 +1699,11 @@ async function onClick(e) {
     case 'fpick-close': st.fpick = null; break;
     case 'clear': st.players = 0; st.time = 0; st.type = 'all'; st.search = ''; st.cats.clear(); st.mechs.clear(); st.favorites = false; resetPages(); break;
     case 'filters': st.filtersOpen = true; break;
+    case 'tag-sheet': st.tagSheet = { text: '', err: '' }; tagRender(true); return;
+    case 'tag-close': st.tagSheet = null; tagRender(); return;
+    case 'tag-add': tagAdd(st.tagSheet && st.tagSheet.text); return;
+    case 'tag-example': tagAdd(v); return;
+    case 'tag-remove': tagRemove(v); return;
     case 'filters-close': st.filtersOpen = false; st.page = 0; break;
     case 'filters-reset': st.cats.clear(); st.mechs.clear(); st.favorites = false; break;
     case 'cat': st.cats.has(v) ? st.cats.delete(v) : st.cats.add(v); resetPages(); break;
@@ -1947,6 +1966,7 @@ async function onClick(e) {
 }
 
 function onInput(e) {
+  if (e.target && e.target.id === 'tag-new' && st.tagSheet) { st.tagSheet.text = e.target.value; st.tagSheet.err = ''; return; }
   if (e.target && e.target.id === 'lib-search-input') {
     st.search = e.target.value; st.page = 0; st.picked = null;
     // Refresh only the pages and the count, so typing never loses focus.
@@ -1970,7 +1990,8 @@ function onKey(e) {
   if (!st.open) return;
   if (e.key === 'Escape') {
     if (document.querySelector('.tools-overlay.show')) return; // let editor/scanner close first
-    if (st.filtersOpen) st.filtersOpen = false;
+    if (st.tagSheet) st.tagSheet = null;
+    else if (st.filtersOpen) st.filtersOpen = false;
     else if (st.chipMenu) st.chipMenu = null;
     else if (st.newList) st.newList = null;
     else if (st.sortOpen) st.sortOpen = false;
@@ -1989,6 +2010,69 @@ function onKey(e) {
     goToPage(st.page + (e.key === 'ArrowRight' ? 1 : -1), true);
   }
 }
+// ── Style tags (v574): your own words, no built-in list ──
+function tagChip(on, act, t) { return '<button class="lib-pill lib-pill-wide' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="' + act + '" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }
+const TAG_PLUS = '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+function tagFilterHTML() {
+  const tags = allTags(games());
+  return '<h3>Style of game</h3>' + (tags.length
+    ? '<div class="lib-wrap">' + tags.map(t => tagChip(st.mechs.has(t), 'mech', t)).join('') + '<button class="lib-pill lib-tag-new" data-act="tag-sheet">' + TAG_PLUS + 'New tag</button></div>'
+    : '<div class="lib-tag-empty"><p>Make your own tags for the kind of game, like <b>Card Game</b>, <b>Dice</b> or <b>Deck Builder</b>, then tap them onto your games.</p><button class="lib-pill lib-tag-new" data-act="tag-sheet">' + TAG_PLUS + 'New tag</button></div>');
+}
+function tagEditorHTML(d) {
+  const tags = allTags(games());
+  return '<span class="lib-label">Style of game</span>'
+    + (tags.length ? '' : '<p class="lib-tag-hint">Your own tags, like Card Game, Dice or Deck Builder.</p>')
+    + '<div class="lib-wrap">' + tags.map(t => tagChip(gameHasTag(d, t), 'ed-mech', t)).join('') + '<button class="lib-pill lib-tag-new" data-act="tag-sheet">' + TAG_PLUS + (tags.length ? 'New tag' : 'Add a tag') + '</button></div>';
+}
+function renderTagSheet() {
+  const s = st.tagSheet;
+  if (!s) return '';
+  const all = games(), tags = allTags(all);
+  const ideas = TAG_EXAMPLES.filter(x => !tags.some(t => tagKey(t) === tagKey(x)));
+  return '<div class="lib-sheet-back" data-act="tag-close"></div>'
+    + '<section class="lib-sheet lib-tag-sheet" role="dialog" aria-modal="true" aria-labelledby="tag-sheet-title"><div class="lib-grip"></div>'
+    + '<div class="lib-sheet-head"><h2 id="tag-sheet-title">Style tags</h2></div>'
+    + '<p class="lib-note">A tag is your own word for the kind of game it is. Add one here, then tap it onto a game or use it in More filters to find games.</p>'
+    + '<div class="lib-tag-add"><input id="tag-new" class="lib-input" type="text" maxlength="' + TAG_MAX + '" autocomplete="off" enterkeyhint="done" placeholder="Tag name, like Card Game" aria-label="New tag name" value="' + esc(s.text || '') + '">'
+    + '<button class="lib-tag-go" data-act="tag-add">Add</button></div>'
+    + (s.err ? '<p class="lib-tag-err" role="alert">' + esc(s.err) + '</p>' : '')
+    + (ideas.length ? '<span class="lib-label">Ideas · tap to add</span><div class="lib-wrap">' + ideas.map(x => '<button class="lib-pill lib-tag-idea" data-act="tag-example" data-v="' + esc(x) + '">' + TAG_PLUS + esc(x) + '</button>').join('') + '</div>' : '')
+    + (tags.length ? '<span class="lib-label">Your tags</span><div class="lib-tag-list">' + tags.map(t => {
+        const n = all.filter(g => gameHasTag(g, t)).length;
+        return '<div class="lib-tag-row"><span><strong>' + esc(t) + '</strong><span>' + (n ? n + (n === 1 ? ' game' : ' games') : 'Not on a game yet') + '</span></span>'
+          + '<button class="lib-tag-x" data-act="tag-remove" data-v="' + esc(t) + '" aria-label="Delete tag ' + esc(t) + '">' + ICON.close + '</button></div>';
+      }).join('') + '</div>' : '')
+    + '<button class="lib-primary" data-act="tag-close">Done</button></section>';
+}
+function afterTagSheet() {}
+function tagRender(focus) {
+  if (st.edit) keepEditorScroll(render); else render();
+  if (focus) setTimeout(() => { const i = document.getElementById('tag-new'); if (i) i.focus(); }, 60);
+}
+async function tagAdd(name) {
+  if (!st.tagSheet) return;
+  const t = cleanTag(name);
+  if (!t) { st.tagSheet.err = 'Type a name for the tag first.'; tagRender(true); return; }
+  const had = allTags(games()).find(x => tagKey(x) === tagKey(t));
+  const tag = had || await addTag(t);
+  if (st.edit && tag && !gameHasTag(st.edit.draft, tag)) st.edit.draft.mechanics = (st.edit.draft.mechanics || []).concat(tag); // made while editing a game: it goes on that game
+  st.tagSheet.text = ''; st.tagSheet.err = had && !st.edit ? '“' + had + '” is already one of your tags.' : '';
+  try { haptic(10); } catch {}
+  tagRender(true);
+}
+async function tagRemove(t) {
+  const on = games().filter(g => gameHasTag(g, t));
+  const ok = window.showConfirm ? await window.showConfirm(on.length ? 'It comes off ' + on.length + (on.length === 1 ? ' game' : ' games') + '. Your games stay on your shelf.' : 'It isn’t on any of your games.', { title: 'Delete “' + t + '”?', ok: 'Delete Tag', icon: 'trash', danger: true }) : true;
+  if (!ok) return;
+  const k = tagKey(t);
+  await removeTag(t);
+  for (const g of on) { try { await saveCollectionRecord(Object.assign({}, g, { mechanics: (g.mechanics || []).filter(m => tagKey(tagLabel(m)) !== k) }), g.photo || ''); } catch {} }
+  if (st.edit) st.edit.draft.mechanics = (st.edit.draft.mechanics || []).filter(m => tagKey(tagLabel(m)) !== k);
+  [...st.mechs].forEach(m => { if (tagKey(m) === k) st.mechs.delete(m); });
+  tagRender();
+}
+
 // ── Display Shelf: press and hold (v573) ─────────────
 // On a ranked list (Top 10 or your own) in ranked order, hold a game to pick it up, drag it over
 // another game to take its place, let go to save. Near the left or right edge it turns the page.
@@ -2112,6 +2196,7 @@ function setup() {
   el.addEventListener('pointermove', onRatingMove);
   el.addEventListener('pointerup', onRatingUp);
   el.addEventListener('pointercancel', onRatingUp);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'tag-new') { e.preventDefault(); tagAdd(e.target.value); } });
   el.addEventListener('keydown', async e => { if (onRatingKey(e)) { e.stopPropagation(); return; } if (await onDragKey(e)) e.stopPropagation(); });
   el.addEventListener('pointerdown', onDragDown);
   el.addEventListener('pointermove', onDragMove);

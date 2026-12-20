@@ -1,0 +1,100 @@
+/* host-menus.css (v574): the Host Menu's pop-ups in the card style of sheets.css.
+   - The app pop-up (#app-dialog-*, dialog.js): Start New Game, End Game, End Round, Leave, every confirm
+   - Room Settings (#midgame-settings-overlay), Manage Players (#manage-overlay)
+   - The small cards: Nudge and Rounds settings, in-game Settings (.hmx-card) */
+
+/* ── App pop-up ── */
+#app-dialog-overlay { background: rgba(0,0,0,0.66); backdrop-filter: none; -webkit-backdrop-filter: none; padding: 20px; box-sizing: border-box; }
+#app-dialog-overlay.show #app-dialog-box { animation: skc-in 0.22s ease-out; }
+#app-dialog-box {
+  --skc-line: color-mix(in srgb, var(--text, #f0eeff) 12%, transparent);
+  --skc-soft: color-mix(in srgb, var(--text, #f0eeff) 5%, transparent);
+  width: 100%; max-width: 360px; max-height: calc(100dvh - 40px); overflow-y: auto; box-sizing: border-box;
+  background: color-mix(in srgb, var(--surface, #20202c) 55%, var(--bg, #0a0a0f));
+  border: 1px solid var(--skc-line); border-radius: 26px; padding: 22px 18px 18px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.6); font-family: Inter, system-ui, sans-serif; text-align: center; color: var(--text, #f0eeff);
+}
+body.light-mode:not(.in-game) #app-dialog-box { background: var(--surface, #fff); box-shadow: 0 16px 48px rgba(0,0,0,0.25); }
+#app-dialog-head { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#app-dialog-head[hidden], #app-dialog-msg[hidden] { display: none; }
+.adl-ic { width: 56px; height: 56px; border-radius: 18px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent, #7c5cbf) 22%, transparent); color: var(--accent-light, #b9a3ee); }
+#app-dialog-head h2 { margin: 0; font-size: 21px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.2; color: var(--text, #f0eeff); }
+#app-dialog-msg { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; color: var(--text, #f0eeff); }
+.adl-titled #app-dialog-msg { margin-top: -6px; font-weight: 500; color: color-mix(in srgb, var(--muted, #a3a1bd) 55%, var(--text, #f0eeff)); }
+#app-dialog-input { margin: 0; height: 52px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); font-size: 17px; font-weight: 700; }
+#app-dialog-input:focus { border-color: var(--accent, #7c5cbf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #7c5cbf) 30%, transparent); }
+/* Main button on top, Cancel under it: easy to reach, hard to mix up */
+#app-dialog-btns { display: flex; flex-direction: column-reverse; gap: 8px; margin-top: 2px; }
+#app-dialog-btns button { flex: none; width: 100%; height: 52px; font-family: Inter, system-ui, sans-serif; margin: 0; padding: 0 16px; border-radius: 26px; font-size: 16px; font-weight: 900; letter-spacing: 0; text-transform: none; box-shadow: none; cursor: pointer; transition: transform 0.12s; }
+#app-dialog-btns button:active { transform: scale(0.97); }
+#app-dialog-ok { border: 0; background: var(--accent, #7c5cbf); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.3) !important; }
+#app-dialog-cancel { border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); }
+.adl-danger .adl-ic { background: rgba(248,113,113,0.18); color: #ff9d9d; }
+.adl-danger #app-dialog-ok { background: #dc3545; }
+body.light-mode:not(.in-game) .adl-danger .adl-ic { color: #b3261e; }
+#app-dialog-btns button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+
+/* ── Cards the Host Menu opens ── */
+.hmx-layer { padding: 20px; box-sizing: border-box; }
+.hmx-card.skc-card { max-width: 400px !important; padding: 14px 16px 18px !important; border-radius: 26px; max-height: calc(100dvh - 40px) !important; overflow-x: hidden; overflow-y: auto; }
+.hmx-card.hmx-wide { max-width: 440px !important; }
+.hmx-card .skc-head { margin: 0; }
+.hmx-card .skc-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin: 2px 4px -4px; }
+.hmx-card .skc-label span { font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.hmx-card .feature-section-label { margin: 0; }
+
+/* Segmented choice (turn direction, Circle / Table) */
+.hmx-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 18px; background: var(--skc-soft); border: 1px solid var(--skc-line); }
+.hmx-seg > button { width: auto !important; min-width: 0; height: 48px; margin: 0; padding: 0 6px !important; border: 0 !important; border-radius: 14px !important; background: transparent !important; color: var(--text, #f0eeff) !important; font-size: 13.5px !important; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; box-shadow: none !important; white-space: nowrap; }
+.hmx-seg > button svg { flex: none; opacity: 0.75; }
+.hmx-seg > button.on, .hmx-seg > button.active-ctrl { background: var(--accent, #7c5cbf) !important; color: #fff !important; }
+.hmx-seg > button.on svg { opacity: 1; }
+.hmx-seg-sm { width: 220px; max-width: 100%; align-self: center; }
+/* Turn direction: icon over the word, so three fit on the smallest phones */
+#mg-direction-buttons > button { height: 60px; flex-direction: column; gap: 3px; font-size: 12.5px !important; }
+.hmx-seg-sm > button { height: 38px; }
+
+/* Feature tiles in Room Settings */
+#mg-features-grid { grid-auto-rows: 58px; gap: 8px; }
+#mg-features-grid .feature-card { border: 1px solid var(--skc-line); border-radius: 16px; background: var(--skc-soft); font-size: 14.5px; font-weight: 800; position: relative; }
+#mg-features-grid .feature-card .fc-name { font-size: 14.5px; }
+#mg-features-grid .feature-card.added { border-color: color-mix(in srgb, var(--accent, #7c5cbf) 75%, transparent); background: color-mix(in srgb, var(--accent, #7c5cbf) 20%, transparent); }
+#mg-features-grid .feature-card.added .fc-left .fc-name::before { content: ''; display: inline-block; width: 7px; height: 12px; margin: 0 8px 2px 0; border: solid var(--accent-light, #b9a3ee); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); vertical-align: middle; }
+#mg-features-grid .fc-edit-label { font-size: 12px; font-weight: 900; color: var(--accent-light, #b9a3ee); }
+#mg-features-grid .fc-settings { font-size: 11.5px; font-weight: 600; }
+.hmx-status { margin: -4px 0; min-height: 1.1em; font-size: 13px; font-weight: 700; text-align: center; color: var(--accent-light, #b9a3ee); }
+.hmx-status:empty { display: none; }
+
+/* Manage Players */
+.hmx-card .lobby-wheel-wrap { margin: 0 auto; }
+.hmx-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hmx-btn { height: 50px; margin: 0; padding: 0 10px; border-radius: 25px; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); font-size: 14.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; width: 100%; box-shadow: none; text-transform: none; letter-spacing: 0; }
+.hmx-btn svg { flex: none; color: var(--accent-light, #b9a3ee); }
+.hmx-btn:active, .hmx-pill:active { transform: scale(0.97); }
+.hmx-list { border-radius: 18px; border: 1px solid var(--skc-line); background: var(--skc-soft); overflow: hidden; }
+.hmx-list:empty { display: none; }
+.hmx-row { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 8px 6px 14px; box-sizing: border-box; }
+.hmx-row + .hmx-row { border-top: 1px solid var(--skc-line); }
+.hmx-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.25); }
+.hmx-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text, #f0eeff); }
+.hmx-name span { margin-left: 8px; font-size: 12px; font-weight: 700; color: #fbbf24; }
+.hmx-row.off .hmx-dot { opacity: 0.4; }
+.hmx-pill { flex: none; width: auto; height: 38px; margin: 0; padding: 0 16px; border-radius: 19px; border: 1px solid var(--skc-line); background: transparent; color: var(--text, #f0eeff); font-size: 13.5px; font-weight: 800; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0; }
+.hmx-pill.on { border-color: transparent; background: var(--accent, #7c5cbf); color: #fff; }
+
+body.in-game.theme-cozy .hmx-card.skc-card, body.in-game.theme-cozy #app-dialog-box { background: #17161f !important; }
+@media (prefers-reduced-motion: reduce) { #app-dialog-overlay.show #app-dialog-box { animation: none; } }
+
+/* ── v574: no sideways scrolling in any menu on a phone ──
+   A scroll area that scrolls up and down also scrolls sideways when anything inside is a little too wide,
+   and on iPhone that lets the whole menu slide left and right. These keep every menu to the screen's width;
+   rows that are meant to swipe sideways (chips, presets, shelf pages) scroll inside themselves as before. */
+html, body { overflow-x: hidden; }
+.fr-scroll, .fr-sheet, .fr-sheet-list, .rp-scroll, .rp-sheet-body, .lg-sheet-body, .dc-scroll, .pl-sheet,
+.skc-card, .manage-card, .info-modal, .ms-scroll, #app-dialog-box { overflow-x: hidden; }
+.fr-scroll, .rp-scroll, .dc-scroll, .lib-edit, .lib-add, .lib-game-scroll, .lib-list-scroll { overscroll-behavior-x: none; }
+/* Profile buttons: two columns that never grow past the screen (long names wrap instead) */
+#screen-profile .profile-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#screen-profile .profile-menu-item.pm-row { min-width: 0; }
+#screen-profile .profile-menu-title { min-width: 0; overflow-wrap: anywhere; }

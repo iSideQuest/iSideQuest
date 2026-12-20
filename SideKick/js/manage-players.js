@@ -85,15 +85,21 @@ function renderManageSkipList(players) {
   if (!el) return;
   el.innerHTML = '';
   (players || []).forEach(p => {
+    // v574: rows in the card style (host-menus.css)
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;gap:0.5rem;padding:0.35rem 0.1rem;border-bottom:1px solid var(--border);';
+    row.className = 'hmx-row' + (p.knockedOut ? ' off' : '');
+    const dot = document.createElement('span');
+    dot.className = 'hmx-dot';
+    dot.style.background = p.color || 'var(--accent)';
     const nm = document.createElement('div');
-    nm.style.cssText = 'flex:1;min-width:0;font-weight:700;font-size:0.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + (p.knockedOut ? 'text-decoration:line-through;opacity:0.5;' : '');
-    nm.textContent = (p.knockedOut ? '⏭ ' : '') + (p.name || 'Player');
+    nm.className = 'hmx-name';
+    nm.textContent = p.name || 'Player';
+    if (p.knockedOut) { const tag = document.createElement('span'); tag.textContent = 'Skipped'; nm.appendChild(tag); }
     const sb = document.createElement('button');
-    sb.className = 'btn-secondary btn-sm';
-    sb.style.cssText = 'width:auto;flex-shrink:0;padding:0.3rem 0.7rem;font-size:0.75rem;';
-    sb.textContent = p.knockedOut ? 'Unskip' : 'Skip';
+    sb.type = 'button';
+    sb.className = 'hmx-pill' + (p.knockedOut ? ' on' : '');
+    sb.textContent = p.knockedOut ? 'Bring back' : 'Skip';
+    row.appendChild(dot);
     sb.addEventListener('click', () => togglePlayerSkip(p.id, p.name, p.knockedOut));
     row.appendChild(nm);
     row.appendChild(sb);
