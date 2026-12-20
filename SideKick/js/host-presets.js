@@ -4,6 +4,7 @@
 // "See all" opens the same Preset Rooms list as before (openHostPresetGame → openVoicePresetsOverlay).
 // Most-hosted presets come first: uses are counted on this phone (sk_preset_uses).
 // Styles: css/log-game.css (.hp-*). Signed out, nothing is shown (presets need an account).
+// v572: three cards per page; a swipe moves a whole page (scroll snap on every 3rd card), with page dots.
 import { currentUser } from './main.js';
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,14 +54,38 @@ function render() {
       + '<button type="button" class="hp-link hp-new" data-hp-act="all">+ New preset</button>';
   } else {
     h += '<div class="hp-top"><span>One tap and you’re hosting</span><button type="button" class="hp-link" data-hp-act="all">See all' + (ps.length > 1 ? ' (' + ps.length + ')' : '') + '</button></div>'
-      + '<div class="hp-strip">' + ps.slice(0, 8).map(card).join('') + '</div>';
+      + '<div class="hp-strip">' + ps.slice(0, MAX).map(card).join('') + (ps.length > 3 ? '<span class="hp-fill" aria-hidden="true"></span>'.repeat((3 - Math.min(ps.length, MAX) % 3) % 3) : '') + '</div>';
+    const pages = Math.ceil(Math.min(ps.length, MAX) / 3);
+    if (pages > 1) h += '<div class="hp-dots" role="group" aria-label="Preset pages">' + Array.from({ length: pages }, (_, i) => '<button type="button" class="hp-dot" data-hp-page="' + i + '" aria-label="Page ' + (i + 1) + ' of ' + pages + '"' + (i ? '' : ' aria-current="true"') + '></button>').join('') + '</div>';
   }
-  if (box.dataset.h !== h) { box.innerHTML = h; box.dataset.h = h; }
+  if (box.dataset.h !== h) {
+    box.innerHTML = h; box.dataset.h = h;
+    const strip = box.querySelector('.hp-strip');
+    if (strip) strip.addEventListener('scroll', () => { cancelAnimationFrame(strip._raf); strip._raf = requestAnimationFrame(() => markPage(box)); }, { passive: true });
+  }
+}
+const MAX = 12;
+// The page a card starts: 0 for cards 1–3, 1 for cards 4–6…
+function pageStarts(strip) { return Array.from(strip.children).filter((c, i) => i % 3 === 0).map(c => c.offsetLeft - strip.firstElementChild.offsetLeft); }
+function markPage(box) {
+  const strip = box.querySelector('.hp-strip'), dots = box.querySelectorAll('.hp-dot');
+  if (!strip || !dots.length) return;
+  const starts = pageStarts(strip), x = strip.scrollLeft;
+  let cur = 0;
+  starts.forEach((s, i) => { if (Math.abs(s - x) < Math.abs(starts[cur] - x)) cur = i; });
+  if (strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2) cur = starts.length - 1;
+  dots.forEach((d, i) => { if (i === cur) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
 }
 
 function onClick(e) {
   const c = e.target.closest('[data-hp]');
   if (c) { counted(c.dataset.hp); if (window.createRoomFromPresetId) window.createRoomFromPresetId(c.dataset.hp); return; }
+  const dot = e.target.closest('[data-hp-page]');
+  if (dot) {
+    const box = dot.closest('.hp-box'), strip = box && box.querySelector('.hp-strip');
+    if (strip) strip.scrollTo({ left: pageStarts(strip)[+dot.dataset.hpPage] || 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    return;
+  }
   const a = e.target.closest('[data-hp-act="all"]');
   if (a && window.openHostPresetGame) window.openHostPresetGame();
 }
