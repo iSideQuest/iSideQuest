@@ -168,3 +168,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 ## v587: the phone's keyboard for text, our number pad for numbers
 - `keyboard.js` is only a number pad now. A new number-only field: add it to `NUM` there (`neg` for a ± key, `edit` if digits are corrected rather than replaced). A new text field needs nothing.
 - `keyboard-space.js` fits whatever full-screen layer holds the field into the space above either keyboard (`.kb-fit`, `.kb-fit-in`), so new pop-ups work without extra rules. It replaced the overlay code in avatars-profile.js that moved pop-ups to 25 % of the height.
+
+## v588: collection photos are downloaded once per phone
+- `photo-cache.js` keeps this phone's photos in IndexedDB. `collection-store.js` compares versions (`privatePhotos/<uid>/_photos`) and downloads only new or changed photos; the first load of an account after v588 downloads everything once to write that list. No rule change.
+- A save sends the photo only if it changed. A photo that couldn't be loaded is never removed by a save (before v588 editing a game right then deleted it).
+- Always save photos through `saveCollectionRecord`, never straight to `privatePhotos/<uid>/<id>`: the version has to change with it.

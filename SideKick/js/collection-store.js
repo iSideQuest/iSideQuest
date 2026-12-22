@@ -1,4 +1,8 @@
 ﻿// Collection persistence/cache boundary. UI and Firebase initialization stay in index.html.
+// Photos (v588): the account keeps them at privatePhotos/<uid>/<game id> (owner-only) with a small
+// list of versions beside them, privatePhotos/<uid>/_photos = { _v: 1, <game id>: time saved }.
+// This phone keeps its own copy (photo-cache.js) and downloads only what is new or changed.
+import { cachedPhotos, cachePhoto, dropPhoto, isCached } from './photo-cache.js';
 // uid: whose games these are. Switching accounts makes it stale (see ensureCollection).
 export const collectionState = { games: [], uid: undefined };
 
@@ -29,48 +33,117 @@ export function loadCollectionLocal() {
 }
 
 export function saveCollectionLocal(list) {
-  try { localStorage.setItem(getCollectionKey(), JSON.stringify(list)); } catch (e) {}
+  // A photo that is safely in photo-cache.js is left out: localStorage is small
+  const uid = currentUid();
+  const slim = list.map(g => { if (!g || !g.photo || !isCached(uid, g.id, g.photo)) return g; const { photo, ...rest } = g; return rest; });
+  try { localStorage.setItem(getCollectionKey(), JSON.stringify(slim)); } catch (e) {}
+}
+
+// What the account has, as far as this phone knows: game id -> photo. A save sends a photo only if
+// it differs. unread: photos the account has that couldn't be loaded; a save must not remove those.
+const photos = { uid: undefined, known: new Map(), unread: new Set(), jobs: new Map() };
+function photosFor(uid) {
+  if (photos.uid !== uid) Object.assign(photos, { uid, known: new Map(), unread: new Set(), jobs: new Map() });
+  return photos;
+}
+
+async function attachPhotos(uid, db, games) {
+  const { get, ref, update } = collectionServices;
+  const base = `privatePhotos/${uid}`, mem = photosFor(uid);
+  const inline = {}; // photos still in localStorage, from before v588
+  loadCollectionLocal().forEach(g => { if (g && g.id && g.photo) inline[g.id] = g.photo; });
+  const [cached, snap] = await Promise.all([cachedPhotos(uid), get(ref(db, base + '/_photos')).catch(() => null)]);
+  const writes = {}, sent = [];
+  const use = (game, data) => { game.photo = data; mem.known.set(game.id, data); mem.unread.delete(game.id); };
+  const send = async (game, data) => { // the account doesn't have this one yet
+    const v = Date.now();
+    await cachePhoto(uid, game.id, v, data, true);
+    game.photo = data;
+    writes[base + '/' + game.id] = data; writes[base + '/_photos/' + game.id] = v;
+    sent.push([game, v, data]);
+  };
+  const versions = snap && snap.val();
+  if (snap && !(versions && versions._v)) {
+    // First time for this account: fetch everything once and write down the versions
+    let all = null;
+    try { all = (await get(ref(db, base))).val() || {}; } catch {}
+    if (!all) { games.forEach(g => { const c = cached.get(g.id); if (c) g.photo = c.data; else if (!g.photo && inline[g.id]) g.photo = inline[g.id]; if (!g.photo) mem.unread.add(g.id); }); return; }
+    writes[base + '/_photos/_v'] = 1;
+    for (const game of games) {
+      const c = cached.get(game.id);
+      const shared = game.photo; // very old: kept with the game, where friends could load it
+      if (shared) writes[collectionPath() + '/' + game.id + '/photo'] = null;
+      if (c && c.pending) await send(game, c.data);
+      else if (typeof all[game.id] === 'string' && !shared) {
+        const v = Date.now();
+        use(game, all[game.id]);
+        writes[base + '/_photos/' + game.id] = v;
+        await cachePhoto(uid, game.id, v, all[game.id]);
+      } else if (shared || inline[game.id]) await send(game, shared || inline[game.id]);
+    }
+  } else {
+    await Promise.all(games.map(async game => {
+      const id = game.id, c = cached.get(id), v = versions ? versions[id] : undefined;
+      const shared = game.photo;
+      delete game.photo;
+      if (!versions) { // the list couldn't be read: show what this phone has
+        const data = (c && c.data) || inline[id];
+        if (data) game.photo = data;
+        mem.unread.add(id);
+        return;
+      }
+      if (shared) { writes[collectionPath() + '/' + id + '/photo'] = null; return send(game, shared); }
+      if (c && c.pending && !(v > c.v)) return send(game, c.data);
+      if (c && v && c.v === v) return use(game, c.data);
+      // No version, but the game shows a photo: saved by a phone that still runs an older SideKick
+      if (!v && game.coverMode !== 'photo') {
+        if (inline[id]) return send(game, inline[id]);
+        if (c) await dropPhoto(uid, id);
+        mem.known.delete(id); mem.unread.delete(id);
+        return;
+      }
+      const job = id + '@' + (v || 0);
+      if (!mem.jobs.has(job)) mem.jobs.set(job, get(ref(db, base + '/' + id)).then(s => s.val()).finally(() => mem.jobs.delete(job)));
+      try {
+        const data = await mem.jobs.get(job);
+        if (typeof data === 'string') {
+          const at = v || Date.now();
+          use(game, data);
+          if (!v) writes[base + '/_photos/' + id] = at;
+          await cachePhoto(uid, id, at, data);
+        } else if (inline[id]) await send(game, inline[id]);
+        else mem.unread.delete(id);
+      } catch { // no connection just now: keep showing the older copy
+        if (c) game.photo = c.data;
+        mem.unread.add(id);
+      }
+    }));
+  }
+  // Games that are gone from the account
+  const ids = new Set(games.map(g => g.id));
+  cached.forEach((c, id) => { if (!ids.has(id) && !c.pending) dropPhoto(uid, id); });
+  if (Object.keys(writes).length) {
+    // Not waited for: without a connection it would never finish
+    update(ref(db), writes).then(() => Promise.all(sent.map(([game, v, data]) => { mem.known.set(game.id, data); return cachePhoto(uid, game.id, v, data); }))).catch(() => {});
+  }
 }
 
 // Signed-in users load from Firebase; guests/offline users use the local cache.
-// Private photos stay in privatePhotos and legacy inline photos are migrated.
 export async function loadCollection() {
   const user = collectionServices.getCurrentUser();
   const uid = user && user.uid ? user.uid : 'guest';
   collectionState.uid = uid;
   const db = collectionServices.getDb();
-  const { get, ref, set, update } = collectionServices;
+  const { get, ref } = collectionServices;
   if (db && user) {
     try {
       const snap = await get(ref(db, collectionPath()));
       if (snap.exists()) {
         const obj = snap.val();
-        collectionState.games = Object.keys(obj).map(k => Object.assign({ id: k }, obj[k]));
-        try {
-          const psnap = await get(ref(db, `privatePhotos/${uid}`));
-          const photos = (psnap && psnap.val()) || {};
-          const localMap = {};
-          loadCollectionLocal().forEach(g => { if (g && g.id && g.photo) localMap[g.id] = g.photo; });
-          for (const game of collectionState.games) {
-            if (game.photo) {
-              try {
-                await set(ref(db, `privatePhotos/${uid}/${game.id}`), game.photo);
-                const strip = {};
-                strip[collectionPath() + '/' + game.id + '/photo'] = null;
-                await update(ref(db), strip);
-              } catch {}
-              photos[game.id] = game.photo;
-            }
-            if (!photos[game.id] && localMap[game.id]) {
-              try {
-                await set(ref(db, `privatePhotos/${uid}/${game.id}`), localMap[game.id]);
-                photos[game.id] = localMap[game.id];
-              } catch {}
-            }
-            if (photos[game.id]) game.photo = photos[game.id];
-            else delete game.photo;
-          }
-        } catch {}
+        const games = Object.keys(obj).map(k => Object.assign({ id: k }, obj[k]));
+        try { await attachPhotos(uid, db, games); } catch (e) { games.forEach(g => { if (!g.photo) photosFor(uid).unread.add(g.id); }); }
+        if (currentUid() !== uid) return collectionState.games; // switched accounts meanwhile
+        collectionState.games = games;
         collectionState.games.sort(function(a, b) { return (a.order != null ? a.order : 0) - (b.order != null ? b.order : 0); });
         saveCollectionLocal(collectionState.games);
         return collectionState.games;
@@ -80,7 +153,9 @@ export async function loadCollection() {
       // Fall through to local cache, matching the existing offline behavior.
     }
   }
-  collectionState.games = loadCollectionLocal();
+  const list = loadCollectionLocal(), cached = await cachedPhotos(uid);
+  list.forEach(g => { if (!g.photo && cached.has(g.id)) g.photo = cached.get(g.id).data; if (user) photosFor(uid).unread.add(g.id); });
+  collectionState.games = list;
   collectionState.games.sort(function(a, b) { return (a.order != null ? a.order : 0) - (b.order != null ? b.order : 0); });
   return collectionState.games;
 }
@@ -106,14 +181,30 @@ export async function saveCollectionRecord(game, photoDataUrl) {
   if (index === -1) window.dispatchEvent(new CustomEvent('sk-collection-added', { detail: { count: collectionState.games.length } })); // Full Shelf trophy
   const user = collectionServices.getCurrentUser();
   const db = collectionServices.getDb();
+  const uid = currentUid(), mem = photosFor(uid), photo = photoDataUrl || '';
+  // Only a photo that changed is sent. One that couldn't be loaded isn't "removed"
+  const changed = photo ? photo !== mem.known.get(game.id) : mem.known.has(game.id) || !mem.unread.has(game.id);
+  const v = Date.now();
+  if (changed) {
+    if (photo) { if (!isCached(uid, game.id, photo) || user) await cachePhoto(uid, game.id, v, photo, !!user); }
+    else await dropPhoto(uid, game.id);
+    saveCollectionLocal(collectionState.games);
+  }
   if (db && user) {
     try {
       const gameCopy = Object.assign({}, game);
       delete gameCopy.photo;
-      await collectionServices.set(collectionServices.ref(db, collectionPath() + '/' + game.id), gameCopy);
-      const photoRef = collectionServices.ref(db, `privatePhotos/${user.uid}/${game.id}`);
-      if (photoDataUrl) await collectionServices.set(photoRef, photoDataUrl);
-      else await collectionServices.remove(photoRef);
+      const writes = { [collectionPath() + '/' + game.id]: gameCopy };
+      if (changed) {
+        writes[`privatePhotos/${uid}/${game.id}`] = photo || null;
+        writes[`privatePhotos/${uid}/_photos/${game.id}`] = photo ? v : null;
+      }
+      await collectionServices.update(collectionServices.ref(db), writes);
+      if (changed) {
+        mem.unread.delete(game.id);
+        if (photo) { mem.known.set(game.id, photo); await cachePhoto(uid, game.id, v, photo); }
+        else mem.known.delete(game.id);
+      }
     } catch (e) {
       return e;
     }
@@ -127,10 +218,13 @@ export async function deleteCollectionRecord(id) {
   saveCollectionLocal(collectionState.games);
   const user = collectionServices.getCurrentUser();
   const db = collectionServices.getDb();
+  const mem = photosFor(currentUid());
+  mem.known.delete(id); mem.unread.delete(id);
+  await dropPhoto(currentUid(), id);
   if (db && user) {
     try {
-      await collectionServices.remove(collectionServices.ref(db, collectionPath() + '/' + id));
-      await collectionServices.remove(collectionServices.ref(db, `privatePhotos/${user.uid}/${id}`));
+      const base = `privatePhotos/${user.uid}/`;
+      await collectionServices.update(collectionServices.ref(db), { [collectionPath() + '/' + id]: null, [base + id]: null, [base + '_photos/' + id]: null });
     } catch (e) {
       return e;
     }
