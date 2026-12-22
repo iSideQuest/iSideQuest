@@ -74,7 +74,7 @@ body.sk-setup-v2 .sv2-pick {
 
 /* Main buttons: pills with a soft glow, "Next →", "+ Create Room" */
 body.sk-setup-v2 .create-step .btn-primary, body.sk-setup-v2 .join-step .btn-primary, body.sk-setup-v2 .sv2-save {
-  height: 3.625rem !important; border-radius: 999px !important; border: 0 !important; background: var(--accent, #7c5cbf) !important; color: #fff !important;
+  height: 3.625rem !important; border-radius: 999px !important; border: 0 !important; background: var(--accent, #7c5cbf) !important; color: var(--on-accent, #fff) !important;
   font: 900 1.0625rem Inter, system-ui, sans-serif !important; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent, #7c5cbf) 35%, transparent) !important;
   display: flex !important; align-items: center; justify-content: center; gap: 0.5rem; text-shadow: none !important; padding: 0 1rem !important;
 }
@@ -153,7 +153,7 @@ body.sk-setup-v2 #features-available-grid .fc-right .fc-settings { font-size: 0.
 
 /* ── Join step 2: header, code boxes, QR ──────────────────────────────── */
 .sv2-ch { display: flex; align-items: center; gap: 0.75rem; text-align: left; }
-.sv2-badge { width: 1.875rem; height: 1.875rem; flex: none; border-radius: 50%; background: var(--accent, #7c5cbf); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.9375rem; font-weight: 900; }
+.sv2-badge { width: 1.875rem; height: 1.875rem; flex: none; border-radius: 50%; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); display: flex; align-items: center; justify-content: center; font-size: 0.9375rem; font-weight: 900; }
 .sv2-cht { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
 .sv2-cht strong { font-size: 1.125rem; font-weight: 900; color: var(--text, #f0eeff); }
 .sv2-cht > span { font-size: 0.8125rem; font-weight: 600; color: var(--muted, #a3a1bd); }
@@ -191,7 +191,7 @@ body.sk-setup-v2 #voice-presets-list { gap: 0.625rem !important; margin: 0 !impo
 .sv2-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .sv2-chips span { height: 1.625rem; padding: 0 0.625rem; border-radius: 999px; display: inline-flex; align-items: center; font-size: 0.75rem; font-weight: 800; color: var(--text, #f0eeff); background: var(--sv2-soft); border: 1px solid var(--sv2-line); }
 .sv2-host { height: 3.125rem; border-radius: 999px; font: 900 1rem Inter, system-ui, sans-serif; cursor: pointer; color: var(--text, #f0eeff); background: var(--sv2-tint); border: 1px solid var(--sv2-tline); }
-.sv2-host.primary { color: #fff; border: 0; background: var(--accent, #7c5cbf); box-shadow: 0 8px 22px color-mix(in srgb, var(--accent, #7c5cbf) 30%, transparent); }
+.sv2-host.primary { color: var(--on-accent, #fff); border: 0; background: var(--accent, #7c5cbf); box-shadow: 0 8px 22px color-mix(in srgb, var(--accent, #7c5cbf) 30%, transparent); }
 .sv2-empty { text-align: center; color: var(--muted, #a3a1bd); font-size: 0.9375rem; font-weight: 600; padding: 1.5rem 0.5rem; }
 body.sk-setup-v2 .sv2-add { height: 3.125rem !important; width: 100% !important; margin: 0.375rem 0 0 !important; border-radius: 999px !important; background: var(--sv2-soft) !important; border: 1px dashed var(--sv2-tline) !important; box-shadow: none !important; color: var(--text, #f0eeff) !important; font: 800 1rem Inter, system-ui, sans-serif !important; display: flex !important; align-items: center; justify-content: center; gap: 0.5rem; }
 

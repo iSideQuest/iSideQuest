@@ -68,7 +68,7 @@
 /* Small to look at, still easy to tap */
 #screen-home .home-mode::after { content: ''; position: absolute; inset: -0.375rem; }
 body:not(.light-mode) #screen-home .home-mode-dark,
-body.light-mode #screen-home .home-mode-light { background: var(--accent); color: #fff; }
+body.light-mode #screen-home .home-mode-light { background: var(--accent); color: var(--on-accent, #fff); }
 
 /* ── Start here ── */
 #screen-home .home-start { position: absolute; left: 1.25rem; right: 1.25rem; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-direction: column; gap: 0.625rem; }
@@ -97,14 +97,14 @@ body:not([class*="theme-"]) #screen-home .home-top-btn { background: var(--hm-so
 body:not([class*="theme-"]) #screen-home .home-logo { color: var(--text); text-shadow: none; }
 body:not([class*="theme-"]) #screen-home .home-logo-name { font-weight: 900; letter-spacing: -0.035em; color: var(--text); text-shadow: none; }
 body:not([class*="theme-"]) #screen-home .home-logo-accent { color: var(--accent-light); }
-body.light-mode:not([class*="theme-"]) #screen-home .home-logo-accent { color: var(--accent); }
+body.light-mode:not([class*="theme-"]) #screen-home .home-logo-accent { color: var(--accent-ink, var(--accent)); }
 body:not([class*="theme-"]) #screen-home .home-tagline { font-size: 0.95rem; font-weight: 600; text-shadow: none; }
 body:not([class*="theme-"]) #screen-home .home-card {
   background: var(--hm-soft); border: 1px solid var(--hm-line); border-radius: 1.5rem;
   padding: 0.875rem; box-shadow: none; width: min(100%, 26rem);
 }
 body:not([class*="theme-"]) #screen-home .home-btn { font-weight: 900; text-shadow: none; }
-body:not([class*="theme-"]) #screen-home .home-btn-host { background: var(--accent); color: #fff; border: 0; box-shadow: 0 0.5rem 1.4rem color-mix(in srgb, var(--accent) 35%, transparent); }
+body:not([class*="theme-"]) #screen-home .home-btn-host { background: var(--accent); color: var(--on-accent, #fff); border: 0; box-shadow: 0 0.5rem 1.4rem color-mix(in srgb, var(--accent) 35%, transparent); }
 body:not([class*="theme-"]) #screen-home .home-btn-preset { background: var(--hm-tint); border: 1px solid var(--hm-tint-line); color: var(--text); font-weight: 800; box-shadow: none; }
 body:not([class*="theme-"]) #screen-home .home-btn-join { background: var(--hm-soft); border: 1px solid var(--hm-line); color: var(--text); box-shadow: none; }
 body:not([class*="theme-"]) #screen-home .home-mode { background: var(--hm-soft); border-color: var(--hm-line); box-shadow: none; }

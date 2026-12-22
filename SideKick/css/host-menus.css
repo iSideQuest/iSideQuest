@@ -28,7 +28,7 @@ body.light-mode:not(.in-game) #app-dialog-box { background: var(--surface, #fff)
 #app-dialog-btns { display: flex; flex-direction: column-reverse; gap: 8px; margin-top: 2px; }
 #app-dialog-btns button { flex: none; width: 100%; height: 52px; font-family: Inter, system-ui, sans-serif; margin: 0; padding: 0 16px; border-radius: 26px; font-size: 16px; font-weight: 900; letter-spacing: 0; text-transform: none; box-shadow: none; cursor: pointer; transition: transform 0.12s; }
 #app-dialog-btns button:active { transform: scale(0.97); }
-#app-dialog-ok { border: 0; background: var(--accent, #7c5cbf); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.3) !important; }
+#app-dialog-ok { border: 0; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); box-shadow: 0 8px 22px rgba(0,0,0,0.3) !important; }
 #app-dialog-cancel { border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); }
 .adl-danger .adl-ic { background: rgba(248,113,113,0.18); color: #ff9d9d; }
 .adl-danger #app-dialog-ok { background: #dc3545; }
@@ -48,7 +48,7 @@ body.light-mode:not(.in-game) .adl-danger .adl-ic { color: #b3261e; }
 .hmx-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 18px; background: var(--skc-soft); border: 1px solid var(--skc-line); }
 .hmx-seg > button { width: auto !important; min-width: 0; height: 48px; margin: 0; padding: 0 6px !important; border: 0 !important; border-radius: 14px !important; background: transparent !important; color: var(--text, #f0eeff) !important; font-size: 13.5px !important; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; box-shadow: none !important; white-space: nowrap; }
 .hmx-seg > button svg { flex: none; opacity: 0.75; }
-.hmx-seg > button.on, .hmx-seg > button.active-ctrl { background: var(--accent, #7c5cbf) !important; color: #fff !important; }
+.hmx-seg > button.on, .hmx-seg > button.active-ctrl { background: var(--accent, #7c5cbf) !important; color: var(--on-accent, #fff) !important; }
 .hmx-seg > button.on svg { opacity: 1; }
 .hmx-seg-sm { width: 220px; max-width: 100%; align-self: center; }
 /* Turn direction: icon over the word, so three fit on the smallest phones */
@@ -81,7 +81,7 @@ body.light-mode:not(.in-game) .adl-danger .adl-ic { color: #b3261e; }
 .hmx-name span { margin-left: 8px; font-size: 12px; font-weight: 700; color: #fbbf24; }
 .hmx-row.off .hmx-dot { opacity: 0.4; }
 .hmx-pill { flex: none; width: auto; height: 38px; margin: 0; padding: 0 16px; border-radius: 19px; border: 1px solid var(--skc-line); background: transparent; color: var(--text, #f0eeff); font-size: 13.5px; font-weight: 800; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0; }
-.hmx-pill.on { border-color: transparent; background: var(--accent, #7c5cbf); color: #fff; }
+.hmx-pill.on { border-color: transparent; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
 
 body.in-game.theme-cozy .hmx-card.skc-card, body.in-game.theme-cozy #app-dialog-box { background: #17161f !important; }
 @media (prefers-reduced-motion: reduce) { #app-dialog-overlay.show #app-dialog-box { animation: none; } }

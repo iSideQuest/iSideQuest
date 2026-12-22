@@ -3,15 +3,15 @@
 // Dependencies (globals): currentUser, db, set, ref, t, localStorage, document, window
 
 // v585: three kinds of theme, by account level (tier.js):
-//   'default'  Classic. The only one without an account
-//   COLOR_THEMES   Classic in another color (body.color-<name>, css/color-themes.css). Every account
+//   'default'  Purple. The only one without an account
+//   COLOR_THEMES   The same look in another color (body.color-<name>, css/color-themes.css). Every account
 //   LEGENDARY_THEMES   their own look (body.theme-<name>, css/themes-plus.css). Legendary
-// Classic and the colors come in Light and Dark; Legendary ones have one fixed look.
-export const COLOR_THEMES = ['red','orange','green','teal','blue','pink'];
+// Purple and the other colors come in Light and Dark; Legendary ones have one fixed look.
+export const COLOR_THEMES = ['red','orange','yellow','green','teal','blue','pink'];
 export const LEGENDARY_THEMES = ['arcane','retro','cozy'];
 export const NAMED_THEMES = ['default', ...COLOR_THEMES, ...LEGENDARY_THEMES];
 // Themes removed in v585: whoever had one gets the nearest color
-const REMOVED = { cyberpunk: 'teal', fantasy: 'orange', forest: 'green', ocean: 'blue', sunset: 'orange', steampunk: 'orange', vaporwave: 'pink', nord: 'blue', halloween: 'orange' };
+const REMOVED = { cyberpunk: 'teal', fantasy: 'orange', forest: 'green', ocean: 'blue', sunset: 'orange', steampunk: 'yellow', vaporwave: 'pink', nord: 'blue', halloween: 'orange' };
 export const themeName = n => (NAMED_THEMES.includes(n) ? n : REMOVED[n] || 'default');
 
 export function applyTheme(isLight) {
@@ -101,7 +101,7 @@ export function selectTheme(name) {
 }
 
 // Signed out. Without the time, the account's own theme comes back at the next sign-in instead of
-// this Classic overwriting it (profile-sync.js keeps whichever is newer)
+// this Purple overwriting it (profile-sync.js keeps whichever is newer)
 export function resetThemeToDefault() {
   try { localStorage.setItem('sk_named_theme', 'default'); localStorage.removeItem('sk_theme_ts'); } catch {}
   applyFullTheme('default', localStorage.getItem('sk_theme') === 'light');

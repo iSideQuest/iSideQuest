@@ -30,7 +30,7 @@ body.light-mode:not(.in-game) .skc-card { background: var(--surface, #fff); box-
 .skc-big { min-height: 108px; border-radius: 22px; display: flex; align-items: center; gap: 16px; padding: 16px; text-align: left; box-sizing: border-box; text-decoration: none; border: 1px solid var(--skc-line); background: var(--skc-soft); color: var(--text, #f0eeff); transition: transform 0.12s; }
 button.skc-big, a.skc-big { cursor: pointer; }
 button.skc-big:active, a.skc-big:active { transform: scale(0.97); }
-.skc-big.skc-accent { border: 0; background: var(--accent, #7c5cbf); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.35); }
+.skc-big.skc-accent { border: 0; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); box-shadow: 0 8px 22px rgba(0,0,0,0.35); }
 .skc-big-ic { flex: none; width: 64px; height: 64px; border-radius: 20px; background: color-mix(in srgb, var(--accent, #7c5cbf) 22%, transparent); color: var(--accent-light, #b9a3ee); display: flex; align-items: center; justify-content: center; }
 .skc-big-ic svg { width: 32px; height: 32px; }
 .skc-accent .skc-big-ic { background: rgba(255,255,255,0.18); color: #fff; }
@@ -42,7 +42,7 @@ button.skc-big:active, a.skc-big:active { transform: scale(0.97); }
 a.skc-big[aria-disabled="true"] { pointer-events: none; opacity: 0.6; }
 
 /* Buttons */
-.skc-primary { height: 54px; width: 100% !important; border-radius: 27px; border: 0; background: var(--accent, #7c5cbf); color: #fff; font-size: 17px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 22px rgba(0,0,0,0.3) !important; transition: transform 0.12s; }
+.skc-primary { height: 54px; width: 100% !important; border-radius: 27px; border: 0; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); font-size: 17px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 22px rgba(0,0,0,0.3) !important; transition: transform 0.12s; }
 .skc-primary:active { transform: scale(0.97); }
 
 /* ── Create Player ── */

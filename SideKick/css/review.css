@@ -8,7 +8,7 @@
 .rv-title span { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--accent-light, #b9a3ee); }
 .rv-tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 8px 20px 12px; padding: 4px; border-radius: 16px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid rgba(var(--ink, 255,255,255),0.1); }
 .rv-tabs button { height: 40px; border: 0; border-radius: 12px; background: transparent; color: var(--muted, #c9c6e0); font: 800 13px Inter, sans-serif; cursor: pointer; }
-.rv-tabs button.on { background: var(--accent, #7046c0); color: #fff; }
+.rv-tabs button.on { background: var(--accent, #7046c0); color: var(--on-accent, #fff); }
 .rv-body { flex: 1; overflow-y: auto; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 12px; }
 .rv-empty { margin: 40px 0 0; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted, #9c9ab8); font-size: 14px; text-align: center; }
 .rv-empty strong { color: var(--text, #f0eeff); font-size: 17px; }

@@ -31,7 +31,7 @@ body.kb-open .pl-sheet { max-height: calc(var(--vis-h) - 12px); }
 }
 .kb-pad .kb-key:active { filter: none; transform: scale(0.95); background: color-mix(in srgb, var(--accent, #7c5cbf) 35%, transparent); }
 .kb-pad .kb-key svg { width: 1.625rem; height: 1.625rem; pointer-events: none; }
-.kb-pad .kb-key[data-act="done"] { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; font-size: 1.0625rem; font-weight: 900; }
+.kb-pad .kb-key[data-act="done"] { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); font-size: 1.0625rem; font-weight: 900; }
 @media (max-height: 640px) { .kb-pad .kb-key { height: 2.75rem; } .kb-pad .custom-kb-row { gap: 0.375rem; margin-bottom: 0.375rem; } }
 
 /* Join Room, code step: same tight header, so Join Room stays above the pad */

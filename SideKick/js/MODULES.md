@@ -160,3 +160,7 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - No account: Classic only. SideKick: Classic plus six colors of it. Legendary: also Arcane, Retro and Cozy (to be reworked). The 15 older themes are gone; `themeName()` in theme.js gives anyone who had one the nearest color.
 - `css/color-themes.css`: `body.color-<name>` swaps the accent variables. New CSS must use `var(--accent)`, `rgba(var(--accent-rgb),…)`, `--accent-light` or `--accent-soft`, never a purple hex, or it stays purple in the other colors. Player colors that fall back to `#7c5cbf` are meant to.
 - Classic's rules in styles.css start with `body:not(._)…`, which keeps the weight the old list of excluded themes gave them.
+
+## v586: Purple, Yellow, and pictures of the Legendary themes
+- "Classic" is now called Purple (its id is still `default`). Red is deeper. Yellow is new and is the one light accent: text on `var(--accent)` must be `var(--on-accent, #fff)`, and accent-colored text `var(--accent-ink, var(--accent))`.
+- A SideKick account sees Arcane, Retro and Cozy grayed out with a lock. Tapping one opens `theme-preview.js`: swipeable pictures from `img/themes/` and "Upgrade to Legendary". Take new pictures when a theme is reworked.

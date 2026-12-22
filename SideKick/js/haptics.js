@@ -27,14 +27,14 @@ export function updateTapFeedbackUI(mode) {
   if (!yesBtn || !noBtn) return;
   if (mode === 'on') {
     yesBtn.style.background = 'var(--accent)';
-    yesBtn.style.color = '#fff';
+    yesBtn.style.color = 'var(--on-accent, #fff)';
     yesBtn.style.borderColor = 'var(--accent)';
     noBtn.style.background = 'rgba(255,255,255,0.04)';
     noBtn.style.color = 'var(--text)';
     noBtn.style.borderColor = 'var(--border)';
   } else {
     noBtn.style.background = 'var(--accent)';
-    noBtn.style.color = '#fff';
+    noBtn.style.color = 'var(--on-accent, #fff)';
     noBtn.style.borderColor = 'var(--accent)';
     yesBtn.style.background = 'rgba(255,255,255,0.04)';
     yesBtn.style.color = 'var(--text)';
@@ -66,10 +66,10 @@ export function updateShowAwardsUI(val) {
   const n = document.getElementById('show-awards-no');
   if (!y || !n) return;
   if (val === 'yes') {
-    y.style.background = 'var(--accent)'; y.style.color = '#fff'; y.style.borderColor = 'var(--accent)';
+    y.style.background = 'var(--accent)'; y.style.color = 'var(--on-accent, #fff)'; y.style.borderColor = 'var(--accent)';
     n.style.background = 'rgba(255,255,255,0.04)'; n.style.color = 'var(--text)'; n.style.borderColor = 'var(--border)';
   } else {
-    n.style.background = 'var(--accent)'; n.style.color = '#fff'; n.style.borderColor = 'var(--accent)';
+    n.style.background = 'var(--accent)'; n.style.color = 'var(--on-accent, #fff)'; n.style.borderColor = 'var(--accent)';
     y.style.background = 'rgba(255,255,255,0.04)'; y.style.color = 'var(--text)'; y.style.borderColor = 'var(--border)';
   }
 }
@@ -91,7 +91,7 @@ export function updateShowStatsUI(val) {
   const n = document.getElementById('show-stats-no');
   if (!y || !n) return;
   const on = val === 'yes', a = on ? y : n, b = on ? n : y;
-  a.style.background = 'var(--accent)'; a.style.color = '#fff'; a.style.borderColor = 'var(--accent)';
+  a.style.background = 'var(--accent)'; a.style.color = 'var(--on-accent, #fff)'; a.style.borderColor = 'var(--accent)';
   b.style.background = 'rgba(255,255,255,0.04)'; b.style.color = 'var(--text)'; b.style.borderColor = 'var(--border)';
 }
 (function() {

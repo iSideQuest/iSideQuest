@@ -25,6 +25,6 @@ body.in-game #host-away-card { background: #15141d; color: #f0eeff; }
 .hh-away-text span { font-size: 13px; font-weight: 600; opacity: 0.75; }
 .hh-away-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 12px; }
 #host-away-card button { width: auto; height: 46px; margin: 0; padding: 0 10px; border-radius: 23px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: transparent; color: inherit; font: 800 15px Inter, system-ui, sans-serif; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0; }
-#host-away-card button.hh-go { border: 0; background: var(--accent, #7c5cbf); color: #fff; }
+#host-away-card button.hh-go { border: 0; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
 #host-away-card button:disabled { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { #host-away-card.show { animation: none; } }

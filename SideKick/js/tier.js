@@ -44,7 +44,7 @@ function apply() {
   const t = tier(), b = document.body;
   if (!b) return;
   ['guest', 'sidekick', 'legendary', 'creator'].forEach(k => b.classList.toggle('tier-' + k, k === t || (k === 'legendary' && t === 'creator')));
-  // Signed out, friends.js puts Classic back; not here, because every phone is a 'guest' until sign-in
+  // Signed out, friends.js puts Purple back; not here, because every phone is a 'guest' until sign-in
   // finishes, and a Legendary theme was lost on every start that way (fixed in v585)
   const named = (() => { try { return localStorage.getItem('sk_named_theme'); } catch { return ''; } })();
   if (t === 'sidekick' && ['arcane', 'retro', 'cozy'].includes(named) && typeof window.selectTheme === 'function') window.selectTheme('default');

@@ -18,7 +18,7 @@
 .dc-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
 .dc-scroll > * { flex: none; }
 .dc-foot { flex: none; display: flex; gap: 8px; padding: 10px 16px 16px; }
-#trophy-case .dc-main { flex: 1; height: 54px; border-radius: 27px; background: var(--accent, #7c5cbf); color: #fff; font-size: 16px; font-weight: 900; text-align: center; }
+#trophy-case .dc-main { flex: 1; height: 54px; border-radius: 27px; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); font-size: 16px; font-weight: 900; text-align: center; }
 #trophy-case .dc-main:active { filter: brightness(0.92); }
 #trophy-case .dc-share { width: 54px; height: 54px; }
 #trophy-case .dc-share:disabled { opacity: 0.5; }

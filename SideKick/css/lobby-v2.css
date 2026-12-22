@@ -23,7 +23,7 @@ body.lobby-v2 #lobby-bottom-bar { padding: 0 !important; }
 .lv2-head { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 3.3rem 8px; }
 .lv2-title { min-width: 0; margin: 0; text-align: center; font-family: Inter, system-ui, sans-serif; font-size: 2.375rem; font-weight: 900; letter-spacing: -0.035em; line-height: 1.05; color: var(--text, #f0eeff); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lv2-title-acc { color: var(--accent-light, #a58be8); }
-body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
+body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent-ink, var(--accent, #7c5cbf)); }
 .lv2-invite { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; width: 100%; box-sizing: border-box; padding: 8px; border-radius: 18px; background: var(--lobby-list-bg, #15141d); border: 1px solid var(--border, #2c2b3d); margin-bottom: 10px; }
 .lv2-inv { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100% !important; min-height: 56px; margin: 0 !important; padding: 4px !important; border-radius: 13px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(var(--accent-rgb),0.12) !important; color: var(--text, #f0eeff) !important; font-size: 0.74rem !important; font-weight: 800 !important; line-height: 1.15; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
 .lv2-inv svg { color: var(--accent-light, #b9a3ee); flex: none; }
@@ -93,7 +93,7 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-change { flex: none; width: auto !important; margin: 0 !important; padding: 6px 2px !important; border: 0 !important; background: transparent !important; color: var(--accent-light, #b9a3ee) !important; font-size: 0.8rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; cursor: pointer; }
 .lv2-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .lv2-btn, .lv2-btns .first-opt-btn { width: 100% !important; height: 38px; margin: 0 !important; padding: 0 6px !important; border-radius: 19px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(var(--ink, 255,255,255),0.05) !important; color: var(--text, #fff) !important; font-size: 0.8rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; white-space: nowrap; }
-.lv2-btns .first-opt-btn.selected { background: var(--accent, #7c5cbf) !important; border-color: var(--accent-light, #a07ee0) !important; color: #fff !important; }
+.lv2-btns .first-opt-btn.selected { background: var(--accent, #7c5cbf) !important; border-color: var(--accent-light, #a07ee0) !important; color: var(--on-accent, #fff) !important; }
 .lv2-btn-vote { background: rgba(var(--accent-rgb),0.28) !important; border-color: var(--accent, #7c5cbf) !important; }
 .lv2-card #start-btn { width: 100% !important; margin: 2px 0 0 !important; }
 .lv2-card #table-capacity-warning { margin: 0 !important; }
@@ -110,7 +110,7 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-hint { margin: -6px 0 0; text-align: center; font-size: 0.82rem; color: var(--muted, #9c9ab8); }
 .lv2-small { margin: 0; font-size: 0.75rem; }
 #lv2-qr-slot .card { margin: 0 auto !important; }
-.lv2-primary { width: 100% !important; height: 50px; margin: 4px 0 0 !important; border: 0 !important; border-radius: 25px !important; background: var(--accent, #7c5cbf) !important; color: #fff !important; font-size: 1rem !important; font-weight: 900 !important; box-shadow: none !important; text-transform: none !important; cursor: pointer; }
+.lv2-primary { width: 100% !important; height: 50px; margin: 4px 0 0 !important; border: 0 !important; border-radius: 25px !important; background: var(--accent, #7c5cbf) !important; color: var(--on-accent, #fff) !important; font-size: 1rem !important; font-weight: 900 !important; box-shadow: none !important; text-transform: none !important; cursor: pointer; }
 .lv2-sub { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, #9c9ab8); margin: 4px 0 -4px; }
 .lv2-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .lv2-opt { display: flex !important; flex-direction: column; align-items: center; gap: 3px; width: 100% !important; margin: 0 !important; padding: 10px 8px 12px !important; border-radius: 18px !important; border: 2px solid var(--border, #2c2b3d) !important; background: rgba(var(--ink, 255,255,255),0.03) !important; color: var(--text, #f0eeff) !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
@@ -129,7 +129,7 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-seg .lv2-seg-btn { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100% !important; min-width: 0; height: 34px; margin: 0 !important; padding: 0 4px !important; border-radius: 10px !important; border: 1px solid transparent !important; background: transparent !important; color: var(--muted, #c9c5df) !important; font-size: 0.78rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; white-space: nowrap; }
 .lv2-seg .lv2-seg-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lv2-seg .lv2-seg-btn svg { flex: none; }
-.lv2-seg .lv2-seg-btn.on, .lv2-seg .first-opt-btn.selected { background: var(--accent, #7c5cbf) !important; border-color: var(--accent-light, #a07ee0) !important; color: #fff !important; }
+.lv2-seg .lv2-seg-btn.on, .lv2-seg .first-opt-btn.selected { background: var(--accent, #7c5cbf) !important; border-color: var(--accent-light, #a07ee0) !important; color: var(--on-accent, #fff) !important; }
 .lv2-seg-lg .lv2-seg-btn { height: 40px; border-radius: 11px !important; font-size: 0.8rem !important; color: var(--text, #e4e1f5) !important; }
 .lv2-card { gap: 8px; }
 .lv2-step { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; align-items: center; }

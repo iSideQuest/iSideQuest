@@ -89,7 +89,7 @@ const MISSIONS = [
 const END_LIST = [
   ['shelf', 'Your shelf, on every device', 'Add, scan and show off your games'],
   ['pick', 'Game Night Pick', 'The whole table picks together'],
-  ['theme', 'All 16 themes', 'Cyberpunk, Fantasy, Halloween and more'],
+  ['theme', 'Every theme', '8 colors, plus Arcane, Retro and Cozy'],
   ['find', 'Find tonight’s game', 'Filter your shelf by players and time'],
   ['stats', 'Stats + rivals', 'Win rates and head-to-head records'],
   ['covers', 'Your own covers', 'Designed covers or photos of your boxes'],
@@ -99,16 +99,16 @@ const END_LIST = [
 const SPLIT = {
   shelf: ['Turn tracking, timers and dice', 'your shelf, saved and synced'],
   pick: ['Passing turns, timers and dice', 'the whole table picks the game'],
-  theme: ['Classic in 7 colors, Dark and Light', 'also Arcane, Retro and Cozy'],
+  theme: ['8 colors, Dark and Light', 'also Arcane, Retro and Cozy'],
   find: ['Turn tracking', 'your shelf filtered for tonight'],
   stats: ['Playing the game', 'every game logged, stats and rivals'],
   covers: ['Turn tracking', 'covers styled your way, or your own photos'],
 };
 // Game Night Pick: the three friends who already voted
 const VOTERS = [['Maya', '#2d8a6e', 'Codenames'], ['Theo', '#c0662f', 'Wavelength'], ['Sam', '#5b8bd6', 'Azul']];
-// Themes offered in the mission: Classic, its colors and two Legendary ones (theme.js)
-const THEMES = [['default', 'Classic', '#7c5cbf', '#0a0a0f'], ['blue', 'Blue', '#3b6fd0', '#0a0a0f'], ['green', 'Green', '#2c8250', '#0a0a0f'],
-  ['red', 'Red', '#c4363c', '#0a0a0f'], ['arcane', 'Arcane', '#e2c178', '#171230'], ['retro', 'Retro', '#ff4fa3', '#140b30']];
+// Themes offered in the mission: Purple, other colors and two Legendary ones (theme.js)
+const THEMES = [['default', 'Purple', '#7c5cbf', '#0a0a0f'], ['blue', 'Blue', '#3b6fd0', '#0a0a0f'], ['green', 'Green', '#2c8250', '#0a0a0f'],
+  ['red', 'Red', '#a5182b', '#0a0a0f'], ['arcane', 'Arcane', '#e2c178', '#171230'], ['retro', 'Retro', '#ff4fa3', '#140b30']];
 // Cover styles (same names as library.js COVER_COLORS / COVER_PATTERNS)
 const COVER_COLORS = [['#2d6b58', 'Forest'], ['#1d5f7a', 'Lagoon'], ['#24508f', 'Cobalt'], ['#5a3c8c', 'Violet'], ['#8a1f33', 'Garnet'], ['#a4502a', 'Rust'], ['#7a6a14', 'Brass'], ['#4b3a5e', 'Dusk']];
 const COVER_PATTERNS = [['stripes', 'Stripes'], ['circles', 'Circles'], ['dots', 'Dots'], ['grid', 'Grid']];
@@ -451,7 +451,7 @@ function restoreTheme() {
 function themeChips() {
   return '<div class="dt-themes" role="radiogroup" aria-label="Theme">'
     + THEMES.map(([k, label, a, bg]) => '<button type="button" role="radio" aria-checked="' + (s.theme === k) + '" class="dt-theme-chip' + (s.theme === k ? ' on' : '') + '" data-act="theme" data-v="' + k + '"><i style="background:linear-gradient(135deg,' + a + ' 50%,' + bg + ' 50%)"></i>' + label + '</button>').join('')
-    + '<span class="dt-more">+ 4 more</span></div>';
+    + '<span class="dt-more">+ 5 more</span></div>';
 }
 function themeHTML() {
   const done = s.theme !== 'default';

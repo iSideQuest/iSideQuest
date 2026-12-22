@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="css/styles.css?v=371">
+<link rel="stylesheet" href="css/styles.css?v=372">
 <link rel="stylesheet" href="css/library.css">
 <link rel="stylesheet" href="css/play-log.css">
 <link rel="stylesheet" href="css/game-pick.css">
@@ -60,6 +60,7 @@
 <link rel="stylesheet" href="css/tier.css">
 <script type="module" src="js/setup-v2.js"></script>
 <script type="module" src="js/themes-plus.js"></script>
+<script type="module" src="js/theme-preview.js"></script>
 </head>
 <body>
 
@@ -1145,7 +1146,7 @@
 
     <div style="font-size:0.78rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;">Total Number of Rounds</div>
     <div class="nd-dial-wrapper">
-      <div class="nd-dial-value" id="rd-dial-value" style="color:var(--accent);">3</div>
+      <div class="nd-dial-value" id="rd-dial-value" style="color:var(--accent-ink, var(--accent));">3</div>
       <div class="nd-dial-outer" id="rd-dial-outer">
         <div class="nd-dial-track" id="rd-dial-track">
           <div class="nd-dial-knob" id="rd-dial-knob"></div>
@@ -1608,7 +1609,7 @@
 
     <div class="nd-dial-wrapper" style="margin:0.75rem 0;">
       <div style="font-size:0.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;">Total Rounds</div>
-      <div class="nd-dial-value" id="speed-rd-dial-value" style="color:var(--accent);">3</div>
+      <div class="nd-dial-value" id="speed-rd-dial-value" style="color:var(--accent-ink, var(--accent));">3</div>
       <div class="nd-dial-outer" id="speed-rd-dial-outer">
         <div class="nd-dial-track" id="speed-rd-dial-track">
           <div class="nd-dial-knob" id="speed-rd-dial-knob"></div>
@@ -2094,7 +2095,7 @@ if ('serviceWorker' in navigator) {
     <div class="skc-head"><h2>Rounds Settings</h2></div>
     <div style="font-size:0.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;">Total Rounds</div>
     <div class="nd-dial-wrapper">
-      <div class="nd-dial-value" id="mg-rd-dial-value" style="color:var(--accent);">3</div>
+      <div class="nd-dial-value" id="mg-rd-dial-value" style="color:var(--accent-ink, var(--accent));">3</div>
       <div class="nd-dial-outer" id="mg-rd-dial-outer">
         <div class="nd-dial-track" id="mg-rd-dial-track">
           <div class="nd-dial-knob" id="mg-rd-dial-knob"></div>
@@ -2593,7 +2594,7 @@ if ('serviceWorker' in navigator) {
     <div class="tools-modal-title"><span data-i18n="Friends List">Friends</span></div>
     <div style="text-align:center; margin-bottom:0.8rem;">
       <div style="font-size:0.8rem; color:var(--muted);" data-i18n="yourFriendCode">Your Friend Code</div>
-      <div id="friends-my-code" style="font-size:1.5rem; font-weight:800; letter-spacing:0.15em; color:var(--accent); margin:0.3rem 0;">------</div>
+      <div id="friends-my-code" style="font-size:1.5rem; font-weight:800; letter-spacing:0.15em; color:var(--accent-ink, var(--accent)); margin:0.3rem 0;">------</div>
       <div id="friend-code-qr" style="background:#fff; border-radius:0.75rem; padding:0.6rem; display:inline-block; margin:0.5rem auto;"></div>
       <div style="font-size:0.7rem; color:var(--muted); margin-top:0.3rem;">Scan to add me as friend</div>
     </div>
@@ -2640,7 +2641,7 @@ if ('serviceWorker' in navigator) {
       <label class="theme-option selected" id="theme-opt-default" onclick="selectTheme('default')">
         <input type="radio" name="sk-theme-choice" value="default" checked style="display:none;">
         <div class="theme-preview preview-default"></div>
-        <div class="theme-option-name">Classic</div>
+        <div class="theme-option-name">Purple</div>
       </label>
     </div>
   </div>

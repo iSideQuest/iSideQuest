@@ -33,7 +33,7 @@ body.light-mode:not(.in-game) .themes-modal-title,
 body.light-mode:not(.in-game) .avatar-modal-title,
 body.light-mode:not(.in-game) .turn-mode-modal-title { color: var(--text) !important; font-weight: 900; }
 /* Big screen titles ("Room Settings", "Join Room"): keep the purple, drop the 3D */
-body.light-mode:not(.in-game) .logo { color: var(--accent, #7c5cbf); }
+body.light-mode:not(.in-game) .logo { color: var(--accent-ink, var(--accent, #7c5cbf)); }
 
 /* ── Dials (Nudge, Rounds, Speed Round, Victory Points): white hole, not black ── */
 body.light-mode:not(.in-game) .nd-dial-center,
@@ -81,8 +81,8 @@ body.light-mode:not(.in-game) #qg-coach { color: var(--text); box-shadow: 0 16px
 body.light-mode:not(.in-game) .qg-choose-card .qg-sub,
 body.light-mode:not(.in-game) #qg-coach .qg-coach-x { color: var(--muted); }
 body.light-mode:not(.in-game) #qg-choose .qg-big-tour { color: var(--text); }
-body.light-mode:not(.in-game) .qg-big-ic { color: var(--accent, #7c5cbf); }
-body.light-mode:not(.in-game) .qg-coach-kicker { color: var(--accent, #7c5cbf); }
+body.light-mode:not(.in-game) .qg-big-ic { color: var(--accent-ink, var(--accent, #7c5cbf)); }
+body.light-mode:not(.in-game) .qg-coach-kicker { color: var(--accent-ink, var(--accent, #7c5cbf)); }
 body.light-mode:not(.in-game) .qg-choose-card .qg-die { box-shadow: 0 0 0 1px rgba(0,0,0,0.12); }
 
 /* ── Friends: Remove friend link ── */

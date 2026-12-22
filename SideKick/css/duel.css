@@ -21,7 +21,7 @@
 .dl-opt > span { font-size: 13px; font-weight: 800; color: var(--muted, #9c9ab8); }
 .dl-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 #duel-screen .dl-chip { height: 40px; min-width: 58px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font-size: 15px; font-weight: 800; cursor: pointer; }
-#duel-screen .dl-chip.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+#duel-screen .dl-chip.on { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); }
 
 /* Ready card and locked-in banner */
 .dl-ready { align-items: center; text-align: center; padding: 22px 18px; }
@@ -49,7 +49,7 @@
 .dl-pad { width: 100%; min-height: 200px; box-sizing: border-box; border-radius: 28px; border: 1px solid rgba(var(--ink, 255,255,255),0.12); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 26px; font-weight: 900; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background 0.08s, transform 0.08s; }
 .dl-pad:active { transform: scale(0.985); }
 .dl-pad-tall { min-height: 42vh; }
-.dl-pad.accent { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+.dl-pad.accent { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); }
 .dl-pad.wait { background: #b4232a; border-color: transparent; color: #fff; }
 .dl-pad.go { background: #22c55e; border-color: transparent; color: #052e12; font-size: 40px; }
 .dl-bar { height: 8px; border-radius: 4px; background: rgba(var(--ink, 255,255,255),0.08); overflow: hidden; }
@@ -67,7 +67,7 @@
 /* Lowest Unique */
 .dl-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; width: 100%; margin-top: 4px; }
 #duel-screen .dl-num { aspect-ratio: 1; border-radius: 18px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font-size: 24px; font-weight: 900; cursor: pointer; }
-#duel-screen .dl-num.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; transform: scale(1.05); }
+#duel-screen .dl-num.on { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); transform: scale(1.05); }
 
 /* Results */
 .dl-win { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 4px 0 2px; }
@@ -96,7 +96,7 @@
 .dl-vote { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: 4px; }
 #duel-screen .dl-vote-btn { min-height: 56px; padding: 8px 10px; box-sizing: border-box; border-radius: 16px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); display: flex; align-items: center; gap: 10px; text-align: left; font-size: 15px; font-weight: 800; cursor: pointer; min-width: 0; }
 #duel-screen .dl-vote-btn span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#duel-screen .dl-vote-btn.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+#duel-screen .dl-vote-btn.on { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); }
 
 @media (max-width: 380px) {
   .dl-foot { padding-left: 14px; padding-right: 14px; }

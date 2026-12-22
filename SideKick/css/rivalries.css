@@ -23,7 +23,7 @@
 .rv-seg { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: rgba(var(--ink, 255,255,255),0.06); border: 1px solid rgba(var(--ink, 255,255,255),0.12); }
 .fr-head + .rv-seg { margin: 0 20px 10px; }
 #rivalries-screen .rv-seg button, #friends-screen .rv-seg button { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 22px; background: transparent; color: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); font: 800 14.5px Inter, system-ui, sans-serif; cursor: pointer; }
-#rivalries-screen .rv-seg button[aria-selected="true"], #friends-screen .rv-seg button[aria-selected="true"], #rivalries-screen .rv-seg button[aria-checked="true"] { background: var(--accent, #7c5cbf); color: #fff; }
+#rivalries-screen .rv-seg button[aria-selected="true"], #friends-screen .rv-seg button[aria-selected="true"], #rivalries-screen .rv-seg button[aria-checked="true"] { background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
 
 /* Faces */
 .rv-face { flex: none; box-sizing: border-box; width: var(--sz); height: var(--sz); border-radius: 50%; border: 3px solid var(--ring); background: color-mix(in srgb, var(--ring) 30%, var(--bg, #0a0a0f)); display: inline-flex; align-items: center; justify-content: center; overflow: hidden; font-size: calc(var(--sz) * 0.5); line-height: 1; }
@@ -179,5 +179,5 @@
 .rv-gameline .rv-gametag { align-self: auto; }
 .rv-gamepicks { display: flex; flex-wrap: wrap; gap: 6px; }
 #rivalries-screen .rv-gamepick { height: 36px; max-width: 100%; padding: 0 13px; border-radius: 18px; border: 1px solid rgba(var(--ink, 255,255,255),0.15); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font-size: 13.5px; font-weight: 700; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#rivalries-screen .rv-gamepick.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+#rivalries-screen .rv-gamepick.on { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); }
 .rv-field .rv-soft b { color: var(--text, #f0eeff); }

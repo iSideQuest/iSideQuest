@@ -266,3 +266,6 @@ body.theme-cozy #screen-home .home-start-donate { color: var(--tp-red) !importan
 body.theme-cozy #screen-home .home-start-label span { color: #3a2617; }
 body.theme-cozy #screen-home .home-start-label i { background: rgba(46,31,20,0.35) !important; }
 body.theme-cozy .tp-step-meeple { display: none; }
+
+/* Cinzel is wide: "Player Lobby" was cut off on phones (v586) */
+body.theme-arcane .lv2-title { font-size: min(1.85rem, 7.4vw) !important; letter-spacing: 0 !important; }

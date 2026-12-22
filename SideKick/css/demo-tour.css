@@ -47,7 +47,7 @@ body.dt-open { overflow: hidden; }
 #demo-tour .dt-shelf button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
 #demo-tour .lib-listchip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 13px; border-radius: 17px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--muted, #c9c6e4); font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
 #demo-tour .lib-listchip span { opacity: 0.65; font-weight: 700; }
-#demo-tour .lib-listchip.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+#demo-tour .lib-listchip.on { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); }
 #demo-tour .lib-head .dt-libback { position: static !important; }
 #demo-tour .lib-head .dt-libback svg { width: 20px; height: 20px; }
 #demo-tour .dt-hot-btn { animation: dt-glow 1.6s ease-in-out infinite; }
@@ -108,7 +108,7 @@ body.dt-open { overflow: hidden; }
 #demo-tour .dt-end-links button + button { color: var(--muted, #9c9ab8); }
 
 body.light-mode #demo-tour .lib-listchip { border-color: rgba(0,0,0,0.12); background: rgba(0,0,0,0.04); }
-body.light-mode #demo-tour .lib-listchip.on { background: var(--accent, #7c5cbf); color: #fff; }
+body.light-mode #demo-tour .lib-listchip.on { background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
 
 /* ── v533: missions ── */
 #demo-tour .dt-count { flex: none; padding: 2px 8px; border-radius: 10px; background: rgba(26,20,6,0.14); font-size: 12px; font-weight: 900; }
@@ -158,7 +158,7 @@ body.light-mode #demo-tour .lib-listchip.on { background: var(--accent, #7c5cbf)
 #demo-tour .dt-glow-bg { background: radial-gradient(ellipse at 50% 22%, rgba(242,193,78,0.16), transparent 60%); }
 #demo-tour .dt-gnp-steps { display: flex; gap: 6px; padding: 4px 20px 12px; flex: none; }
 #demo-tour .dt-gnp-steps span { flex: 1; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: rgba(var(--accent-rgb),0.18); color: var(--muted, #c9c6e4); }
-#demo-tour .dt-gnp-steps span.on { background: var(--accent, #7c5cbf); color: #fff; }
+#demo-tour .dt-gnp-steps span.on { background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
 #demo-tour .dt-voters { margin: 0 20px 14px; padding: 12px 10px; border-radius: 18px; background: var(--surface, #20202c); border: 1px solid var(--border, #44445f); display: flex; justify-content: space-around; flex: none; }
 #demo-tour .dt-voter { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 70px; }
 #demo-tour .dt-voter b { font-size: 12.5px; font-weight: 800; color: var(--text, #f0eeff); }

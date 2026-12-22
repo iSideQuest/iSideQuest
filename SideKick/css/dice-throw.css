@@ -28,7 +28,7 @@
 .skc-card .skc-tool:hover { border-color: color-mix(in srgb, var(--accent, #7c5cbf) 60%, transparent); }
 .skc-card .skc-tool:active { transform: scale(0.98); }
 .skc-tool-ic { width: 46px; height: 46px; flex: none; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent, #7c5cbf) 22%, transparent); color: var(--accent-light, #b9a3ee); }
-body.light-mode:not(.in-game) .skc-tool-ic { color: var(--accent, #7c5cbf); }
+body.light-mode:not(.in-game) .skc-tool-ic { color: var(--accent-ink, var(--accent, #7c5cbf)); }
 .skc-tool-ic svg { width: 24px; height: 24px; }
 .skc-tool-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .skc-tool-text strong { font-size: 16px; font-weight: 900; line-height: 1.2; }

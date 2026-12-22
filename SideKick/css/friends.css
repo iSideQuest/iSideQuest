@@ -21,12 +21,12 @@
 .fr-title h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fr-title span { font-size: 13px; color: var(--muted, #9c9ab8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fr-icon { width: 44px; height: 44px; flex: none; border-radius: 22px; border: 1px solid rgba(var(--ink, 255,255,255),0.12); background: rgba(var(--ink, 255,255,255),0.05); color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.fr-icon-accent { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+.fr-icon-accent { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); }
 
 .fr-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 28px; display: flex; flex-direction: column; gap: 18px; -webkit-overflow-scrolling: touch; }
 .fr-section { display: flex; flex-direction: column; gap: 8px; }
 .fr-section h2 { margin: 0 4px; font-size: 13px; font-weight: 800; color: var(--muted, #9c9ab8); display: flex; align-items: center; gap: 8px; }
-.fr-section h2 b { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: var(--accent, #7c5cbf); color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.fr-section h2 b { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .fr-card { border-radius: 20px; background: rgba(var(--ink, 255,255,255),0.04); border: 1px solid rgba(var(--ink, 255,255,255),0.1); overflow: hidden; }
 .fr-pad { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 
@@ -46,7 +46,7 @@
 .fr-avatar img { border-radius: 50%; }
 
 .fr-pill { flex: none; height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.06); color: inherit; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
-.fr-pill-accent { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+.fr-pill-accent { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); }
 .fr-pill-big { height: 48px; padding: 0 26px; border-radius: 24px; font-size: 16px; }
 .fr-pill:disabled { opacity: 0.5; }
 .fr-round { flex: none; width: 38px; height: 38px; border-radius: 19px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--muted, #c9c6e4); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -83,7 +83,7 @@
 
 /* Buttons */
 .fr-primary, .fr-secondary, .fr-danger { height: 52px; min-height: 52px; border-radius: 26px; font-weight: 900; font-size: 16px; cursor: pointer; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 20px; }
-.fr-primary { border: 0; background: var(--accent, #7c5cbf); color: #fff; }
+.fr-primary { border: 0; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
 .fr-primary:disabled { opacity: 0.4; cursor: default; }
 .fr-secondary { border: 1px solid rgba(var(--ink, 255,255,255),0.15); background: rgba(var(--ink, 255,255,255),0.05); color: inherit; font-weight: 800; }
 .fr-danger { border: 0; background: #e5484d; color: #fff; }
@@ -159,7 +159,7 @@
 .fr-chips-end { flex: none; width: 4px; }
 #friends-screen .fr-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 15px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--muted, #c9c6e4); font-size: 12.5px; font-weight: 800; white-space: nowrap; cursor: pointer; }
 #friends-screen .fr-chip span { opacity: 0.65; font-weight: 700; }
-#friends-screen .fr-chip.on { background: var(--accent, #7c5cbf); border-color: transparent; color: #fff; }
+#friends-screen .fr-chip.on { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); }
 #friends-screen .fr-chip-big { height: 34px; padding: 0 13px; font-size: 13px; }
 .fr-pager { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .fr-pager::-webkit-scrollbar { display: none; }

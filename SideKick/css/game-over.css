@@ -39,7 +39,7 @@
 /* Buttons at the bottom */
 .go-foot { flex: none; width: 100%; max-width: 480px; box-sizing: border-box; padding: 10px 20px 18px; }
 .go-foot > div { display: flex; flex-direction: column; gap: 10px; }
-.go-screen .go-main, .buzz-complete .go-main { width: 100%; height: 56px; border-radius: 28px; background: var(--accent, #7c5cbf); color: #fff; font-size: 17px; font-weight: 900; cursor: pointer; }
+.go-screen .go-main, .buzz-complete .go-main { width: 100%; height: 56px; border-radius: 28px; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); font-size: 17px; font-weight: 900; cursor: pointer; }
 .go-screen .go-second, .buzz-complete .go-second { width: 100%; height: 52px; border-radius: 26px; border: 1px solid rgba(var(--ink, 255,255,255),0.18); background: rgba(var(--ink, 255,255,255),0.06); color: var(--text, #f0eeff); font-size: 16px; font-weight: 800; cursor: pointer; }
 .go-main:active, .go-second:active { transform: scale(0.98); }
 .go-foot button:disabled, .buzz-complete button:disabled { opacity: 0.55; }
@@ -94,7 +94,7 @@ body.in-game.theme-cozy .skc-card { background: #17161f !important; }
 .vp-row-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; color: #f0eeff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vp-overlay .vp-row input { flex: none; width: 4.5rem; height: 42px; margin: 0; padding: 0 6px; box-sizing: border-box; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.2); background: #15151f; color: #fff; font-size: 18px; font-weight: 800; text-align: center; }
 .vp-overlay .vp-row input:focus { border-color: var(--accent-light, #a58be8); outline: none; }
-.vp-overlay .vp-row button { flex: none; width: auto; height: 42px; margin: 0; padding: 0 16px; border-radius: 21px; border: 0; background: var(--accent, #7c5cbf); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; }
+.vp-overlay .vp-row button { flex: none; width: auto; height: 42px; margin: 0; padding: 0 16px; border-radius: 21px; border: 0; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); font-size: 14px; font-weight: 800; cursor: pointer; }
 .vp-overlay.vp-typing { padding-bottom: calc(var(--vp-pad, 0px) + 16px); }
 .go-screen .pl-notkept { line-height: 1.4; }
 .pl-notkept span { display: block; font-size: 13px; font-weight: 600; opacity: 0.85; }

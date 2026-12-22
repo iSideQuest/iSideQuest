@@ -5,18 +5,42 @@
 body.tier-guest #log-game-btn,
 body.tier-guest #pm-collection-btn { display: none !important; }
 
-/* SideKick (free): no Legendary themes or Legendary avatars. 10 games, 1 rivalry, 1 campaign, 1 preset (tier.js) */
-body:not(.tier-legendary) .themes-label,
-body:not(.tier-legendary) #theme-opt-arcane,
-body:not(.tier-legendary) #theme-opt-retro,
-body:not(.tier-legendary) #theme-opt-cozy { display: none !important; }
+/* SideKick (free): 10 games, 1 rivalry, 1 campaign, 1 preset (tier.js). Legendary themes are shown
+   grayed out with a lock (v586); tapping one opens its pictures */
+body.tier-guest .themes-label,
+body.tier-guest .themes-label ~ .theme-option { display: none !important; }
+.theme-lock { display: none; }
+body:not(.tier-legendary) .themes-label ~ .theme-option { position: relative; }
+body:not(.tier-legendary) .themes-label ~ .theme-option > :is(.theme-preview, .theme-option-name) { filter: grayscale(1); opacity: 0.55; }
+body:not(.tier-legendary) .theme-lock { display: block; position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; color: #f2c14e; }
+body.light-mode:not(.tier-legendary):not(.in-game) .theme-lock { color: #8a5f00; }
+
+/* Pictures of a Legendary theme (theme-preview.js) */
+#theme-peek { position: fixed; inset: 0; z-index: 9800; display: none; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: rgba(0,0,0,0.85); font-family: Inter, system-ui, sans-serif; }
+#theme-peek.show { display: flex; }
+.tk-card { width: min(24rem, 100%); max-height: 100%; box-sizing: border-box; padding: 10px 0 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; border-radius: 24px; border: 1.5px solid rgba(242,193,78,0.5); background: var(--surface, #20202c); color: var(--text, #f0eeff); text-align: center; overflow: hidden; }
+.tk-title { flex: none; width: 100%; font-size: 17px; font-weight: 900; }
+:where(#theme-peek) button { width: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; box-shadow: none; text-transform: none; letter-spacing: normal; cursor: pointer; }
+.tk-tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: calc(100% - 32px); padding: 4px; box-sizing: border-box; border-radius: 22px; background: rgba(var(--ink, 255,255,255),0.07); }
+#theme-peek .tk-tabs button { height: 40px; border-radius: 20px; font-size: 14.5px; font-weight: 800; }
+#theme-peek .tk-tabs button[aria-pressed="true"] { background: #f2c14e; color: #1c1408; }
+.tk-track { flex: 0 1 auto; min-height: 0; width: 100%; display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 calc(50% - min(24vh, 32vw)); box-sizing: border-box; }
+.tk-track::-webkit-scrollbar { display: none; }
+.tk-track img { flex: none; width: min(48vh, 64vw); max-width: 15rem; height: auto; aspect-ratio: 585 / 1266; object-fit: cover; scroll-snap-align: center; border-radius: 20px; background: rgba(var(--ink, 255,255,255),0.07); }
+.tk-dots { flex: none; display: flex; }
+#theme-peek .tk-dots button { width: 32px; height: 28px; display: grid; place-items: center; }
+.tk-dots button::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--ink, 255,255,255),0.28); }
+.tk-dots button[aria-current="true"]::before { background: #f2c14e; }
+.tk-card p { flex: none; margin: 0; padding: 0 20px; font-size: 15px; font-weight: 700; }
+#theme-peek .tk-ok { flex: none; width: calc(100% - 32px); height: 48px; border-radius: 24px; background: #f2c14e; color: #1c1408; font-size: 16px; font-weight: 900; }
+#theme-peek button:focus-visible, .tk-track:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: -2px; }
 
 /* Profile → Account Levels (Creators) */
 #tier-screen { position: fixed; inset: 0; z-index: 9580; display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; text-align: left; --tl-line: rgba(var(--ink, 255,255,255),0.12); --tl-soft: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); }
 #tier-screen.show { display: block; }
 :where(#tier-screen) button { width: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; box-shadow: none; text-transform: none; letter-spacing: normal; cursor: pointer; }
 #tier-screen .fr-icon { border: 1px solid var(--tl-line); background: rgba(var(--ink, 255,255,255),0.05); border-radius: 22px; }
-#tier-screen .fr-primary { flex: none; height: 48px; min-height: 48px; padding: 0 20px; border-radius: 24px; background: var(--accent, #7c5cbf); color: #fff; font-weight: 900; }
+#tier-screen .fr-primary { flex: none; height: 48px; min-height: 48px; padding: 0 20px; border-radius: 24px; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); font-weight: 900; }
 #tier-screen .fr-scroll { gap: 10px; }
 #tier-screen .fr-scroll > * { flex: none; }
 .tl-gap { width: 44px; flex: none; }
@@ -44,7 +68,7 @@ body:not(.tier-legendary) #theme-opt-cozy { display: none !important; }
 .tl-name span { font-size: 12.5px; color: var(--tl-soft); }
 .tl-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid var(--tl-line); }
 #tier-screen .tl-seg button { height: 42px; border-radius: 12px; font-size: 13.5px; font-weight: 800; color: var(--tl-soft); }
-#tier-screen .tl-seg button[aria-checked="true"] { background: var(--accent, #7c5cbf); color: #fff; }
+#tier-screen .tl-seg button[aria-checked="true"] { background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
 #tier-screen .tl-seg button.gold[aria-checked="true"] { background: #c9962e; color: #1c1408; }
 #tier-screen button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
 .rp-grid2.rp-grid1 { grid-template-columns: minmax(0, 1fr) !important; }

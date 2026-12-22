@@ -1,6 +1,6 @@
 // themes-plus.js — extra markup for the Arcane, Retro and Cozy themes (v550).
 // Adds, once at startup:
-//   • the tiles of the Themes menu after Classic: the colors, then the Legendary themes
+//   • the tiles of the Themes menu after Purple: the other colors, then the Legendary themes
 //   • #tp-ambient (stars / sparks / pixel stars / lamp dust) behind the app
 //   • #tp-scan (CRT lines, Retro only)
 //   • Home extras: portal rings inside Host Room (Arcane), "PRESS START" (Retro),
@@ -9,8 +9,8 @@
 // Every extra is hidden by css/themes-plus.css unless its theme is active, and
 // the box-lid wrapper is display:contents otherwise, so other themes look the same.
 
-// v585: the colors (Classic in another color, every account) and the Legendary themes
-const COLORS = ['Red', 'Orange', 'Green', 'Teal', 'Blue', 'Pink'].map(name => ({ id: name.toLowerCase(), name }));
+// v585: the other colors (every account) and the Legendary themes
+const COLORS = ['Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Pink'].map(name => ({ id: name.toLowerCase(), name }));
 const THEMES = [
   { id: 'arcane', name: 'Arcane' },
   { id: 'retro', name: 'Retro' },
@@ -20,19 +20,27 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+// v586: a free account sees the Legendary themes, grayed out; tapping one shows what it looks
+// like (theme-preview.js). The gray and the lock are in css/tier.css
+const LOCK = '<svg class="theme-lock" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V7.8a4 4 0 0 1 8 0V11"/></svg>';
+window.skPickLegendaryTheme = function(id, e) {
+  if (document.body.classList.contains('tier-legendary')) return window.selectTheme(id);
+  if (e) e.preventDefault(); // keep the radio on the theme in use
+  if (window.openThemePreview) window.openThemePreview(id);
+};
 function addPickerTiles() {
   const grid = document.querySelector('#themes-overlay .themes-grid');
   if (!grid || grid.querySelector('#theme-opt-arcane')) return;
-  const tile = (t, art) => {
+  const tile = (t, art, own) => {
     const lab = el('label', 'theme-option');
     lab.id = 'theme-opt-' + t.id;
-    lab.setAttribute('onclick', "selectTheme('" + t.id + "')");
-    lab.innerHTML = '<input type="radio" name="sk-theme-choice" value="' + t.id + '" style="display:none;"><div class="theme-preview ' + art + '"></div><div class="theme-option-name">' + t.name + '</div>';
+    lab.setAttribute('onclick', own ? "skPickLegendaryTheme('" + t.id + "', event)" : "selectTheme('" + t.id + "')");
+    lab.innerHTML = '<input type="radio" name="sk-theme-choice" value="' + t.id + '" style="display:none;"><div class="theme-preview ' + art + '"></div><div class="theme-option-name">' + t.name + '</div>' + (own ? LOCK : '');
     grid.append(lab);
   };
   COLORS.forEach(t => tile(t, 'ct-' + t.id));
   grid.append(el('div', 'themes-label', 'Legendary'));
-  THEMES.forEach(t => tile(t, 'preview-' + t.id));
+  THEMES.forEach(t => tile(t, 'preview-' + t.id, true));
   // mark the saved one as selected if the menu was drawn before us
   try {
     const cur = localStorage.getItem('sk_named_theme');
