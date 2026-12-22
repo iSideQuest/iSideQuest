@@ -186,6 +186,30 @@ function sortGames(list, key, L) {
 function rankOf(g) { const L = currentList(); if (L && L.ranked && sd && sd.active) return sd.order.indexOf(g.id) + 1; return L && L.ranked ? L.games.indexOf(g.id) + 1 : 0; }
 
 function games() { return collectionState.games || []; }
+
+// ── Free SideKick accounts (v583): 10 games, designed covers, Favorites. Photos, Top 10,
+// lists and presets are Legendary, and are left out of the screens rather than shown locked.
+const legendary = () => !window.skIsLegendary || window.skIsLegendary();
+const limit = () => (window.skCollectionLimit ? window.skCollectionLimit() : Infinity);
+const shelfFull = () => games().length >= limit();
+const myLists = () => (legendary() ? listsState.lists : listsState.lists.filter(l => l.kind === 'fav'));
+// "7 of 10 games" while there is a limit; more than the limit (once Legendary) is just a number
+function countLabel(n) { return n <= limit() && limit() !== Infinity ? n + ' of ' + limit() + ' games' : n + (n === 1 ? ' game' : ' games'); }
+function showFull() {
+  if (!window.showAlert) return;
+  const n = games().length;
+  window.showAlert(n > limit()
+    ? 'All ' + n + ' of your games stay on your shelf. A SideKick account can’t add new ones past ' + limit() + '. Legendary accounts have no limit.'
+    : 'A SideKick account holds ' + limit() + ' games. Remove one to make room for another. Legendary accounts have no limit.', { title: 'Your Shelf Is Full', ok: 'Got it', icon: 'info' });
+}
+// Every new game goes through here. False: the shelf is full, and the player has been told.
+async function saveNew(game, photo) {
+  if (shelfFull()) { showFull(); return false; }
+  const err = await saveCollectionRecord(game, photo || '');
+  if (err && err.full) { showFull(); return false; }
+  if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
+  return true;
+}
 function filtered() {
   const all = games();
   if (st.view === 'shelf') {
@@ -434,7 +458,7 @@ function render() {
       + '<button class="lib-icon" data-act="search-close" aria-label="Close search">' + ICON.close + '</button>';
   } else {
     const n = L ? list.length : all.length;
-    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : 'My Collection') + '</h1><span>' + n + (n === 1 ? ' game' : ' games') + (shelf && canArrange() ? ' · hold to move' : L && L.public ? ' · on profile' : L && L.ranked ? ' · ranked' : '') + '</span></div>';
+    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : 'My Collection') + '</h1><span>' + (L ? n + (n === 1 ? ' game' : ' games') : countLabel(n)) + (shelf && canArrange() ? ' · hold to move' : L && L.public ? ' · on profile' : L && L.ranked ? ' · ranked' : '') + '</span></div>';
     if (!shelf) h += '<button class="lib-icon" data-act="search" aria-label="Search your games">' + ICON.search + '</button>';
     if (L) h += '<button class="lib-icon" data-act="list-open" aria-label="' + esc(L.name) + ' settings">' + ICON.list + '</button>';
     h += '<button class="lib-icon lib-icon-accent" data-act="add" aria-label="Add a game">' + ICON.plus + '</button>';
@@ -466,8 +490,8 @@ function render() {
   } else {
     h += '<div class="lib-listbar"><div class="lib-listchips" role="tablist" aria-label="Lists">'
       + listChip('all', 'All games', all.length, false)
-      + listsState.lists.map(l => listChip(l.id, l.name, l.games.filter(id => all.some(g => g.id === id)).length, l.kind === 'fav')).join('')
-      + '<button class="lib-listchip lib-listchip-new" data-act="new-list">' + ICON.plus + 'New list</button><span class="lib-listchips-end"></span></div>'
+      + myLists().map(l => listChip(l.id, l.name, l.games.filter(id => all.some(g => g.id === id)).length, l.kind === 'fav')).join('')
+      + (legendary() ? '<button class="lib-listchip lib-listchip-new" data-act="new-list">' + ICON.plus + 'New list</button>' : '') + '<span class="lib-listchips-end"></span></div>'
       + '<button class="lib-icon lib-icon-small" data-act="sort" aria-label="Sort: ' + esc(sortLabel(true)) + '">' + ICON.sort + '</button></div>';
   }
   h += '<div class="lib-pager" id="lib-pager"></div><div class="lib-dots" id="lib-dots"></div>';
@@ -606,6 +630,7 @@ function presetsFor(g) {
   });
 }
 function presetsHTML(g) {
+  if (!legendary()) return '';
   const list = presetsFor(g);
   if (!list.length) return '<button class="lib-lists-card lib-preset-new" data-act="preset-new"><span class="lib-lists-icon">' + ICON.bolt + '</span><span class="lib-lists-text"><strong>Create preset room</strong><span>Then host ' + esc(g.name) + ' in one tap</span></span>' + ICON.chevron + '</button>';
   const DIR = { cw: 'Left', ccw: 'Right', both: 'Both ways' }, FEAT = { nudge: 'Nudge', awards: 'Awards', vp: 'Victory Points' };
@@ -635,7 +660,7 @@ function renderGame() {
   h += '<button class="lib-primary lib-play-btn" data-act="play-tonight">' + ICON.play + 'Play this tonight</button>';
   h += presetsHTML(g);
   const inLists = listsWith(g.id).filter(l => l.kind !== 'fav');
-  h += '<button class="lib-lists-card" data-act="save-sheet"><span class="lib-lists-icon">' + ICON.list + '</span><span class="lib-lists-text"><strong>' + (inLists.length ? 'In ' + inLists.map(l => esc(l.name)).join(', ') : 'Save to a list') + '</strong><span>' + (inLists.length ? 'Tap to change' : 'Top 10, or lists you make') + '</span></span>' + ICON.plus + '</button>';
+  if (legendary()) h += '<button class="lib-lists-card" data-act="save-sheet"><span class="lib-lists-icon">' + ICON.list + '</span><span class="lib-lists-text"><strong>' + (inLists.length ? 'In ' + inLists.map(l => esc(l.name)).join(', ') : 'Save to a list') + '</strong><span>' + (inLists.length ? 'Tap to change' : 'Top 10, or lists you make') + '</span></span>' + ICON.plus + '</button>';
   h += '<div class="lib-stats">'
     + '<div><span>Players</span><strong>' + esc(playersLabel(g).replace('p', '') || '–') + '</strong></div>'
     + '<div><span>Time</span><strong>' + esc(timeLabel(g) || '–') + '</strong></div>'
@@ -690,10 +715,11 @@ function renderAdd() {
       + '<div class="lib-added-bar" id="lib-add-bar" hidden></div>';
   } else if (a.step === 'confirm') {
     const d = a.draft;
+    if (!legendary()) a.coverMode = 'designed';
     h += '<div class="lib-add"><div class="lib-center">' + (a.coverMode === 'photo'
       ? '<button class="lib-photo-drop" data-act="add-photo">' + ICON.camera + '<span>You can add a photo of your box right after adding</span></button>'
       : coverHTML(d, { big: true })) + '</div>'
-      + '<div class="lib-seg"><button class="' + (a.coverMode === 'photo' ? '' : 'on') + '" data-act="add-cover" data-v="designed">Designed cover</button><button class="' + (a.coverMode === 'photo' ? 'on' : '') + '" data-act="add-cover" data-v="photo">My photo</button></div>';
+      + (legendary() ? '<div class="lib-seg"><button class="' + (a.coverMode === 'photo' ? '' : 'on') + '" data-act="add-cover" data-v="designed">Designed cover</button><button class="' + (a.coverMode === 'photo' ? 'on' : '') + '" data-act="add-cover" data-v="photo">My photo</button></div>' : '');
     if (a.coverMode !== 'photo') h += '<div class="lib-swatches-center">' + COVER_COLORS.slice(0, 6).map(([c, l]) => '<button class="lib-swatch' + (coverColor(d) === c ? ' on' : '') + '" style="background:' + c + '" data-act="add-color" data-v="' + c + '" aria-label="' + l + '"></button>').join('') + '</div>';
     h += '<div class="lib-stats"><div><span>Players</span><strong>' + esc(playersLabel(d).replace('p', '') || '–') + '</strong></div><div><span>Time</span><strong>' + esc(timeLabel(d) || '–') + '</strong></div><div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(d)] || '–') + '</strong></div></div>'
       + (unsure
@@ -704,7 +730,7 @@ function renderAdd() {
   } else {
     const d = a.draft;
     h += '<div class="lib-add lib-done"><div class="lib-land">' + coverHTML(d, { big: true }) + '<span class="lib-badge">' + ICON.check + '</span></div>'
-      + '<strong class="lib-done-title">' + esc(d.name) + ' is on your shelf</strong><span class="lib-note">That makes ' + games().length + (games().length === 1 ? ' game' : ' games') + ' in your collection.</span><div class="lib-grow"></div>'
+      + '<strong class="lib-done-title">' + esc(d.name) + ' is on your shelf</strong><span class="lib-note">That makes ' + countLabel(games().length) + ' in your collection.</span><div class="lib-grow"></div>'
       + '<div class="lib-two"><button class="lib-secondary" data-act="add-again">Add another</button><button class="lib-primary" data-act="add-shelf">See my shelf</button></div></div>';
   }
   return h + '</div>';
@@ -762,12 +788,12 @@ function renderAddBar() {
   if (a.step === 'stack') {
     const checks = (a.stackItems || []).filter(x => x.kind === 'check').length;
     bar.hidden = false;
-    bar.innerHTML = '<span class="lib-added-text">' + (n || checks ? [n ? n + (n === 1 ? ' game' : ' games') + ' added' : '', checks ? checks + ' to check' : ''].filter(Boolean).join(' · ') : 'Scan a box to add it') + '</span>'
+    bar.innerHTML = '<span class="lib-added-text">' + (n || checks ? [n ? n + (n === 1 ? ' game' : ' games') + ' added' + (limit() === Infinity ? '' : ' (' + games().length + ' of ' + limit() + ')') : '', checks ? checks + ' to check' : ''].filter(Boolean).join(' · ') : 'Scan a box to add it') + '</span>'
       + (n ? '<button class="lib-link" data-act="add-undo">Undo</button>' : '') + '<button class="lib-added-done" data-act="stack-done">Done</button>';
     return;
   }
   bar.hidden = !n;
-  bar.innerHTML = n ? '<span class="lib-added-text" role="status">' + n + (n === 1 ? ' game' : ' games') + ' added to your shelf</span>'
+  bar.innerHTML = n ? '<span class="lib-added-text" role="status">' + n + (n === 1 ? ' game' : ' games') + ' added' + (limit() === Infinity ? ' to your shelf' : ' · ' + games().length + ' of ' + limit()) + '</span>'
     + '<button class="lib-link" data-act="add-undo">Undo</button><button class="lib-added-done" data-act="add-done">Done</button>' : '';
 }
 
@@ -878,10 +904,12 @@ async function stackScanned(code) {
     } else if (ownedByName) { // another printing of a game you own: keep this barcode on it too
       await addCodeTo(ownedByName, code);
       item = { code, kind: 'owned', name: ownedByName.name, extra: true };
+    } else if (match && shelfFull()) { // no room: say so on its row (undoing a game lets it be scanned again)
+      item = { code, kind: 'full', name: match.name, draft: draftFromDb(match) };
+      if (!a.toldFull) { a.toldFull = true; showFull(); }
     } else if (match) {
       const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: 'designed' }, draftFromDb(match), { upc: code });
-      const err = await saveCollectionRecord(game, '');
-      if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
+      if (!(await saveNew(game))) return;
       if (st.add !== a) return;
       a.added = (a.added || []).concat([{ id: game.id, dbId: String(match.id) }]);
       markCommunityAdd(match.id);
@@ -890,7 +918,7 @@ async function stackScanned(code) {
   }
   if (st.add !== a) return;
   a.stackItems.unshift(item);
-  setStackStatus(item.kind === 'added' ? 'Added ' + item.name + '. Next box!' : item.kind === 'owned' ? item.name + ' is already on your shelf.' : item.kind === 'check' ? 'Is it ' + item.name + '? Tap Yes or No below.' : 'New barcode. You can name it when you tap Done.', item.kind === 'added' ? 'ok' : item.kind === 'check' ? 'warn' : '');
+  setStackStatus(item.kind === 'added' ? 'Added ' + item.name + '. Next box!' : item.kind === 'owned' ? item.name + ' is already on your shelf.' : item.kind === 'full' ? 'No room for ' + item.name + '. Your shelf is full.' : item.kind === 'check' ? 'Is it ' + item.name + '? Tap Yes or No below.' : 'New barcode. You can name it when you tap Done.', item.kind === 'added' ? 'ok' : item.kind === 'check' || item.kind === 'full' ? 'warn' : '');
   renderStackList(); renderAddBar();
 }
 function renderStackList() {
@@ -906,7 +934,7 @@ function renderStackList() {
         + '<button class="lib-yesno lib-yes" data-act="stack-yes" data-v="' + esc(it.code) + '" aria-label="Yes, it is ' + esc(it.name) + '">Yes</button>'
         + '<button class="lib-yesno" data-act="stack-no" data-v="' + esc(it.code) + '" aria-label="No, it is not ' + esc(it.name) + '">No</button></div>';
     }
-    const sub = it.kind === 'added' ? 'Added to your shelf' : it.kind === 'undone' ? 'Taken off again' : it.kind === 'owned' ? (it.extra ? 'On your shelf · this barcode saved too' : 'Already on your shelf') : 'Name it when you tap Done';
+    const sub = it.kind === 'added' ? 'Added to your shelf' : it.kind === 'undone' ? 'Taken off again' : it.kind === 'full' ? 'Not added · your shelf is full' : it.kind === 'owned' ? (it.extra ? 'On your shelf · this barcode saved too' : 'Already on your shelf') : 'Name it when you tap Done';
     const right = it.kind === 'added' ? '<button class="lib-quick on" data-act="stack-undo" data-v="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' added. Tap to undo">' + ICON.check + '</button>' : '';
     return '<div class="lib-result-wrap"><div class="lib-result lib-stack-row' + (right ? ' lib-result-quick' : '') + (it.kind === 'undone' ? ' lib-stack-off' : '') + '">' + cover
       + '<span class="lib-result-text"><strong>' + esc(it.kind === 'new' ? 'New barcode' : it.name || 'New barcode') + '</strong><span>' + esc(sub) + '</span></span></div>' + right + '</div>';
@@ -918,6 +946,9 @@ async function undoAdded(id) {
   a.added = (a.added || []).filter(x => x.id !== id);
   const it = (a.stackItems || []).find(x => x.id === id && x.kind === 'added');
   if (it) { it.kind = 'undone'; if (a.seen) delete a.seen[normCode(it.code)]; } // scanning it again adds it back
+  // Boxes there was no room for can be scanned again now
+  (a.stackItems || []).filter(x => x.kind === 'full').forEach(x => { if (a.seen) delete a.seen[normCode(x.code)]; });
+  if (a.stackItems) a.stackItems = a.stackItems.filter(x => x.kind !== 'full');
   await deleteCollectionRecord(id);
   await forgetGame(id);
   try { haptic(8); } catch {}
@@ -945,8 +976,7 @@ async function stackAnswer(code, yes) {
       Object.assign(it, { kind: 'owned', name: mine.name, extra: true });
     } else {
       const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: 'designed' }, it.draft, { upc: code });
-      const err = await saveCollectionRecord(game, '');
-      if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
+      if (!(await saveNew(game))) return;
       if (st.add !== a) return;
       a.added = (a.added || []).concat([{ id: game.id, dbId: it.dbId }]);
       Object.assign(it, { kind: 'added', id: game.id, draft: game });
@@ -1061,6 +1091,7 @@ function hookEditor() {
 // Loot Shelf kept its own list on this device. Bring those games into the
 // synced collection once (matching by name), leaving the old list untouched.
 async function migrateLootShelf() {
+  if (limit() !== Infinity) return; // old Loot Shelf games come over once the account has room for all of them
   try {
     if (localStorage.getItem('sk_loot_migrated') === '1') return;
     const loot = JSON.parse(localStorage.getItem('sk_loot_shelf') || '[]');
@@ -1096,7 +1127,7 @@ export async function openLibrary() {
   await migrateLootShelf();
   try { await loadLists(); } catch {}
   try { await loadTags(); } catch {}
-  if (st.list !== 'all' && !getList(st.list)) st.list = 'all';
+  if (st.list !== 'all' && !myLists().some(l => l.id === st.list)) st.list = 'all';
   render();
 }
 export function closeLibrary() {
@@ -1107,7 +1138,7 @@ export function closeLibrary() {
   document.body.classList.remove('lib-open');
   if (returnFocus && returnFocus.focus) try { returnFocus.focus(); } catch {}
 }
-function startAdd() { window._skPendingUPC = ''; st.add = { step: 'search', query: '', draft: null, coverMode: 'designed', added: [] }; render(); }
+function startAdd() { if (shelfFull()) { showFull(); return; } window._skPendingUPC = ''; st.add = { step: 'search', query: '', draft: null, coverMode: 'designed', added: [] }; render(); }
 // Put a scanned barcode on a game you own and teach it to SideKick
 async function attachBarcode(id, rawCode, dbId) {
   const code = String(rawCode || '').replace(/\D/g, '');
@@ -1221,6 +1252,7 @@ function onRatingKey(e) {
 
 // ── Editor: add by hand, edit a game, change its photo ──
 function openEditor(id, opts) {
+  if (!id && shelfFull()) { showFull(); return; }
   const g = id ? games().find(x => x.id === id) : null;
   const draft = g ? JSON.parse(JSON.stringify(g)) : { name: '', minPlayers: 2, maxPlayers: 4, playTime: '', notes: '', categories: [], mechanics: [], rating: 0 };
   if (!draft.coverMode) draft.coverMode = draft.photo ? 'photo' : 'designed';
@@ -1242,7 +1274,9 @@ function stepperHTML(label, key, value) {
 }
 function renderEditor() {
   const e = st.edit, d = e.draft, isNew = !e.id;
-  const photo = d.coverMode === 'photo';
+  // A free account can't add photos, but one added while Legendary stays and can be adjusted or removed
+  const photos = legendary() || !!d.photo;
+  const photo = photos && d.coverMode === 'photo';
   const chip = (on, act, v, label) => '<button class="lib-pill lib-pill-wide' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>';
   let h = '<div class="lib-screen lib-slide">';
   h += '<header class="lib-head"><button class="lib-icon" data-act="ed-cancel" aria-label="Cancel">' + ICON.close + '</button>'
@@ -1252,17 +1286,17 @@ function renderEditor() {
     + '<div class="lib-edit-name"><label for="ed-name">Name</label><input id="ed-name" type="text" autocomplete="off" placeholder="Game name" value="' + esc(d.name) + '">'
     + '<span class="lib-error" id="ed-error" role="alert">' + esc(e.error) + '</span>'
     + '<span class="lib-label">Your rating</span>' + ratingHTML(starsOf(d), 'editor') + '</div></div>';
-  h += '<section class="lib-card"><div class="lib-seg">'
+  h += '<section class="lib-card">' + (!photos ? '<span class="lib-label">Cover</span>' : '<div class="lib-seg">'
     + '<button class="' + (photo ? '' : 'on') + '" data-act="ed-cover-mode" data-v="designed">Designed cover</button>'
-    + '<button class="' + (photo ? 'on' : '') + '" data-act="ed-cover-mode" data-v="photo">My photo</button></div>';
+    + '<button class="' + (photo ? 'on' : '') + '" data-act="ed-cover-mode" data-v="photo">My photo</button></div>');
   if (!photo) {
     h += '<div class="lib-swatch-row"><span>Color</span><div>' + COVER_COLORS.map(([c, l]) => '<button class="lib-swatch' + (coverColor(d) === c ? ' on' : '') + '" style="background:' + c + '" data-act="ed-color" data-v="' + c + '" aria-label="' + l + '"></button>').join('') + '</div></div>';
     h += '<div class="lib-swatch-row"><span>Pattern</span><div>' + Object.keys(COVER_PATTERNS).map(k => '<button class="lib-swatch lib-swatch-wide' + (coverPattern(d) === k ? ' on' : '') + '" style="background:' + COVER_PATTERNS[k] + ', ' + coverColor(d) + '" data-act="ed-pattern" data-v="' + k + '" aria-label="' + k + ' pattern"></button>').join('') + '</div></div>';
   } else {
-    h += '<div class="lib-photo-actions">'
+    h += (!legendary() ? '' : '<div class="lib-photo-actions">'
       + '<button class="lib-option" data-act="ed-photo" data-v="camera">' + ICON.camera + 'Camera</button>'
       + '<button class="lib-option" data-act="ed-photo" data-v="gallery">' + ICON.gallery + 'Gallery</button>'
-      + '<button class="lib-option" data-act="ed-photo" data-v="paste">' + ICON.paste + 'Paste</button></div>'
+      + '<button class="lib-option" data-act="ed-photo" data-v="paste">' + ICON.paste + 'Paste</button></div>')
       + (d.photo ? '<div class="lib-photo-links"><button class="lib-link" data-act="ed-photo-adjust">Adjust fit</button><button class="lib-link" data-act="ed-photo-remove">Remove photo</button></div>' : '<p class="lib-note lib-center-text">Take a photo of the box, or pick one you already have.</p>');
   }
   h += '</section>';
@@ -1579,6 +1613,7 @@ function keepEditorScroll(fn) {
 }
 async function saveEditor() {
   const e = st.edit, d = e.draft;
+  if (!e.id && shelfFull()) { showFull(); return; }
   d.name = String(d.name || '').trim();
   if (!d.name) {
     e.error = 'Give the game a name first.';
@@ -1610,8 +1645,11 @@ async function saveEditor() {
   }).catch(() => {});
   if (game.coverMode === 'photo' && !game.photo) game.coverMode = 'designed';
   if (!game.photo) delete game.photo;
-  const err = await saveCollectionRecord(game, game.photo || '');
-  if (err && window.showAlert) window.showAlert('Could not sync this game to your account. It is saved on this device only.');
+  if (!e.id) { if (!(await saveNew(game, game.photo))) return; }
+  else {
+    const err = await saveCollectionRecord(game, game.photo || '');
+    if (err && window.showAlert) window.showAlert('Could not sync this game to your account. It is saved on this device only.');
+  }
   try { haptic(20); } catch {}
   st.edit = null;
   if (!e.id) { st.add = { step: 'done', query: '', draft: game, coverMode: game.coverMode }; st.gameId = null; }
@@ -1852,8 +1890,7 @@ async function onClick(e) {
       if (!g || !st.add) return;
       t.disabled = true;
       const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: 'designed' }, draftFromDb(g));
-      const err = await saveCollectionRecord(game, '');
-      if (err && window.showAlert) window.showAlert('Could not sync ' + game.name + ' to your account. It is saved on this device only.');
+      if (!(await saveNew(game))) { t.disabled = false; return; }
       if (!st.add) return;
       st.add.added = (st.add.added || []).concat([{ id: game.id, dbId: String(g.id) }]);
       markCommunityAdd(g.id);
@@ -1937,6 +1974,7 @@ async function onClick(e) {
     case 'add-color': st.add.draft.coverColor = v; break;
     case 'add-photo': return;
     case 'add-save': {
+      if (shelfFull()) { showFull(); return; }
       const d = st.add.draft;
       const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: st.add.coverMode === 'photo' ? 'photo' : 'designed' }, d);
       if (st.add.upc) {
@@ -1946,8 +1984,7 @@ async function onClick(e) {
       }
       if (d.dbId) markCommunityAdd(d.dbId);
       window._skPendingUPC = '';
-      const err = await saveCollectionRecord(game, '');
-      if (err && window.showAlert) window.showAlert('Could not sync this game to your account. It is saved on this device only.');
+      if (!(await saveNew(game))) return;
       try { haptic(20); } catch {}
       if (st.add.coverMode === 'photo') { st.add = null; st.gameId = game.id; render(); openEditor(game.id, { coverMode: 'photo' }); return; }
       if (st.add.needs) {
@@ -2247,7 +2284,13 @@ document.addEventListener('click', e => {
   if (e.target.closest('#screen-create .sk-back, [onclick^="showCreateRoom"]')) clearPendingRoomGame();
 }, true);
 
-window.openLibrary = () => { if (window.skIsLegendary && !window.skIsLegendary()) return; setup(); return openLibrary(); }; // v578: the collection is Legendary
+window.openLibrary = () => { if (window.skTier && window.skTier() === 'guest') return; setup(); return openLibrary(); }; // needs an account (v583: any account)
+window.addEventListener('sk-tier-changed', e => {
+  if (!st.open) return;
+  if (e.detail && e.detail.tier === 'guest') { closeLibrary(); return; }
+  if (st.list !== 'all' && !myLists().some(l => l.id === st.list)) st.list = 'all';
+  if (!st.add && !st.edit) render(); // never throw away something being typed
+});
 window.closeLibrary = closeLibrary;
 
 // Play history (play-log.js): small covers in its lists, and refresh the game page when a play is saved.

@@ -143,3 +143,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 ## v582: Account Levels layout
 - account-levels.js: one search field (name or friend code), your friends, "All other accounts" (opens, 25 at a time), then "Everyone else: Starting level" (`tiers/default`). Rows show avatar, name, code and level.
 - All accounts = `friendCodeIndex` + `users/<uid>/preferredName|avatar|color`. New rules (publish in the Firebase console): Creators may read the whole `friendCodeIndex` and those three fields, nothing else in `users`. Loads up to 500 names, one account at a time; past that it needs a real index.
+
+## v583: free accounts get My Collection, up to 10 games
+- `FREE_GAMES` / `collectionLimit()` in tier.js (`window.skCollectionLimit`). library.js asks before every new game (`shelfFull`, `showFull`, `saveNew`); collection-store.js refuses an 11th as the last stop. More than 10 from an earlier Legendary time all stay; only adding stops.
+- Left out for free accounts: own photos (ones added while Legendary stay), Top 10 and custom lists, presets on the game page. Favorites, Find a Game, Display Shelf, tags, ratings and barcodes are in.
+- A free account keeps plays of games on its shelf (`onMyShelf` in play-log.js), besides plays with a Legendary player and rivalry games.
+- Full Shelf trophy, My Stats and the Profile card's "In collection" now count for every account.
+- The limit is in the app only; the database rules don't enforce it yet.

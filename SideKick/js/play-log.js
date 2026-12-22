@@ -60,13 +60,22 @@ export function loadPlays() {
   return job;
 }
 
-// v578: a free SideKick account keeps a game only when a Legendary player was in it,
-// or it counts in one of their rivalries (Legendary and Creator keep every game).
+// Is this play's game on my shelf?
+async function onMyShelf(game) {
+  if (!game) return false;
+  try { await ensureCollection(); } catch {}
+  const n = norm(game.name);
+  return (collectionState.games || []).some(g => (game.cid && g.id === game.cid) || (game.dbId && g.dbId && String(g.dbId) === String(game.dbId)) || (n && norm(g.name) === n));
+}
+window.skOnMyShelf = onMyShelf;
+// A free SideKick account keeps a play when the game is on its shelf (v583), a Legendary
+// player was in it, or it counts in one of their rivalries. Legendary and Creator keep all.
 async function mayKeep(play) {
   if (!currentUser || currentUser.isAnonymous || !window.skTier) return true;
   const t = window.skTier();
   if (t !== 'sidekick') return true;
   if (window.skCountsInRivalry && window.skCountsInRivalry(play)) return true;
+  if (await onMyShelf(play.game)) return true;
   const others = Object.values(play.players || {}).map(x => x && x.uid).filter(u => u && u !== currentUser.uid);
   try { return others.length ? await window.skAnyLegendary(others) : false; } catch { return false; }
 }
@@ -151,13 +160,14 @@ export function myPlayStats() {
   });
   return { played, decided, wins };
 }
+const hasShelf = () => !window.skTier || window.skTier() !== 'guest';
 function drawProfileStats() {
   const s = myPlayStats();
   const put = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   put('pstat-played', String(s.played));
   put('pstat-win', s.decided ? Math.round(s.wins / s.decided * 100) + '%' : '–');
-  // v578: free accounts have no collection, so their third number is friends
-  const leg = !window.skIsLegendary || window.skIsLegendary(), lab = document.getElementById('pstat-coll-label');
+  // Without an account there is no collection, so the third number is friends
+  const leg = hasShelf(), lab = document.getElementById('pstat-coll-label');
   if (lab) lab.textContent = leg ? 'In collection' : 'Friends';
   put('pstat-coll', String(leg ? (collectionState.games || []).length : (window.skFriendCount ? window.skFriendCount() : 0)));
 }
@@ -170,14 +180,14 @@ window.renderProfileStats = async function() {
   if (!show) return;
   // The collection in memory may belong to the account used before: count this account's games
   if (collectionIsCurrent()) drawProfileStats();
-  else { drawProfileStats(); const el = document.getElementById('pstat-coll'); if (el && (!window.skIsLegendary || window.skIsLegendary())) el.textContent = '–'; }
+  else { drawProfileStats(); const el = document.getElementById('pstat-coll'); if (el && hasShelf()) el.textContent = '–'; }
   try { await loadPlays(); } catch {}
   try { await ensureCollection(); } catch {}
   drawProfileStats();
 };
 window.addEventListener('sk-plays-changed', () => { if (document.getElementById('profile-stats') && !document.getElementById('profile-stats').hidden) drawProfileStats(); });
 window.addEventListener('sk-tier-changed', () => { if (document.getElementById('profile-stats')) drawProfileStats(); }); // v578: In collection ↔ Friends
-setInterval(() => { const l = document.getElementById('pstat-coll-label'), leg = !window.skIsLegendary || window.skIsLegendary(); if (l && (l.textContent === 'Friends') === leg) drawProfileStats(); }, 2000);
+setInterval(() => { const l = document.getElementById('pstat-coll-label'), leg = hasShelf(); if (l && (l.textContent === 'Friends') === leg) drawProfileStats(); }, 2000);
 
 // Your own name as you set it in your profile (older plays saved "You")
 function myDisplayName() { try { return (getSavedName() || myName || '').trim() || 'Me'; } catch { return myName || 'Me'; } }
@@ -435,7 +445,7 @@ function showSavedNote(res) {
   if (box) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>';
 }
 
-const NOT_KEPT = '<p class="pl-saved pl-notkept">Not saved to your history<span>Free accounts keep games with a Legendary player in them, and rivalry games.</span></p>';
+const NOT_KEPT = '<p class="pl-saved pl-notkept">Not saved to your history<span>SideKick accounts keep plays of the games on their shelf, games with a Legendary player in them, and rivalry games.</span></p>';
 function showNotKeptNote() {
   const box = document.getElementById('pl-gameover');
   if (box && !box.querySelector('.pl-notkept')) box.innerHTML = NOT_KEPT;

@@ -98,6 +98,8 @@ export async function saveCollectionRecord(game, photoDataUrl) {
   // Never save into another account's list after switching accounts
   if (collectionState.uid !== undefined && collectionState.uid !== currentUid()) await loadCollection();
   const index = collectionState.games.findIndex(item => item.id === game.id);
+  // v583: a free account's shelf has a limit (tier.js). library.js asks first and explains it.
+  if (index === -1 && window.skCollectionLimit && collectionState.games.length >= window.skCollectionLimit()) return Object.assign(new Error('Shelf is full'), { full: true });
   if (index === -1) collectionState.games.push(game);
   else collectionState.games[index] = game;
   saveCollectionLocal(collectionState.games);

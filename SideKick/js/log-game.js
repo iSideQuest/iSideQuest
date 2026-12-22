@@ -70,7 +70,7 @@ function lastPlayPeople() {
 }
 
 // ── Games ────────────────────────────────────────────
-const games = () => ((!window.skIsLegendary || window.skIsLegendary()) ? collectionState.games || [] : []); // v578: free accounts have no collection
+const games = () => collectionState.games || [];
 const gameKind = g => ((g && g.categories) || []).includes('coop') ? 'coop' : 'versus';
 function gameRef(g) { return { name: String(g.name || '').slice(0, 80), cid: g.id || null, dbId: g.dbId || null, kind: gameKind(g) }; }
 function recentGames() {
@@ -459,12 +459,13 @@ function buildRival(d, r) {
 }
 async function save(play) {
   if (st.busy) return;
-  // v578: a free account keeps a game only with a Legendary player in it, or as a rivalry game
+  // A free account keeps a play of a game on its shelf (v583), with a Legendary player in it, or as a rivalry game
   if (window.skTier && window.skTier() === 'sidekick' && !(window.skCountsInRivalry && window.skCountsInRivalry(play))) {
     const others = Object.values(play.players || {}).map(x => x && x.uid).filter(u => u && u !== myUid());
     let ok = false;
-    try { ok = others.length ? await window.skAnyLegendary(others) : false; } catch {}
-    if (!ok) { if (window.showAlert) window.showAlert('Free accounts save games played with a Legendary player, and rivalry games. Add the Legendary friend who played, or log it as a Rivalry game.', { title: 'Can’t Save This One', ok: 'Got it', icon: 'info' }); return; }
+    try { ok = !!(window.skOnMyShelf && await window.skOnMyShelf(play.game)); } catch {}
+    if (!ok) try { ok = others.length ? await window.skAnyLegendary(others) : false; } catch {}
+    if (!ok) { if (window.showAlert) window.showAlert('SideKick accounts keep plays of the games on their shelf, games with a Legendary player in them, and rivalry games. Add this game to My Collection first, then log it.', { title: 'Can’t Save This One', ok: 'Got it', icon: 'info' }); return; }
   }
   st.busy = true;
   // Rivalry scores now and after, worked out here (rivalries.js adds the game to each one)

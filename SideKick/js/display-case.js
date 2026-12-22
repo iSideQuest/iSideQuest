@@ -45,7 +45,7 @@ const TROPHIES = [
   { id: 'shelf',        art: 'boxes',  name: 'Full Shelf',   how: 'Add games to My Collection',     milestone: true, unit: ['game', 'games'], steps: [5, 10, 25, 50], said: n => plural(n, 'game on your shelf', 'games on your shelf') },
 ];
 const byId = id => TROPHIES.find(t => t.id === id);
-const trophyList = () => TROPHIES.filter(t => t.id !== 'shelf' || !window.skIsLegendary || window.skIsLegendary()); // v578: no Full Shelf without a collection
+const trophyList = () => TROPHIES.filter(t => t.id !== 'shelf' || !window.skTier || window.skTier() !== 'guest'); // no Full Shelf without a collection
 const LEVELS = ['lock', 'bronze', 'silver', 'gold', 'crystal'];
 const START_ORDER = ['most-time', 'played', 'wins', 'least-nudged', 'shelf', 'most-vp', 'most-nudged', 'most-sent', 'least-time'];
 const levelOf = (t, n) => t.steps.filter(s => n >= s).length;

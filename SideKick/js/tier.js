@@ -25,6 +25,11 @@ export function tier() {
 }
 export const isLegendary = () => tier() === 'legendary' || tier() === 'creator';
 export const hasAccount = () => tier() !== 'guest';
+// v583: every account has My Collection; a free one holds this many games. Someone who had
+// more (they were Legendary) keeps them all and just can't add. Checked in library.js, with
+// collection-store.js as the last stop.
+export const FREE_GAMES = 10;
+export const collectionLimit = () => (tier() === 'sidekick' ? FREE_GAMES : Infinity);
 
 function apply() {
   const t = tier(), b = document.body;
@@ -82,5 +87,6 @@ export function setDefaultTier(level) { return set(ref(db, 'tiers/default'), goo
 export const defaultTier = () => st.def;
 
 window.skTier = tier;
+window.skCollectionLimit = collectionLimit;
 window.skIsLegendary = isLegendary;
 window.skAnyLegendary = anyLegendary;
