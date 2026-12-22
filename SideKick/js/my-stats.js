@@ -118,7 +118,7 @@ function view() {
     + '<div class="ms-title"><h1><span>My </span><b>Stats</b></h1><span>' + (s.played ? 'From ' + plural(s.played, 'game') + ' you played' : 'Your games, in numbers') + '</span></div>'
     + '<button type="button" class="fr-icon fr-icon-accent" data-act="log" aria-label="Log a Game">' + I.plus + '</button></header><div class="fr-scroll ms-scroll">';
   if (!s.played) {
-    h += '<div class="ms-empty"><h2>No games yet</h2><p>Play a game in a room, or log one you played at the table. Your wins, streaks and favorite games show up here.</p><button type="button" class="fr-primary" data-act="log">Log a Game</button></div>';
+    h += '<div class="ms-empty"><h2>No games yet</h2><p>' + (window.skTier && window.skTier() === 'sidekick' ? 'Free accounts keep games with a Legendary player in them, and rivalry games. Once you’ve played one, your wins, streaks and favorite games show up here.' : 'Play a game in a room, or log one you played at the table. Your wins, streaks and favorite games show up here.') + '</p><button type="button" class="fr-primary" data-act="log">Log a Game</button></div>';
     if (s.coll && (!window.skIsLegendary || window.skIsLegendary())) h += section('My Collection', '<div class="ms-grid">' + tile(s.coll, 'In collection') + tile('0%', 'Played at least once') + '</div>');
     return h + '</div>';
   }

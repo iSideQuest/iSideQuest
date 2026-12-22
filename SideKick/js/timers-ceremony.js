@@ -5,13 +5,14 @@ import { playBuzzerSound, releaseWakeLock, resetOrientation } from './sound.js?v
 import { get, ref, remove, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { updateFeaturesSummary } from './room-settings.js';
 import { speakText, startFireworks, stopFireworks } from './effects.js';
+import { avatarHTML } from './avatars-profile.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { cleanupListeners } from './scrollbars.js';
 import { drawTimes } from './turn-tracker.js';
 import { gameOverRoomGone, resetGameOver } from './game-over.js';
 import { runVPCeremonyAsHost } from './victory-points.js';
 import { finishUnrecorded, startUpdates } from './play-log.js';
-import { ceremonyAborted, clearSession, currentUser, db, featureAwardsEnabled, featureNudgeEnabled, featureRoundsEnabled, featureTimersEnabled, featureVPEnabled, isHost, lastActivePlayerId, localPlayers, myId, roomCode, serverNow, set_ceremonyAborted, set_featureAwardsEnabled, set_featureNudgeEnabled, set_featureTimersEnabled, set_lastActivePlayerId, set_myId, set_roomCode, showScreen, timerCfg } from './main.js';
+import { ceremonyAborted, clearSession, currentUser, db, esc, featureAwardsEnabled, featureNudgeEnabled, featureRoundsEnabled, featureTimersEnabled, featureVPEnabled, isHost, lastActivePlayerId, localPlayers, myId, roomCode, serverNow, set_ceremonyAborted, set_featureAwardsEnabled, set_featureNudgeEnabled, set_featureTimersEnabled, set_lastActivePlayerId, set_myId, set_roomCode, showScreen, timerCfg } from './main.js';
 
 // Timer runtime state (all in seconds)
 export let timerTurn = 0;       // current turn elapsed
@@ -243,8 +244,10 @@ export async function runCeremonyAsHost() {
     const byMostNudged = players
       .map(p => ({ ...p, total: nudgeTotals[p.id] || 0 }))
       .sort((a, b) => b.total - a.total);
+    // v579: nobody was nudged, so there is no most or least nudged player
+    const anyNudges = byMostNudged.some(p => p.total > 0);
 
-    if (byMostNudged.length > 0) {
+    if (anyNudges) {
       const winner = byMostNudged[0];
       awards.push({
         key: 'most-nudged',
@@ -257,7 +260,7 @@ export async function runCeremonyAsHost() {
 
     // Award: Least Nudged (fewest received — zero qualifies)
     const byLeastNudged = [...byMostNudged].reverse();
-    if (byLeastNudged.length > 0) {
+    if (anyNudges) {
       const winner = byLeastNudged[0];
       awards.push({
         key: 'least-nudged',
@@ -368,9 +371,13 @@ async function presentAward(award) {
   await sleepAbortable(4500);
   if (ceremonyAborted) return;
 
+  // The winner's phone goes off alone, then everyone sees who it was (v580)
   await update(ref(db, `rooms/${roomCode}`), { ceremonyStep: 'reveal' });
+  await sleepAbortable(SOLO_MS);
+  if (ceremonyAborted) return;
+  await update(ref(db, `rooms/${roomCode}`), { ceremonyStep: 'reveal-all' });
   speakText(award.winner.name);
-  await sleepAbortable(5000);
+  await sleepAbortable(3500);
   if (ceremonyAborted) return;
 
   await update(ref(db, `rooms/${roomCode}`), { ceremonyStep: 'standby', ceremonyAward: null });
@@ -394,16 +401,62 @@ export function handleCeremonyState(room) {
     return;
   }
 
+  if (step === 'reveal-all' && award) {
+    if (winnerShowsHere(room, award.winnerId)) {
+      // Already going off: leave the confetti alone. A phone that just reopened starts it.
+      if (document.getElementById('awards-reveal').classList.contains('show')) return;
+      hideAllAwardOverlays();
+      showWinnerReveal(award, room);
+      return;
+    }
+    const art = window.trophyForReveal ? window.trophyForReveal(award, false, true) : null;
+    showWinnerToEveryone(room, { id: award.winnerId, name: award.winnerName, color: award.winnerColor }, award.category, award.stat, art && art.svg);
+    return;
+  }
+
   if (step === 'reveal' && award) {
-    const isWinner = award.winnerId === myId;
     hideAllAwardOverlays();
 
-    if (isWinner) {
+    if (winnerShowsHere(room, award.winnerId)) {
       showWinnerReveal(award, room);
     } else {
       showStandby();
     }
   }
+}
+
+// How long the winner's phone is the only one lit
+export const SOLO_MS = 2200;
+
+// Every other phone, once the winner's has had its moment: face, name and what they won.
+// Uses #vp-reveal-spectator for Victory Points and for awards. No confetti, that stays
+// with the winner. Styles: .wv-* in css/game-over.css.
+export function showWinnerToEveryone(room, winner, label, stat, art) {
+  const el = document.getElementById('vp-reveal-spectator');
+  if (!el) return;
+  const key = label + '|' + winner.id;
+  // Room updates call this again while it is on screen: don't restart the animation
+  if (el.classList.contains('show') && el.dataset.key === key) return;
+  hideAllAwardOverlays();
+  el.dataset.key = key;
+  const p = (room && room.players && room.players[winner.id]) || {};
+  const color = [p.color, winner.color].find(c => /^#[0-9a-f]{3,8}$/i.test(c || '')) || '#7c5cbf';
+  el.style.setProperty('--ring', color);
+  const inner = el.querySelector('.vp-spec-inner');
+  inner.innerHTML = '<div class="wv-label">' + esc(label) + '</div>'
+    + '<div class="wv-face" aria-hidden="true">' + avatarHTML(esc(p.avatar || ''), 132) + (art ? '<span class="wv-art">' + art + '</span>' : '') + '</div>'
+    + '<div class="wv-name" role="status">' + esc(p.name || winner.name || 'Player') + '</div>'
+    + (stat ? '<div class="wv-stat">' + esc(stat) + '</div>' : '');
+  el.classList.add('show');
+}
+
+// The reveal lights up one phone: the winner's. A created player has no phone, so
+// theirs is the host's, the one they play on (v579; before, every phone stayed black).
+export function winnerShowsHere(room, winnerId) {
+  if (!winnerId) return false;
+  if (winnerId === myId) return true;
+  const p = room && room.players && room.players[winnerId];
+  return !!(isHost && p && p.standin);
 }
 
 export function hideAllAwardOverlays() {
@@ -452,8 +505,9 @@ export function hideAllAwardOverlays() {
 
 function showWinnerReveal(award, room) {
   let isNew = false;
+  const mine = award.winnerId === myId; // a created player's award is shown here but never saved to the host's account
   try {
-    const uid = currentUser?.uid || '';
+    const uid = mine ? currentUser?.uid || '' : '';
     if (uid) {
       const key = 'sk_awards_' + uid;
       const list = JSON.parse(localStorage.getItem(key) || '[]');
@@ -478,7 +532,7 @@ function showWinnerReveal(award, room) {
   document.getElementById('awards-category-label').textContent = award.category;
   // The drawn trophy and its level (display-case.js); the emoji if that isn't there
   const trophyEl = document.getElementById('awards-trophy');
-  const art = window.trophyForReveal ? window.trophyForReveal(award, isNew) : null;
+  const art = window.trophyForReveal ? window.trophyForReveal(award, isNew, !mine) : null;
   if (art) trophyEl.innerHTML = art.svg; else trophyEl.textContent = award.trophy;
   document.getElementById('awards-winner-name').textContent = award.winnerName;
   document.getElementById('awards-winner-name').style.color = award.winnerColor;
@@ -490,8 +544,8 @@ function showWinnerReveal(award, room) {
     lineEl.className = 'awards-trophy-line';
     document.getElementById('awards-winner-stat').after(lineEl);
   }
-  if (isNew || !art || !reveal.dataset.line || reveal.dataset.key !== award.key) reveal.dataset.line = art ? art.line : '';
-  reveal.dataset.key = award.key;
+  if (isNew || !art || !reveal.dataset.line || reveal.dataset.key !== award.key + award.winnerId) reveal.dataset.line = art ? art.line : '';
+  reveal.dataset.key = award.key + award.winnerId;
   lineEl.textContent = reveal.dataset.line;
   reveal.classList.add('show');
   startFireworks(award.winnerColor);

@@ -527,14 +527,16 @@ function showCard() {
 function hideCard() { clearTimeout(hideTimer); const c = document.getElementById('dc-card'); if (c) c.remove(); }
 
 // timers-ceremony.js: the winner's phone shows the award. isNew = it was just saved.
-window.trophyForReveal = function(award, isNew) {
+// other: a created player's award, shown on the host's phone. A free account's trophy only
+// counts once the game is kept, so until then it has no level or win count to show.
+window.trophyForReveal = function(award, isNew, other) {
   const t = byId(award && award.key);
   if (!t || !USE_DISPLAY_CASE) return null;
-  const n = myUid() ? winsOf(t, myAwards()).length : 1;
+  const n = myUid() && !other ? winsOf(t, myAwards()).length : 1;
   const up = isNew ? check(t.id, n - 1, n) : 0;
   return {
     svg: trophySVG(t.art, LEVELS[Math.max(1, levelOf(t, n))]),
-    line: !myUid() ? t.name : t.name + (up === 1 ? ' · new trophy' : up ? ' · now ' + LEVELS[up] : ' · ' + plural(n, 'win', 'wins')),
+    line: !myUid() || other || !n ? t.name : t.name + (up === 1 ? ' · new trophy' : up ? ' · now ' + LEVELS[up] : ' · ' + plural(n, 'win', 'wins')),
   };
 };
 window.addEventListener('sk-plays-changed', e => {

@@ -76,3 +76,37 @@ body.light-mode:not(.in-game) .hm-end strong, body.light-mode:not(.in-game) .hm-
 @media (max-width: 340px) { .hm-tile .skc-tool-text strong { font-size: 12.5px; } }
 /* Rooms are always dark, so Cozy's paper color doesn't exist there: keep the cards solid */
 body.in-game.theme-cozy .skc-card { background: #17161f !important; }
+
+/* ── Victory Points entry (v579): solid, centered, one row per created player ── */
+.vp-overlay { background: radial-gradient(110% 50% at 50% 0%, color-mix(in srgb, var(--accent, #7c5cbf) 30%, transparent), transparent 75%), #0a0a0f; padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom)); gap: 0.75rem; justify-content: flex-start; }
+/* Centered when there is room, and still scrolls from the top when there isn't */
+.vp-overlay::before, .vp-overlay::after { content: ''; flex: 1 1 0; }
+.vp-overlay > * { flex: none; }
+#vp-input-section { width: 100%; max-width: 22rem; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.vp-overlay .vp-dial-wrapper { margin: 0.5rem 0 1rem; }
+.vp-overlay :is(.vp-calc-toggle, .vp-calc-panel, .vp-submit-btn, #vp-back-btn, #vp-back-btn-waiting, .vp-begin-btn) { width: 100% !important; margin: 0 !important; box-sizing: border-box; }
+.vp-overlay :is(.vp-submit-btn, .vp-begin-btn) { min-height: 56px; border-radius: 28px; font-size: 17px; font-weight: 900; background: var(--accent, #7c5cbf); }
+.vp-overlay :is(.vp-calc-toggle, #vp-back-btn, #vp-back-btn-waiting) { min-height: 46px; border-radius: 23px !important; }
+#vp-standin-section, #vp-waiting-section { max-width: 22rem; margin-top: 0 !important; }
+.vp-row { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 8px 8px 10px; border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); }
+.vp-row-face { flex: none; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ring); background: color-mix(in srgb, var(--ring) 30%, #0a0a0f); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 20px; line-height: 1; }
+.vp-row-face img { width: 100% !important; height: 100% !important; }
+.vp-row-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; color: #f0eeff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vp-overlay .vp-row input { flex: none; width: 4.5rem; height: 42px; margin: 0; padding: 0 6px; box-sizing: border-box; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.2); background: #15151f; color: #fff; font-size: 18px; font-weight: 800; text-align: center; }
+.vp-overlay .vp-row input:focus { border-color: var(--accent-light, #a58be8); outline: none; }
+.vp-overlay .vp-row button { flex: none; width: auto; height: 42px; margin: 0; padding: 0 16px; border-radius: 21px; border: 0; background: var(--accent, #7c5cbf); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; }
+.vp-overlay.vp-typing { padding-bottom: calc(var(--vp-pad, 0px) + 16px); }
+.go-screen .pl-notkept { line-height: 1.4; }
+.pl-notkept span { display: block; font-size: 13px; font-weight: 600; opacity: 0.85; }
+
+/* ── The winner on everyone else's phone (v580) ── */
+.vp-reveal-spectator { background: radial-gradient(90% 60% at 50% 42%, color-mix(in srgb, var(--ring, #7c5cbf) 38%, transparent), transparent 75%), #07070c; }
+.vp-reveal-spectator .vp-spec-inner { gap: 14px; width: 100%; padding: 0 20px; box-sizing: border-box; }
+.wv-label { font-size: 15px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; color: #cfcbe4; }
+.wv-face { position: relative; width: 148px; height: 148px; box-sizing: border-box; border-radius: 50%; border: 5px solid var(--ring); background: color-mix(in srgb, var(--ring) 32%, #0a0a0f); display: flex; align-items: center; justify-content: center; font-size: 72px; line-height: 1; box-shadow: 0 0 60px color-mix(in srgb, var(--ring) 55%, transparent); }
+.wv-face > img { width: 100% !important; height: 100% !important; }
+.wv-art { position: absolute; right: -22px; bottom: -12px; width: 68px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.6)); }
+.wv-art svg { width: 100%; height: auto; display: block; overflow: visible; }
+.wv-name { max-width: 100%; font-size: clamp(32px, 11vw, 46px); font-weight: 900; letter-spacing: -0.03em; line-height: 1.08; text-align: center; color: #fff; overflow-wrap: anywhere; text-wrap: balance; }
+.wv-stat { font-size: 17px; font-weight: 700; color: #cfcbe4; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .vp-reveal-spectator .vp-spec-inner { animation: none; } }

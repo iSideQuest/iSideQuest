@@ -3,7 +3,7 @@
 import { get, ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
 import { avatarHTML } from './avatars-profile.js';
-import { hideAllAwardOverlays, renderTimers, runCeremonyAsHost, set_timerRound, showGameOver, sleepAbortable, timerRound } from './timers-ceremony.js';
+import { hideAllAwardOverlays, renderTimers, runCeremonyAsHost, set_timerRound, showGameOver, showWinnerToEveryone, sleepAbortable, SOLO_MS, timerRound, winnerShowsHere } from './timers-ceremony.js';
 import { isCustomKbEnabled } from './keyboard.js';
 import { speakText, startFireworksForCanvas, stopFireworks } from './effects.js';
 import { buildOrderedPlayers } from './lobby-render.js';
@@ -13,6 +13,52 @@ import { ceremonyAborted, currentRound, db, esc, featureAwardsEnabled, featureTi
 let vpSubmitted = false;
 
 let vpDialReady = false;
+
+// One created player's row on the host's phone: face, name, points, Set (v579)
+function standinRow(p, inputId, submit) {
+  const row = document.createElement('div');
+  row.className = 'vp-row';
+  row.style.setProperty('--ring', /^#[0-9a-f]{3,8}$/i.test(p.color || '') ? p.color : '#7c5cbf');
+  const name = esc(p.name || 'Player');
+  row.innerHTML = '<span class="vp-row-face" aria-hidden="true">' + avatarHTML(esc(p.avatar || ''), 34) + '</span>'
+    + '<span class="vp-row-name">' + name + '</span>'
+    + '<input id="' + inputId + p.id + '" data-pid="' + p.id + '" maxlength="4" placeholder="0" aria-label="Points for ' + name + '">'
+    // pointerdown: keep the field focused, so the number pad doesn't close and move the button mid-tap
+    + '<button type="button" onpointerdown="event.preventDefault()" onclick="' + submit + '(\'' + p.id + '\')">' + esc(t('vpSet')) + '</button>';
+  return row;
+}
+// While a created player's points are typed, keep that row above the number pad
+let vpTypingTimer = null;
+document.addEventListener('focusin', e => {
+  const box = document.getElementById('vp-overlay');
+  if (!box || !e.target.closest || !e.target.closest('#vp-standin-list')) return;
+  clearTimeout(vpTypingTimer);
+  const input = e.target;
+  setTimeout(() => {
+    if (document.activeElement !== input) return;
+    const pad = document.getElementById('overlay-kb');
+    const padH = pad && pad.style.display !== 'none' ? pad.offsetHeight : 0;
+    box.style.setProperty('--vp-pad', padH + 'px');
+    box.classList.add('vp-typing');
+    const over = input.getBoundingClientRect().bottom + 16 - (box.getBoundingClientRect().bottom - padH);
+    if (over > 0) box.scrollTop += over;
+  }, 80);
+});
+document.addEventListener('focusout', e => {
+  if (!e.target.closest || !e.target.closest('#vp-standin-list')) return;
+  clearTimeout(vpTypingTimer);
+  vpTypingTimer = setTimeout(() => {
+    const box = document.getElementById('vp-overlay'), a = document.activeElement;
+    if (box && !(a && a.closest && a.closest('#vp-standin-list'))) box.classList.remove('vp-typing');
+  }, 260);
+});
+// "Waiting for others" only while somebody is still missing
+function waitingMessage(ready) {
+  const msg = document.querySelector('#vp-waiting-section .vp-submitted-msg');
+  if (!msg) return;
+  const all = localPlayers.length > 0 && localPlayers.every(p => ready[p.id]);
+  msg.textContent = !all ? '✓ Score submitted! Waiting for others…' : isHost ? 'All the scores are in!' : 'All the scores are in! Waiting for the host…';
+}
 
 export function showVPEntryOverlay(room) {
   const overlay = document.getElementById('vp-overlay');
@@ -90,14 +136,7 @@ export function showVPEntryOverlay(room) {
       });
       siList.innerHTML = '';
       pending.forEach((p) => {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;align-items:center;gap:0.5rem;width:100%;';
-        row.innerHTML =
-          '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.85rem;font-weight:700;color:var(--text);">' +
-            esc(p.avatar || '👤') + ' ' + esc(p.name || '?') + '</span>' +
-          '<input id="vp-score-' + p.id + '" data-pid="' + p.id + '" maxlength="4" placeholder="0" style="width:4.5rem;padding:0.5rem 0.4rem;font-size:1rem;text-align:center;border-radius:0.5rem;border:1px solid var(--border);background:var(--surface);color:var(--text);box-sizing:border-box;">' +
-          '<button onclick="submitVPForStandin(\'' + p.id + '\')" style="padding:0.5rem 0.9rem;border-radius:0.5rem;border:1px solid var(--accent);background:rgba(124,92,191,0.25);color:var(--text);font-size:0.85rem;font-weight:800;cursor:pointer;">' + esc(t('vpSet')) + '</button>';
-        siList.appendChild(row);
+        siList.appendChild(standinRow(p, 'vp-score-', 'submitVPForStandin'));
       });
       siList.querySelectorAll('input').forEach((inp) => {
         if (stash[inp.dataset.pid] != null) inp.value = stash[inp.dataset.pid];
@@ -113,6 +152,8 @@ export function showVPEntryOverlay(room) {
     }
     siSection.style.display = pending.length ? 'flex' : 'none';
   }
+
+  waitingMessage(vpReady);
 
   // Host sees Begin button once all ready
   const beginBtn = document.getElementById('vp-begin-btn');
@@ -695,14 +736,7 @@ export function showRoundVPEntryOverlay(room) {
       });
       siList.innerHTML = '';
       pending.forEach((p) => {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;align-items:center;gap:0.5rem;width:100%;';
-        row.innerHTML =
-          '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.85rem;font-weight:700;color:var(--text);">' +
-            esc(p.avatar || '👤') + ' ' + esc(p.name || '?') + '</span>' +
-          '<input id="vp-round-score-' + p.id + '" data-pid="' + p.id + '" maxlength="4" placeholder="0" style="width:4.5rem;padding:0.5rem 0.4rem;font-size:1rem;text-align:center;border-radius:0.5rem;border:1px solid var(--border);background:var(--surface);color:var(--text);box-sizing:border-box;">' +
-          '<button onclick="submitRoundVPForStandin(\'' + p.id + '\')" style="padding:0.5rem 0.9rem;border-radius:0.5rem;border:1px solid var(--accent);background:rgba(124,92,191,0.25);color:var(--text);font-size:0.85rem;font-weight:800;cursor:pointer;">' + esc(t('vpSet')) + '</button>';
-        siList.appendChild(row);
+        siList.appendChild(standinRow(p, 'vp-round-score-', 'submitRoundVPForStandin'));
       });
       siList.querySelectorAll('input').forEach((inp) => {
         if (stash[inp.dataset.pid] != null) inp.value = stash[inp.dataset.pid];
@@ -719,6 +753,8 @@ export function showRoundVPEntryOverlay(room) {
     // Show if there are pending standin players
     siSection.style.display = pending.length ? 'flex' : 'none';
   }
+
+  waitingMessage(vpRoundReady);
 
   // Host sees "Next Round" or "Final Results" button once all ready
   const beginBtn = document.getElementById('vp-begin-btn');
@@ -875,9 +911,13 @@ export async function runVPCeremonyAsHost() {
   if (ceremonyAborted) return;
 
   // Phase 2: Reveal — show winner name + fireworks
+  // The winner's phone goes off alone, then everyone sees who it was (v580)
   await update(ref(db, `rooms/${roomCode}`), { vpCeremonyStep: 'reveal' });
+  await sleepAbortable(SOLO_MS);
+  if (ceremonyAborted) return;
+  await update(ref(db, `rooms/${roomCode}`), { vpCeremonyStep: 'reveal-all' });
   speakText('Player ' + (players.findIndex(p => p.id === winner.id) + 1) + '! ' + winner.name);
-  await sleepAbortable(5000);
+  await sleepAbortable(4000);
   if (ceremonyAborted) return;
 
   // Phase 3: Rankings board — stays until host closes
@@ -909,9 +949,21 @@ export function handleVPCeremonyState(room) {
     return;
   }
 
+  if (step === 'reveal-all' && winner) {
+    if (winnerShowsHere(room, winner.id)) {
+      if (document.getElementById('vp-reveal-winner').classList.contains('show')) return; // already going off
+      hideAllAwardOverlays();
+      showVPWinnerReveal(winner);
+      return;
+    }
+    const pts = Number((room.vpScores || {})[winner.id]) || 0;
+    showWinnerToEveryone(room, winner, 'The winner is', pts + (pts === 1 ? ' point' : ' points'));
+    return;
+  }
+
   if (step === 'reveal' && winner) {
     hideAllAwardOverlays();
-    if (winner.id === myId) {
+    if (winnerShowsHere(room, winner.id)) {
       showVPWinnerReveal(winner);
     } else {
       // Non-winners: black out whatever screen is currently active
@@ -963,6 +1015,9 @@ function showVPStandby(announcing) {
 
 function showVPWinnerReveal(winner) {
   const reveal = document.getElementById('vp-reveal-winner');
+  // A created player's win shows on the host's phone, so it can't say "you"
+  const flash = reveal.querySelector('.vp-win-flash');
+  if (flash) flash.textContent = winner.id === myId ? '🎉 YOU WIN! 🎉' : '🎉 WINNER! 🎉';
   const nameEl = document.getElementById('vp-win-name');
   const numEl = document.getElementById('vp-win-num');
   const idx = localPlayers.findIndex(p => p.id === winner.id);
@@ -987,19 +1042,6 @@ function showVPWinnerReveal(winner) {
   }
   reveal.classList.add('show');
   startFireworksForCanvas('vp-canvas-winner', winner.color, true);
-}
-
-function showVPSpectatorReveal(winner) {
-  const reveal = document.getElementById('vp-reveal-spectator');
-  const nameEl = document.getElementById('vp-spec-name');
-  const numEl = document.getElementById('vp-spec-num');
-  const idx = localPlayers.findIndex(p => p.id === winner.id);
-  if (nameEl) {
-    nameEl.textContent = winner.name;
-    nameEl.style.color = winner.color;
-  }
-  if (numEl) numEl.textContent = 'Player ' + (idx >= 0 ? idx + 1 : '?');
-  reveal.classList.add('show');
 }
 
 function showVPRankings(rankings) {

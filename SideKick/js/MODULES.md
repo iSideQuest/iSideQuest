@@ -123,3 +123,13 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Free SideKick: no My Collection (tile hidden, Library won't open, Log a Game shows no shelf, no Full Shelf trophy, no collection in My Stats), no presets, no Arcane/Retro/Cozy themes, no Legendary avatars or title, can't start rivalries or run campaigns, 3 characters, 50 friends (Legendary 100). Profile card's third number is Friends. Keeps a game (room or Log a Game) only when a Legendary player was in it or it counts in one of their rivalries (`mayKeep` in play-log.js; Log a Game says why when it can't save); the Display Case shows only awards from kept games.
 - No Account: Log a Game hidden on Home.
 - Themes: NEW badges removed.
+
+## v579: playtest fixes
+- Reveals (Victory Points and awards) light up one phone, the winner's. A created player's shows on the host's phone: `winnerShowsHere(room, winnerId)` in timers-ceremony.js. Their award is not saved to the host's account.
+- Most / Least Nudged are only given when somebody was nudged.
+- Points entry (`#vp-overlay`, styles at the end of css/game-over.css): solid background, full-width buttons, one `.vp-row` per created player (`standinRow` in victory-points.js), and the row being typed in stays above the number pad (`.vp-typing`, `--vp-pad`).
+- Game Over tells a free account when a game wasn't kept (`notKept` / `.pl-notkept` in play-log.js); My Stats says which games are kept. What is kept has not changed.
+- main.js: a QR join fills in the saved name, color and avatar once sign-in finishes; the host's phone reloads the room's settings when it resumes in the lobby.
+
+## v580: the winner's phone first, then everyone
+- Each reveal has two steps: `reveal` (only the winner's phone, `SOLO_MS` = 2.2 s) then `reveal-all` (every other phone shows the winner's face, name and points or award through `showWinnerToEveryone` in timers-ceremony.js; the winner's phone keeps its confetti). For `ceremonyStep` and `vpCeremonyStep`. The voice says the name at `reveal-all`.

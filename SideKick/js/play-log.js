@@ -70,11 +70,13 @@ async function mayKeep(play) {
   const others = Object.values(play.players || {}).map(x => x && x.uid).filter(u => u && u !== currentUser.uid);
   try { return others.length ? await window.skAnyLegendary(others) : false; } catch { return false; }
 }
+const notKept = new Set(); // plays a free account couldn't keep: Game Over says so (v579)
 async function storePlay(play) {
   if (!play || !play.id) return false;
   await loadPlays();
   if (plays.list.some(p => p.id === play.id)) return false;
-  if (!(await mayKeep(play))) return false;
+  if (!(await mayKeep(play))) { notKept.add(play.id); return false; }
+  notKept.delete(play.id);
   plays.list.push(play);
   writeLocal();
   if (db && currentUser) { try { await set(ref(db, playsPath(currentUser.uid, play.id)), play); } catch {} }
@@ -426,11 +428,17 @@ export function savePlayCopy(res) {
   if (!me && ps[myId]) me = myId;
   if (!me) return;
   const copy = Object.assign({}, res, { me });
-  storePlay(copy).then(added => { if (added) showSavedNote(res); });
+  storePlay(copy).then(added => { if (added) showSavedNote(res); else if (notKept.has(res.id)) showNotKeptNote(); });
 }
 function showSavedNote(res) {
   const box = document.getElementById('pl-gameover');
   if (box) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>';
+}
+
+const NOT_KEPT = '<p class="pl-saved pl-notkept">Not saved to your history<span>Free accounts keep games with a Legendary player in them, and rivalry games.</span></p>';
+function showNotKeptNote() {
+  const box = document.getElementById('pl-gameover');
+  if (box && !box.querySelector('.pl-notkept')) box.innerHTML = NOT_KEPT;
 }
 
 let askedFor = null;
@@ -445,7 +453,7 @@ export function onGameOver(room) {
   const vpw = !room.result && game ? vpWinners(room, players) : null;
   const ask = !!(isHost && game && !room.result && !(vpw && vpw.length));
   drawGameOver(room, players, ask);
-  if (room.result) { box.onclick = null; box._ask = null; if (plays.list.some(p => p && p.id === room.result.id)) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>'; else if (!box.querySelector('.pl-saved')) box.innerHTML = ''; return; } // v578: only once it's really kept
+  if (room.result) { box.onclick = null; box._ask = null; if (plays.list.some(p => p && p.id === room.result.id)) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>'; else if (notKept.has(room.result.id)) showNotKeptNote(); else if (!box.querySelector('.pl-saved')) box.innerHTML = ''; return; } // v578: only once it's really kept
   if (!ask) {
     box.innerHTML = '';
     if (isHost && vpw && vpw.length && askedFor !== room.startedAt) { askedFor = room.startedAt; writeResult(room, 'win', vpw); }

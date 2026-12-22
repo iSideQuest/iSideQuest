@@ -28,9 +28,9 @@ const KB_OVERLAY_IDS = ['collection-search', 'collection-db-input',
   'rng-min', 'rng-max', 'cd-min', 'cd-sec', 'picker-names',
   'picker-pick-count', 'picker-team-count', 'poison-hp-input',
   'app-dialog-input', 'timer-countdown-min', 'timer-countdown-sec'];
-const KB_DYNAMIC_PREFIXES = ['st-amt-', 'vp-score-'];
+const KB_DYNAMIC_PREFIXES = ['st-amt-', 'vp-score-', 'vp-round-score-'];
 const KB_NUM_IDS = ['join-code'];
-const KB_NUM_PREFIXES = ['vp-score-'];
+const KB_NUM_PREFIXES = ['vp-score-', 'vp-round-score-'];
 const CUSTOM_KB_KEY = 'sk_custom_kb';
 let kbShift = false;
 let kbSyms = false;

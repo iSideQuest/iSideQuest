@@ -757,6 +757,9 @@ function initFirebase(cfg) {
         startFriendRequestListener();
         startRoomInviteListener();
         startSessionEnforcement(user.uid);
+        // Came in by QR code: sign-in finishes after the Join screen opened, so fill in the
+        // saved name, color and avatar now, unless they already started choosing (v579)
+        if (autoJoinCode && joinStep === 1 && !myColor && !roomAvatarSelection && document.getElementById('screen-join')?.classList.contains('active')) window.showJoinRoom();
       } else {
         stopSessionEnforcement();
         clearAccountState();
@@ -950,6 +953,7 @@ window.resumeContinue = function() {
 
   if (room.status === 'lobby') {
     if (isHost) {
+      loadRoomSettings(room.features || {}); // turn direction and features live on this phone in the lobby; a reload lost them (v579)
       document.getElementById('display-code').textContent = roomCode;
       showScreen('lobby');
       generateLobbyQR();
