@@ -183,3 +183,6 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - library.js `render()` redraws; when the same screen is redrawn (`screenKey`) it keeps its scroll and skips the slide-in. Color and pattern taps only call `repaintCover`, no redraw.
 - "Looks right?" takes a photo before the game is added: the editor's Camera / Gallery / Paste and crop step work on `photoDraft()` (the editor's game, or the one being added). The photo is saved with the game in one save.
 - Text can't be selected anywhere except in fields. If something must be copied, give it a Copy button.
+
+## v591: cover styles while adding
+- "Looks right?" offers every cover color and pattern, for free and Legendary accounts (`colorSwatches` / `patternSwatches`, shared with the editor). The game page has one way into Edit: the button at the top right.

@@ -683,8 +683,6 @@ function renderGame() {
     + '<div><span>Time</span><strong>' + esc(timeLabel(g) || '–') + '</strong></div>'
     + '<div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(g)] || '–') + '</strong></div></div>';
   h += playHistoryHTML(g, st.playsAll);
-  h += '<button class="lib-lists-card" data-act="edit"><span class="lib-lists-icon">' + ICON.pencil + '</span><span class="lib-lists-text"><strong>Cover, barcode + details</strong><span>'
-    + esc([usesPhoto(g) ? 'Your photo' : 'Designed cover', codesOf(g).length > 1 ? codesOf(g).length + ' barcodes saved' : g.upc ? 'barcode saved' : 'no barcode yet'].join(' · ')) + '</span></span>' + ICON.chevron + '</button>';
   if (g.notes) h += '<section class="lib-card"><span class="lib-label">Your notes</span><p class="lib-notes">' + esc(g.notes) + '</p></section>';
   if (g.dbId || codesOf(g).length) h += '<button class="lib-report-link" data-act="report-open">Something wrong with this game or its barcode?</button>';
   h += '<button class="lib-danger" data-act="remove">Remove from my collection</button>';
@@ -737,7 +735,7 @@ function renderAdd() {
       ? '<button class="lib-photo-drop" data-act="ed-photo" data-v="camera">' + ICON.camera + '<span>Tap to take a photo of the box</span></button>'
       : coverHTML(d, { big: true })) + '</div>'
       + (legendary() ? '<div class="lib-seg"><button class="' + (a.coverMode === 'photo' ? '' : 'on') + '" data-act="add-cover" data-v="designed">Designed cover</button><button class="' + (a.coverMode === 'photo' ? 'on' : '') + '" data-act="add-cover" data-v="photo">My photo</button></div>' : '');
-    if (a.coverMode !== 'photo') h += '<div class="lib-swatches-center">' + COVER_COLORS.slice(0, 6).map(([c, l]) => '<button class="lib-swatch' + (coverColor(d) === c ? ' on' : '') + '" style="background:' + c + '" data-act="add-color" data-v="' + c + '" aria-label="' + l + '"></button>').join('') + '</div>';
+    if (a.coverMode !== 'photo') h += '<div class="lib-swatches"><div class="lib-swatches-center">' + colorSwatches(d) + '</div><div class="lib-swatches-center">' + patternSwatches(d) + '</div></div>';
     else h += photoButtonsHTML(d) + (d.photo ? '' : '<p class="lib-note lib-center-text">Without a photo it gets a designed cover.</p>') + photoInputsHTML();
     h += '<div class="lib-stats"><div><span>Players</span><strong>' + esc(playersLabel(d).replace('p', '') || '–') + '</strong></div><div><span>Time</span><strong>' + esc(timeLabel(d) || '–') + '</strong></div><div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(d)] || '–') + '</strong></div></div>'
       + (unsure
@@ -1306,9 +1304,16 @@ function wirePhotoInputs() {
     if (f) f.addEventListener('change', async () => { const file = f.files && f.files[0]; f.value = ''; if (file) await useEditorPhoto(file); });
   });
 }
+// Every color and pattern, shared by the editor and "Looks right?"
+function colorSwatches(d) {
+  return COVER_COLORS.map(([c, l]) => '<button class="lib-swatch' + (coverColor(d) === c ? ' on' : '') + '" style="background:' + c + '" data-act="ed-color" data-v="' + c + '" aria-label="' + l + '"></button>').join('');
+}
+function patternSwatches(d) {
+  return Object.keys(COVER_PATTERNS).map(k => '<button class="lib-swatch lib-swatch-wide' + (coverPattern(d) === k ? ' on' : '') + '" style="background:' + COVER_PATTERNS[k] + ', ' + coverColor(d) + '" data-act="ed-pattern" data-v="' + k + '" aria-label="' + k + ' pattern"></button>').join('');
+}
 // Color and pattern taps repaint the cover where it is; nothing else on the page is redrawn.
-function repaintCover(box, d, tapped) {
-  const c = box && box.querySelector('.lib-cover');
+function repaintCover(d, tapped) {
+  const c = root().querySelector(st.edit ? '#ed-cover .lib-cover' : '.lib-center .lib-cover');
   if (c) c.style.background = COVER_PATTERNS[coverPattern(d)] + ', ' + coverColor(d);
   tapped.parentElement.querySelectorAll('.lib-swatch').forEach(b => b.classList.toggle('on', b === tapped));
 }
@@ -1330,8 +1335,8 @@ function renderEditor() {
     + '<button class="' + (photo ? '' : 'on') + '" data-act="ed-cover-mode" data-v="designed">Designed cover</button>'
     + '<button class="' + (photo ? 'on' : '') + '" data-act="ed-cover-mode" data-v="photo">My photo</button></div>');
   if (!photo) {
-    h += '<div class="lib-swatch-row"><span>Color</span><div>' + COVER_COLORS.map(([c, l]) => '<button class="lib-swatch' + (coverColor(d) === c ? ' on' : '') + '" style="background:' + c + '" data-act="ed-color" data-v="' + c + '" aria-label="' + l + '"></button>').join('') + '</div></div>';
-    h += '<div class="lib-swatch-row"><span>Pattern</span><div>' + Object.keys(COVER_PATTERNS).map(k => '<button class="lib-swatch lib-swatch-wide' + (coverPattern(d) === k ? ' on' : '') + '" style="background:' + COVER_PATTERNS[k] + ', ' + coverColor(d) + '" data-act="ed-pattern" data-v="' + k + '" aria-label="' + k + ' pattern"></button>').join('') + '</div></div>';
+    h += '<div class="lib-swatch-row"><span>Color</span><div>' + colorSwatches(d) + '</div></div>';
+    h += '<div class="lib-swatch-row"><span>Pattern</span><div>' + patternSwatches(d) + '</div></div>';
   } else {
     h += photoButtonsHTML(d) + (d.photo ? '' : '<p class="lib-note lib-center-text">Take a photo of the box, or pick one you already have.</p>');
   }
@@ -1340,7 +1345,7 @@ function renderEditor() {
     + stepperHTML('Min', 'minPlayers', d.minPlayers || 1) + stepperHTML('Max', 'maxPlayers', d.maxPlayers || d.minPlayers || 1) + '</div>'
     + '<label class="lib-label" for="ed-time">Play time</label>'
     + '<input id="ed-time" class="lib-input" type="text" inputmode="text" autocomplete="off" placeholder="45-90 min" value="' + esc(d.playTime || '') + '">'
-    + '<div class="lib-wrap">' + [['15 min', '15m'], ['30 min', '30m'], ['45 min', '45m'], ['60 min', '1h'], ['60-90 min', '1–1.5h'], ['120 min', '2h']].map(([v, l]) => '<button class="lib-pill lib-pill-small" data-act="ed-time" data-v="' + v + '">' + l + '</button>').join('') + '</div></section>';
+    + '<div class="lib-wrap">' + [['15 min', '15m'], ['30 min', '30m'], ['45 min', '45m'], ['60 min', '1h'], ['90 min', '1.5h'], ['120 min', '2h']].map(([v, l]) => '<button class="lib-pill lib-pill-small" data-act="ed-time" data-v="' + v + '">' + l + '</button>').join('') + '</div></section>';
   h += '<section class="lib-card"><span class="lib-label">How you play</span><div class="lib-wrap">' + CATS.map(([v, l]) => chip((d.categories || []).includes(v), 'ed-cat', v, l)).join('') + '</div>'
     + tagEditorHTML(d) + '</section>';
   h += '<section class="lib-card"><label class="lib-label" for="ed-upc">Barcode</label><div class="lib-upc-row">'
@@ -1736,10 +1741,10 @@ async function onEditorClick(t, act, v) {
     case 'ed-cover-mode': d.coverMode = v; keepEditorScroll(render); return true;
     case 'ed-color':
       d.coverColor = v;
-      repaintCover(document.getElementById('ed-cover'), d, t);
+      repaintCover(d, t);
       root().querySelectorAll('[data-act="ed-pattern"]').forEach(b => { b.style.background = COVER_PATTERNS[b.getAttribute('data-v')] + ', ' + v; });
       return true;
-    case 'ed-pattern': d.coverPattern = v; repaintCover(document.getElementById('ed-cover'), d, t); return true;
+    case 'ed-pattern': d.coverPattern = v; repaintCover(d, t); return true;
     case 'ed-photo':
       if (v === 'paste') { await pasteEditorPhoto(); return true; }
       { const f = document.getElementById('ed-file-' + v); if (f) f.click(); }
@@ -2011,7 +2016,6 @@ async function onClick(e) {
       return;
     }
     case 'add-cover': st.add.coverMode = st.add.draft.coverMode = v; break;
-    case 'add-color': st.add.draft.coverColor = v; repaintCover(root().querySelector('.lib-center'), st.add.draft, t); return;
     case 'add-save': {
       const adding = st.add;
       if (adding.saving) return; // a second tap while the photo is being sent

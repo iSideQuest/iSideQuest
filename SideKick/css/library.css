@@ -136,7 +136,8 @@ body.lib-open { overflow: hidden; }
 .lib-swatch { width: 32px; height: 32px; border-radius: 16px; border: 1px solid rgba(var(--ink, 255,255,255),0.15); cursor: pointer; padding: 0; }
 .lib-swatch-wide { width: 44px; border-radius: 8px; }
 .lib-swatch.on { border: 3px solid var(--text, #f0eeff); }
-.lib-swatches-center { display: flex; justify-content: center; gap: 10px; }
+.lib-swatches { display: flex; flex-direction: column; gap: 12px; }
+.lib-swatches-center { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .lib-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .lib-stats div { padding: 10px 12px; border-radius: 14px; background: rgba(var(--ink, 255,255,255),0.04); border: 1px solid rgba(var(--ink, 255,255,255),0.1); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lib-stats span, .lib-label { font-size: 11px; font-weight: 700; color: var(--muted, #9c9ab8); }
