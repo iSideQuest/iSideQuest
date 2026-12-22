@@ -14,7 +14,7 @@ When something breaks, find the feature below and open only that file.
 | `info-overlays.js` | Host preset room, upgrade/lock, SideKick info, video, donate, contact, stand-in players. v540: Donate, Contact and Create Player use the Tour-chooser card style (`.skc-*`, `css/sheets.css`); Contact's address goes in `#contact-email-text`; Create Player shows a live preview (`updateStandinPreview`) and Color / Avatar tiles; Donate has "Share SideKick" (`shareSideKick`) |
 | `avatars-profile.js` | Avatar categories and picker, name overlay, global overlay keyboard handler, edit profile, room avatar picker. v535: no emoji avatars. Tabs All / Free / Legendary: Free = the 16 SideKick avatars in `img/avatars/sidekick-set/png/`; Legendary = the older image avatars + Dante2, locked (tap shows a sign-in toast) unless `currentUser` is a real account. `DEFAULT_AVATAR` (sk-meeple) replaces the 👤 fallback in `avatarHTML` / `setAvatarEl`. Old saved emoji avatars still display. |
 | `speed-round.js` | Speed Round (buzzer) engine and its state |
-| `keyboard.js` | Custom on-screen keyboard and caret |
+| `keyboard.js` | The number pad (v587: numbers only; text uses the phone's keyboard) |
 | `tools.js` | Tools list, shared host reveal, tutorial, RNG, timer/countdown/stopwatch/lap, score tracker, player picker |
 | `qr.js` | Room QR code and camera scanner |
 | `room-settings.js` | Host game menu, mid-game settings, feature grids (Step 3 and mid-game), round indicator, feature info/help |
@@ -164,3 +164,7 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 ## v586: Purple, Yellow, and pictures of the Legendary themes
 - "Classic" is now called Purple (its id is still `default`). Red is deeper. Yellow is new and is the one light accent: text on `var(--accent)` must be `var(--on-accent, #fff)`, and accent-colored text `var(--accent-ink, var(--accent))`.
 - A SideKick account sees Arcane, Retro and Cozy grayed out with a lock. Tapping one opens `theme-preview.js`: swipeable pictures from `img/themes/` and "Upgrade to Legendary". Take new pictures when a theme is reworked.
+
+## v587: the phone's keyboard for text, our number pad for numbers
+- `keyboard.js` is only a number pad now. A new number-only field: add it to `NUM` there (`neg` for a ± key, `edit` if digits are corrected rather than replaced). A new text field needs nothing.
+- `keyboard-space.js` fits whatever full-screen layer holds the field into the space above either keyboard (`.kb-fit`, `.kb-fit-in`), so new pop-ups work without extra rules. It replaced the overlay code in avatars-profile.js that moved pop-ups to 25 % of the height.

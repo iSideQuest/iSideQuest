@@ -1,5 +1,10 @@
 /* keyboard-space.css — fitting the screen above the phone's keyboard (js/keyboard-space.js)
-   and the number pad (js/keyboard.js). v559 */
+   and the number pad (js/keyboard.js). v559, every pop-up since v587 */
+
+/* ── Any pop-up or full screen with the field in it ── */
+.kb-fit { top: var(--vis-top, 0px) !important; bottom: auto !important; height: var(--vis-h) !important; min-height: 0 !important; max-height: none !important; box-sizing: border-box; padding-top: min(env(safe-area-inset-top, 0px), 1rem); }
+.kb-fit-in { max-height: 100% !important; min-height: 0 !important; overflow-y: auto; }
+.kb-fit textarea { max-height: max(5rem, calc(var(--vis-h) - 9rem)); }
 
 /* ── Phone keyboard up: Host Room / Join Room ──
    The screen becomes exactly the part you can see. The line under the title and the
@@ -19,12 +24,15 @@ body.kb-open .sv2-screen .create-step > .card, body.kb-open .sv2-screen .join-st
 body.kb-open .pl-layer { top: var(--vis-top, 0px); bottom: auto; height: var(--vis-h); }
 body.kb-open .pl-sheet { max-height: calc(var(--vis-h) - 12px); }
 
-/* ── Number pad (room code, scores) ── */
+/* ── Number pad ── */
+.custom-kb-row { display: flex; justify-content: center; }
+#join-kb { position: relative; z-index: 100000; }
 .custom-kb.kb-pad { --kp-line: color-mix(in srgb, var(--text, #f0eeff) 14%, transparent); --kp-soft: color-mix(in srgb, var(--text, #f0eeff) 7%, transparent); }
 #join-kb.kb-pad { width: 100% !important; max-width: 23.75rem !important; margin: 0 auto !important; padding: 0.5rem 0 0 !important; }
 .kb-pad .custom-kb-row { gap: 0.5rem; margin-bottom: 0.5rem; }
 .kb-pad .custom-kb-row:last-child { margin-bottom: 0; }
 .kb-pad .kb-key {
+  flex: 1 1 0; min-width: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none;
   height: 3.375rem; padding: 0; border-radius: 1.125rem; display: flex; align-items: center; justify-content: center;
   border: 1px solid var(--kp-line); background: var(--kp-soft); box-shadow: none; text-shadow: none;
   color: var(--text, #f0eeff); font: 800 1.5rem/1 Inter, system-ui, sans-serif; transition: transform 0.08s, background 0.12s;
@@ -33,6 +41,9 @@ body.kb-open .pl-sheet { max-height: calc(var(--vis-h) - 12px); }
 .kb-pad .kb-key svg { width: 1.625rem; height: 1.625rem; pointer-events: none; }
 .kb-pad .kb-key[data-act="done"] { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); font-size: 1.0625rem; font-weight: 900; }
 @media (max-height: 640px) { .kb-pad .kb-key { height: 2.75rem; } .kb-pad .custom-kb-row { gap: 0.375rem; margin-bottom: 0.375rem; } }
+
+/* ± pressed before the number */
+.kb-pad .kb-key.on { background: color-mix(in srgb, var(--accent, #7c5cbf) 35%, transparent); border-color: var(--accent-light, #a07ee0); }
 
 /* Join Room, code step: same tight header, so Join Room stays above the pad */
 body.kb-native.sk-setup-v2 #screen-join:has(#join-kb.kb-pad[style*="block"]) { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)) !important; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)) !important; }
@@ -47,5 +58,5 @@ body.kb-native #screen-join .step-collapse-name { white-space: nowrap; }
   body.kb-native #screen-join:has(#join-kb.kb-pad[style*="block"]) .sv2-box { height: 3.25rem; font-size: 1.625rem; }
   body.kb-native.sk-setup-v2 #screen-join:has(#join-kb.kb-pad[style*="block"]) .sv2-qr { height: 2.75rem !important; }
 }
-/* Scores: the pad sits at the bottom of the screen, on a solid panel */
+/* Everywhere else: the pad sits at the bottom of the screen, on a solid panel */
 #overlay-kb.kb-pad { background: var(--bg, #0a0a0f) !important; padding: 0.75rem max(1rem, calc((100vw - 23.75rem) / 2)) calc(0.75rem + env(safe-area-inset-bottom, 0px)) !important; border-top: 1px solid var(--kp-line); }
