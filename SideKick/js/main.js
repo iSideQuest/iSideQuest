@@ -27,7 +27,7 @@ import { deleteVoicePreset, getVoicePresets, loadVoicePresetsFromFirebase, norma
 import './info-overlays.js';
 import { isImageAvatar, roomAvatarSelection, setAvatarEl, setAvatarLabel, set_roomAvatarSelection, updateAccountButtonUI } from './avatars-profile.js';
 import { renderBuzzScreen, startBuzzListener, stopBuzzListener } from './speed-round.js';
-import { commitTurnTime, handleCeremonyState, hideAllAwardOverlays, initTimersForTurn, showGameOver, stopTimerTick, syncTimersFromRoom, timerTurn } from './timers-ceremony.js';
+import { commitTurnTime, handleCeremonyState, hideAllAwardOverlays, initTimersForTurn, showGameOver, stopTimerTick, syncTimersFromRoom, timerTurn, turnTimeUpdates } from './timers-ceremony.js';
 import { applyCustomKbMode, renderKb, syncKbStaging } from './keyboard.js';
 import { TEAM_COLORS, backToToolsIfHome, broadcastSharedReveal, getPickerNames, shuffleArray } from './tools.js';
 import { generateLobbyQR } from './qr.js';
@@ -990,7 +990,8 @@ function resetCreateWizardState() {
     const el = document.getElementById(id); if (el) el.checked = false;
   });
   featureNudgeEnabled  = false;
-  featureAwardsEnabled = false;
+  featureAwardsEnabled = true;  // v581: a new room starts with Awards on; the host can still turn it off
+  { const aw = document.getElementById('feature-awards-toggle'); if (aw) aw.checked = true; }
   featureVPEnabled     = false;
   vpHighestWins = true;
   featureTimersEnabled = false;
@@ -999,7 +1000,7 @@ function resetCreateWizardState() {
   featurePlayerSkipEnabled = true;
   // isFeatureEnabled() reads these from window — clear the window mirrors too
   // (Undo Pass and Skip Player stay on: these window names write the real switches)
-  FEATURE_DEFS_GRID.forEach(def => { window[def.var] = def.key === 'undo' || def.key === 'playerSkip'; });
+  FEATURE_DEFS_GRID.forEach(def => { window[def.var] = def.key === 'undo' || def.key === 'playerSkip' || def.key === 'awards'; });
   const tmTxt = document.getElementById('tm-summary');
   if (tmTxt) tmTxt.innerHTML = 'No direction selected';
   const tmNote = document.getElementById('tm-required-note');
@@ -1969,6 +1970,9 @@ window.startGame = async function() {
   updates[`rooms/${roomCode}/firstPlayerId`] = localPlayers[actualFirstIdx] ? localPlayers[actualFirstIdx].id : null;
   updates[`rooms/${roomCode}/previousPlayerId`] = null;
   updates[`rooms/${roomCode}/previousPlayerIndex`] = null;
+  // Turn times for the awards (turnTimeUpdates in timers-ceremony.js)
+  updates[`rooms/${roomCode}/playerTimes`] = null;
+  updates[`rooms/${roomCode}/turnClock`] = localPlayers[actualFirstIdx] ? { id: localPlayers[actualFirstIdx].id, at: serverNow() } : null;
 
   // Initialize Speed Round buzz node
   if (isBuzz) {
@@ -2477,7 +2481,8 @@ window.passTurn = async function(direction) {
     // single most recent outgoing player ever has it — the moment anyone
     // else's turn ends too, this player's chance to undo is gone.
     previousPlayerId: outgoingPlayer ? outgoingPlayer.id : null,
-    previousPlayerIndex: current
+    previousPlayerIndex: current,
+    ...turnTimeUpdates(room, outgoingPlayer ? outgoingPlayer.id : null, nextPlayer.id)
   });
 };
 
@@ -2509,6 +2514,7 @@ window.undoTurn = async function() {
 
   await update(ref(db, `rooms/${roomCode}`), {
     activePlayerIndex: room.previousPlayerIndex ?? restoredIdx,
+    turnClock: { id: room.previousPlayerId, at: serverNow() },
     previousPlayerId: null,
     previousPlayerIndex: null
   });

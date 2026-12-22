@@ -24,7 +24,7 @@ export const FEATURE_INFO = {
   },
   awards: {
     title: 'Achievement Awards',
-    body: `After the host ends the game, an awards ceremony plays out on everyone's phones.\n\nA voice announces each award category, then pauses for drama... and reveals the winner. Only the winner's phone lights up with a celebration while everyone else sees a dark standby screen.\n\nAwards are based on stats collected during the game — like who got nudged the most. More awards will be added as new features are introduced!`
+    body: `After the host ends the game, an awards ceremony plays out on everyone's phones.\n\nA voice announces each award category, then pauses for drama... and reveals the winner. The winner's phone goes off first, then every phone shows who won.\n\nThere are awards for the most and least turn time. Turn on Nudge or Victory Points for more, like who got nudged the most.`
   },
   vp: {
     title: 'Victory Points',

@@ -237,9 +237,9 @@ function squareHTML(s) {
 
 function passHTML(s) {
   const nb = neighbours(s.players, s.active);
-  const card = (p, dir, arrow, wide) => {
+  const card = (p, dir, arrow, wide) => { // the name's size is set by fitNames
     const ar = '<span class="tt-arrow">' + ic(arrow, 3) + '</span>';
-    const label = '<span class="tt-to"><i>Pass to</i><b class="' + len(who(p), wide ? 8 : 7, wide ? 13 : 11) + '">' + esc(who(p)) + '</b></span>';
+    const label = '<span class="tt-to"><i>Pass to</i><b>' + esc(who(p)) + '</b></span>';
     const say = dir === 'left' ? 'Pass left to ' : dir === 'right' ? 'Pass right to ' : 'Pass to ';
     return '<button type="button" class="tt-pass' + (wide ? ' wide' : '') + '" data-tt="pass" data-dir="' + dir + '" style="' + vars(p) + '" aria-label="' + say + esc(who(p)) + '">'
       + (wide ? face(p) + label + ar : '<span class="tt-pair">' + (dir === 'left' ? ar + face(p) : face(p) + ar) + '</span>' + label) + '</button>';
@@ -287,9 +287,32 @@ window.drawTurnTracker = function() {
   // Practice game: its Bank or Bust panel goes above the pass cards
   const panel = $(s.ctx === 'active' ? 'qg-panel-active' : 'qg-panel-wait'), slot = root.querySelector('.tt-play');
   if (panel && panel.parentElement !== slot) slot.appendChild(panel);
-  if (s.ctx === 'active') put(root, '.tt-act', passHTML(s)); else drawNudge();
+  if (s.ctx === 'active') { put(root, '.tt-act', passHTML(s)); fitNames(); } else drawNudge();
   put(root, '.tt-dock', dockHTML(s.ctx));
 };
+// The name on a Pass card is never cut off (v581): it starts at the size in the CSS and
+// shrinks until it fits. When that would get small, it may use two lines instead.
+function fitNames() {
+  document.querySelectorAll('#screen-active .tt-pass').forEach(card => {
+    const b = card.querySelector('.tt-to b');
+    if (!b) return;
+    b.style.cssText = '';
+    if (!b.clientWidth) return;
+    const cut = () => b.scrollWidth > b.clientWidth;
+    let size = parseFloat(getComputedStyle(b).fontSize) || 25;
+    const shrink = to => { while (cut() && size > to) b.style.fontSize = --size + 'px'; };
+    shrink(card.classList.contains('wide') ? 24 : 17);
+    if (cut()) { // one line would be too small
+      b.style.whiteSpace = 'normal';
+      b.style.lineHeight = '1.08';
+      shrink(12);
+      if (cut()) b.style.overflowWrap = 'anywhere';
+    }
+  });
+}
+window.addEventListener('resize', () => { if (last.s && last.s.ctx === 'active' && ttOn()) fitNames(); });
+try { document.fonts.ready.then(fitNames); } catch {}
+
 export function drawTimes() {
   if (!last.s || !ttOn()) return;
   const root = frame(last.s.ctx);

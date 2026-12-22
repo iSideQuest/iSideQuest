@@ -133,3 +133,9 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 
 ## v580: the winner's phone first, then everyone
 - Each reveal has two steps: `reveal` (only the winner's phone, `SOLO_MS` = 2.2 s) then `reveal-all` (every other phone shows the winner's face, name and points or award through `showWinnerToEveryone` in timers-ceremony.js; the winner's phone keeps its confetti). For `ceremonyStep` and `vpCeremonyStep`. The voice says the name at `reveal-all`.
+
+## v581: first-timer fixes
+- Home's Tour button: the chooser shows "Take the Tour" only to a Creator; everyone else sees just "Play a quick game" (quick-game.js `openChooser`).
+- A new room starts with Awards on (`resetCreateWizardState` in main.js). Presets keep their own setting.
+- Turn times are recorded for the awards even though the Timers feature is hidden: `rooms/<code>/turnClock` + `playerTimes`, `turnTimeUpdates` in timers-ceremony.js. This gives Most / Least Time Taken (The Tortoise, Lightning) in every room with Awards on.
+- Pass cards: `fitNames` in turn-tracker.js sizes the name to the card (two lines if one would be small), so names are never cut.

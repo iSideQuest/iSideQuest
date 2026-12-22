@@ -80,6 +80,30 @@ export async function commitTurnTime(playerId, elapsed) {
   });
 }
 
+// Turn times for the awards when the Timers feature is off (v581). rooms/<code>/turnClock
+// says whose turn started when; passing adds that turn to playerTimes. A turn that moved
+// some other way (kick, leave) isn't counted, because turnClock.id no longer matches.
+// Returns the changes to save along with the pass.
+export function turnTimeUpdates(room, doneId, nextId) {
+  const f = (room && room.features) || {};
+  if (!f.awards || (f.timers && f.timerTurnOn)) return {};
+  const now = serverNow(), clock = room.turnClock, u = { turnClock: nextId ? { id: nextId, at: now } : null };
+  if (doneId && clock && clock.id === doneId && clock.at) {
+    u['playerTimes/' + doneId] = ((room.playerTimes || {})[doneId] || 0) + Math.max(0, Math.round((now - clock.at) / 1000));
+  }
+  return u;
+}
+// The host ended the game: count the turn that was still going
+async function stopTurnClock() {
+  try {
+    const s = await get(ref(db, `rooms/${roomCode}`)), room = s.val();
+    if (!room) return;
+    const active = buildOrderedPlayers(room.players || {})[room.activePlayerIndex || 0];
+    const u = turnTimeUpdates(room, active && active.id, null);
+    if (Object.keys(u).length) await update(ref(db, `rooms/${roomCode}`), u);
+  } catch {}
+}
+
 // Called when a new turn starts — reset turn/countdown clocks, load round/game from Firebase
 export function initTimersForTurn(room, isActive) {
   if (!featureTimersEnabled) return;
@@ -141,6 +165,7 @@ export function syncTimersFromRoom(room) {
 
 export async function triggerEndGame() {
   if (!db || !roomCode) return;
+  await stopTurnClock();
 
   // If both Rounds and VP are enabled, compute totals from per-round scores
   if (featureVPEnabled && featureRoundsEnabled) {
@@ -214,7 +239,6 @@ export async function runCeremonyAsHost() {
   // Read features fresh from room — don't rely on local state
   const roomFeatures = room.features || {};
   const nudgeOn  = !!roomFeatures.nudge;
-  const timersOn = !!roomFeatures.timers && !!roomFeatures.timerTurnOn;
   const vpOn     = !!roomFeatures.victoryPoints;
 
   // Build award list
@@ -289,14 +313,15 @@ export async function runCeremonyAsHost() {
     }
   }
 
-  if (timersOn) {
+  {
     const playerTimes = room.playerTimes || {};
     const byTime = players
       .map(p => ({ ...p, secs: playerTimes[p.id] || 0 }))
       .filter(p => p.secs > 0)
       .sort((a, b) => b.secs - a.secs);
 
-    if (byTime.length > 0) {
+    // Slowest and fastest need two different times to compare
+    if (byTime.length > 1 && byTime[0].secs > byTime[byTime.length - 1].secs) {
       // Most time taken (slowest)
       const slowest = byTime[0];
       awards.push({
@@ -624,6 +649,7 @@ window.playAgain = async function() {
   updates[`rooms/${roomCode}/nudgeTotals`] = null;
   updates[`rooms/${roomCode}/nudgeSentTotals`] = null;
   updates[`rooms/${roomCode}/playerTimes`] = null;
+  updates[`rooms/${roomCode}/turnClock`] = players[0] ? { id: players[0].id, at: serverNow() } : null;
   updates[`rooms/${roomCode}/vpScores`] = null;
   updates[`rooms/${roomCode}/vpReady`] = null;
   updates[`rooms/${roomCode}/vpRoundScores`] = null;

@@ -25,7 +25,7 @@ import { applyUIMode } from './ui-mode.js';
 import { runCeremonyAsHost } from './timers-ceremony.js';
 import { runVPCeremonyAsHost } from './victory-points.js';
 import { getAudioContext, soundModeEnabled } from './sound.js?v=346'; // same ?v= as main.js, so mute is shared
-import { createStep, db, esc, featureAwardsEnabled, featureNudgeEnabled, featureVPEnabled, isHost, localPlayers, myId, passDirection, roomCode, set_uiMode, uiMode } from './main.js';
+import { createStep, db, esc, featureAwardsEnabled, featureNudgeEnabled, featureVPEnabled, isCreator, isHost, localPlayers, myId, passDirection, roomCode, set_uiMode, uiMode } from './main.js';
 
 const ROUNDS = 3;
 const GUIDE_STEPS = 7;
@@ -86,7 +86,7 @@ function openChooser() {
     el.innerHTML = '<div class="qg-choose-back" data-qg="close"></div>'
       + '<div class="qg-choose-card sk-has-x">'
       + '<button type="button" class="sk-x" data-qg="close" aria-label="Close">' + ICON_X + '</button>'
-      + '<div class="qg-choose-head"><h2>New to SideKick?</h2><div class="qg-sub">Pick how you want to see it</div></div>'
+      + '<div class="qg-choose-head"><h2>New to SideKick?</h2><div class="qg-sub" id="qg-choose-sub"></div></div>'
       + '<button type="button" class="qg-big qg-big-tour" data-qg="tour"><span class="qg-big-ic">' + ICON_COMPASS + '</span>'
       + '<span class="qg-big-text"><strong>Take the Tour</strong><span>See what each part of SideKick does, step by step.</span></span></button>'
       + '<button type="button" class="qg-big qg-big-play" data-qg="play">' + dieHTML(5)
@@ -102,6 +102,9 @@ function openChooser() {
     });
     document.body.appendChild(el);
   }
+  // The Tour isn't finished: only a Creator sees it here (v581). Everyone else gets the quick game
+  el.querySelector('[data-qg="tour"]').style.display = isCreator ? '' : 'none';
+  $('qg-choose-sub').textContent = isCreator ? 'Pick how you want to see it' : 'Learn it by playing';
   el.classList.add('show');
   try { haptic(8); } catch {}
 }
@@ -112,7 +115,7 @@ window.closeQuickGameChooser = closeChooser; // back-nav.js presses .sk-x first
 //  2. HOST GUIDE (real wizard + lobby)
 // ═══════════════════════════════════════════
 const GUIDE = [
-  { kick: 'Host a room', text: () => 'You’re the host. Tap <b>Host New Room</b>, just like on a real game night.',
+  { kick: 'Host a room', text: () => 'You’re the host. Tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Host Room' : 'Host New Room') + '</b>, just like on a real game night.',
     focus: () => document.querySelector('#screen-home .home-btn-host'),
     done: () => screenOn('create') },
   { kick: 'Step 1 · You', text: () => 'Type your name, pick a <b>color</b> and an <b>avatar</b>, then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
