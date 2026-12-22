@@ -173,3 +173,7 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - `photo-cache.js` keeps this phone's photos in IndexedDB. `collection-store.js` compares versions (`privatePhotos/<uid>/_photos`) and downloads only new or changed photos; the first load of an account after v588 downloads everything once to write that list. No rule change.
 - A save sends the photo only if it changed. A photo that couldn't be loaded is never removed by a save (before v588 editing a game right then deleted it).
 - Always save photos through `saveCollectionRecord`, never straight to `privatePhotos/<uid>/<id>`: the version has to change with it.
+
+## v589: friends load light
+- At start `friends.js` follows only `CARD` fields of each friend (name, avatar, color, title, gameCount). `getFriendProfile(uid)` has collection, lists and awards only after `loadFullProfile(uid)`, which the friend's profile page calls; check `fullProfileState(uid)`.
+- `users/<uid>/gameCount` is written by collection-store.js whenever the number of games changes.

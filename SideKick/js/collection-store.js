@@ -146,6 +146,7 @@ export async function loadCollection() {
         collectionState.games = games;
         collectionState.games.sort(function(a, b) { return (a.order != null ? a.order : 0) - (b.order != null ? b.order : 0); });
         saveCollectionLocal(collectionState.games);
+        syncCount(uid, db);
         return collectionState.games;
       }
       // Firebase has no collection yet — keep any local cache instead of wiping it.
@@ -158,6 +159,17 @@ export async function loadCollection() {
   collectionState.games = list;
   collectionState.games.sort(function(a, b) { return (a.order != null ? a.order : 0) - (b.order != null ? b.order : 0); });
   return collectionState.games;
+}
+
+// How many games this account has, kept beside its name (v589): friends' lists show the number
+// without downloading the whole shelf.
+const countKey = uid => 'sk_game_count_' + uid;
+function noteCount(uid) { try { localStorage.setItem(countKey(uid), String(collectionState.games.length)); } catch {} }
+function syncCount(uid, db) {
+  let sent = null;
+  try { sent = localStorage.getItem(countKey(uid)); } catch {}
+  if (sent === String(collectionState.games.length)) return;
+  collectionServices.set(collectionServices.ref(db, 'users/' + uid + '/gameCount'), collectionState.games.length).then(() => noteCount(uid)).catch(() => {});
 }
 
 // True when the games in memory are this account's
@@ -194,12 +206,13 @@ export async function saveCollectionRecord(game, photoDataUrl) {
     try {
       const gameCopy = Object.assign({}, game);
       delete gameCopy.photo;
-      const writes = { [collectionPath() + '/' + game.id]: gameCopy };
+      const writes = { [collectionPath() + '/' + game.id]: gameCopy, ['users/' + uid + '/gameCount']: collectionState.games.length };
       if (changed) {
         writes[`privatePhotos/${uid}/${game.id}`] = photo || null;
         writes[`privatePhotos/${uid}/_photos/${game.id}`] = photo ? v : null;
       }
       await collectionServices.update(collectionServices.ref(db), writes);
+      noteCount(uid);
       if (changed) {
         mem.unread.delete(game.id);
         if (photo) { mem.known.set(game.id, photo); await cachePhoto(uid, game.id, v, photo); }
@@ -224,7 +237,8 @@ export async function deleteCollectionRecord(id) {
   if (db && user) {
     try {
       const base = `privatePhotos/${user.uid}/`;
-      await collectionServices.update(collectionServices.ref(db), { [collectionPath() + '/' + id]: null, [base + id]: null, [base + '_photos/' + id]: null });
+      await collectionServices.update(collectionServices.ref(db), { [collectionPath() + '/' + id]: null, [base + id]: null, [base + '_photos/' + id]: null, ['users/' + user.uid + '/gameCount']: collectionState.games.length });
+      noteCount(user.uid);
     } catch (e) {
       return e;
     }

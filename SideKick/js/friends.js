@@ -18,12 +18,33 @@ window.addEventListener('sk-tier-changed', fitFriendCap); setTimeout(fitFriendCa
 window.skFriendCount = () => Object.values(friendsData || {}).filter(v => v && v.status === 'accepted').length;
 let friendsData = {}; // { friendUid: { status, addedAt, addedBy } }
 let friendRequestUnsub = null;
-// Latest profile of every friend and request (name, avatar, title, collection…)
+// v589: what every friend and request needs for a row or a face: these small fields only. Their
+// games, lists and awards are loaded when you open that friend (loadFullProfile).
+const CARD = ['preferredName', 'avatar', 'color', 'title', 'gameCount'];
 const friendProfiles = new Map();
+const fullProfiles = new Map(); // uid -> { data, unsub, failed }
 let screen = { render() {}, isOpen() { return false; }, scanned: null };
 export function registerFriendsScreen(hooks) { screen = Object.assign(screen, hooks); }
 export function getFriendsData() { return friendsData; }
-export function getFriendProfile(uid) { return friendProfiles.get(uid) || null; }
+export function getFriendProfile(uid) { const f = fullProfiles.get(uid); return (f && f.data) || friendProfiles.get(uid) || null; }
+// Everything a friend shares. Stays live until sign-out, so opening them again downloads nothing.
+export function fullProfileState(uid) { const f = fullProfiles.get(uid); return !f ? 'none' : f.data ? 'ready' : f.failed ? 'failed' : 'loading'; }
+export function loadFullProfile(uid) {
+  if (!db || !currentUser || !uid || fullProfiles.has(uid)) return;
+  const f = { data: null, unsub: null, failed: false };
+  fullProfiles.set(uid, f);
+  const redraw = () => { if (screen.isOpen()) screen.render(); };
+  f.unsub = onValue(ref(db, `users/${uid}`), snap => {
+    if (fullProfiles.get(uid) !== f) return;
+    f.data = snap.val() || {};
+    redraw();
+  }, () => { if (fullProfiles.get(uid) === f) { f.failed = true; redraw(); } });
+}
+export function dropFullProfile(uid) {
+  const f = fullProfiles.get(uid);
+  fullProfiles.delete(uid);
+  if (f && f.unsub) try { f.unsub(); } catch {}
+}
 export function friendName(uid) {
   const p = friendProfiles.get(uid);
   return (p && p.preferredName) || localStorage.getItem('sk_preferred_name_' + uid) || 'Player';
@@ -38,6 +59,7 @@ export { MAX_FRIENDS };
 export function clearAccountState() {
   friendsData = {};
   friendProfiles.clear();
+  [...fullProfiles.keys()].forEach(dropFullProfile);
   _inviteStatus.clear();
   stopHostInviteListener();
   stopFriendRequestListener();
@@ -686,7 +708,11 @@ async function showFriendRequestPopup(fromName, fromUid) {
   if (screen.isOpen()) return;
   // The request may arrive before we know who sent it: look the name up first.
   if (!friendProfiles.has(fromUid) && db) {
-    try { const snap = await get(ref(db, `users/${fromUid}`)); if (snap.exists()) cacheProfile(fromUid, snap.val()); } catch {}
+    try {
+      const got = {};
+      await Promise.all(CARD.map(async k => { const v = (await get(ref(db, `users/${fromUid}/${k}`))).val(); if (v != null) got[k] = v; }));
+      if (Object.keys(got).length) cacheProfile(fromUid, got);
+    } catch {}
   }
   // It may have been answered (or the Friends screen opened) while we were looking the name up.
   if (screen.isOpen() || !stillPending(fromUid)) return;
@@ -719,45 +745,47 @@ function startFriendProfileListeners() {
   const acceptedUids = Object.entries(friendsData).filter(([,v]) => v && (v.status === 'accepted' || v.status === 'pending')).map(([uid]) => uid);
   // Remove listeners for friends no longer accepted
   for (const [uid, unsub] of _friendProfileUnsubs.entries()) {
-    if (!acceptedUids.includes(uid)) { try { unsub(); } catch {} _friendProfileUnsubs.delete(uid); friendProfiles.delete(uid); }
+    if (!acceptedUids.includes(uid)) { try { unsub(); } catch {} _friendProfileUnsubs.delete(uid); friendProfiles.delete(uid); dropFullProfile(uid); }
   }
   // Add listeners for new friends
   acceptedUids.forEach(uid => {
     if (_friendProfileUnsubs.has(uid)) return;
-    const unsub = onValue(ref(db, `users/${uid}`), (snap) => {
-      const data = snap.val();
-      if (!data) return;
-      let changed = !friendProfiles.has(uid) || JSON.stringify(friendProfiles.get(uid)) !== JSON.stringify(data);
-      friendProfiles.set(uid, data);
-      if (data.preferredName && localStorage.getItem('sk_preferred_name_' + uid) !== data.preferredName) {
-        localStorage.setItem('sk_preferred_name_' + uid, data.preferredName);
-        changed = true;
-      }
-      if (data.avatar && localStorage.getItem('sk_avatar_' + uid) !== data.avatar) {
-        localStorage.setItem('sk_avatar_' + uid, data.avatar);
-        changed = true;
-      }
-      if (data.color && localStorage.getItem('sk_color_' + uid) !== data.color) {
-        localStorage.setItem('sk_color_' + uid, data.color);
-        changed = true;
-      }
-      if (changed) {
-        const inviteOverlayVisible = document.getElementById('invite-friends-overlay')?.classList.contains('show');
-        if (screen.isOpen()) screen.render();
-        if (inviteOverlayVisible) renderInviteFriendsList();
-        // Also refresh lobby name matching if needed
-      }
-    }, () => {
-      // Not allowed yet (your request is still waiting). Forget it, so their
-      // profile loads as soon as they accept instead of after a restart.
-      _friendProfileUnsubs.delete(uid);
+    const card = {}, waiting = new Set(CARD), subs = [];
+    let over = false;
+    const unsub = () => { over = true; subs.forEach(f => { try { f(); } catch {} }); };
+    const apply = () => {
+      if (!Object.keys(card).length) return;
+      const data = Object.assign({}, card);
+      if (JSON.stringify(friendProfiles.get(uid)) === JSON.stringify(data)) return;
+      cacheProfile(uid, data);
+      if (screen.isOpen()) screen.render();
+      if (document.getElementById('invite-friends-overlay')?.classList.contains('show')) renderInviteFriendsList();
+    };
+    // Creators also see friend codes (Account Levels)
+    const fields = window.isCreator ? CARD.concat('friendCode') : CARD;
+    fields.forEach(k => {
+      subs.push(onValue(ref(db, `users/${uid}/${k}`), snap => {
+        if (over) return;
+        const v = snap.val();
+        if (v == null) delete card[k]; else card[k] = v;
+        waiting.delete(k);
+        if (!waiting.size) apply(); // the first time, once all of them are here
+      }, () => {
+        // Not allowed yet (your request is still waiting). Forget it, so their
+        // profile loads as soon as they accept instead of after a restart.
+        if (over) return;
+        unsub();
+        if (_friendProfileUnsubs.get(uid) === unsub) _friendProfileUnsubs.delete(uid);
+      }));
     });
+    if (over) return;
     _friendProfileUnsubs.set(uid, unsub);
   });
 }
 function stopFriendProfileListeners() {
   for (const unsub of _friendProfileUnsubs.values()) { try { unsub(); } catch {} }
   _friendProfileUnsubs.clear();
+  [...fullProfiles.keys()].forEach(dropFullProfile);
 }
 
 export function startFriendRequestListener() {

@@ -2,7 +2,7 @@
 // Data, listeners and Firebase writes stay in friends.js; this file only draws
 // and handles taps. Styles: css/friends.css. Covers come from the Library.
 import {
-  registerFriendsScreen, getFriendsData, getFriendProfile, friendName, friendAvatar,
+  registerFriendsScreen, getFriendsData, getFriendProfile, loadFullProfile, dropFullProfile, fullProfileState, friendName, friendAvatar,
   sendFriendRequest, ensureFriendCode, _inviteStatus, MAX_FRIENDS,
 } from './friends.js';
 import { coverHTML, fitCoverNames } from './library.js';
@@ -52,6 +52,11 @@ function avatar(uid, size) {
   const color = localStorage.getItem('sk_color_' + uid) || 'var(--accent, #7c5cbf)';
   return '<span class="fr-avatar" style="--ring:' + esc(color) + ';--sz:' + size + 'px">' + avatarHTML(friendAvatar(uid), size - 8) + '</span>';
 }
+// How many games, for the lists: their shelf itself is only loaded when you open them (v589)
+function gameCount(uid) {
+  const p = getFriendProfile(uid);
+  return p && p.collection ? theirGames(uid).length : Number(p && p.gameCount) || 0;
+}
 function theirGames(uid) {
   const p = getFriendProfile(uid);
   const obj = p && p.collection && typeof p.collection === 'object' ? p.collection : {};
@@ -93,7 +98,7 @@ function renderInvite() {
     friends.forEach(([uid, v]) => {
       const s2 = inviteState(uid);
       const p = getFriendProfile(uid);
-      const games = theirGames(uid).length;
+      const games = gameCount(uid);
       const line = INVITE_LINE[s2] || ((p && p.title) ? esc(p.title) : games ? games + (games === 1 ? ' game' : ' games') + ' on their shelf' : since(v.addedAt));
       const tone = s2 === 'joined' || s2 === 'inLobby' ? ' fr-line-ok' : (s2 === 'dismissed' || s2 === 'left' || s2 === 'timedOut') ? ' fr-line-warn' : '';
       h += '<div class="fr-row" data-name="' + esc(friendName(uid).toLowerCase()) + '">'
@@ -142,7 +147,7 @@ function renderList() {
     h += '<section class="fr-section">' + (incoming.length || friends.length >= 8 ? '<h2>Your friends</h2>' : '') + '<div class="fr-card" id="fr-friends">';
     friends.forEach(([uid, v]) => {
       const p = getFriendProfile(uid);
-      const games = theirGames(uid).length;
+      const games = gameCount(uid);
       const sub = (p && p.title) ? esc(p.title) : games ? games + (games === 1 ? ' game' : ' games') + ' on their shelf' : since(v.addedAt);
       h += '<div class="fr-row fr-row-tap" data-act="profile" data-uid="' + uid + '" data-name="' + esc(friendName(uid).toLowerCase()) + '" role="button" tabindex="0">'
         + avatar(uid, 48) + '<div class="fr-row-text"><strong>' + esc(friendName(uid)) + '</strong><span>' + sub + '</span></div>'
@@ -248,6 +253,12 @@ function dotsHTML(key, count) {
   return h;
 }
 
+function removeSheet(uid, name) {
+  if (!st.confirmRemove) return '';
+  return '<div class="fr-sheet-back" data-act="remove-no"></div><div class="fr-sheet" role="alertdialog" aria-label="Remove friend">'
+      + '<div class="fr-grab"></div>' + avatar(uid, 64) + '<h2>Remove ' + esc(name) + '?</h2><p>You will both disappear from each other’s friends list. You can add each other again later.</p>'
+      + '<div class="fr-two"><button class="fr-secondary" data-act="remove-no">Keep</button><button class="fr-danger" data-act="remove-yes">Remove</button></div></div>';
+}
 function renderProfile() {
   const uid = st.profile;
   const v = getFriendsData()[uid];
@@ -266,6 +277,15 @@ function renderProfile() {
   h += '<div class="fr-hero fr-hero-tight">' + avatar(uid, 80) + '<h1>' + esc(name) + '</h1>'
     + (p.title ? '<span class="fr-badge">' + esc(p.title) + '</span>' : '')
     + '<span class="fr-since">' + (accepted ? since(v.addedAt) : 'Friend request pending') + '</span></div>';
+  // Their games, lists and awards are on the way
+  const state = fullProfileState(uid);
+  if (state !== 'ready') {
+    h += '<div class="fr-row-empty" role="status">' + (state === 'failed'
+      ? 'Could not load ' + esc(name) + '’s games.</div><button class="fr-secondary" data-act="profile-retry">Try again</button>'
+      : 'Loading ' + esc(name) + '’s games…</div>');
+    if (accepted) h += '<button class="fr-link fr-remove" data-act="remove" data-uid="' + uid + '">Remove friend</button>';
+    return h + '</div>' + removeSheet(uid, name);
+  }
   h += '<div class="fr-stats fr-stats-tight"><div><strong>' + all.length + '</strong><span>' + (all.length === 1 ? 'game' : 'games') + '</span></div>'
     + '<div><strong>' + shared.games.length + '</strong><span>in common</span></div>'
     + (awards ? '<button data-act="awards"' + (awards.length ? '' : ' disabled') + '><strong>' + awards.length + '</strong><span>' + (awards.length === 1 ? 'award' : 'awards') + '</span></button>' : '') + '</div>';
@@ -287,11 +307,7 @@ function renderProfile() {
   h += section(st.row2, row2, '<div class="fr-rows-head">' + chips + '<button class="fr-link fr-see" data-act="see" data-v="' + esc(st.row2) + '">See all' + ICON.chevron + '</button></div>');
   if (accepted) h += '<button class="fr-link fr-remove" data-act="remove" data-uid="' + uid + '">Remove friend</button>';
   h += '</div>';
-  if (st.confirmRemove) {
-    h += '<div class="fr-sheet-back" data-act="remove-no"></div><div class="fr-sheet" role="alertdialog" aria-label="Remove friend">'
-      + '<div class="fr-grab"></div>' + avatar(uid, 64) + '<h2>Remove ' + esc(name) + '?</h2><p>You will both disappear from each other’s friends list. You can add each other again later.</p>'
-      + '<div class="fr-two"><button class="fr-secondary" data-act="remove-no">Keep</button><button class="fr-danger" data-act="remove-yes">Remove</button></div></div>';
-  }
+  h += removeSheet(uid, name);
   if (st.awardsOpen && awards) {
     h += '<div class="fr-sheet-back" data-act="awards-close"></div><div class="fr-sheet fr-sheet-left" role="dialog" aria-label="Awards"><div class="fr-grab"></div><h2>' + esc(name) + '’s awards</h2>'
       + '<div class="fr-card fr-sheet-list">' + awards.map(a => '<div class="fr-row"><span class="fr-trophy">' + esc(a.trophy || '🏆') + '</span><div class="fr-row-text"><strong>' + esc(a.category || 'Award') + '</strong>' + (a.stat ? '<span>' + esc(a.stat) + '</span>' : '') + '</div>'
@@ -369,6 +385,7 @@ function render() {
   if (!el || !st.open) return;
   // Friend or request vanished (removed elsewhere): leave their profile
   if (st.view === 'profile' && !getFriendsData()[st.profile]) { st.view = 'list'; st.profile = null; st.confirmRemove = null; }
+  if (st.view === 'profile') loadFullProfile(st.profile);
   const sc = el.querySelector('.fr-scroll');
   const keep = sc ? sc.scrollTop : 0;
   const focusId = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
@@ -457,6 +474,7 @@ async function onClick(e) {
   switch (act) {
     case 'close': window.closeFriendsOverlay(); return;
     case 'add': st.view = 'add'; st.add = { code: '', status: '', tone: '', busy: false, sent: null }; st.codeSheet = false; render(); setTimeout(() => { const i = document.getElementById('fr-code-input'); if (i) i.focus(); }, 80); return;
+    case 'profile-retry': dropFullProfile(st.profile); render(); return;
     case 'add-back': st.view = st.mode === 'invite' ? 'invite' : 'list'; st.codeSheet = false; render(); return;
     case 'add-again': st.add = { code: '', status: '', tone: '', busy: false, sent: null }; render(); return;
     case 'send': await send(); return;
