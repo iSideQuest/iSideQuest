@@ -109,7 +109,7 @@
 .rv-field { display: flex; flex-direction: column; gap: 6px; }
 .rv-field > span { font-size: 14.5px; font-weight: 800; color: var(--text, #f0eeff); }
 #rivalries-screen .rv-field input { width: 100%; box-sizing: border-box; height: 48px; margin: 0; padding: 0 16px; border-radius: 16px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid rgba(var(--ink, 255,255,255),0.16); color: var(--text, #f0eeff); font: 700 16px Inter, system-ui, sans-serif; text-align: left; box-shadow: none; }
-#rivalries-screen .rv-field input:focus { outline: none; border-color: var(--accent, #7c5cbf); box-shadow: 0 0 0 3px rgba(124,92,191,0.3); }
+#rivalries-screen .rv-field input:focus { outline: none; border-color: var(--accent, #7c5cbf); box-shadow: 0 0 0 3px rgba(var(--accent-rgb),0.3); }
 #rivalries-screen .rv-field input::placeholder { color: var(--dc-soft, #b9b7cf); opacity: 0.75; }
 #rivalries-screen .rv-switch { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; text-align: left; }
 .rv-switch span { flex: 1; font-size: 14.5px; font-weight: 800; }

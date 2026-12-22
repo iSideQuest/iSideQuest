@@ -59,7 +59,7 @@ body.light-mode:not(.in-game) .lv2-mark.skip { border-color: rgba(0,0,0,0.2); }
 body.light-mode:not(.in-game) .lv2-chip.todo { border-color: #c98a00 !important; }
 body.light-mode:not(.in-game) .lv2-chip.nudge .lv2-chip-t { color: #9a6a00; }
 body.light-mode:not(.in-game) .lv2-chip.ok { background: rgba(22,163,74,0.10) !important; border-color: rgba(22,163,74,0.45) !important; }
-body.light-mode:not(.in-game) .lv2-chip.on { color: var(--text, #1a1a2e) !important; background: rgba(124,92,191,0.16) !important; }
+body.light-mode:not(.in-game) .lv2-chip.on { color: var(--text, #1a1a2e) !important; background: rgba(var(--accent-rgb),0.16) !important; }
 body.light-mode:not(.in-game) .lv2-seat.first .lv2-seat-dot { border-color: #c98a00; }
 
 /* ── Game Night Pick: Ready / Waiting badges ── */

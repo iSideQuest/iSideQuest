@@ -25,11 +25,11 @@ body.lobby-v2 #lobby-bottom-bar { padding: 0 !important; }
 .lv2-title-acc { color: var(--accent-light, #a58be8); }
 body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-invite { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; width: 100%; box-sizing: border-box; padding: 8px; border-radius: 18px; background: var(--lobby-list-bg, #15141d); border: 1px solid var(--border, #2c2b3d); margin-bottom: 10px; }
-.lv2-inv { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100% !important; min-height: 56px; margin: 0 !important; padding: 4px !important; border-radius: 13px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(124,92,191,0.12) !important; color: var(--text, #f0eeff) !important; font-size: 0.74rem !important; font-weight: 800 !important; line-height: 1.15; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
+.lv2-inv { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100% !important; min-height: 56px; margin: 0 !important; padding: 4px !important; border-radius: 13px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(var(--accent-rgb),0.12) !important; color: var(--text, #f0eeff) !important; font-size: 0.74rem !important; font-weight: 800 !important; line-height: 1.15; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
 .lv2-inv svg { color: var(--accent-light, #b9a3ee); flex: none; }
 .lv2-inv-big { display: flex; align-items: center; gap: 6px; font-size: 1.15rem; font-weight: 900; letter-spacing: 0.12em; }
 .lv2-inv-sub { font-size: 0.64rem; font-weight: 800; color: var(--muted, #9c9ab8); }
-.lv2-code { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; height: 44px; margin: 0 !important; padding: 0 14px !important; border-radius: 22px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(124,92,191,0.16) !important; color: var(--text, #f0eeff) !important; font-size: 1.1rem !important; font-weight: 900 !important; letter-spacing: 0.12em; box-shadow: none !important; text-transform: none !important; cursor: pointer; }
+.lv2-code { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; height: 44px; margin: 0 !important; padding: 0 14px !important; border-radius: 22px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(var(--accent-rgb),0.16) !important; color: var(--text, #f0eeff) !important; font-size: 1.1rem !important; font-weight: 900 !important; letter-spacing: 0.12em; box-shadow: none !important; text-transform: none !important; cursor: pointer; }
 .lv2-code svg { color: var(--accent-light, #b9a3ee); flex: none; }
 
 /* Faces + count + table button */
@@ -39,14 +39,14 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-face img { width: 100%; height: 100%; object-fit: cover; }
 .lv2-more { background: rgba(var(--ink, 255,255,255),0.12); font-size: 11px; font-weight: 900; }
 .lv2-count { min-width: 0; margin-left: 8px; font-size: 0.82rem; font-weight: 800; color: var(--muted, #c9c6e4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lv2-table-btn { display: inline-flex !important; align-items: center; gap: 6px; flex: none; width: auto !important; height: 38px; margin: 0 !important; padding: 0 12px !important; border-radius: 19px !important; border: 1px solid var(--accent, #7c5cbf) !important; background: rgba(124,92,191,0.2) !important; color: var(--text, #f0eeff) !important; font-size: 0.78rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
+.lv2-table-btn { display: inline-flex !important; align-items: center; gap: 6px; flex: none; width: auto !important; height: 38px; margin: 0 !important; padding: 0 12px !important; border-radius: 19px !important; border: 1px solid var(--accent, #7c5cbf) !important; background: rgba(var(--accent-rgb),0.2) !important; color: var(--text, #f0eeff) !important; font-size: 0.78rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
 
 
 /* Seats look */
 .lv2-seats { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .lv2-area { position: relative; flex: none; }
 .lv2-ring { position: absolute; inset: 27%; border-radius: 50%; border: 2px dashed rgba(var(--ink, 255,255,255),0.18); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.72rem; font-weight: 800; color: var(--muted, #9c9ab8); padding: 8px; box-sizing: border-box; }
-.lv2-tablebox { position: absolute; left: 36%; right: 36%; top: 14%; bottom: 14%; border-radius: 12px; background: rgba(124,92,191,0.14); border: 1.5px solid rgba(124,92,191,0.45); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.7rem; font-weight: 800; color: var(--accent-light, #b9a3ee); padding: 4px; box-sizing: border-box; }
+.lv2-tablebox { position: absolute; left: 36%; right: 36%; top: 14%; bottom: 14%; border-radius: 12px; background: rgba(var(--accent-rgb),0.14); border: 1.5px solid rgba(var(--accent-rgb),0.45); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.7rem; font-weight: 800; color: var(--accent-light, #b9a3ee); padding: 4px; box-sizing: border-box; }
 .lv2-seat { position: absolute; transform: translate(-50%, -50%); width: 64px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; display: flex !important; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--text, #f0eeff) !important; text-transform: none !important; letter-spacing: normal !important; }
 .lv2-seat-dot { position: relative; width: 46px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 3px solid var(--bg, #0a0a0f); box-sizing: border-box; overflow: visible; }
 .lv2-seat-dot img { width: 34px; height: 34px; border-radius: 17px; object-fit: cover; }
@@ -63,8 +63,8 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-small .lv2-ghost { width: 34px !important; height: 34px; }
 .lv2-small .lv2-ring, .lv2-small .lv2-tablebox { font-size: 0.6rem; }
 .lv2-seat-name { max-width: 64px; font-size: 0.7rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lv2-ghost { position: absolute; transform: translate(-50%, -50%); width: 44px !important; height: 44px; margin: 0 !important; padding: 0 !important; border-radius: 22px !important; border: 1.5px dashed rgba(190,160,255,0.45) !important; background: transparent !important; color: rgba(185,163,238,0.8) !important; font-size: 18px !important; font-weight: 700 !important; box-shadow: none !important; cursor: pointer; }
-.lv2-ghost.lv2-empty { font-size: 9px !important; font-weight: 800 !important; border-color: rgba(190,160,255,0.75) !important; }
+.lv2-ghost { position: absolute; transform: translate(-50%, -50%); width: 44px !important; height: 44px; margin: 0 !important; padding: 0 !important; border-radius: 22px !important; border: 1.5px dashed rgba(var(--accent-soft-rgb),0.45) !important; background: transparent !important; color: rgba(var(--accent-soft-rgb),0.8) !important; font-size: 18px !important; font-weight: 700 !important; box-shadow: none !important; cursor: pointer; }
+.lv2-ghost.lv2-empty { font-size: 9px !important; font-weight: 800 !important; border-color: rgba(var(--accent-soft-rgb),0.75) !important; }
 
 /* Ready-to-start checklist */
 .lv2-card { width: calc(100% + 1.75rem); max-width: none; box-sizing: border-box; margin: 0.3rem -0.875rem 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; border-bottom: 0 !important; background: var(--lobby-list-bg, #15141d); border: 1px solid var(--border, #2c2b3d); display: flex; flex-direction: column; gap: 10px; text-align: left; }
@@ -77,7 +77,7 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-chip.ok { background: rgba(74,222,128,0.10) !important; border-color: rgba(74,222,128,0.38) !important; border-width: 1px !important; }
 .lv2-chip.todo { border-color: #f2c14e !important; }
 .lv2-chip.nudge .lv2-chip-t { color: #f2c14e; }
-.lv2-chip.on { background: rgba(124,92,191,0.28) !important; border-color: var(--accent-light, #a07ee0) !important; border-width: 1.5px !important; color: #fff !important; }
+.lv2-chip.on { background: rgba(var(--accent-rgb),0.28) !important; border-color: var(--accent-light, #a07ee0) !important; border-width: 1.5px !important; color: #fff !important; }
 .lv2-card .lv2-btns[hidden] { display: none; }
 .lv2-card-title { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, #9c9ab8); }
 .lv2-item { display: flex; align-items: flex-start; gap: 10px; }
@@ -94,7 +94,7 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .lv2-btn, .lv2-btns .first-opt-btn { width: 100% !important; height: 38px; margin: 0 !important; padding: 0 6px !important; border-radius: 19px !important; border: 1px solid var(--border, #3a3157) !important; background: rgba(var(--ink, 255,255,255),0.05) !important; color: var(--text, #fff) !important; font-size: 0.8rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; white-space: nowrap; }
 .lv2-btns .first-opt-btn.selected { background: var(--accent, #7c5cbf) !important; border-color: var(--accent-light, #a07ee0) !important; color: #fff !important; }
-.lv2-btn-vote { background: rgba(124,92,191,0.28) !important; border-color: var(--accent, #7c5cbf) !important; }
+.lv2-btn-vote { background: rgba(var(--accent-rgb),0.28) !important; border-color: var(--accent, #7c5cbf) !important; }
 .lv2-card #start-btn { width: 100% !important; margin: 2px 0 0 !important; }
 .lv2-card #table-capacity-warning { margin: 0 !important; }
 
@@ -114,14 +114,14 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent, #7c5cbf); }
 .lv2-sub { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, #9c9ab8); margin: 4px 0 -4px; }
 .lv2-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .lv2-opt { display: flex !important; flex-direction: column; align-items: center; gap: 3px; width: 100% !important; margin: 0 !important; padding: 10px 8px 12px !important; border-radius: 18px !important; border: 2px solid var(--border, #2c2b3d) !important; background: rgba(var(--ink, 255,255,255),0.03) !important; color: var(--text, #f0eeff) !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
-.lv2-opt.on { border-color: var(--accent-light, #a07ee0) !important; background: rgba(124,92,191,0.18) !important; }
+.lv2-opt.on { border-color: var(--accent-light, #a07ee0) !important; background: rgba(var(--accent-rgb),0.18) !important; }
 .lv2-opt strong { font-size: 0.9rem; font-weight: 900; }
 .lv2-opt > span:last-child { font-size: 0.7rem; color: var(--muted, #9c9ab8); text-align: center; }
 .lv2-prev { width: 96px; height: 74px; margin-bottom: 4px; }
 .lv2-prev-circle-classic { width: 74px; border-radius: 50%; background: radial-gradient(circle, var(--bg, #15141d) 0 30%, transparent 31%), conic-gradient(from -45deg, #3b6fc4 0 25%, #7c5cbf 0 50%, #2d8a6e 0 75%, #c0662f 0); }
 .lv2-prev-circle-seats { width: 74px; background: radial-gradient(circle at 50% 8px, #2d8a6e 0 8px, transparent 9px), radial-gradient(circle at 66px 50%, #c0662f 0 8px, transparent 9px), radial-gradient(circle at 50% 66px, #7c5cbf 0 8px, transparent 9px), radial-gradient(circle at 8px 50%, #3b6fc4 0 8px, transparent 9px), radial-gradient(circle, transparent 0 22px, rgba(var(--ink, 255,255,255),0.2) 23px 24px, transparent 25px); }
-.lv2-prev-square-classic { background: linear-gradient(#2d8a6e, #2d8a6e) 10px 10px / 22px 14px no-repeat, linear-gradient(#c0662f, #c0662f) 10px 30px / 22px 14px no-repeat, linear-gradient(#7c5cbf, #7c5cbf) 64px 10px / 22px 14px no-repeat, linear-gradient(#3b6fc4, #3b6fc4) 64px 30px / 22px 14px no-repeat, linear-gradient(rgba(124,92,191,0.3), rgba(124,92,191,0.3)) 38px 6px / 20px 62px no-repeat; }
-.lv2-prev-square-seats { background: radial-gradient(circle at 18px 20px, #2d8a6e 0 8px, transparent 9px), radial-gradient(circle at 18px 50px, #c0662f 0 8px, transparent 9px), radial-gradient(circle at 78px 20px, #7c5cbf 0 8px, transparent 9px), radial-gradient(circle at 78px 50px, #3b6fc4 0 8px, transparent 9px), linear-gradient(rgba(124,92,191,0.25), rgba(124,92,191,0.25)) 36px 6px / 24px 62px no-repeat; }
+.lv2-prev-square-classic { background: linear-gradient(#2d8a6e, #2d8a6e) 10px 10px / 22px 14px no-repeat, linear-gradient(#c0662f, #c0662f) 10px 30px / 22px 14px no-repeat, linear-gradient(#7c5cbf, #7c5cbf) 64px 10px / 22px 14px no-repeat, linear-gradient(#3b6fc4, #3b6fc4) 64px 30px / 22px 14px no-repeat, linear-gradient(rgba(var(--accent-rgb),0.3), rgba(var(--accent-rgb),0.3)) 38px 6px / 20px 62px no-repeat; }
+.lv2-prev-square-seats { background: radial-gradient(circle at 18px 20px, #2d8a6e 0 8px, transparent 9px), radial-gradient(circle at 18px 50px, #c0662f 0 8px, transparent 9px), radial-gradient(circle at 78px 20px, #7c5cbf 0 8px, transparent 9px), radial-gradient(circle at 78px 50px, #3b6fc4 0 8px, transparent 9px), linear-gradient(rgba(var(--accent-rgb),0.25), rgba(var(--accent-rgb),0.25)) 36px 6px / 24px 62px no-repeat; }
 
 /* ── v549 "Option C": table toggles row + always-visible Game / 1st player rows ── */
 .lv2-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }

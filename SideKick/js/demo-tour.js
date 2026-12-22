@@ -99,16 +99,16 @@ const END_LIST = [
 const SPLIT = {
   shelf: ['Turn tracking, timers and dice', 'your shelf, saved and synced'],
   pick: ['Passing turns, timers and dice', 'the whole table picks the game'],
-  theme: ['Dark and Light', 'all 16 themes'],
+  theme: ['Classic in 7 colors, Dark and Light', 'also Arcane, Retro and Cozy'],
   find: ['Turn tracking', 'your shelf filtered for tonight'],
   stats: ['Playing the game', 'every game logged, stats and rivals'],
   covers: ['Turn tracking', 'covers styled your way, or your own photos'],
 };
 // Game Night Pick: the three friends who already voted
 const VOTERS = [['Maya', '#2d8a6e', 'Codenames'], ['Theo', '#c0662f', 'Wavelength'], ['Sam', '#5b8bd6', 'Azul']];
-// Themes offered in the mission (the app's own theme classes; see theme.js NAMED_THEMES)
-const THEMES = [['default', 'Default', '#7c5cbf', '#0a0a0f'], ['cyberpunk', 'Cyberpunk', '#ff003c', '#03000d'], ['fantasy', 'Fantasy', '#c8942a', '#0e0a04'],
-  ['halloween', 'Halloween', '#ff6600', '#0a0505'], ['ocean', 'Ocean', '#0088cc', '#000d1a'], ['viking', 'Viking', '#c4a035', '#0f0a05']];
+// Themes offered in the mission: Classic, its colors and two Legendary ones (theme.js)
+const THEMES = [['default', 'Classic', '#7c5cbf', '#0a0a0f'], ['blue', 'Blue', '#3b6fd0', '#0a0a0f'], ['green', 'Green', '#2c8250', '#0a0a0f'],
+  ['red', 'Red', '#c4363c', '#0a0a0f'], ['arcane', 'Arcane', '#e2c178', '#171230'], ['retro', 'Retro', '#ff4fa3', '#140b30']];
 // Cover styles (same names as library.js COVER_COLORS / COVER_PATTERNS)
 const COVER_COLORS = [['#2d6b58', 'Forest'], ['#1d5f7a', 'Lagoon'], ['#24508f', 'Cobalt'], ['#5a3c8c', 'Violet'], ['#8a1f33', 'Garnet'], ['#a4502a', 'Rust'], ['#7a6a14', 'Brass'], ['#4b3a5e', 'Dusk']];
 const COVER_PATTERNS = [['stripes', 'Stripes'], ['circles', 'Circles'], ['dots', 'Dots'], ['grid', 'Grid']];
@@ -437,21 +437,21 @@ function statsHTML() {
 let savedTheme = null; // the player's own body classes, put back on leave
 function applyDemoTheme(name) {
   const b = document.body;
-  if (!savedTheme) savedTheme = [...b.classList].filter(c => c.startsWith('theme-') || c === 'light-mode');
-  [...b.classList].filter(c => c.startsWith('theme-') || c === 'light-mode').forEach(c => b.classList.remove(c));
-  if (name && name !== 'default') b.classList.add('theme-' + name);
+  if (!savedTheme) savedTheme = [...b.classList].filter(c => /^(theme|color)-/.test(c) || c === 'light-mode');
+  [...b.classList].filter(c => /^(theme|color)-/.test(c) || c === 'light-mode').forEach(c => b.classList.remove(c));
+  if (name && name !== 'default') b.classList.add((name === 'arcane' || name === 'retro' ? 'theme-' : 'color-') + name);
 }
 function restoreTheme() {
   if (!savedTheme) return;
   const b = document.body;
-  [...b.classList].filter(c => c.startsWith('theme-') || c === 'light-mode').forEach(c => b.classList.remove(c));
+  [...b.classList].filter(c => /^(theme|color)-/.test(c) || c === 'light-mode').forEach(c => b.classList.remove(c));
   savedTheme.forEach(c => b.classList.add(c));
   savedTheme = null;
 }
 function themeChips() {
   return '<div class="dt-themes" role="radiogroup" aria-label="Theme">'
     + THEMES.map(([k, label, a, bg]) => '<button type="button" role="radio" aria-checked="' + (s.theme === k) + '" class="dt-theme-chip' + (s.theme === k ? ' on' : '') + '" data-act="theme" data-v="' + k + '"><i style="background:linear-gradient(135deg,' + a + ' 50%,' + bg + ' 50%)"></i>' + label + '</button>').join('')
-    + '<span class="dt-more">+ 10 more</span></div>';
+    + '<span class="dt-more">+ 4 more</span></div>';
 }
 function themeHTML() {
   const done = s.theme !== 'default';

@@ -197,7 +197,7 @@ body.qg-on #screen-active.qg-can-pass .tt-arrow { animation: qg-pulse 1s ease-in
 #ui-mode-menu .sound-mode-opt.active, #sound-mode-menu .sound-mode-opt.active { background: var(--accent, #7c5cbf); color: #fff; }
 
 /* themes: faces and dials stay round, pixel fonts get smaller */
-body.theme-8bit .tt-face, body.theme-8bit .tt-face img, body.theme-8bit .tt-hub, body.theme-retro .tt-face, body.theme-retro .tt-face img, body.theme-retro .tt-hub { border-radius: 50% !important; }
+body.theme-retro .tt-face, body.theme-retro .tt-face img, body.theme-retro .tt-hub { border-radius: 50% !important; }
 body.theme-retro .tt-title { font-size: clamp(16px, min(7.5cqw, 9cqh), 28px); line-height: 1.35; letter-spacing: 0; }
 body.theme-retro .tt-title.long, body.theme-retro .tt-title.xlong { font-size: clamp(13px, 5cqw, 20px); }
 body.theme-retro .tt-hub strong { font-size: 4.6cqw; line-height: 1.5; letter-spacing: 0; }

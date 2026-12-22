@@ -1,6 +1,6 @@
 // themes-plus.js — extra markup for the Arcane, Retro and Cozy themes (v550).
 // Adds, once at startup:
-//   • three tiles at the top of the Themes menu (after Original), marked NEW
+//   • the tiles of the Themes menu after Classic: the colors, then the Legendary themes
 //   • #tp-ambient (stars / sparks / pixel stars / lamp dust) behind the app
 //   • #tp-scan (CRT lines, Retro only)
 //   • Home extras: portal rings inside Host Room (Arcane), "PRESS START" (Retro),
@@ -9,6 +9,8 @@
 // Every extra is hidden by css/themes-plus.css unless its theme is active, and
 // the box-lid wrapper is display:contents otherwise, so other themes look the same.
 
+// v585: the colors (Classic in another color, every account) and the Legendary themes
+const COLORS = ['Red', 'Orange', 'Green', 'Teal', 'Blue', 'Pink'].map(name => ({ id: name.toLowerCase(), name }));
 const THEMES = [
   { id: 'arcane', name: 'Arcane' },
   { id: 'retro', name: 'Retro' },
@@ -21,19 +23,20 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 function addPickerTiles() {
   const grid = document.querySelector('#themes-overlay .themes-grid');
   if (!grid || grid.querySelector('#theme-opt-arcane')) return;
-  const after = $('theme-opt-default');
-  let anchor = after;
-  THEMES.forEach(t => {
-    const lab = el('label', 'theme-option tp-new');
+  const tile = (t, art) => {
+    const lab = el('label', 'theme-option');
     lab.id = 'theme-opt-' + t.id;
     lab.setAttribute('onclick', "selectTheme('" + t.id + "')");
-    lab.innerHTML = '<input type="radio" name="sk-theme-choice" value="' + t.id + '" style="display:none;"><div class="theme-preview preview-' + t.id + '"></div><div class="theme-option-name">' + t.name + '</div>';
-    if (anchor && anchor.parentNode === grid) { anchor.after(lab); anchor = lab; } else grid.prepend(lab);
-  });
+    lab.innerHTML = '<input type="radio" name="sk-theme-choice" value="' + t.id + '" style="display:none;"><div class="theme-preview ' + art + '"></div><div class="theme-option-name">' + t.name + '</div>';
+    grid.append(lab);
+  };
+  COLORS.forEach(t => tile(t, 'ct-' + t.id));
+  grid.append(el('div', 'themes-label', 'Legendary'));
+  THEMES.forEach(t => tile(t, 'preview-' + t.id));
   // mark the saved one as selected if the menu was drawn before us
   try {
     const cur = localStorage.getItem('sk_named_theme');
-    if (THEMES.some(t => t.id === cur)) {
+    if (COLORS.concat(THEMES).some(t => t.id === cur)) {
       grid.querySelectorAll('.theme-option').forEach(o => o.classList.remove('selected'));
       const o = $('theme-opt-' + cur); if (o) { o.classList.add('selected'); const r = o.querySelector('input'); if (r) r.checked = true; }
     }

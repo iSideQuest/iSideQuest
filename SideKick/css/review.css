@@ -45,7 +45,7 @@
 .rv-row3 { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
 
 /* Settings: the Review row (creators only) and the count badges */
-.rv-settings-row { position: relative; display: flex; align-items: center; width: 100%; box-sizing: border-box; margin: 0 0 1rem; padding: 0.7rem 0.85rem; border-radius: 0.625rem; border: 1px solid var(--accent, #7c5cbf); background: rgba(124,92,191,0.16); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.rv-settings-row { position: relative; display: flex; align-items: center; width: 100%; box-sizing: border-box; margin: 0 0 1rem; padding: 0.7rem 0.85rem; border-radius: 0.625rem; border: 1px solid var(--accent, #7c5cbf); background: rgba(var(--accent-rgb),0.16); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 .rv-settings-text { display: flex; flex-direction: column; gap: 0.1rem; }
 .rv-settings-text strong { font-size: 0.95rem; }
 .rv-settings-text span { font-size: 0.78rem; color: var(--muted); }

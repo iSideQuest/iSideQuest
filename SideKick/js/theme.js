@@ -2,7 +2,17 @@
 // Extracted from index.html inline module.
 // Dependencies (globals): currentUser, db, set, ref, t, localStorage, document, window
 
-export const NAMED_THEMES = ['default','arcane','retro','cozy','8bit','cyberpunk','fantasy','galaxy','forest','ocean','sunset','steampunk','vaporwave','nord','dracula','gothic','halloween','viking','compact'];
+// v585: three kinds of theme, by account level (tier.js):
+//   'default'  Classic. The only one without an account
+//   COLOR_THEMES   Classic in another color (body.color-<name>, css/color-themes.css). Every account
+//   LEGENDARY_THEMES   their own look (body.theme-<name>, css/themes-plus.css). Legendary
+// Classic and the colors come in Light and Dark; Legendary ones have one fixed look.
+export const COLOR_THEMES = ['red','orange','green','teal','blue','pink'];
+export const LEGENDARY_THEMES = ['arcane','retro','cozy'];
+export const NAMED_THEMES = ['default', ...COLOR_THEMES, ...LEGENDARY_THEMES];
+// Themes removed in v585: whoever had one gets the nearest color
+const REMOVED = { cyberpunk: 'teal', fantasy: 'orange', forest: 'green', ocean: 'blue', sunset: 'orange', steampunk: 'orange', vaporwave: 'pink', nord: 'blue', halloween: 'orange' };
+export const themeName = n => (NAMED_THEMES.includes(n) ? n : REMOVED[n] || 'default');
 
 export function applyTheme(isLight) {
   document.body.classList.toggle('light-mode', isLight);
@@ -22,18 +32,14 @@ export function updateDirArrows() {
   });
 }
 
-export function applyFullTheme(themeName, isLight) {
-  NAMED_THEMES.forEach(t => document.body.classList.remove('theme-' + t));
+export function applyFullTheme(name, isLight) {
+  const theme = themeName(name), own = LEGENDARY_THEMES.includes(theme);
+  COLOR_THEMES.forEach(t => document.body.classList.toggle('color-' + t, t === theme));
+  LEGENDARY_THEMES.forEach(t => document.body.classList.toggle('theme-' + t, t === theme));
+  // v550: Cozy is a light theme (paper on a wooden table), so it runs on Light mode
+  applyTheme(own ? theme === 'cozy' : isLight);
   const toggleBtn = document.getElementById('theme-toggle-btn');
-  if (themeName && themeName !== 'default') {
-    document.body.classList.add('theme-' + themeName);
-    // v550: Cozy is a light theme (paper on a wooden table), so it runs on Light mode
-    applyTheme(themeName === 'cozy');
-    if (toggleBtn) toggleBtn.style.display = 'none';
-  } else {
-    applyTheme(isLight);
-    if (toggleBtn) toggleBtn.style.display = '';
-  }
+  if (toggleBtn) toggleBtn.style.display = own ? 'none' : '';
 }
 
 export function toggleTheme() {
@@ -41,8 +47,8 @@ export function toggleTheme() {
   const ts = String(Date.now());
   try { localStorage.setItem('sk_theme', isLight ? 'light' : 'dark'); } catch {}
   try { localStorage.setItem('sk_theme_ts', ts); } catch {}
-  const namedTheme = localStorage.getItem('sk_named_theme') || 'default';
-  if (namedTheme === 'default') applyFullTheme('default', isLight);
+  const namedTheme = themeName(localStorage.getItem('sk_named_theme'));
+  if (!LEGENDARY_THEMES.includes(namedTheme)) applyFullTheme(namedTheme, isLight);
   // Sync to Firebase
   const uid = (typeof currentUser !== 'undefined' && currentUser) ? currentUser.uid : null;
   const dbRef = (typeof db !== 'undefined') ? db : null;
@@ -54,7 +60,7 @@ export function toggleTheme() {
 }
 
 export function openThemesOverlay() {
-  const current = localStorage.getItem('sk_named_theme') || 'default';
+  const current = themeName(localStorage.getItem('sk_named_theme'));
   document.querySelectorAll('.theme-option').forEach(el => el.classList.remove('selected'));
   const activeOpt = document.getElementById('theme-opt-' + current);
   if (activeOpt) {
@@ -71,41 +77,40 @@ export function closeThemesOverlay() {
   if (overlay) overlay.classList.remove('show');
 }
 
-export function selectTheme(themeName) {
-  try { localStorage.setItem('sk_named_theme', themeName); } catch {}
+export function selectTheme(name) {
+  const picked = themeName(name);
+  try { localStorage.setItem('sk_named_theme', picked); } catch {}
   try { localStorage.setItem('sk_theme_ts', String(Date.now())); } catch {}
   // the saved Light/Dark choice, not the page (Cozy turns Light on by itself)
   const isLight = localStorage.getItem('sk_theme') === 'light';
-  applyFullTheme(themeName, isLight);
+  applyFullTheme(picked, isLight);
   document.querySelectorAll('.theme-option').forEach(el => el.classList.remove('selected'));
-  const activeOpt = document.getElementById('theme-opt-' + themeName);
+  const activeOpt = document.getElementById('theme-opt-' + picked);
   if (activeOpt) {
     activeOpt.classList.add('selected');
     const radio = activeOpt.querySelector('input[type="radio"]');
     if (radio) radio.checked = true;
   }
-  // Sync to Firebase — named themes always force dark, so save that too
+  // Sync to Firebase
   const uid = (typeof currentUser !== 'undefined' && currentUser) ? currentUser.uid : null;
   const dbRef = (typeof db !== 'undefined') ? db : null;
   if (uid && dbRef && typeof set === 'function' && typeof ref === 'function') {
-    set(ref(dbRef, `users/${uid}/namedTheme`), themeName).catch(() => {});
-    if (themeName !== 'default') {
-      try { localStorage.setItem('sk_theme', 'dark'); } catch {}
-      set(ref(dbRef, `users/${uid}/theme`), 'dark').catch(() => {});
-    }
+    set(ref(dbRef, `users/${uid}/namedTheme`), picked).catch(() => {});
     set(ref(dbRef, `users/${uid}/themeTs`), Date.now()).catch(() => {});
   }
 }
 
+// Signed out. Without the time, the account's own theme comes back at the next sign-in instead of
+// this Classic overwriting it (profile-sync.js keeps whichever is newer)
 export function resetThemeToDefault() {
-  try { localStorage.setItem('sk_named_theme', 'default'); } catch {}
+  try { localStorage.setItem('sk_named_theme', 'default'); localStorage.removeItem('sk_theme_ts'); } catch {}
   applyFullTheme('default', localStorage.getItem('sk_theme') === 'light');
 }
 
 // Apply saved theme on load
 (function() {
   const saved = localStorage.getItem('sk_theme');
-  const namedTheme = localStorage.getItem('sk_named_theme') || 'default';
+  const namedTheme = themeName(localStorage.getItem('sk_named_theme'));
   applyFullTheme(namedTheme, saved === 'light');
 })();
 

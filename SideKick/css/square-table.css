@@ -1,8 +1,8 @@
 /* square-table.css — the Square table (v553). See js/square-table.js. */
 .sqt { --tw: clamp(30px, 10vw, 44px); position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) var(--tw) minmax(0, 1fr); column-gap: 7px; row-gap: 8px; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-.sqt-table { position: relative; border-radius: 18px; background: linear-gradient(160deg, rgba(124,92,191,0.32), rgba(124,92,191,0.1)); border: 1px solid rgba(167,139,250,0.35);
-  box-shadow: inset 0 0 30px rgba(124,92,191,0.18), 0 14px 30px rgba(0,0,0,0.35); }
-.sqt-table::before { content: ''; position: absolute; inset: 9px; border-radius: 10px; border: 1.5px dashed rgba(167,139,250,0.45); }
+.sqt-table { position: relative; border-radius: 18px; background: linear-gradient(160deg, rgba(var(--accent-rgb),0.32), rgba(var(--accent-rgb),0.1)); border: 1px solid rgba(var(--accent-soft-rgb),0.35);
+  box-shadow: inset 0 0 30px rgba(var(--accent-rgb),0.18), 0 14px 30px rgba(0,0,0,0.35); }
+.sqt-table::before { content: ''; position: absolute; inset: 9px; border-radius: 10px; border: 1.5px dashed rgba(var(--accent-soft-rgb),0.45); }
 /* direction arrows on the strip's rim (clockwise; .ccw flips them) */
 .sqt-arr { position: absolute; width: 0; height: 0; border: 6px solid transparent; }
 .sqt-arr.t { top: 3px; left: 50%; transform: translateX(-50%); border-left: 9px solid var(--accent-light, #a78bfa); }
@@ -37,7 +37,7 @@
 .sqt .sqt-card.now { border: 2px solid #f5c451 !important; box-shadow: 0 0 22px 3px rgba(245,196,81,0.38), 0 6px 16px rgba(0,0,0,0.3) !important; }
 .sqt-card.now .sqt-face { box-shadow: 0 0 0 2px var(--bg, #0d0c13), 0 0 0 4px #f5c451; }
 .sqt-card.out { opacity: 0.45; }
-.sqt .sqt-card.sqt-empty, .sqt .sqt-add { --pc: #7c5cbf; justify-content: center !important; background: rgba(124,92,191,0.06) !important; border: 2px dashed rgba(167,139,250,0.4) !important; box-shadow: none !important;
+.sqt .sqt-card.sqt-empty, .sqt .sqt-add { --pc: var(--accent); justify-content: center !important; background: rgba(var(--accent-rgb),0.06) !important; border: 2px dashed rgba(var(--accent-soft-rgb),0.4) !important; box-shadow: none !important;
   color: var(--accent-light, #a78bfa) !important; font-size: 12px; font-weight: 800; }
 .sqt .sqt-add { position: relative !important; left: auto !important; top: auto !important; transform: none !important; width: 100% !important; height: 100% !important; max-height: 76px; align-self: center; margin: 0 !important; padding: 0 !important;
   box-sizing: border-box; border-radius: 15px !important; font-size: 20px !important; display: flex; align-items: center; cursor: pointer; opacity: 0.75; }

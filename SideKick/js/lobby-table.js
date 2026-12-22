@@ -339,7 +339,7 @@ export function renderLobbyTable(players, ids) {
       svg.setAttribute('viewBox', '0 0 ' + VT.W + ' ' + VT.H);
       if (wrap) wrap.style.aspectRatio = VT.W + ' / ' + VT.H;
       const turn = tableTurnNumbers(layout);
-      let content = '<rect x="' + VT.tableX + '" y="' + VT.tableY + '" width="' + VT.tableW + '" height="' + VT.tableH + '" rx="10" ry="10" fill="rgba(124,92,191,0.14)" stroke="rgba(124,92,191,0.45)" stroke-width="1.5"/>';
+      let content = '<rect x="' + VT.tableX + '" y="' + VT.tableY + '" width="' + VT.tableW + '" height="' + VT.tableH + '" rx="10" ry="10" fill="rgba(var(--accent-rgb),0.14)" stroke="rgba(var(--accent-rgb),0.45)" stroke-width="1.5"/>';
       const placeholder = (box, onclick) => {
         let g = '<g class="lobby-grid-empty" onclick="' + onclick + '" style="cursor:pointer;touch-action:manipulation;">';
         g += '<rect x="' + box.x + '" y="' + box.y + '" width="' + box.w + '" height="' + box.h + '" rx="8" ry="8" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-dasharray="5 4"/>';
@@ -347,10 +347,10 @@ export function renderLobbyTable(players, ids) {
         return g + '</g>';
       };
       const seatSvg = (box, i, p, onclick) => {
-        const color = p ? (p.color || '#7c5cbf') : 'rgba(124,92,191,0.22)';
+        const color = p ? (p.color || '#7c5cbf') : 'rgba(var(--accent-rgb),0.22)';
         const first = p && (p.id === tapFirstId || p.id === roomTapFirstId);
         let g = '<g class="table-lobby-seat" data-lobby-table-seat="' + i + '" onpointerdown="lobbyTableSeatPointerDown(event,' + i + ')" onclick="' + onclick + '">';
-        g += '<rect x="' + box.x + '" y="' + box.y + '" width="' + box.w + '" height="' + box.h + '" rx="8" ry="8" fill="' + color + '" stroke="' + (first ? '#fff' : (p ? 'rgba(255,255,255,0.45)' : 'rgba(190,160,255,0.7)')) + '" stroke-width="' + (first ? 3 : 1.5) + '"/>';
+        g += '<rect x="' + box.x + '" y="' + box.y + '" width="' + box.w + '" height="' + box.h + '" rx="8" ry="8" fill="' + color + '" stroke="' + (first ? '#fff' : (p ? 'rgba(255,255,255,0.45)' : 'rgba(var(--accent-soft-rgb),0.7)')) + '" stroke-width="' + (first ? 3 : 1.5) + '"/>';
         if (!p) {
           g += '<text x="' + (box.x + box.w / 2) + '" y="' + (box.y + box.h / 2) + '" text-anchor="middle" dominant-baseline="central" fill="rgba(255,255,255,0.75)" font-family="Inter,sans-serif" font-size="12" font-weight="700" style="pointer-events:none;">Open seat</text>';
           return g + '</g>';
@@ -433,9 +433,9 @@ export function renderLobbyTable(players, ids) {
     if (tableShape === 'square') {
       const w = tableRx * 2, h = tableRy * 2;
       const x = CX - tableRx, y = CY - tableRy;
-      content += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="18" ry="18" fill="rgba(124,92,191,0.12)" stroke="rgba(124,92,191,0.5)" stroke-width="2"/>';
+      content += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="18" ry="18" fill="rgba(var(--accent-rgb),0.12)" stroke="rgba(var(--accent-rgb),0.5)" stroke-width="2"/>';
     } else {
-      content += '<ellipse cx="' + CX + '" cy="' + CY + '" rx="' + tableRx + '" ry="' + tableRy + '" fill="rgba(124,92,191,0.12)" stroke="rgba(124,92,191,0.5)" stroke-width="2"/>';
+      content += '<ellipse cx="' + CX + '" cy="' + CY + '" rx="' + tableRx + '" ry="' + tableRy + '" fill="rgba(var(--accent-rgb),0.12)" stroke="rgba(var(--accent-rgb),0.5)" stroke-width="2"/>';
     }
     list.forEach((p, i) => {
       const ang = (seatAngles[i] + rot) * Math.PI / 180;

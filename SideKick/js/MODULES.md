@@ -155,3 +155,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - `FREE_ONE` / `atLimit` / `showLimit` in tier.js: a free account can start 1 rivalry, run 1 campaign and save 1 preset. Buttons are always shown; the limit is explained when it is met (`canStart` in rivalries.js, `canGM` in rpg.js, `presetLimitMet` in tours.js, last stop in `saveVoicePreset`). Joining is unlimited; ones made while Legendary stay.
 - `guest-keep.js`: Game Over shows a signed-out player "You won 2 trophies! Create free account". Guests' trophies wait in `sk_awards_guest`, games in `sk_plays_guest`; the first sign-in after tapping (within 14 days, `sk_guest_claim`) moves that name's into the account (`keepPlays` in play-log.js; awards get `kept: true` so a free account's Display Case shows them).
 - Presets on a phone are cleared when a different account signs in that has none (`sk_voicePresets_uid`).
+
+## v585: themes by account level
+- No account: Classic only. SideKick: Classic plus six colors of it. Legendary: also Arcane, Retro and Cozy (to be reworked). The 15 older themes are gone; `themeName()` in theme.js gives anyone who had one the nearest color.
+- `css/color-themes.css`: `body.color-<name>` swaps the accent variables. New CSS must use `var(--accent)`, `rgba(var(--accent-rgb),…)`, `--accent-light` or `--accent-soft`, never a purple hex, or it stays purple in the other colors. Player colors that fall back to `#7c5cbf` are meant to.
+- Classic's rules in styles.css start with `body:not(._)…`, which keeps the weight the old list of excluded themes gave them.

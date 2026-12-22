@@ -60,7 +60,7 @@
 .fr-banner span { font-size: 13px; color: var(--muted, #c9c6e4); }
 
 .fr-search { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 23px; background: rgba(var(--ink, 255,255,255),0.06); border: 1px solid rgba(var(--ink, 255,255,255),0.12); color: var(--muted, #9c9ab8); }
-.fr-search:focus-within { border-color: var(--accent, #7c5cbf); box-shadow: 0 0 0 3px rgba(124,92,191,0.3); }
+.fr-search:focus-within { border-color: var(--accent, #7c5cbf); box-shadow: 0 0 0 3px rgba(var(--accent-rgb),0.3); }
 #friends-screen .fr-search input { flex: 1; min-width: 0; height: 100%; color: var(--text, #f0eeff); font: 600 16px Inter, sans-serif; }
 .fr-none { padding: 18px; text-align: center; font-size: 14px; color: var(--muted, #9c9ab8); }
 
@@ -94,7 +94,7 @@
 .fr-label { font-size: 13px; font-weight: 800; color: var(--muted, #9c9ab8); }
 #friends-screen .fr-code-input { width: 100%; box-sizing: border-box; height: 64px; border-radius: 16px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid rgba(var(--ink, 255,255,255),0.14); color: var(--text, #f0eeff); text-align: center; font: 800 26px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase; }
 #friends-screen .fr-code-input::placeholder { color: rgba(var(--ink, 255,255,255),0.18); }
-#friends-screen .fr-code-input:focus { border: 1px solid var(--accent, #7c5cbf); box-shadow: 0 0 0 3px rgba(124,92,191,0.3); }
+#friends-screen .fr-code-input:focus { border: 1px solid var(--accent, #7c5cbf); box-shadow: 0 0 0 3px rgba(var(--accent-rgb),0.3); }
 .fr-status { min-height: 18px; font-size: 14px; font-weight: 700; text-align: center; }
 .fr-error { color: #ff9b9b; } .fr-warn { color: #fbbf24; } .fr-ok { color: #4ade80; }
 .fr-or { display: flex; align-items: center; gap: 12px; color: var(--muted, #9c9ab8); font-size: 13px; font-weight: 700; }
@@ -182,7 +182,7 @@
 .fr-sheet-list { max-height: 50vh; overflow-y: auto; }
 #friends-screen .fr-radio { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 16px; border-radius: 14px; border: 1px solid transparent; background: transparent; color: var(--text, #f0eeff); font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; }
 #friends-screen .fr-radio > span:first-child { flex: 1; }
-#friends-screen .fr-radio.on { border-color: var(--accent, #7c5cbf); background: rgba(124,92,191,0.18); }
+#friends-screen .fr-radio.on { border-color: var(--accent, #7c5cbf); background: rgba(var(--accent-rgb),0.18); }
 .fr-radio-dot { width: 20px; height: 20px; border-radius: 10px; box-sizing: border-box; border: 2px solid rgba(var(--ink, 255,255,255),0.3); flex: none; }
 .fr-radio.on .fr-radio-dot { border: 6px solid var(--accent-light, #a07ee0); }
 @media (max-height: 700px) {

@@ -14,7 +14,7 @@
 #qg-choose .qg-big:active { transform: scale(0.97); }
 #qg-choose .qg-big-tour { border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: #f0eeff; }
 #qg-choose .qg-big-play { border: 0; background: var(--accent, #7c5cbf); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.35); }
-.qg-big-ic { flex: none; width: 64px; height: 64px; border-radius: 20px; background: rgba(124,92,191,0.22); color: #b9a3ee; display: flex; align-items: center; justify-content: center; }
+.qg-big-ic { flex: none; width: 64px; height: 64px; border-radius: 20px; background: rgba(var(--accent-rgb),0.22); color: var(--accent-soft); display: flex; align-items: center; justify-content: center; }
 .qg-big-ic svg { width: 32px; height: 32px; }
 .qg-big-text { display: flex; flex-direction: column; gap: 4px; }
 .qg-big-text strong { font-size: 19px; font-weight: 900; }
@@ -35,7 +35,7 @@
 #qg-coach.show { display: block; animation: qg-in 0.25s ease-out; }
 #qg-coach.nag { animation: qg-nag 0.4s ease-out; border-color: #f87171; }
 .qg-coach-top { display: flex; align-items: center; gap: 8px; }
-.qg-coach-kicker { flex: 1; font-size: 11px; font-weight: 900; letter-spacing: 0.12em; color: #b9a3ee; }
+.qg-coach-kicker { flex: 1; font-size: 11px; font-weight: 900; letter-spacing: 0.12em; color: var(--accent-soft); }
 #qg-coach .qg-coach-x { width: 32px; height: 32px; margin: -4px -4px 0 0; padding: 0; border-radius: 16px; border: 0; background: transparent; color: #9c9ab8; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: none; }
 .qg-coach-x svg { width: 16px; height: 16px; }
 .qg-coach-text { margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.4; }
@@ -58,7 +58,7 @@ body.qg-on .qg-panel { display: flex; }
 #qg-panel-wait { width: min(22rem, 92vw); margin: 1rem auto 0; background: #18171f; box-shadow: none; }
 .qg-row { display: flex; align-items: center; gap: 12px; }
 .qg-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.qg-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; color: #b9a3ee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qg-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; color: var(--accent-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qg-kicker.bust { color: #ff8a8a; }
 .qg-kicker.banked { color: #4ade80; }
 .qg-big-num { font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }

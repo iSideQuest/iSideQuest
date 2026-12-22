@@ -270,7 +270,7 @@ function renderFriendProfile(uid, data) {
   const title = data.title || '';
   let html = '<div style="font-size:3rem;line-height:1;">' + avatarHTML(avatar, 64) + '</div>';
   html += '<div style="font-size:1.2rem;font-weight:900;color:var(--text);margin-top:0.3rem;">' + escapeHtml(name) + '</div>';
-  if (title) html += '<div style="display:inline-block;margin-top:0.35rem;padding:0.25rem 0.8rem;border-radius:1rem;background:rgba(124,92,191,0.25);border:1px solid var(--accent);font-size:0.8rem;font-weight:800;color:var(--text);">' + escapeHtml(title) + '</div>';
+  if (title) html += '<div style="display:inline-block;margin-top:0.35rem;padding:0.25rem 0.8rem;border-radius:1rem;background:rgba(var(--accent-rgb),0.25);border:1px solid var(--accent);font-size:0.8rem;font-weight:800;color:var(--text);">' + escapeHtml(title) + '</div>';
   // Awards — only when the friend leaves them visible
   if (data.showAwards !== 'no') {
     const awards = Array.isArray(data.awards) ? data.awards : [];

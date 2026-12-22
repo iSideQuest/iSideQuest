@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="css/styles.css?v=370">
+<link rel="stylesheet" href="css/styles.css?v=371">
 <link rel="stylesheet" href="css/library.css">
 <link rel="stylesheet" href="css/play-log.css">
 <link rel="stylesheet" href="css/game-pick.css">
@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="css/sheets.css">
 <link rel="stylesheet" href="css/light-mode.css">
 <link rel="stylesheet" href="css/setup-v2.css">
+<link rel="stylesheet" href="css/color-themes.css">
 <link rel="stylesheet" href="css/themes-plus.css">
 <link rel="stylesheet" href="css/turn-dial.css">
 <link rel="stylesheet" href="css/square-table.css">
@@ -61,17 +62,6 @@
 <script type="module" src="js/themes-plus.js"></script>
 </head>
 <body>
-  <div class="uiverse-midnight-sky" style="display:none">
-    <div class="sky-canvas">
-      <div class="stars stars-1"></div>
-      <div class="stars stars-2"></div>
-      <div class="stars stars-3"></div>
-      <div class="meteor m1"></div>
-      <div class="meteor m2"></div>
-      <div class="meteor m3"></div>
-      <div class="moon"></div>
-    </div>
-  </div>
 
 
 <!-- PASSWORD GATE -->
@@ -1506,7 +1496,7 @@
 <div id="tour-dim-b" style="display:none;position:fixed;background:rgba(0,0,0,0.35);z-index:9490;pointer-events:none;"></div>
 <div id="tour-dim-l" style="display:none;position:fixed;background:rgba(0,0,0,0.35);z-index:9490;pointer-events:none;"></div>
 <div id="tour-dim-r" style="display:none;position:fixed;background:rgba(0,0,0,0.35);z-index:9490;pointer-events:none;"></div>
-<div id="tour-ring" style="display:none;position:fixed;z-index:9491;border:2px solid var(--accent);border-radius:0.9rem;box-shadow:0 0 0.75rem rgba(124,92,191,0.8),inset 0 0 0.75rem rgba(124,92,191,0.25);pointer-events:none;transition:all 0.25s ease-out;"></div>
+<div id="tour-ring" style="display:none;position:fixed;z-index:9491;border:2px solid var(--accent);border-radius:0.9rem;box-shadow:0 0 0.75rem rgba(var(--accent-rgb),0.8),inset 0 0 0.75rem rgba(var(--accent-rgb),0.25);pointer-events:none;transition:all 0.25s ease-out;"></div>
 <audio id="tour-audio" preload="auto" style="display:none;"></audio>
 <audio id="tour-intro-audio" preload="auto" src="Voice/DanteTourIntro.wav" style="display:none;"></audio>
 <!-- DEMO PROFILE (Dante's fake profile for the Profile tour — no login, no real data) -->
@@ -2438,7 +2428,7 @@ if ('serviceWorker' in navigator) {
     <button type="button" id="demo-profile-close" class="sk-x" onclick="closeDemoProfile()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <img id="demo-profile-avatar" src="img/Dante2.png" alt="Dante" style="width:5rem;height:5rem;border-radius:50%;object-fit:cover;margin:0 auto;border:2px solid var(--accent);">
     <div id="demo-profile-name" style="font-size:1.2rem;font-weight:900;color:var(--text);margin-top:0.4rem;">Dante</div>
-    <div id="demo-profile-title" style="display:inline-block;margin-top:0.35rem;padding:0.25rem 0.8rem;border-radius:1rem;background:rgba(124,92,191,0.25);border:1px solid var(--accent);font-size:0.8rem;font-weight:800;color:var(--text);">Duel King</div>
+    <div id="demo-profile-title" style="display:inline-block;margin-top:0.35rem;padding:0.25rem 0.8rem;border-radius:1rem;background:rgba(var(--accent-rgb),0.25);border:1px solid var(--accent);font-size:0.8rem;font-weight:800;color:var(--text);">Duel King</div>
     <div style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.9rem;text-align:left;">
       <div id="demo-row-themes" style="padding:0.6rem 0.8rem;border:1px solid var(--border);border-radius:0.75rem;font-weight:700;font-size:0.9rem;">🎨 Themes</div>
       <div id="demo-row-collection" style="padding:0.6rem 0.8rem;border:1px solid var(--border);border-radius:0.75rem;">
@@ -2650,82 +2640,7 @@ if ('serviceWorker' in navigator) {
       <label class="theme-option selected" id="theme-opt-default" onclick="selectTheme('default')">
         <input type="radio" name="sk-theme-choice" value="default" checked style="display:none;">
         <div class="theme-preview preview-default"></div>
-        <div class="theme-option-name">Original</div>
-      </label>
-      <label class="theme-option" id="theme-opt-8bit" onclick="selectTheme('8bit')">
-        <input type="radio" name="sk-theme-choice" value="8bit" style="display:none;">
-        <div class="theme-preview preview-8bit">8</div>
-        <div class="theme-option-name">8-Bit</div>
-      </label>
-      <label class="theme-option" id="theme-opt-cyberpunk" onclick="selectTheme('cyberpunk')">
-        <input type="radio" name="sk-theme-choice" value="cyberpunk" style="display:none;">
-        <div class="theme-preview preview-cyberpunk">◈</div>
-        <div class="theme-option-name">Cyberpunk</div>
-      </label>
-      <label class="theme-option" id="theme-opt-fantasy" onclick="selectTheme('fantasy')">
-        <input type="radio" name="sk-theme-choice" value="fantasy" style="display:none;">
-        <div class="theme-preview preview-fantasy">⚔</div>
-        <div class="theme-option-name">Fantasy</div>
-      </label>
-      <label class="theme-option" id="theme-opt-galaxy" onclick="selectTheme('galaxy')">
-        <input type="radio" name="sk-theme-choice" value="galaxy" style="display:none;">
-        <div class="theme-preview preview-galaxy">✦</div>
-        <div class="theme-option-name">Galaxy</div>
-      </label>
-      <label class="theme-option" id="theme-opt-forest" onclick="selectTheme('forest')">
-        <input type="radio" name="sk-theme-choice" value="forest" style="display:none;">
-        <div class="theme-preview preview-forest">🌿</div>
-        <div class="theme-option-name">Forest</div>
-      </label>
-      <label class="theme-option" id="theme-opt-ocean" onclick="selectTheme('ocean')">
-        <input type="radio" name="sk-theme-choice" value="ocean" style="display:none;">
-        <div class="theme-preview preview-ocean">🌊</div>
-        <div class="theme-option-name">Ocean</div>
-      </label>
-      <label class="theme-option" id="theme-opt-sunset" onclick="selectTheme('sunset')">
-        <input type="radio" name="sk-theme-choice" value="sunset" style="display:none;">
-        <div class="theme-preview preview-sunset">🌅</div>
-        <div class="theme-option-name">Sunset</div>
-      </label>
-      <label class="theme-option" id="theme-opt-steampunk" onclick="selectTheme('steampunk')">
-        <input type="radio" name="sk-theme-choice" value="steampunk" style="display:none;">
-        <div class="theme-preview preview-steampunk">⚙</div>
-        <div class="theme-option-name">Steampunk</div>
-      </label>
-      <label class="theme-option" id="theme-opt-vaporwave" onclick="selectTheme('vaporwave')">
-        <input type="radio" name="sk-theme-choice" value="vaporwave" style="display:none;">
-        <div class="theme-preview preview-vaporwave">🌴</div>
-        <div class="theme-option-name">Vaporwave</div>
-      </label>
-      <label class="theme-option" id="theme-opt-nord" onclick="selectTheme('nord')">
-        <input type="radio" name="sk-theme-choice" value="nord" style="display:none;">
-        <div class="theme-preview preview-nord">❄</div>
-        <div class="theme-option-name">Nord</div>
-      </label>
-      <label class="theme-option" id="theme-opt-dracula" onclick="selectTheme('dracula')">
-        <input type="radio" name="sk-theme-choice" value="dracula" style="display:none;">
-        <div class="theme-preview preview-dracula">🧛</div>
-        <div class="theme-option-name">Dracula</div>
-      </label>
-      <label class="theme-option" id="theme-opt-gothic" onclick="selectTheme('gothic')">
-        <input type="radio" name="sk-theme-choice" value="gothic" style="display:none;">
-        <div class="theme-preview preview-gothic">🕸</div>
-        <div class="theme-option-name">Gothic</div>
-      </label>
-      <label class="theme-option" id="theme-opt-halloween" onclick="selectTheme('halloween')">
-        <input type="radio" name="sk-theme-choice" value="halloween" style="display:none;">
-        <div class="theme-preview preview-halloween">🎃</div>
-        <div class="theme-option-name">Halloween</div>
-      </label>
-      <label class="theme-option" id="theme-opt-viking" onclick="selectTheme('viking')">
-        <input type="radio" name="sk-theme-choice" value="viking" style="display:none;">
-        <div class="theme-preview preview-viking">⚔</div>
-        <div class="theme-option-name">Viking</div>
-      </label>
-      <label class="theme-option" id="theme-opt-compact" onclick="selectTheme('compact')">
-        <input type="radio" name="sk-theme-choice" value="compact" style="display:none;">
-        <div class="theme-preview preview-compact">≡</div>
-        <div class="theme-option-name">Compact</div>
+        <div class="theme-option-name">Classic</div>
       </label>
     </div>
   </div>
