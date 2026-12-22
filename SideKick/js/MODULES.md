@@ -197,3 +197,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 ## v593: one word, "collection"
 - What players read says collection (or My Collection), never shelf or Library, except the Display Shelf view. Ids and code names (`view: 'shelf'`, library.js, the `shelf` trophy, now shown as Full Collection) are unchanged.
 - Add a game: `.lib-add-head` (search, Scan, Not listed? Add it by hand) stays in view; only the results scroll.
+
+## v594: calmer menus outside My Collection
+- Settings is a full screen in index.html (`#account-settings-overlay` > `.set-screen`, css/sheets.css `.set-*`). A new on/off setting: a `.set-row` button with `role="switch"` and an id, then `wireSwitch` + `setSwitch` in haptics.js. Sign Out lives here, not on Profile. review.js puts the creators' Review row at the top of `#settings-body`.
+- Edit Profile uses the Create Player card (`.skc-*`); avatars-profile.js `updateEditProfilePreview` keeps the face, color ring and name live, account.js the title.
+- Roleplaying, Game Master's campaign page: Start session first; `settings`, `invite`, `journal` and `member` are sheets. A sheet opened from a sheet carries `from`, and `sheetBack()` returns to it. The player's page is unchanged.
+- Log a Game: `game.type` is what players read (Co-op, Party, Teams, Versus, Solo); `game.kind` only decides which outcomes come first and whether a rivalry counts. All outcomes always show, so there is no co-op switch. The Save button says what is missing.
+- Names: the Profile button is Tools; Random Number is Dice and Numbers; "Log a play" is Log a Game.

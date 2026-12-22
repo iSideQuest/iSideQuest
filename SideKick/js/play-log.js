@@ -232,7 +232,7 @@ const BAR_COLORS = ['var(--accent, #7c5cbf)', '#2d8a6e', '#c0662f', '#2f6fb0', '
 export function playHistoryHTML(g, showAll) {
   const list = playsFor(g);
   let h = '<section class="lib-card pl-history" aria-label="Play history"><div class="pl-head"><h2>Play history</h2>'
-    + '<button class="lib-link" data-act="log-play">+ Log a play</button></div>';
+    + '<button class="lib-link" data-act="log-play">+ Log a Game</button></div>';
   if (!list.length) {
     return h + '<p class="lib-note">No plays yet. Pick this game in a room’s lobby and SideKick logs it when the game ends, or log one by hand.</p></section>';
   }
@@ -548,7 +548,7 @@ export function openLogPlay(g) {
   const draw = () => {
     const chip = (on, act, v, label) => '<button class="pl-chip' + (on ? ' on' : '') + '" data-pl="' + act + '" data-v="' + v + '" aria-pressed="' + on + '">' + label + '</button>';
     return '<button class="sk-x" data-pl="close" aria-label="Close">' + X_ICON + '</button>'
-      + '<h2 class="pl-title">Log a play</h2><p class="pl-hint">' + esc(g.name) + '</p>'
+      + '<h2 class="pl-title">Log a Game</h2><p class="pl-hint">' + esc(g.name) + '</p>'
       + '<label class="pl-field"><span>When</span><input id="pl-date" type="date" value="' + st.date + '" max="' + new Date().toISOString().slice(0, 10) + '"></label>'
       + '<div class="pl-field"><span>Players</span><div class="pl-chips">' + [1, 2, 3, 4, 5, 6, 7, 8].map(n => chip(st.count === n, 'count', n, n === 8 ? '8+' : String(n))).join('') + '</div></div>'
       + '<div class="pl-field"><span>Who won?</span><div class="pl-chips">' + chip(st.win === 'me', 'win', 'me', esc(myDisplayName())) + chip(st.win === 'other', 'win', 'other', 'Someone else') + chip(st.win === 'coop-won', 'win', 'coop-won', 'We all won') + chip(st.win === 'coop-lost', 'win', 'coop-lost', 'We all lost') + chip(st.win === 'none', 'win', 'none', 'Skip') + '</div>'

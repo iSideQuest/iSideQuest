@@ -90,3 +90,6 @@ body.light-mode .ms-hot strong { color: #c2410c; }
 @media (hover: hover) { .profile-hero-stats.ms-tap:hover { background: rgba(var(--ink, 255,255,255),0.04); } }
 .ms-see { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.72rem; font-weight: 800; color: var(--accent-light, #a07ee0); margin-top: -0.1rem; }
 @media (prefers-reduced-motion: reduce) { #ms-screen.show { animation: none; } }
+
+/* v594: the + in the corner is the word Log */
+#ms-screen .ms-log { flex: none; width: auto; height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); font: 800 15px Inter, system-ui, sans-serif; box-shadow: none; }

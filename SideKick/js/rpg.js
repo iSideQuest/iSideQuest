@@ -42,7 +42,7 @@ const I = {
   heart: icon('<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>'), bag: icon('<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>'),
   star: icon('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'), up: icon('<path d="M6 15l6-6 6 6"/>', 18, 2.6),
   friends: icon('<path d="M16 19v-1a4 4 0 0 0-8 0v1"/><circle cx="12" cy="8" r="3"/><path d="M20 19v-1a3 3 0 0 0-2-2.8M17 5.2a3 3 0 0 1 0 5.6"/>'),
-  gear: icon('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>', 20, 1.9),
+  gear: icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 20, 1.9),
 };
 const STEPS = ['Concept', 'Origin', 'Calling', 'Stats', 'Gear', 'Story'];
 const me = () => ({ name: getSavedName() || 'Player', avatar: getSavedAvatar() });
@@ -100,6 +100,7 @@ const tag = (t, gm) => '<span class="rp-tag' + (gm ? ' gm' : '') + '">' + esc(t)
 const empty = (t, s) => '<div class="rp-empty"><strong>' + esc(t) + '</strong>' + (s ? '<span>' + esc(s) + '</span>' : '') + '</div>';
 const stepper = (act, val, lab, small) => '<span class="rp-stepper' + (small ? ' small' : '') + '"><button type="button" data-act="' + act + '" data-arg="-1" aria-label="Less ' + esc(lab) + '">−</button><strong>' + esc(val) + '</strong><button type="button" data-act="' + act + '" data-arg="1" aria-label="More ' + esc(lab) + '">+</button></span>';
 const toggle = (act, on, title, sub) => '<button type="button" class="rp-row" data-act="' + act + '" role="switch" aria-checked="' + !!on + '"><span class="rp-row-t"><strong>' + esc(title) + '</strong>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</span><span class="rp-switch' + (on ? ' on' : '') + '"></span></button>';
+const CHEV = I.back.replace('M15 18l-6-6 6-6', 'M9 6l6 6-6 6');
 const cover = (i, h, inner) => '<div class="rp-cover" style="background:' + COVERS[(i | 0) % COVERS.length] + ';height:' + h + 'px"><svg aria-hidden="true" viewBox="0 0 390 60" preserveAspectRatio="none"><path d="M0 60 L60 22 L95 40 L150 8 L210 34 L260 16 L320 38 L390 18 V60z" fill="rgba(10,6,3,0.85)"/></svg>' + (inner || '') + '</div>';
 const orderList = c => { const o = (c && c.live && c.live.order) || {}; return Object.keys(o).map(id => Object.assign({ id }, o[id])).sort((a, b) => (b.init || 0) - (a.init || 0) || String(a.name).localeCompare(String(b.name))); };
 // A turn-order entry with live numbers: a player's comes from their character
@@ -283,11 +284,9 @@ function campView(t) {
   const c = camp(t.id);
   if (!c) return head('Campaign', '') + '<div class="rp-scroll">' + empty('This campaign is gone', 'The Game Master may have deleted it, or removed you.') + '</div>';
   const gm = isGM(c), members = Object.keys(c.members || {}), live = c.live && c.live.on, ch = myChar(c);
-  let h = head(c.name, rsOf(c).name + (c.session ? ' · Session ' + c.session : ''), '', false) + '<div class="rp-scroll">';
+  let h = head(c.name, rsOf(c).name + (c.session ? ' · Session ' + c.session : ''), gm ? '<button type="button" class="rp-icon" data-act="c-settings" aria-label="Campaign settings">' + I.gear + '</button>' : '', false) + '<div class="rp-scroll">';
   h += cover(c.cover, 92, '<span class="rp-cover-name">' + esc(c.name) + '</span>' + (live ? '<span class="rp-cover-btn live">Live</span>' : ''));
-  if (gm) {
-    h += '<div class="rp-card rp-code"><span class="rp-row-t"><span class="rp-label">Campaign code</span><strong class="rp-codeval">' + esc(c.code) + '</strong><span>Players type this in Roleplaying, or scan the QR</span></span><button type="button" class="rp-btn small" data-act="qr">' + I.qr + ' QR</button></div>';
-    h += '<button type="button" class="rp-btn" data-act="invite">' + I.friends + ' Invite friends</button>';
+  if (gm) { // v594: start first; the code and friends are one "Invite players" sheet, and the settings sit behind the gear
     h += '<button type="button" class="rp-primary" data-act="' + (live ? 'open-gm' : 'start') + '" data-arg="' + esc(t.id) + '">' + (live ? 'Open the GM screen' : 'Start session ' + ((c.session || 0) + 1)) + '</button>';
   } else {
     if (live) h += '<button type="button" class="rp-primary" data-act="open-live" data-arg="' + esc(t.id) + '">Join the session</button>';
@@ -295,31 +294,37 @@ function campView(t) {
     if (ch) h += '<button type="button" class="rp-card rp-rowc" data-act="open-char" data-arg="' + esc(ch.id) + '">' + av(ch.name, ch.color, 44) + '<span class="rp-row-t"><strong>' + esc(ch.name) + '</strong><span>Lv ' + (ch.level || 1) + ' ' + esc(ch.calling || '') + ' · Health ' + ch.hp + ' / ' + ch.max + '</span></span><span class="rp-link" data-act="pick" data-arg="' + esc(t.id) + '">Change</span></button>';
     else h += '<button type="button" class="rp-card rp-rowc rp-new" data-act="pick" data-arg="' + esc(t.id) + '">' + I.plus + '<span class="rp-row-t"><strong>Pick your character</strong><span>Choose one you made, or make a new one for ' + esc(rsOf(c).name) + '</span></span></button>';
   }
-  h += label(gm ? 'Players (' + members.length + (c.maxPlayers ? ' of ' + c.maxPlayers : '') + ')' : 'Party');
-  if (!members.length) h += empty('Nobody has joined yet', gm ? 'Invite friends, or share the campaign code.' : 'Share the campaign code with your players.');
+  h += gm ? '<div class="rp-line spread">' + label('Players' + (members.length || c.maxPlayers ? ' ' + members.length + (c.maxPlayers ? ' of ' + c.maxPlayers : '') : '')) + '<button type="button" class="rp-link rp-invitelink" data-act="invite">+ Invite players</button></div>' : label('Party');
+  if (!members.length) h += empty('Nobody has joined yet', gm ? 'Tap Invite players to ask friends or share the code.' : 'Share the campaign code with your players.');
   if (!gm) h += '<div class="rp-card rp-rowc"><span class="rp-av gm" style="--sz:40px">GM</span><span class="rp-row-t"><strong>' + esc(c.gmName) + '</strong><span>Game Master</span></span></div>';
   members.forEach(uid => {
     const m = c.members[uid], x = m.char;
-    h += '<div class="rp-card rp-rowc">' + av(x ? x.name : m.name, x ? x.color : '#5b5f66', 40) + '<span class="rp-row-t"><strong>' + esc(x ? x.name : m.name) + '</strong><span>' + (x ? esc(m.name) + ' · Lv ' + (x.level || 1) + ' ' + esc(x.calling || '') : esc(uid === myUid() ? 'No character yet' : 'Hasn’t picked a character')) + '</span></span>'
-      + (x ? '<span class="rp-hpmini">' + x.hp + '/' + x.max + '</span>' : '') + (gm ? '<button type="button" class="rp-icon small" data-act="kick" data-arg="' + esc(uid) + '" aria-label="Remove ' + esc(m.name) + '">' + I.x + '</button>' : '') + '</div>';
+    h += (gm ? '<button type="button" class="rp-card rp-rowc" data-act="member" data-arg="' + esc(uid) + '">' : '<div class="rp-card rp-rowc">') + av(x ? x.name : m.name, x ? x.color : '#5b5f66', 40) + '<span class="rp-row-t"><strong>' + esc(x ? x.name : m.name) + '</strong><span>' + (x ? esc(m.name) + ' · Lv ' + (x.level || 1) + ' ' + esc(x.calling || '') : esc(uid === myUid() ? 'No character yet' : 'Hasn’t picked a character')) + '</span></span>'
+      + (x ? '<span class="rp-hpmini">' + x.hp + '/' + x.max + '</span>' : '') + (gm ? CHEV + '</button>' : '</div>');
   });
-  if (c.limits) h += label('Content limits') + '<button type="button" class="rp-card rp-rowc" data-act="limits"><span class="rp-row-t"><strong>' + (gm ? 'Read your players’ limits' : 'Topics to keep out of the game') + '</strong><span>' + (gm ? 'Only you can see them' : 'Only you and the Game Master can see this') + '</span></span>' + I.back.replace('M15 18l-6-6 6-6', 'M9 6l6 6-6 6') + '</button>';
-  const hand = Object.keys(c.handouts || {}).map(k => Object.assign({ k }, c.handouts[k])).sort((a, b) => b.at - a.at);
-  h += label('Journal');
-  if (!hand.length) h += '<p class="rp-soft">Handouts the Game Master shares are kept here.</p>';
+  if (gm) return h + gmRows(c) + '</div>';
+  if (c.limits) h += label('Content limits') + '<button type="button" class="rp-card rp-rowc" data-act="limits"><span class="rp-row-t"><strong>Topics to keep out of the game</strong><span>Only you and the Game Master can see this</span></span>' + CHEV + '</button>';
+  h += label('Journal') + journalHTML(c);
+  h += '<button type="button" class="rp-btn danger" data-act="c-leave">Leave campaign</button>';
+  return h + '</div>';
+}
+const newest = o => Object.keys(o || {}).map(k => Object.assign({ k }, o[k])).sort((a, b) => b.at - a.at);
+function journalHTML(c) {
+  const hand = newest(c.handouts), recs = newest(c.recaps);
+  let h = hand.length ? '' : '<p class="rp-soft">' + (isGM(c) ? 'Handouts you share during a session are kept here, with a recap of each session.' : 'Handouts the Game Master shares are kept here.') + '</p>';
   hand.slice(0, 20).forEach(x => { h += '<button type="button" class="rp-card rp-rowc" data-act="read-handout" data-arg="' + esc(x.k) + '">' + '<span class="rp-ico small">' + I.pic + '</span><span class="rp-row-t"><strong>' + esc(x.title) + '</strong><span>' + new Date(x.at).toLocaleDateString() + '</span></span></button>'; });
-  const recs = Object.keys(c.recaps || {}).map(k => Object.assign({ k }, c.recaps[k])).sort((a, b) => b.at - a.at);
   if (recs.length) {
     h += label('Session recaps');
     recs.slice(0, 30).forEach(r => { h += '<button type="button" class="rp-card rp-rowc" data-act="open-recap" data-arg="' + esc(r.k) + '"><span class="rp-ico small">' + I.star + '</span><span class="rp-row-t"><strong>Session ' + (r.session || '?') + '</strong><span>' + new Date(r.at).toLocaleDateString() + (r.xp ? ' · +' + r.xp + ' XP' : '') + '</span></span></button>'; });
   }
-  if (gm) {
-    h += label('Settings') + '<div class="rp-card rp-list"><button type="button" class="rp-row" data-act="c-rename"><span class="rp-row-t"><strong>Name</strong><span>' + esc(c.name) + '</span></span></button>'
-      + '<button type="button" class="rp-row" data-act="c-sched"><span class="rp-row-t"><strong>Sessions</strong><span>' + esc(c.sched || 'Not set') + '</span></span></button>'
-      + toggle('c-hp', c.showHp, 'Players see creature health', 'Off shows Healthy / Bloodied / Down') + toggle('c-limits', c.limits, 'Content limits', '') + '</div>';
-    h += '<button type="button" class="rp-btn danger" data-act="c-del">Delete campaign</button>';
-  } else h += '<button type="button" class="rp-btn danger" data-act="c-leave">Leave campaign</button>';
-  return h + '</div>';
+  return h;
+}
+// The Game Master's two quiet rows under the players
+function gmRows(c) {
+  const nh = Object.keys(c.handouts || {}).length, nr = Object.keys(c.recaps || {}).length;
+  const row = (act, title, sub) => '<button type="button" class="rp-row" data-act="' + act + '"><span class="rp-row-t"><strong>' + title + '</strong><span>' + sub + '</span></span>' + CHEV + '</button>';
+  return '<div class="rp-card rp-list rp-gmrows">' + row('journal', 'Journal', nh || nr ? plural(nh, 'handout', 'handouts') + ' · ' + plural(nr, 'recap', 'recaps') : 'Handouts and recaps')
+    + (c.limits ? row('limits', 'Players’ content limits', 'Only you can see them') : '') + '</div>';
 }
 
 // ── Game Master screen ───────────────────────────────
@@ -537,20 +542,37 @@ function sheetHTML() {
     const friends = Object.entries(getFriendsData() || {}).filter(([, v]) => v && v.status === 'accepted').map(([u]) => u).sort((a, b) => friendName(a).localeCompare(friendName(b)));
     const full = c.maxPlayers && Object.keys(c.members || {}).length >= c.maxPlayers;
     let b = '';
-    if (!friends.length) b = '<div class="rp-empty"><strong>No friends yet</strong><span>Add friends from Friends on your Profile, or share the campaign code instead.</span></div>';
+    if (!friends.length) b = '<div class="rp-empty"><strong>No friends yet</strong><span>Add friends from Friends on your Profile, or share the code below.</span></div>';
     friends.forEach(u => {
       const joined = c.members && c.members[u], sent = s.sent && s.sent[u];
       b += '<div class="rp-card rp-rowc"><span class="rp-face">' + avatarHTML(friendAvatar(u), 40) + '</span><span class="rp-row-t"><strong>' + esc(friendName(u)) + '</strong><span>' + (joined ? 'In the campaign' : sent ? 'Invited · waiting for them' : s.loading ? 'Checking…' : 'Friend') + '</span></span>'
         + (joined ? '<span class="rp-tag gm">JOINED</span>' : sent ? '<button type="button" class="rp-btn small" data-act="inv-cancel" data-arg="' + esc(u) + '">Cancel</button>' : '<button type="button" class="rp-primary small" data-act="inv-send" data-arg="' + esc(u) + '"' + (full || s.loading ? ' disabled' : '') + '>Invite</button>') + '</div>';
     });
-    if (full) b += '<p class="rp-soft">The campaign is full (' + c.maxPlayers + ' players). Raise the limit in Settings to invite more.</p>';
+    if (full) b += '<p class="rp-soft">The campaign is full (' + c.maxPlayers + ' players). Raise the limit in Campaign settings to invite more.</p>';
     else if (friends.length) b += '<p class="rp-soft">They get the invite in Roleplaying and can join with one tap.</p>';
-    return sheetBox('Invite friends', b, '<button type="button" class="rp-btn grow" data-act="qr">' + I.qr + ' Show the code instead</button>');
+    b += '<div class="rp-card rp-code"><span class="rp-row-t"><span>Not a friend yet? Share the code</span><strong class="rp-codeval">' + esc(c.code) + '</strong></span><span class="rp-codebtns"><button type="button" class="rp-btn small" data-act="copy-code">Copy</button><button type="button" class="rp-btn small" data-act="qr">' + I.qr + ' QR</button></span></div>';
+    return sheetBox('Invite players', b);
   }
   if (s.k === 'qr') {
     const c = camp(t.id);
-    return sheetBox('Invite players', '<div class="rp-qr" id="rp-qr"></div><strong class="rp-codeval center">' + esc(c ? c.code : '') + '</strong><p class="rp-soft center">Players open Roleplaying from their Profile, tap Join campaign and type the code, or scan this with their phone camera.</p>',
+    return sheetBox('Campaign code', '<div class="rp-qr" id="rp-qr"></div><strong class="rp-codeval center">' + esc(c ? c.code : '') + '</strong><p class="rp-soft center">Players open Roleplaying from their Profile, tap Join campaign and type the code, or scan this with their phone camera.</p>',
       '<button type="button" class="rp-btn grow" data-act="copy-code">Copy code</button><button type="button" class="rp-primary grow" data-act="share-code">Share</button>');
+  }
+  if (s.k === 'settings') {
+    const c = camp(t.id);
+    if (!c) return '';
+    return sheetBox('Campaign settings', '<div class="rp-card rp-list"><button type="button" class="rp-row" data-act="c-rename"><span class="rp-row-t"><strong>Name</strong><span>' + esc(c.name) + '</span></span>' + CHEV + '</button>'
+      + '<button type="button" class="rp-row" data-act="c-sched"><span class="rp-row-t"><strong>When you play</strong><span>' + esc(c.sched || 'Not set') + '</span></span>' + CHEV + '</button>'
+      + '<div class="rp-row"><span class="rp-row-t"><strong>Players</strong><span>Not counting you</span></span>' + stepper('c-max', 'Up to ' + (c.maxPlayers || 8), 'players', true) + '</div>'
+      + toggle('c-hp', c.showHp, 'Players see creature health', 'Off shows Healthy, Bloodied or Down') + toggle('c-limits', c.limits, 'Content limits', 'Players mark topics privately before play') + '</div>'
+      + '<button type="button" class="rp-btn danger" data-act="c-del">Delete campaign</button>');
+  }
+  if (s.k === 'journal') { const c = camp(t.id); return c ? sheetBox('Journal', journalHTML(c)) : ''; }
+  if (s.k === 'member') {
+    const c = camp(t.id), m = c && c.members && c.members[s.uid], x = m && m.char;
+    if (!m) return sheetBox('Player', '<p class="rp-soft">This player left the campaign.</p>');
+    return sheetBox(m.name, '<div class="rp-card rp-rowc">' + av(x ? x.name : m.name, x ? x.color : '#5b5f66', 44) + '<span class="rp-row-t"><strong>' + esc(x ? x.name : 'No character yet') + '</strong><span>' + (x ? 'Lv ' + (x.level || 1) + ' ' + esc(x.calling || '') : 'They pick one from this campaign on their phone') + '</span></span>' + (x ? '<span class="rp-hpmini">Health ' + x.hp + ' / ' + x.max + '</span>' : '') + '</div>'
+      + '<button type="button" class="rp-btn danger" data-act="kick" data-arg="' + esc(s.uid) + '">Remove from campaign</button>');
   }
   if (s.k === 'pick') {
     const c = camp(s.camp), list = Object.values(D.chars).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -669,8 +691,10 @@ function newHandoutCheck(id) {
 // ── Navigation ───────────────────────────────────────
 function push(v) { st.stack.push(v); st.sheet = null; render(); const s = root().querySelector('.rp-scroll'); if (s) s.scrollTop = 0; }
 function replace(v) { st.stack[st.stack.length - 1] = v; st.sheet = null; }
+// A sheet opened from another sheet (QR from Invite, a handout from the Journal) goes back to it
+const sheetBack = () => { st.sheet = (st.sheet && st.sheet.from) || null; };
 function back() {
-  if (st.sheet) { st.sheet = null; render(true); return; }
+  if (st.sheet) { sheetBack(); render(true); return; }
   const t = top();
   if (t.v === 'wizard' && t.d.step > 0) { t.d.step--; render(); return; }
   if (st.stack.length <= 1) { closeRpg(); return; }
@@ -756,7 +780,7 @@ async function onClick(e) {
     case 'back': back(); return;
     case 'sheet-close': {
       const was = st.sheet && st.sheet.k;
-      st.sheet = null; render(true);
+      sheetBack(); render(true);
       if (was === 'order' && t.v === 'gm') firstTurnIfFresh(t.id);
       return;
     }
@@ -853,7 +877,10 @@ async function onClick(e) {
       return;
     }
     // Campaign page
-    case 'qr': st.sheet = { k: 'qr' }; render(true); return;
+    case 'qr': st.sheet = { k: 'qr', from: st.sheet && st.sheet.k === 'invite' ? st.sheet : null }; render(true); return;
+    case 'c-settings': st.sheet = { k: 'settings' }; render(true); return;
+    case 'journal': st.sheet = { k: 'journal' }; render(true); return;
+    case 'member': st.sheet = { k: 'member', uid: arg }; render(true); return;
     case 'invite': {
       const c = camp(t.id), sheet = { k: 'invite', sent: {}, loading: true };
       st.sheet = sheet; render(true);
@@ -885,7 +912,7 @@ async function onClick(e) {
     case 'start': startSession(arg); return;
     case 'pick': st.sheet = { k: 'pick', camp: arg }; render(true); return;
     case 'pick-go': { const x = D.chars[arg], id = st.sheet.camp; if (!x) return; x.linkedAt = Date.now(); try { await linkChar(id, x); st.sheet = null; toast(x.name + ' joined ' + camp(id).name); render(true); } catch (err) { oops(err); } return; }
-    case 'kick': { const c = camp(t.id), m = c.members[arg]; if (await ask('Remove ' + (m ? m.name : 'this player') + ' from ' + c.name + '?')) removeMember(t.id, arg).catch(oops); return; }
+    case 'kick': { const c = camp(t.id), m = c.members[arg]; if (await ask('Remove ' + (m ? m.name : 'this player') + ' from ' + c.name + '?')) { removeMember(t.id, arg).catch(oops); st.sheet = null; render(true); } return; }
     case 'limits': {
       const c = camp(t.id);
       if (isGM(c)) { st.sheet = { k: 'limits', loading: true }; render(true); const all = await getAllLimits(t.id); if (st.sheet && st.sheet.k === 'limits') { st.sheet.all = all; st.sheet.loading = false; render(true); } }
@@ -893,15 +920,16 @@ async function onClick(e) {
       return;
     }
     case 'limits-save': try { await setMyLimits(t.id, st.sheet.text); st.sheet = null; toast('Saved'); render(true); } catch (err) { oops(err); } return;
-    case 'read-handout': st.sheet = { k: 'readHandout', key: arg }; render(true); return;
-    case 'handout-del': if (await ask('Remove this handout from the journal?')) { campUpdate(t.id, { ['handouts/' + arg]: null }).catch(oops); st.sheet = null; render(true); } return;
+    case 'read-handout': st.sheet = { k: 'readHandout', key: arg, from: st.sheet && st.sheet.k === 'journal' ? st.sheet : null }; render(true); return;
+    case 'handout-del': if (await ask('Remove this handout from the journal?')) { campUpdate(t.id, { ['handouts/' + arg]: null }).catch(oops); sheetBack(); render(true); } return;
     case 'open-recap': push({ v: 'recap', id: t.id, rid: arg }); return;
     case 'vote': { const c = camp(t.id), i = +arg, mine = (c.poll && c.poll.votes && c.poll.votes[myUid()]) || {}; campUpdate(t.id, { ['poll/votes/' + myUid() + '/' + i]: mine[i] ? null : true }).catch(oops); return; }
     case 'c-rename': { const c = camp(t.id), n = clean(await window.showPrompt('Campaign name', c.name)); if (n) campUpdate(t.id, { name: n }).catch(oops); return; }
     case 'c-sched': { const c = camp(t.id), n = await window.showPrompt('When do you play? (for example Sat Jan 3, 7 PM)', c.sched || ''); if (n != null) campUpdate(t.id, { sched: clean(n, 40) }).catch(oops); return; }
+    case 'c-max': { const c = camp(t.id), n = Object.keys(c.members || {}).length, v = Math.max(1, n, Math.min(8, (c.maxPlayers || 8) + +arg)); if (v !== c.maxPlayers) campUpdate(t.id, { maxPlayers: v }).catch(oops); return; }
     case 'c-hp': { const c = camp(t.id); campUpdate(t.id, { showHp: !c.showHp }).catch(oops); return; }
     case 'c-limits': { const c = camp(t.id); campUpdate(t.id, { limits: !c.limits }).catch(oops); return; }
-    case 'c-del': { const c = camp(t.id); if (await ask('Delete ' + c.name + ' for everyone? Recaps and the journal are deleted too.')) { try { await deleteCampaign(t.id, Object.entries(getFriendsData() || {}).filter(([, v]) => v && v.status === 'accepted').map(([u]) => u)); back(); } catch (err) { oops(err); } } return; }
+    case 'c-del': { const c = camp(t.id); if (await ask('Delete ' + c.name + ' for everyone? Recaps and the journal are deleted too.')) { try { await deleteCampaign(t.id, Object.entries(getFriendsData() || {}).filter(([, v]) => v && v.status === 'accepted').map(([u]) => u)); st.sheet = null; back(); } catch (err) { oops(err); } } return; }
     case 'c-leave': { const c = camp(t.id); if (await ask('Leave ' + c.name + '?')) { try { const x = myChar(c); await leaveCampaign(t.id); if (x) { x.camp = null; saveChar(x); } back(); } catch (err) { oops(err); } } return; }
     // Game Master
     case 'sel': st.sel = st.sel === arg ? null : arg; render(true); return;

@@ -224,6 +224,7 @@ window.doSignOut = async function() {
     clearAccountState();
     updateAccountButtonUI();
     await signOut(auth);
+    document.getElementById('account-settings-overlay')?.classList.remove('show'); // v594: Sign Out lives in Settings
     showScreen('home');
   } catch (err) {
     showAlert('Sign out failed: ' + (err && err.message ? err.message : err));
@@ -356,6 +357,8 @@ export function updateProfileTitle() {
 export function updateEditProfileTitleButton() {
   const label = document.getElementById('edit-profile-title-label');
   if (label) label.textContent = editProfileTitleSelection || 'No Title';
+  const prev = document.getElementById('edit-profile-title-preview'); // v594: the card's live preview
+  if (prev) { prev.textContent = editProfileTitleSelection || ''; prev.hidden = !editProfileTitleSelection; }
 }
 window.openTitlePicker = function() {
   const list = document.getElementById('title-picker-list');

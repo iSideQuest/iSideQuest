@@ -11,7 +11,7 @@
 #lg-screen h1, #lg-screen h2, #lg-screen p { margin: 0; }
 #lg-screen .fr-search input { flex: 1; min-width: 0; height: 100%; color: var(--text, #f0eeff); font: 600 16px Inter, sans-serif; outline: none; }
 #lg-screen .fr-primary { color: #fff; }
-#lg-screen .fr-primary[aria-disabled="true"] { opacity: 0.45; }
+#lg-screen .fr-primary[aria-disabled="true"] { background: var(--lg-fill); border: 1px solid var(--lg-line); color: var(--lg-soft); box-shadow: none; }
 .lg-hide { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; opacity: 0; }
 
 .lg-title { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; gap: 2px; }
@@ -26,7 +26,8 @@
 .lg-soft { font-size: 13px; line-height: 1.45; color: var(--lg-soft); }
 .lg-soft.center { text-align: center; }
 .lg-link { color: var(--accent-light, #a07ee0); font-size: 13.5px !important; font-weight: 800 !important; letter-spacing: 0; text-transform: none; padding: 8px 2px !important; }
-.lg-kind { align-self: flex-start; margin-top: -6px !important; font-size: 12.5px !important; }
+.lg-outcomes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lg-outcomes .lg-chip { padding: 0 4px !important; justify-content: center; font-size: 13px !important; }
 .lg-note { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 14px; background: color-mix(in srgb, var(--accent, #7c5cbf) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent, #7c5cbf) 45%, transparent); font-size: 13px; line-height: 1.4; }
 .lg-note svg { flex: none; color: var(--accent-light, #a07ee0); }
 .lg-gold { color: #e2b45c !important; font-weight: 800 !important; }
@@ -54,6 +55,7 @@
 .lg-mins { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .lg-mins .lg-chip { padding: 0 !important; justify-content: center; font-size: 13px !important; }
 .lg-winner { min-height: 42px; padding: 0 14px 0 6px !important; border-radius: 21px !important; border: 1px solid var(--lg-line) !important; background: var(--lg-fill) !important; font: 800 14px Inter, sans-serif !important; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.lg-outcomes .lg-chip[aria-pressed="true"] { border: 2px solid #e2b45c !important; background: rgba(226,180,92,0.14) !important; color: var(--text, #f0eeff); }
 .lg-winner[aria-pressed="true"] { border: 2px solid #e2b45c !important; background: rgba(226,180,92,0.14) !important; }
 
 .lg-face { flex: none; box-sizing: border-box; width: var(--sz); height: var(--sz); border-radius: 50%; background: var(--c, #5b5f66); display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: #fff; font-weight: 800; font-size: calc(var(--sz) * 0.4); line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
@@ -64,10 +66,12 @@
 .lg-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 10px 4px; }
 .lg-person { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
 .lg-person > span:last-child { font-size: 12px; font-weight: 700; color: var(--lg-soft); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lg-person .lg-face { opacity: 0.55; box-shadow: 0 0 0 3px transparent; transition: opacity 0.15s, box-shadow 0.15s; }
-.lg-person[aria-pressed="true"] .lg-face { opacity: 1; box-shadow: 0 0 0 3px var(--bg, #0a0a0f), 0 0 0 5px var(--text, #fff); }
+.lg-person .lg-face { box-shadow: 0 0 0 3px transparent; transition: box-shadow 0.15s; }
+.lg-pf { position: relative; display: inline-flex; }
+.lg-tick { position: absolute; right: -5px; bottom: -4px; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--bg, #0a0a0f); background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); display: flex; align-items: center; justify-content: center; }
+.lg-tick svg { width: 11px; height: 11px; }
+.lg-person[aria-pressed="true"] .lg-face { box-shadow: 0 0 0 2px var(--bg, #0a0a0f), 0 0 0 5px var(--accent, #7c5cbf); }
 .lg-person[aria-pressed="true"] > span:last-child { color: var(--text, #f0eeff); }
-.lg-more .lg-face { opacity: 1; }
 .lg-more > span:last-child { color: var(--accent-light, #a07ee0) !important; }
 
 .lg-rival[aria-pressed="true"] { border: 2px solid var(--accent-light, #a07ee0) !important; background: color-mix(in srgb, var(--accent, #7c5cbf) 18%, transparent) !important; }

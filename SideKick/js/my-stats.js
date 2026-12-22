@@ -116,7 +116,7 @@ function view() {
   const s = compute();
   let h = '<header class="fr-head"><button type="button" class="fr-icon" data-act="back" aria-label="Back">' + I.back + '</button>'
     + '<div class="ms-title"><h1><span>My </span><b>Stats</b></h1><span>' + (s.played ? 'From ' + plural(s.played, 'game') + ' you played' : 'Your games, in numbers') + '</span></div>'
-    + '<button type="button" class="fr-icon fr-icon-accent" data-act="log" aria-label="Log a Game">' + I.plus + '</button></header><div class="fr-scroll ms-scroll">';
+    + '<button type="button" class="ms-log" data-act="log" aria-label="Log a Game">Log</button></header><div class="fr-scroll ms-scroll">';
   if (!s.played) {
     h += '<div class="ms-empty"><h2>No games yet</h2><p>' + (window.skTier && window.skTier() === 'sidekick' ? 'SideKick accounts keep plays of the games in their collection, games with a Legendary player in them, and rivalry games. Your wins, streaks and favorite games show up here.' : 'Play a game in a room, or log one you played at the table. Your wins, streaks and favorite games show up here.') + '</p><button type="button" class="fr-primary" data-act="log">Log a Game</button></div>';
     if (s.coll) h += section('My Collection', '<div class="ms-grid">' + tile(s.coll, 'In collection') + tile('0%', 'Played at least once') + '</div>');

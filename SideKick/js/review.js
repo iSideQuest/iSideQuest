@@ -96,7 +96,7 @@ async function refreshCount() {
 
 // ── Settings: a Review row for creators ──
 function addSettingsRow() {
-  const modal = document.querySelector('#account-settings-overlay .tools-modal');
+  const modal = document.getElementById('settings-body'); // v594: Settings is a full screen
   if (!modal) return;
   let row = document.getElementById('rv-settings-row');
   if (!creatorOk) { if (row) row.remove(); return; }
@@ -107,8 +107,7 @@ function addSettingsRow() {
     row.className = 'rv-settings-row';
     row.innerHTML = '<span class="rv-settings-text"><strong>Review</strong><span>Shared barcodes and new games</span></span>';
     row.addEventListener('click', openReview);
-    const title = modal.querySelector('.tools-modal-title');
-    if (title) title.insertAdjacentElement('afterend', row); else modal.prepend(row);
+    modal.prepend(row);
   }
   setBadges(lastCount);
 }

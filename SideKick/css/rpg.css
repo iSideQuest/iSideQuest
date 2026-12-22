@@ -280,3 +280,11 @@ body.light-mode #screen-profile .pm-rpg-row .pm-icon { color: #a16207; backgroun
   #rpg-screen.show, .rp-sheet.fresh, .rp-bigroll.fresh { animation: none; }
   .rp-bar > span, .rp-switch, .rp-switch::after { transition: none; }
 }
+
+/* v594: campaign page */
+.rp-invitelink { min-height: 44px; font-size: 14px !important; }
+.rp-gmrows { margin-top: 6px; }
+.rp-row > svg, .rp-rowc > svg { flex: none; opacity: 0.7; }
+.rp-codebtns { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.rp-codebtns .rp-btn { padding: 0 14px !important; }
+.rp-sheet .rp-row-t .rp-codeval { font-size: 24px; letter-spacing: 0.12em; user-select: text; -webkit-user-select: text; }

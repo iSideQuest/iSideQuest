@@ -202,28 +202,36 @@ window.closeNameOverlay = function() {
   cleanupNameOverlayPosition();
 };
 
+// v594: Edit Profile uses the Create Player card; these fill its preview and picks
+function avatarFill(el, avatar) {
+  el.textContent = '';
+  if (isImageAvatar(avatar)) { const img = document.createElement('img'); img.src = avatar; img.alt = ''; el.appendChild(img); }
+  else el.textContent = avatar || '';
+}
+function updateEditProfilePreview() {
+  const face = document.getElementById('edit-profile-face');
+  if (!face) return;
+  const avatar = editProfileAvatarSelection || getSavedAvatar() || '';
+  const name = document.getElementById('edit-profile-name-input').value.trim();
+  face.style.setProperty('--ring', editProfileColorSelection || 'var(--accent, #7c5cbf)');
+  face.classList.toggle('skc-empty', !avatar);
+  avatarFill(face, avatar || (name[0] || '?').toUpperCase());
+  document.getElementById('edit-profile-name-preview').textContent = name || 'Your name';
+}
+(function() {
+  const input = document.getElementById('edit-profile-name-input');
+  if (input) input.addEventListener('input', updateEditProfilePreview);
+})();
 function updateEditProfileAvatarButton() {
   const btn = document.getElementById('edit-profile-avatar-btn');
-  if (!btn) return;
+  const label = document.getElementById('edit-profile-avatar-label');
+  const sw = document.getElementById('edit-profile-avatar-swatch');
+  if (!btn || !label || !sw) return;
   const avatar = editProfileAvatarSelection || getSavedAvatar() || '';
-  if (avatar) {
-    btn.innerHTML = '';
-    const span = document.createElement('span');
-    span.style.cssText = 'font-size:2.6rem;line-height:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;';
-    if (isImageAvatar(avatar)) {
-      const img = document.createElement('img');
-      img.src = avatar; img.alt = 'avatar';
-      img.style.cssText = 'width:4.5rem;height:4.5rem;border-radius:0.75rem;object-fit:cover;';
-      span.appendChild(img);
-    } else {
-      span.textContent = avatar;
-    }
-    btn.appendChild(span);
-    btn.style.background = 'var(--surface)';
-    btn.style.borderColor = 'var(--border)';
-  } else {
-    btn.innerHTML = '<span id="edit-profile-avatar-label" style="font-size:0.66rem;line-height:1.2;" data-i18n="chooseAvatar">Choose<br>Avatar</span>';
-  }
+  label.textContent = avatar ? 'Change' : 'Choose';
+  sw.classList.toggle('skc-filled', !!avatar);
+  avatarFill(sw, avatar);
+  updateEditProfilePreview();
 }
 window.openEditProfileAvatarOverlay = function() {
   const current = editProfileAvatarSelection || getSavedAvatar() || '';
@@ -263,26 +271,14 @@ window.openEditProfileOverlay = function() {
 };
 
 function updateEditProfileColorButton() {
-  const btn = document.getElementById('edit-profile-color-btn');
   const label = document.getElementById('edit-profile-color-label');
-  if (!btn || !label) return;
+  const sw = document.getElementById('edit-profile-color-swatch');
+  if (!label || !sw) return;
   const color = editProfileColorSelection;
-  if (color) {
-    btn.style.background = color;
-    btn.style.borderColor = color;
-    btn.classList.toggle('light-fill', isLightColor(color));
-    const colorName = PLAYER_COLORS.find(c => c.hex === color)?.name || 'Custom';
-    label.textContent = colorName;
-    label.style.color = isLightColor(color) ? '#000' : '#fff';
-    label.style.fontSize = '0.66rem';
-  } else {
-    btn.style.background = '';
-    btn.style.borderColor = '';
-    btn.classList.remove('light-fill');
-    label.textContent = 'Choose\nColor';
-    label.style.color = '';
-    label.style.fontSize = '0.66rem';
-  }
+  label.textContent = color ? PLAYER_COLORS.find(c => c.hex === color)?.name || 'Custom' : 'Choose';
+  sw.classList.toggle('skc-filled', !!color);
+  if (color) sw.style.setProperty('--sw', color); else sw.style.removeProperty('--sw');
+  updateEditProfilePreview();
 }
 
 window.openEditProfileColorOverlay = function() {

@@ -21,33 +21,17 @@ function setVibrateMode(mode) {
   if (uid && db) set(ref(db, `users/${uid}/vibrateMode`), norm).catch(()=>{});
   updateTapFeedbackUI(norm);
 }
-export function updateTapFeedbackUI(mode) {
-  const yesBtn = document.getElementById('tap-feedback-yes');
-  const noBtn = document.getElementById('tap-feedback-no');
-  if (!yesBtn || !noBtn) return;
-  if (mode === 'on') {
-    yesBtn.style.background = 'var(--accent)';
-    yesBtn.style.color = 'var(--on-accent, #fff)';
-    yesBtn.style.borderColor = 'var(--accent)';
-    noBtn.style.background = 'rgba(255,255,255,0.04)';
-    noBtn.style.color = 'var(--text)';
-    noBtn.style.borderColor = 'var(--border)';
-  } else {
-    noBtn.style.background = 'var(--accent)';
-    noBtn.style.color = 'var(--on-accent, #fff)';
-    noBtn.style.borderColor = 'var(--accent)';
-    yesBtn.style.background = 'rgba(255,255,255,0.04)';
-    yesBtn.style.color = 'var(--text)';
-    yesBtn.style.borderColor = 'var(--border)';
-  }
+// v594: Settings switches (role="switch" rows in index.html)
+function setSwitch(id, on) {
+  const el = document.getElementById(id);
+  if (el) el.setAttribute('aria-checked', String(!!on));
 }
-// Tap Feedback button wiring (role=div avoids mobile onclick issues in overlays)
-(function() {
-  const y = document.getElementById('tap-feedback-yes');
-  const n = document.getElementById('tap-feedback-no');
-  if (y) y.addEventListener('click', () => setVibrateMode('on'), { passive: true });
-  if (n) n.addEventListener('click', () => setVibrateMode('off'), { passive: true });
-})();
+function wireSwitch(id, get, set) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', () => set(!get()));
+}
+export function updateTapFeedbackUI(mode) { setSwitch('tap-feedback-switch', mode !== 'off'); }
+wireSwitch('tap-feedback-switch', () => getVibrateMode() !== 'off', on => setVibrateMode(on ? 'on' : 'off'));
 // Show Awards setting
 const SHOW_AWARDS_KEY = 'sk_show_awards';
 export function getShowAwards() {
@@ -61,18 +45,8 @@ function setShowAwards(val) {
   updateShowAwardsUI(norm);
   updateProfileTrophy();
 }
-export function updateShowAwardsUI(val) {
-  const y = document.getElementById('show-awards-yes');
-  const n = document.getElementById('show-awards-no');
-  if (!y || !n) return;
-  if (val === 'yes') {
-    y.style.background = 'var(--accent)'; y.style.color = 'var(--on-accent, #fff)'; y.style.borderColor = 'var(--accent)';
-    n.style.background = 'rgba(255,255,255,0.04)'; n.style.color = 'var(--text)'; n.style.borderColor = 'var(--border)';
-  } else {
-    n.style.background = 'var(--accent)'; n.style.color = 'var(--on-accent, #fff)'; n.style.borderColor = 'var(--accent)';
-    y.style.background = 'rgba(255,255,255,0.04)'; y.style.color = 'var(--text)'; y.style.borderColor = 'var(--border)';
-  }
-}
+export function updateShowAwardsUI(val) { setSwitch('show-awards-switch', val === 'yes'); }
+wireSwitch('show-awards-switch', getShowAwards, setShowAwards);
 // Show Stats setting (games played / win rate / in collection on the Profile card)
 const SHOW_STATS_KEY = 'sk_show_stats';
 export function getShowStats() {
@@ -86,30 +60,12 @@ function setShowStats(val) {
   updateShowStatsUI(norm);
   if (window.renderProfileStats) window.renderProfileStats();
 }
-export function updateShowStatsUI(val) {
-  const y = document.getElementById('show-stats-yes');
-  const n = document.getElementById('show-stats-no');
-  if (!y || !n) return;
-  const on = val === 'yes', a = on ? y : n, b = on ? n : y;
-  a.style.background = 'var(--accent)'; a.style.color = 'var(--on-accent, #fff)'; a.style.borderColor = 'var(--accent)';
-  b.style.background = 'rgba(255,255,255,0.04)'; b.style.color = 'var(--text)'; b.style.borderColor = 'var(--border)';
-}
-(function() {
-  const y = document.getElementById('show-stats-yes');
-  const n = document.getElementById('show-stats-no');
-  if (y) y.addEventListener('click', () => setShowStats(true), { passive: true });
-  if (n) n.addEventListener('click', () => setShowStats(false), { passive: true });
-})();
+export function updateShowStatsUI(val) { setSwitch('show-stats-switch', val === 'yes'); }
+wireSwitch('show-stats-switch', getShowStats, setShowStats);
 export function updateProfileTrophy() {
   const el = document.getElementById('profile-awards-trophy');
   if (el) el.style.display = getShowAwards() ? 'block' : 'none';
 }
-(function() {
-  const y = document.getElementById('show-awards-yes');
-  const n = document.getElementById('show-awards-no');
-  if (y) y.addEventListener('click', () => setShowAwards(true), { passive: true });
-  if (n) n.addEventListener('click', () => setShowAwards(false), { passive: true });
-})();
 function shouldVibrateForElement(el) {
   return getVibrateMode() !== 'off';
 }

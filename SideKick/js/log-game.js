@@ -1,5 +1,5 @@
 // log-game.js — Log a Game (v570): record a game played without a room.
-// Opened from Home (the button that was Host Preset Room) and from a game page's "+ Log a play".
+// Opened from Home (the button that was Host Preset Room) and from a game page's "+ Log a Game".
 // Full screen #lg-screen, styles in css/log-game.css plus the fr-* pieces of css/friends.css.
 //
 // Views: pick (Normal play | Rivalry game, then the game) · form (when, who played, who won, how long)
@@ -72,7 +72,9 @@ function lastPlayPeople() {
 // ── Games ────────────────────────────────────────────
 const games = () => collectionState.games || [];
 const gameKind = g => ((g && g.categories) || []).includes('coop') ? 'coop' : 'versus';
-function gameRef(g) { return { name: String(g.name || '').slice(0, 80), cid: g.id || null, dbId: g.dbId || null, kind: gameKind(g) }; }
+function gameRef(g) { return { name: String(g.name || '').slice(0, 80), cid: g.id || null, dbId: g.dbId || null, kind: gameKind(g), type: typeLabel(g) }; }
+// The type as My Collection shows it. `kind` above only decides how a game is won.
+function typeLabel(g) { const c = (g && g.categories) || []; return c.includes('coop') ? 'Co-op' : c.includes('party') ? 'Party' : c.includes('teams') ? 'Teams' : c.includes('competitive') ? 'Versus' : c.includes('solo') ? 'Solo' : ''; }
 function recentGames() {
   const seen = new Set(), out = [];
   allPlays().slice().sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0)).forEach(p => {
@@ -130,7 +132,7 @@ function pickView() {
   const shown = list.filter(g => !q || norm(g.name).includes(q)).slice(0, 80);
   h += label(q ? 'Matches' : 'My Collection');
   if (!games().length) h += '<p class="lg-soft">Your collection is empty. Type the game’s name above.</p>';
-  h += '<div class="lg-list">' + shown.map(g => '<button type="button" class="lg-game" data-act="game" data-arg="' + esc(g.id) + '">' + cover(g, 40) + '<span class="fr-row-text"><strong>' + esc(g.name) + '</strong><span>' + esc([gameKind(g) === 'coop' ? 'Co-op' : 'Versus', players(g)].filter(Boolean).join(' · ')) + '</span></span>' + I.chev + '</button>').join('') + '</div>';
+  h += '<div class="lg-list">' + shown.map(g => '<button type="button" class="lg-game" data-act="game" data-arg="' + esc(g.id) + '">' + cover(g, 40) + '<span class="fr-row-text"><strong>' + esc(g.name) + '</strong><span>' + esc([typeLabel(g), players(g)].filter(Boolean).join(' · ')) + '</span></span>' + I.chev + '</button>').join('') + '</div>';
   if (q && !shown.some(g => norm(g.name) === q)) h += '<button type="button" class="fr-secondary lg-typed" data-act="typed">Use “' + esc(st.q.trim().slice(0, 40)) + '”</button>';
   else if (!q) h += '<p class="lg-soft center">Not in your collection? Type its name above.</p>';
   return h + '</div>';
@@ -139,8 +141,9 @@ const players = g => { const a = g.minPlayers || 0, b = g.maxPlayers || a; retur
 
 // ── Normal play ──────────────────────────────────────
 function gameCard(d) {
-  return '<div class="lg-card lg-gamecard">' + cover(d.game, 46) + '<span class="fr-row-text"><strong>' + esc(d.game.name) + '</strong><span>' + (d.game.kind === 'coop' ? 'Co-op' : 'Versus') + (timesPlayed(d.game) ? ' · played ' + timesPlayed(d.game) + (timesPlayed(d.game) === 1 ? ' time' : ' times') : '') + '</span></span><button type="button" class="lg-link" data-act="change-game">Change</button></div>';
+  return '<div class="lg-card lg-gamecard">' + cover(d.game, 46) + '<span class="fr-row-text"><strong>' + esc(d.game.name) + '</strong><span>' + esc([d.game.type, playedText(d.game)].filter(Boolean).join(' · ')) + '</span></span><button type="button" class="lg-link" data-act="change-game">Change</button></div>';
 }
+const playedText = g => { const n = timesPlayed(g); return n ? 'Played ' + n + (n === 1 ? ' time' : ' times') : 'Not played yet'; };
 const timesPlayed = g => playsFor({ id: g.cid, dbId: g.dbId, name: g.name }).length;
 function whenHTML(d) {
   return label('When') + '<div class="lg-chips">' + [['today', 'Today'], ['yesterday', 'Yesterday'], ['date', d.when === 'date' ? new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Pick a date']]
@@ -153,33 +156,33 @@ function formView() {
   // Who played: you, the friends you play with most, then the ones already picked
   const counts = togetherCounts(), fr = friends().sort((a, b) => (counts[b] || 0) - (counts[a] || 0) || friendName(a).localeCompare(friendName(b)));
   const row = ['me'].concat(d.people.filter(p => p !== 'me'));
-  fr.forEach(u => { if (row.length < 5 && !row.includes(u)) row.push(u); });
+  fr.forEach(u => { if (row.length < 4 && !row.includes(u)) row.push(u); });
   const last = lastPlayPeople();
   h += label('Who played', last.length ? '<button type="button" class="lg-link" data-act="same">Same as last time</button>' : '');
   h += '<div class="lg-people">' + row.map(id => {
     const on = d.people.includes(id), p = personOf(id);
-    return '<button type="button" class="lg-person" data-act="person" data-arg="' + esc(id) + '" aria-pressed="' + on + '"' + (id === 'me' ? ' aria-disabled="true"' : '') + '>' + face(id, 48) + '<span>' + esc(p.you ? p.name : p.name.split(' ')[0]) + '</span></button>';
-  }).join('') + '<button type="button" class="lg-person lg-more" data-act="friends"><span class="lg-face lg-face-btn" style="--sz:48px">' + I.friends + '</span><span>Friends</span></button>'
-    + '<button type="button" class="lg-person lg-more" data-act="guest"><span class="lg-face lg-face-btn" style="--sz:48px">' + I.plus + '</span><span>Guest</span></button></div>';
+    return '<button type="button" class="lg-person" data-act="person" data-arg="' + esc(id) + '" aria-pressed="' + on + '"' + (id === 'me' ? ' aria-disabled="true"' : '') + '>' + '<span class="lg-pf">' + face(id, 48) + (on ? '<i class="lg-tick">' + I.check + '</i>' : '') + '</span><span>' + esc(p.you ? p.name : p.name.split(' ')[0]) + '</span></button>';
+  }).join('') + '<button type="button" class="lg-person lg-more" data-act="friends"><span class="lg-face lg-face-btn" style="--sz:48px">' + I.plus + '</span><span>Add</span></button></div>';
   const others = d.people.length - 1;
   if (others < 1) h += '<p class="lg-soft">Tap who played with you. Friends get the win on their rivalries too.</p>';
   // Who won
-  h += label(d.game.kind === 'coop' ? 'How did it go?' : 'Who won?');
-  if (d.game.kind === 'coop') h += '<div class="lg-chips">' + [['coop-won', 'We all won'], ['coop-lost', 'We all lost']].map(([k, n]) => '<button type="button" class="lg-chip big" data-act="win" data-arg="' + k + '" aria-pressed="' + (d.win === k) + '">' + n + '</button>').join('') + '</div>';
-  else h += '<div class="lg-chips">' + d.people.map(id => '<button type="button" class="lg-winner" data-act="win" data-arg="' + esc(id) + '" aria-pressed="' + (d.win === id) + '">' + face(id, 28) + esc(personOf(id).name) + '</button>').join('')
-    + '<button type="button" class="lg-chip" data-act="win" data-arg="tie" aria-pressed="' + (d.win === 'tie') + '">It was a tie</button></div>';
-  h += '<button type="button" class="lg-link lg-kind" data-act="kind">' + (d.game.kind === 'coop' ? 'Not co-op? Pick a winner instead' : 'Co-op game? Everyone wins or loses together') + '</button>';
+  // v594: every outcome is always here (a co-op game shows its two first), so there is no co-op / versus switch
+  h += label('Who won?');
+  const all = '<div class="lg-outcomes">' + [['tie', 'It was a tie'], ['coop-won', 'We all won'], ['coop-lost', 'We all lost']].map(([k, n]) => '<button type="button" class="lg-chip" data-act="win" data-arg="' + k + '" aria-pressed="' + (d.win === k) + '">' + n + '</button>').join('') + '</div>';
+  const each = '<div class="lg-chips">' + d.people.map(id => '<button type="button" class="lg-winner" data-act="win" data-arg="' + esc(id) + '" aria-pressed="' + (d.win === id) + '">' + face(id, 28) + esc(personOf(id).name) + '</button>').join('') + '</div>';
+  h += d.game.kind === 'coop' ? all + each : each + all;
   h += label('How long?', '<em>optional</em>') + '<div class="lg-chips lg-mins">' + MINUTES.map(([v, l]) => '<button type="button" class="lg-chip" data-act="min" data-arg="' + v + '" aria-pressed="' + (d.minutes === v) + '">' + l + '</button>').join('') + '</div>';
   const hits = rivalryHits(d);
-  if (hits.length) h += '<div class="lg-note lg-hit">' + I.shield + '<span>Also counts in <b>' + esc(hits.map(r => r.name).join(', ')) + '</b>' + (d.game.kind === 'coop' || d.win === 'tie' ? ' once someone wins (co-op games and ties don’t change the score).' : ', because everyone in it played.') + '</span></div>';
+  if (hits.length) h += '<div class="lg-note lg-hit">' + I.shield + '<span>Also counts in <b>' + esc(hits.map(r => r.name).join(', ')) + '</b>' + (noWinner(d) ? ' once someone wins (co-op games and ties don’t change the score).' : ', because everyone in it played.') + '</span></div>';
   const ready = canSave(d);
-  h += '</div><footer class="lg-foot"><button type="button" class="fr-primary lg-save" data-act="save"' + (ready ? '' : ' aria-disabled="true"') + '>Save game</button></footer>';
+  h += '</div><footer class="lg-foot"><button type="button" class="fr-primary lg-save" data-act="save"' + (ready ? '>Save game' : ' aria-disabled="true">' + (d.game.kind === 'coop' ? 'Tap how it went to save' : 'Tap who won to save')) + '</button></footer>';
   return h;
 }
 function rivalryHits(d) {
   const have = new Set(d.people.map(id => (id === 'me' ? myUid() : id)).filter(id => id && !id.startsWith('g:')));
   return rivalries().filter(r => r.uids.length >= 2 && r.uids.every(u => have.has(u)) && (!r.game || !d.game || norm(r.game) === norm(d.game.name)));
 }
+const noWinner = d => ['tie', 'coop-won', 'coop-lost'].includes(d.win) || (!d.win && d.game.kind === 'coop');
 function canSave(d) { return !!(d && d.game && d.win); }
 
 // ── Rivalry game ─────────────────────────────────────
@@ -206,7 +209,7 @@ function rivalView() {
     h += label('How long?', '<em>optional</em>') + '<div class="lg-chips lg-mins">' + MINUTES.map(([v, l]) => '<button type="button" class="lg-chip" data-act="min" data-arg="' + v + '" aria-pressed="' + (d.minutes === v) + '">' + l + '</button>').join('') + '</div>';
   }
   const ready = r && d.game && d.game.kind !== 'coop' && d.side;
-  h += '</div><footer class="lg-foot"><button type="button" class="fr-primary lg-save" data-act="save-rival"' + (ready ? '' : ' aria-disabled="true"') + '>Save game</button></footer>';
+  h += '</div><footer class="lg-foot"><button type="button" class="fr-primary lg-save" data-act="save-rival"' + (ready ? '>Save game' : ' aria-disabled="true">' + (!r ? 'Pick a rivalry to save' : !d.game ? 'Pick the game to save' : d.game.kind === 'coop' ? 'Pick a game someone wins' : 'Tap who won to save')) + '</button></footer>';
   return h;
 }
 
@@ -381,22 +384,17 @@ async function onClick(e) {
     case 'same': lastPlayPeople().forEach(id => { if (!d.people.includes(id)) d.people.push(id); }); haptic(12); render(true); return;
     case 'friends': st.sheet = { q: '', fresh: true }; render(true); return;
     case 'sheet-close': st.sheet = null; render(true); return;
-    case 'guest': {
-      const n = window.showPrompt ? await window.showPrompt('Guest’s name', '') : prompt('Guest’s name');
-      addGuest(n); render(true); return;
-    }
     case 'group': {
       const ids = arg === 'last' ? lastPlayPeople() : ((rivalries().find(r => 'r:' + r.id === arg) || {}).uids || []).filter(u => u !== myUid());
       ids.forEach(id => { if (!d.people.includes(id)) d.people.push(id); });
       haptic(12); render(true); return;
     }
     case 'win': d.win = d.win === arg ? null : arg; haptic(8); render(true); return;
-    case 'kind': d.game.kind = d.game.kind === 'coop' ? 'versus' : 'coop'; d.win = null; render(true); return;
     case 'min': d.minutes = d.minutes === +arg ? 0 : +arg; render(true); return;
     case 'rival': {
       d.rival = arg; d.side = null;
       const rv = rivalries().find(x => x.id === arg); // v576: a rivalry about one game fills that game in
-      if (rv && rv.game && (!d.game || norm(d.game.name) !== norm(rv.game))) { const g = games().find(x => norm(x.name) === norm(rv.game)); d.game = g ? gameRef(g) : { name: rv.game, cid: null, dbId: null, kind: 'versus' }; }
+      if (rv && rv.game && (!d.game || norm(d.game.name) !== norm(rv.game))) { const g = games().find(x => norm(x.name) === norm(rv.game)); d.game = g ? gameRef(g) : { name: rv.game, cid: null, dbId: null, kind: 'versus', type: '' }; }
       render(true); return;
     }
     case 'side': d.side = d.side === arg ? null : arg; haptic(8); render(true); return;
