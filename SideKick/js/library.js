@@ -436,11 +436,29 @@ function pills(list, current, act) {
   return list.map(([v, l]) => '<button class="lib-pill' + (current === v ? ' on' : '') + '" aria-pressed="' + (current === v) + '" data-act="' + act + '" data-v="' + v + '">' + l + '</button>').join('');
 }
 
+// The game whose photo is being picked: the one in the editor, or the one on "Looks right?"
+function photoDraft() { return st.edit ? st.edit.draft : st.add && st.add.step === 'confirm' ? st.add.draft : null; }
+// Which screen is showing. Redrawing the same one keeps its place and skips the slide-in.
+let shownKey = '';
+function screenKey() {
+  return st.crop && photoDraft() ? 'crop' : st.edit ? 'edit:' + (st.edit.id || 'new') : st.add ? 'add:' + st.add.step
+    : st.gameId ? 'game:' + st.gameId : st.listView ? 'list' : 'main';
+}
+const SCROLLERS = '.lib-edit, .lib-add, .lib-game-scroll';
 function render() {
   const el = root();
   if (!el) return;
+  const key = screenKey(), same = key === shownKey && !!el.firstElementChild;
+  const old = same && el.querySelector(SCROLLERS), top = old ? old.scrollTop : 0;
+  shownKey = key;
+  el.classList.toggle('lib-still', same);
+  draw(el);
+  const now = top ? el.querySelector(SCROLLERS) : null;
+  if (now) now.scrollTop = top;
+}
+function draw(el) {
   stopStackCamera();
-  if (st.edit && st.crop) { el.innerHTML = renderCrop(); afterCrop(); return; }
+  if (st.crop && photoDraft()) { el.innerHTML = renderCrop(); afterCrop(); return; }
   if (st.edit) { el.innerHTML = renderEditor() + renderTagSheet(); afterEditor(); afterTagSheet(); return; }
   if (st.add) { el.innerHTML = renderAdd(); afterAdd(); return; }
   if (st.gameId) { el.innerHTML = renderGame() + renderSheets(); afterSheets(); fitCoverNames(el); loadPlays().then(changed => { if (changed && st.open && st.gameId) render(); }); return; }
@@ -715,11 +733,12 @@ function renderAdd() {
   } else if (a.step === 'confirm') {
     const d = a.draft;
     if (!legendary()) a.coverMode = 'designed';
-    h += '<div class="lib-add"><div class="lib-center">' + (a.coverMode === 'photo'
-      ? '<button class="lib-photo-drop" data-act="add-photo">' + ICON.camera + '<span>You can add a photo of your box right after adding</span></button>'
+    h += '<div class="lib-add"><div class="lib-center">' + (a.coverMode === 'photo' && !d.photo
+      ? '<button class="lib-photo-drop" data-act="ed-photo" data-v="camera">' + ICON.camera + '<span>Tap to take a photo of the box</span></button>'
       : coverHTML(d, { big: true })) + '</div>'
       + (legendary() ? '<div class="lib-seg"><button class="' + (a.coverMode === 'photo' ? '' : 'on') + '" data-act="add-cover" data-v="designed">Designed cover</button><button class="' + (a.coverMode === 'photo' ? 'on' : '') + '" data-act="add-cover" data-v="photo">My photo</button></div>' : '');
     if (a.coverMode !== 'photo') h += '<div class="lib-swatches-center">' + COVER_COLORS.slice(0, 6).map(([c, l]) => '<button class="lib-swatch' + (coverColor(d) === c ? ' on' : '') + '" style="background:' + c + '" data-act="add-color" data-v="' + c + '" aria-label="' + l + '"></button>').join('') + '</div>';
+    else h += photoButtonsHTML(d) + (d.photo ? '' : '<p class="lib-note lib-center-text">Without a photo it gets a designed cover.</p>') + photoInputsHTML();
     h += '<div class="lib-stats"><div><span>Players</span><strong>' + esc(playersLabel(d).replace('p', '') || '–') + '</strong></div><div><span>Time</span><strong>' + esc(timeLabel(d) || '–') + '</strong></div><div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(d)] || '–') + '</strong></div></div>'
       + (unsure
         ? '<div class="lib-trust"><span class="lib-trust-chip">' + esc(statusLabel(info)) + '</span><p class="lib-note lib-center-text">This barcode isn’t confirmed yet. Check the box, then tell us. Your answer helps everyone who scans it.</p></div><div class="lib-grow"></div>'
@@ -991,6 +1010,7 @@ function toShelf() { st.add = null; window._skPendingUPC = ''; st.view = 'shelf'
 function afterAdd() {
   if (st.add && st.add.step === 'stack') { renderStackList(); renderAddBar(); startStackCamera(); return; }
   if (st.add && st.add.step === 'needs') return;
+  wirePhotoInputs();
   const input = document.getElementById('lib-add-input');
   if (input) {
     input.addEventListener('input', () => { st.add.query = input.value; renderAddResults(); });
@@ -1271,6 +1291,27 @@ function stepperHTML(label, key, value) {
     + '<strong id="ed-' + key + '">' + value + '</strong>'
     + '<button data-act="ed-step" data-k="' + key + '" data-v="1" aria-label="More ' + label.toLowerCase() + '">+</button></div></div>';
 }
+// Camera / Gallery / Paste, shared by the editor and "Looks right?"
+function photoButtonsHTML(d) {
+  return (!legendary() ? '' : '<div class="lib-photo-actions">'
+    + '<button class="lib-option" data-act="ed-photo" data-v="camera">' + ICON.camera + 'Camera</button>'
+    + '<button class="lib-option" data-act="ed-photo" data-v="gallery">' + ICON.gallery + 'Gallery</button>'
+    + '<button class="lib-option" data-act="ed-photo" data-v="paste">' + ICON.paste + 'Paste</button></div>')
+    + (d.photo ? '<div class="lib-photo-links"><button class="lib-link" data-act="ed-photo-adjust">Adjust fit</button><button class="lib-link" data-act="ed-photo-remove">Remove photo</button></div>' : '');
+}
+function photoInputsHTML() { return '<input type="file" id="ed-file-camera" accept="image/*" capture="environment" hidden><input type="file" id="ed-file-gallery" accept="image/*" hidden>'; }
+function wirePhotoInputs() {
+  ['camera', 'gallery'].forEach(k => {
+    const f = document.getElementById('ed-file-' + k);
+    if (f) f.addEventListener('change', async () => { const file = f.files && f.files[0]; f.value = ''; if (file) await useEditorPhoto(file); });
+  });
+}
+// Color and pattern taps repaint the cover where it is; nothing else on the page is redrawn.
+function repaintCover(box, d, tapped) {
+  const c = box && box.querySelector('.lib-cover');
+  if (c) c.style.background = COVER_PATTERNS[coverPattern(d)] + ', ' + coverColor(d);
+  tapped.parentElement.querySelectorAll('.lib-swatch').forEach(b => b.classList.toggle('on', b === tapped));
+}
 function renderEditor() {
   const e = st.edit, d = e.draft, isNew = !e.id;
   // A free account can't add photos, but one added while Legendary stays and can be adjusted or removed
@@ -1292,11 +1333,7 @@ function renderEditor() {
     h += '<div class="lib-swatch-row"><span>Color</span><div>' + COVER_COLORS.map(([c, l]) => '<button class="lib-swatch' + (coverColor(d) === c ? ' on' : '') + '" style="background:' + c + '" data-act="ed-color" data-v="' + c + '" aria-label="' + l + '"></button>').join('') + '</div></div>';
     h += '<div class="lib-swatch-row"><span>Pattern</span><div>' + Object.keys(COVER_PATTERNS).map(k => '<button class="lib-swatch lib-swatch-wide' + (coverPattern(d) === k ? ' on' : '') + '" style="background:' + COVER_PATTERNS[k] + ', ' + coverColor(d) + '" data-act="ed-pattern" data-v="' + k + '" aria-label="' + k + ' pattern"></button>').join('') + '</div></div>';
   } else {
-    h += (!legendary() ? '' : '<div class="lib-photo-actions">'
-      + '<button class="lib-option" data-act="ed-photo" data-v="camera">' + ICON.camera + 'Camera</button>'
-      + '<button class="lib-option" data-act="ed-photo" data-v="gallery">' + ICON.gallery + 'Gallery</button>'
-      + '<button class="lib-option" data-act="ed-photo" data-v="paste">' + ICON.paste + 'Paste</button></div>')
-      + (d.photo ? '<div class="lib-photo-links"><button class="lib-link" data-act="ed-photo-adjust">Adjust fit</button><button class="lib-link" data-act="ed-photo-remove">Remove photo</button></div>' : '<p class="lib-note lib-center-text">Take a photo of the box, or pick one you already have.</p>');
+    h += photoButtonsHTML(d) + (d.photo ? '' : '<p class="lib-note lib-center-text">Take a photo of the box, or pick one you already have.</p>');
   }
   h += '</section>';
   h += '<section class="lib-card"><span class="lib-label">Players</span><div class="lib-two">'
@@ -1312,7 +1349,7 @@ function renderEditor() {
     + '<p class="lib-note">Saved for everyone: the next scan of this box fills the game in.</p></section>';
   h += '<section class="lib-card"><label class="lib-label" for="ed-notes">Notes</label><textarea id="ed-notes" class="lib-input lib-textarea" rows="3" placeholder="House rules, which expansions to add, who wins too often…">' + esc(d.notes || '') + '</textarea></section>';
   h += '</div><div class="lib-edit-foot"><button class="lib-primary" data-act="ed-save">' + (isNew ? 'Add to my shelf' : 'Save changes') + '</button></div>';
-  h += '<input type="file" id="ed-file-camera" accept="image/*" capture="environment" hidden><input type="file" id="ed-file-gallery" accept="image/*" hidden>';
+  h += photoInputsHTML();
   return h + '</div>';
 }
 function afterEditor() {
@@ -1333,10 +1370,7 @@ function afterEditor() {
   if (notes) notes.addEventListener('input', () => { st.edit.draft.notes = notes.value; });
   const upc = document.getElementById('ed-upc');
   if (upc) upc.addEventListener('input', () => { st.edit.draft.upc = upc.value.replace(/\D/g, '').slice(0, 14); });
-  ['camera', 'gallery'].forEach(k => {
-    const f = document.getElementById('ed-file-' + k);
-    if (f) f.addEventListener('change', async () => { const file = f.files && f.files[0]; f.value = ''; if (file) await useEditorPhoto(file); });
-  });
+  wirePhotoInputs();
 }
 function refreshEditorCover() {
   const box = document.getElementById('ed-cover');
@@ -1393,8 +1427,9 @@ function loadImage(src) {
 // Keep up to 1600px for cropping (enough detail; the saved cover is smaller).
 async function openCrop(src, rotate, shape) {
   // shape: 'tall' (fits the tile) or 'square'; keeps the current one when not given
-  shape = shape || (st.crop && st.crop.shape) || (st.edit && st.edit.draft.photoFrame) || 'tall';
+  shape = shape || (st.crop && st.crop.shape) || (photoDraft() || {}).photoFrame || 'tall';
   const img = await loadImage(src);
+  if (!photoDraft()) return; // left the screen while the photo loaded
   const turn = (rotate || 0) % 360;
   const side = turn === 90 || turn === 270;
   const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -1432,7 +1467,7 @@ function clampFrame(f) {
   return f;
 }
 function renderCrop() {
-  const d = st.edit.draft;
+  const d = photoDraft();
   const show = Object.assign({}, d, { name: d.name || 'Your game', photo: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', coverMode: 'photo', photoFrame: st.crop.shape });
   let h = '<div class="lib-screen lib-slide lib-crop">';
   h += '<header class="lib-head"><button class="lib-icon" data-act="ed-crop-cancel" aria-label="Cancel">' + ICON.close + '</button>'
@@ -1582,7 +1617,9 @@ function useCrop() {
   if (!st.crop || !cropImgEl) return;
   // Save at up to 3x the tile's width on screen: sharp, but still small to sync
   const outW = Math.min(st.crop.frame.w, Math.max(360, tileShape.w * 3));
-  const d = st.edit.draft;
+  const d = photoDraft();
+  if (!d) return;
+  if (!st.edit) st.add.coverMode = 'photo';
   d.photo = cropToCanvas(outW).toDataURL('image/jpeg', 0.84);
   d.coverMode = 'photo';
   d.photoFrame = st.crop.shape === 'square' ? 'square' : 'tall';
@@ -1656,7 +1693,7 @@ async function saveEditor() {
   render();
 }
 async function onEditorClick(t, act, v) {
-  const d = st.edit.draft;
+  const d = photoDraft();
   switch (act) {
     case 'ed-cancel': {
       const back = st.edit; st.edit = null;
@@ -1697,8 +1734,12 @@ async function onEditorClick(t, act, v) {
       refreshEditorCover(); return true;
     }
     case 'ed-cover-mode': d.coverMode = v; keepEditorScroll(render); return true;
-    case 'ed-color': d.coverColor = v; keepEditorScroll(render); return true;
-    case 'ed-pattern': d.coverPattern = v; keepEditorScroll(render); return true;
+    case 'ed-color':
+      d.coverColor = v;
+      repaintCover(document.getElementById('ed-cover'), d, t);
+      root().querySelectorAll('[data-act="ed-pattern"]').forEach(b => { b.style.background = COVER_PATTERNS[b.getAttribute('data-v')] + ', ' + v; });
+      return true;
+    case 'ed-pattern': d.coverPattern = v; repaintCover(document.getElementById('ed-cover'), d, t); return true;
     case 'ed-photo':
       if (v === 'paste') { await pasteEditorPhoto(); return true; }
       { const f = document.getElementById('ed-file-' + v); if (f) f.click(); }
@@ -1721,7 +1762,7 @@ async function onClick(e) {
   const t = e.target.closest('[data-act]');
   if (!t || !root().contains(t)) return;
   const act = t.getAttribute('data-act'), v = t.getAttribute('data-v');
-  if (st.edit && act.startsWith('ed-')) { await onEditorClick(t, act, v); return; }
+  if (act.startsWith('ed-') && photoDraft()) { await onEditorClick(t, act, v); return; }
   const num = v != null && v !== '' && !isNaN(v) ? Number(v) : v;
   const resetPages = () => { st.page = 0; st.picked = null; };
   switch (act) {
@@ -1969,13 +2010,14 @@ async function onClick(e) {
       if (g) startConfirm(draftFromDb(g));
       return;
     }
-    case 'add-cover': st.add.coverMode = v; break;
-    case 'add-color': st.add.draft.coverColor = v; break;
-    case 'add-photo': return;
+    case 'add-cover': st.add.coverMode = st.add.draft.coverMode = v; break;
+    case 'add-color': st.add.draft.coverColor = v; repaintCover(root().querySelector('.lib-center'), st.add.draft, t); return;
     case 'add-save': {
+      const adding = st.add;
+      if (adding.saving) return; // a second tap while the photo is being sent
       if (shelfFull()) { showFull(); return; }
       const d = st.add.draft;
-      const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now(), coverMode: st.add.coverMode === 'photo' ? 'photo' : 'designed' }, d);
+      const game = Object.assign({ id: 'cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), addedAt: Date.now() }, d, { coverMode: st.add.coverMode === 'photo' && d.photo ? 'photo' : 'designed' });
       if (st.add.upc) {
         game.upc = st.add.upc;
         // Your answer for this barcode counts as a vote (new, unconfirmed or confirmed)
@@ -1983,9 +2025,13 @@ async function onClick(e) {
       }
       if (d.dbId) markCommunityAdd(d.dbId);
       window._skPendingUPC = '';
-      if (!(await saveNew(game))) return;
+      const label = t.textContent;
+      adding.saving = true; t.textContent = 'Adding…';
+      // It is on this phone right away; don't hold the screen if the connection is slow or gone
+      const saved = await Promise.race([saveNew(game, game.photo), new Promise(r => setTimeout(() => r(true), 8000))]);
+      adding.saving = false; t.textContent = label;
+      if (!saved || st.add !== adding) return;
       try { haptic(20); } catch {}
-      if (st.add.coverMode === 'photo') { st.add = null; st.gameId = game.id; render(); openEditor(game.id, { coverMode: 'photo' }); return; }
       if (st.add.needs) {
         const rest = st.add.needs.filter(c => c !== st.add.unknownUpc);
         if (rest.length) { st.add = { step: 'needs', needs: rest, added: [] }; break; }

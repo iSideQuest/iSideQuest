@@ -4400,3 +4400,9 @@
 
 /* ── Hide Square/Table UI for non-creator accounts (playtest) ── */
 body:not(.creator-mode) .creator-only { display: none !important; }
+
+/* ── No text selection (v590) ──
+   Tapping or holding text made Android offer a Google search of it.
+   Only fields you type in can be selected. touch-guard.js does the same for long presses. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }

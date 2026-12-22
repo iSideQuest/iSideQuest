@@ -21,6 +21,7 @@ body.lib-open { overflow: hidden; }
 .lib-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .lib-screen { height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); box-sizing: border-box; }
 .lib-slide { animation: lib-slide 0.22s ease-out; }
+#library.lib-still .lib-slide { animation: none; } /* same screen redrawn: no slide */
 .lib-loading { margin: auto; color: var(--muted, #9c9ab8); font-weight: 700; }
 
 /* Header */
@@ -160,7 +161,7 @@ body.lib-open { overflow: hidden; }
 .lib-result-add { color: var(--accent-light, #b9a3ee); display: flex; }
 .lib-center { display: flex; justify-content: center; padding: 4px 0; }
 .lib-center .lib-cover-big { width: 180px; height: 240px; }
-.lib-photo-drop { width: 180px; height: 240px; border-radius: 20px; border: 2px dashed rgba(255,255,255,0.25); background: rgba(255,255,255,0.04); color: var(--muted, #c9c6e4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-weight: 700; font-size: 13px; padding: 16px; text-align: center; cursor: default; }
+.lib-photo-drop { width: 180px; height: 240px; border-radius: 20px; border: 2px dashed rgba(255,255,255,0.25); background: rgba(255,255,255,0.04); color: var(--muted, #c9c6e4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-weight: 700; font-size: 13px; padding: 16px; text-align: center; cursor: pointer; }
 .lib-center-text { text-align: center; }
 .lib-grow { flex: 1; }
 .lib-done { align-items: center; text-align: center; padding-top: 30px; }
