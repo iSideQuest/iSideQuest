@@ -102,7 +102,7 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 
 ## v573
 - Profile: new **Rivalries** button opens `openRivalries()`; the Friends | Rivalries switch is gone from Friends (rivalries.js list title is now Rivalries, Back closes just Rivalries).
-- Library Display Shelf: on a ranked list in ranked order, hold a game (380 ms) to pick it up and drag it onto another spot (`sdDown/sdMove/sdEnd` in library.js; near a side edge it turns the page). Holding a list chip (or right-clicking it) opens its menu: List settings, Rename, Delete list (`st.chipMenu`). Sheets now sit above the rank badges (z-index 5).
+- Library Display Shelf: on a ranked list in ranked order, hold a game (380 ms) to pick it up and drag it onto another spot (`sdDown/sdMove/sdEnd` in library.js; near a side edge it turns the page). Holding a list chip (or right-clicking it) opens Edit list (`openListEditor`, v592). Sheets now sit above the rank badges (z-index 5).
 
 ## v574
 - `dialog.js`: `showConfirm(msg, { title, ok, cancel, icon, danger })` and `showAlert(msg, opts)` — the app pop-up is now a card (css/host-menus.css): icon, title, message, main button over Cancel; `danger` makes the main button red. Icons: plus, flag, round, leave, crown, info, trash. Old one-argument calls still work.
@@ -186,3 +186,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 
 ## v591: cover styles while adding
 - "Looks right?" offers every cover color and pattern, for free and Legendary accounts (`colorSwatches` / `patternSwatches`, shared with the editor). The game page has one way into Edit: the button at the top right.
+
+## v592: calmer My Collection
+- Game page: facts once; rare actions in the ⋯ menu (`st.gameMenu`; any choice closes it first). A tapped play opens `openPlay` (play-log.js) with Delete; `clearGameHistory` is the menu's. Who wins shows under "See all".
+- Find a Game: Type matches any of a game's types, not only the one on its tile. Solo (`st.solo`: tagged solo or 1 player) and favorites are switches in More filters. Tags are made only from Edit game.
+- Lists: the header has Edit list instead of +; the shelf ends with an "Add to…" tile (`addTile` in layoutPages). One edit screen per list, no chip menu.
+- Edit game: cover, notes and barcode are sheets (`st.edit.sheet`, `renderEditSheet`). Custom play times: `parseTime` reads 3h, 1h 30m, 1-2 hours; `cleanTime` saves them as minutes ("180 min"), which the other modules expect.
+- `render()` keeps an open sheet still (no second slide-up) and keeps its scroll.

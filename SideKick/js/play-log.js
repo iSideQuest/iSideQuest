@@ -231,18 +231,33 @@ const BAR_COLORS = ['var(--accent, #7c5cbf)', '#2d8a6e', '#c0662f', '#2f6fb0', '
 // The game page section. showAll lists every play instead of the latest 3.
 export function playHistoryHTML(g, showAll) {
   const list = playsFor(g);
-  let h = '<section class="lib-card pl-history" aria-label="Play history"><div class="pl-head"><span class="lib-label">Play history</span>'
-    + '<span class="pl-head-acts"><button class="lib-link" data-act="log-play">+ Log a play</button>'
-    + (list.length ? '<button class="pl-more" data-act="plays-menu" aria-label="More play history options">\u22EF</button>' : '') + '</span></div>';
+  let h = '<section class="lib-card pl-history" aria-label="Play history"><div class="pl-head"><h2>Play history</h2>'
+    + '<button class="lib-link" data-act="log-play">+ Log a play</button></div>';
   if (!list.length) {
     return h + '<p class="lib-note">No plays yet. Pick this game in a room’s lobby and SideKick logs it when the game ends, or log one by hand.</p></section>';
   }
   const mins = list.map(minutesOf).filter(Boolean);
-  const since = sinceLabel(list[0].endedAt || Date.now());
-  h += '<div class="pl-stats">'
-    + '<div><strong>' + list.length + '</strong><span>' + (list.length === 1 ? 'play' : 'plays') + '</span></div>'
-    + '<div><strong>' + since[0] + '</strong><span>' + since[1] + '</span></div>'
-    + '<div><strong>' + (mins.length ? fmtMinutes(Math.round(mins.reduce((a, b) => a + b, 0) / mins.length)) : '–') + '</strong><span>average game</span></div></div>';
+  const since = sinceLabel(list[0].endedAt || Date.now())[0];
+  h += '<p class="pl-sum">' + [list.length + (list.length === 1 ? ' play' : ' plays'), 'last one ' + (since === 'Today' ? 'today' : since + ' ago'),
+    mins.length ? 'about ' + fmtMinutes(Math.round(mins.reduce((a, b) => a + b, 0) / mins.length)) : ''].filter(Boolean).join(' · ') + '</p>';
+  if (showAll) h += whoWinsHTML(list);
+  h += '<ul class="pl-rows">' + (showAll ? list : list.slice(0, 3)).map(p => {
+    const c = playerCount(p);
+    return '<li><button class="pl-row" data-act="play-open" data-v="' + esc(p.id) + '"><span><strong>' + esc(playTitle(p)) + '</strong>' + (c ? ' · ' + c + (c === 1 ? ' player' : ' players') : '') + '</span><time>' + playDate(p) + '</time></button></li>';
+  }).join('') + '</ul>';
+  if (list.length > 3) h += '<button class="lib-link pl-all" data-act="plays-all">' + (showAll ? 'Show less' : 'See all ' + list.length + ' plays and who wins') + '</button>';
+  return h + '</section>';
+}
+function playTitle(p) {
+  const w = winnerNames(p);
+  return p.outcome === 'coop-won' ? 'Everyone won' : p.outcome === 'coop-lost' ? 'Everyone lost' : w.length ? w.join(' & ') + ' won' : 'No winner recorded';
+}
+function playDate(p) {
+  const d = new Date(p.endedAt || Date.now());
+  return MON[d.getMonth()] + ' ' + d.getDate() + (d.getFullYear() === new Date().getFullYear() ? '' : ', ' + d.getFullYear());
+}
+function whoWinsHTML(list) {
+  let h = '';
   // Who wins
   const wins = {};
   list.forEach(p => { if (p.outcome === 'win') winnerNames(p).forEach(n => { const k = n.toLowerCase(); wins[k] = wins[k] || { name: n, n: 0 }; wins[k].n++; }); });
@@ -257,23 +272,7 @@ export function playHistoryHTML(g, showAll) {
     const won = coop.filter(p => p.outcome === 'coop-won').length;
     h += '<p class="pl-coop">Team record: <strong>' + won + ' won</strong> · ' + (coop.length - won) + ' lost</p>';
   }
-  const shown = showAll ? list : list.slice(0, 3);
-  h += '<div class="pl-sub-row"><span class="pl-sub">' + (showAll ? 'All plays' : 'Recent plays') + '</span>'
-    + (list.length > 3 ? '<button class="lib-link" data-act="plays-all">' + (showAll ? 'Show less' : 'See all ' + list.length) + '</button>' : '') + '</div>';
-  h += '<ul class="pl-list">' + shown.map(p => {
-    const d = new Date(p.endedAt || Date.now());
-    const w = winnerNames(p);
-    const head = p.outcome === 'coop-won' ? 'Everyone won' : p.outcome === 'coop-lost' ? 'Everyone lost' : w.length ? w.join(' & ') + ' won' : 'No winner recorded';
-    const bits = [];
-    const c = playerCount(p); if (c) bits.push(c + (c === 1 ? ' player' : ' players'));
-    const m = minutesOf(p); if (m) bits.push(fmtMinutes(m));
-    if (p.place) bits.push('at ' + p.place);
-    if (p.manual) bits.push('logged by hand');
-    return '<li class="pl-item"><span class="pl-date"><span>' + MON[d.getMonth()] + '</span><strong>' + d.getDate() + '</strong></span>'
-      + '<span class="pl-text"><strong>' + esc(head) + '</strong><span>' + esc(bits.join(' · ')) + '</span></span>'
-      + '<button class="pl-del" data-act="play-delete" data-v="' + esc(p.id) + '" aria-label="Delete this play">' + X_ICON + '</button></li>';
-  }).join('') + '</ul>';
-  return h + '</section>';
+  return h;
 }
 
 // ── Sheet helper (own layer above the Library) ───────
@@ -512,20 +511,33 @@ export async function finishUnrecorded() {
   } catch {}
 }
 
-// The ⋯ menu on a game's Play history card
-export function openPlaysMenu(g) {
+// Clear one game's history (the game page's ⋯ menu)
+export async function clearGameHistory(g) {
   const list = playsFor(g);
   if (!list.length) return;
+  const msg = 'Clear all ' + list.length + (list.length === 1 ? ' play' : ' plays') + ' of ' + g.name + ' from your history? This can\u2019t be undone. Friends you played with keep theirs.';
+  const ok = window.showConfirm ? await window.showConfirm(msg) : confirm(msg);
+  if (ok) await deletePlays(list.map(p => p.id));
+}
+
+// One play, tapped in the history: its details, and Delete
+export function openPlay(id) {
+  const p = plays.list.find(x => x.id === id);
+  if (!p) return;
+  const d = new Date(p.endedAt || Date.now()), m = minutesOf(p), c = playerCount(p);
+  const names = Object.values(p.players || {}).map(x => x && x.name).filter(Boolean).map(n => n === 'You' ? myDisplayName() : n);
+  const line = (k, v) => v ? '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>' : '';
   openSheet('<button class="sk-x" data-pl="close" aria-label="Close">' + X_ICON + '</button>'
-    + '<h2 class="pl-title">Play history</h2><p class="pl-hint">' + esc(g.name) + '</p>'
-    + '<button class="pl-danger" data-pl="clear-game">Clear history for this game (' + list.length + (list.length === 1 ? ' play' : ' plays') + ')</button>'
+    + '<h2 class="pl-title">' + esc(playTitle(p)) + '</h2><p class="pl-hint">' + esc((p.game && p.game.name) || '') + '</p>'
+    + '<dl class="pl-details">' + line('When', d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))
+    + line('Players', names.length ? names.join(', ') : c ? String(c) : '') + line('Length', m ? fmtMinutes(m) : '') + line('Where', p.place) + line('Logged', p.manual ? 'By hand' : '') + '</dl>'
+    + '<button class="pl-danger" data-pl="delete">Delete this play</button>'
     + '<p class="pl-hint pl-hint-small">Only your own history changes. Friends you played with keep theirs.</p>',
   async act => {
-    if (act !== 'clear-game') return;
+    if (act !== 'delete') return;
     closeSheet();
-    const msg = 'Clear all ' + list.length + (list.length === 1 ? ' play' : ' plays') + ' of ' + g.name + ' from your history? This can\u2019t be undone.';
-    const ok = window.showConfirm ? await window.showConfirm(msg) : confirm(msg);
-    if (ok) await deletePlays(list.map(p => p.id));
+    const ok = window.showConfirm ? await window.showConfirm('Delete this play from your history? This can\u2019t be undone.') : true;
+    if (ok) await deletePlay(id);
   });
 }
 

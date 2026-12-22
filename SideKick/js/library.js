@@ -7,7 +7,7 @@ import { collectionState, loadCollection, saveCollectionRecord, deleteCollection
 import { loadGameDatabase, learnBarcode, shareHandAddedGame, findGameByName, findGameByBarcode, barcodeInfo, sendReport, markCommunityAdd } from './collection-discovery.js?v=353';
 import { statusLabel, REPORT_REASONS } from './barcode-trust.js';
 import { haptic } from './haptics.js';
-import { deletePlay, loadPlays, openLogPlay, openPlaysMenu, playHistoryHTML, setMiniCover } from './play-log.js';
+import { clearGameHistory, loadPlays, openLogPlay, openPlay, playHistoryHTML, playsFor, setMiniCover } from './play-log.js';
 import { tagsState, loadTags, allTags, gameHasTag, tagLabel, tagKey, addTag, removeTag, cleanTag, TAG_MAX, TAG_EXAMPLES } from './game-tags.js';
 import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, moveInList, createList, deleteList, saveList, forgetGame, TOP10_MAX } from './lists-store.js';
 
@@ -24,7 +24,7 @@ const COVER_PATTERNS = {
 };
 const PATTERN_FOR_TYPE = { coop: 'circles', party: 'dots', teams: 'grid', solo: 'grid', competitive: 'stripes', '': 'stripes' };
 const TYPE_LABEL = { coop: 'Co-op', party: 'Party', teams: 'Teams', solo: 'Solo', competitive: 'Versus', '': '' };
-const CATS = [['coop', 'Co-op'], ['competitive', 'Versus'], ['teams', 'Teams'], ['solo', 'Solo'], ['party', 'Party']];
+const CATS = [['coop', 'Co-op'], ['competitive', 'Versus'], ['party', 'Party'], ['teams', 'Teams'], ['solo', 'Solo']];
 const MECHS = [['engine-building', 'Engine building'], ['deck-builder', 'Deck building'], ['drafting', 'Drafting'], ['worker-placement', 'Worker placement'], ['area-control', 'Area control'], ['card-game', 'Card game'], ['dice', 'Dice'], ['deduction', 'Deduction']];
 
 function hashName(name) {
@@ -41,13 +41,23 @@ function gameType(g) {
   if (c.includes('solo')) return 'solo';
   return '';
 }
-// "40-70 min" → {min:40,max:70}; "2 hours" → {min:120,max:120}
+// "40-70 min" → {min:40,max:70}; also "2 hours", "3h", "1-2h", "1h 30m". No unit means minutes.
 function parseTime(t) {
-  const s = String(t || '').toLowerCase();
-  const nums = (s.match(/\d+(\.\d+)?/g) || []).map(Number);
-  if (!nums.length) return null;
-  const mult = /h(ou)?r/.test(s) && !/min/.test(s) ? 60 : 1;
-  return { min: nums[0] * mult, max: nums[nums.length - 1] * mult };
+  const parts = String(t || '').toLowerCase().split(/\s*(?:-|–|—|\bto\b)\s*/).map(p => {
+    const bits = [...p.matchAll(/(\d+(?:\.\d+)?)\s*(h|m)?/g)];
+    return bits.length ? { unit: bits.some(b => b[2] === 'h') ? 'h' : bits.some(b => b[2]) ? 'm' : '', bits } : null;
+  }).filter(Boolean);
+  if (!parts.length) return null;
+  const last = parts[parts.length - 1].unit; // "1-2h": the unit at the end counts for both
+  const mins = parts.map(p => Math.round(p.bits.reduce((n, b) => n + Number(b[1]) * ((b[2] || (p.unit ? 'm' : last)) === 'h' ? 60 : 1), 0)));
+  return { min: mins[0], max: mins[mins.length - 1] };
+}
+// A typed time is saved the way the rest of the app reads it: "3h" → "180 min". Anything with other words stays as typed.
+function cleanTime(t) {
+  const raw = String(t || '').trim(), p = parseTime(raw);
+  if (!p || !p.max || !/^(?:[\d.\s–—-]|h(?:ou)?rs?|h|min(?:ute)?s?|m|to)+$/i.test(raw)) return raw;
+  const a = Math.min(p.min, p.max), b = Math.max(p.min, p.max);
+  return (a === b ? b : a + '-' + b) + ' min';
 }
 function timeLabel(g) {
   const t = parseTime(g.playTime);
@@ -137,7 +147,7 @@ export function fitCoverNames(scope) {
 const st = {
   open: false, view: 'browse', page: 0,
   players: 0, time: 0, type: 'all', search: '', searching: false,
-  cats: new Set(), mechs: new Set(), favorites: false,
+  solo: false, mechs: new Set(), favorites: false,
   picked: null, gameId: null,
   add: null, // { step:'search'|'confirm'|'done', query, results, draft, coverMode }
   edit: null, // { id, draft, error }
@@ -151,7 +161,7 @@ const st = {
   newList: null,      // { name, ranked, forGame, renameId }
   listView: null,     // list settings / ranking screen
   tagSheet: null,     // v574: { text, err } while the Style tags sheet is open
-  chipMenu: null,     // v573: list id whose menu is open (hold a list chip)
+  gameMenu: false,    // v592: the game page's ⋯ menu
   pickFor: null,      // add games to a list
 };
 const PREF_KEY = 'sk_library_view';
@@ -225,8 +235,8 @@ function filtered() {
       if (st.players >= 6 ? b < 6 : (st.players < a || st.players > b)) return false;
     }
     if (st.time) { const t = parseTime(g.playTime); if (t && t.max > st.time) return false; }
-    if (st.type !== 'all') { const ty = gameType(g); if (st.type === 'competitive' ? !(ty === 'competitive' || ty === '') : ty !== st.type) return false; }
-    if (st.cats.size && ![...st.cats].some(c => (g.categories || []).includes(c))) return false;
+    if (st.type !== 'all' && !(g.categories || []).includes(st.type) && !(st.type === 'competitive' && gameType(g) === '')) return false; // v592: any of the game's types counts
+    if (st.solo && Number(g.minPlayers) !== 1 && !(g.categories || []).includes('solo')) return false;
     if (st.mechs.size && ![...st.mechs].some(m => gameHasTag(g, m))) return false; // v574: your own tags
     if (st.favorites && !isFavorite(g.id)) return false;
     return true;
@@ -235,7 +245,7 @@ function filtered() {
   if (st.picked) list = list.slice().sort((a, b) => (b.id === st.picked) - (a.id === st.picked));
   return list;
 }
-function moreFilterCount() { return st.cats.size + st.mechs.size + (st.favorites ? 1 : 0); }
+function moreFilterCount() { return (st.solo ? 1 : 0) + st.mechs.size + (st.favorites ? 1 : 0); }
 
 // ── Sort, lists and their sheets ──
 function sortLabel(long) { const k = currentSort(); const o = sortOptions().find(x => x[0] === k) || SORTS[0]; return long ? o[2] : o[1]; }
@@ -248,15 +258,16 @@ function listChip(id, name, count, heart) {
 function saveSorts() { try { localStorage.setItem(SORT_KEY, JSON.stringify(st.sorts)); localStorage.setItem(LIST_KEY, st.list); } catch {} }
 function sheetHead(title, act) { return '<div class="lib-sheet-back" data-act="' + act + '"></div><section class="lib-sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="lib-grip"></div><div class="lib-sheet-head"><h2>' + esc(title) + '</h2></div>'; }
 function renderSheets() {
-  if (st.chipMenu) {
-    const L = getList(st.chipMenu);
-    if (!L) { st.chipMenu = null; return ''; }
-    const own = L.kind === 'custom';
-    return sheetHead(L.name, 'chip-close')
-      + '<button class="lib-check-row lib-menu-row" data-act="chip-settings"><span><strong>List settings</strong><span>' + (L.ranked ? 'Reorder, remove games, show on profile' : 'Remove games, show on profile') + '</span></span>' + ICON.chevron + '</button>'
-      + (own ? '<button class="lib-check-row lib-menu-row" data-act="chip-rename"><span><strong>Rename</strong><span>Give the list a new name</span></span>' + ICON.chevron + '</button>'
-        + '<button class="lib-secondary lib-danger-text lib-menu-delete" data-act="chip-delete">Delete list</button>'
-        : '<p class="lib-note lib-center-text">' + esc(L.name) + ' is built in, so it can’t be deleted. Remove its games from List settings.</p>')
+  if (st.gameMenu && st.gameId) {
+    const g = games().find(x => x.id === st.gameId);
+    if (!g) return '';
+    const n = playsFor(g).length;
+    const row = (act, icon, title, sub, cls) => '<button class="lib-check-row lib-game-act' + (cls || '') + '" data-act="' + act + '">' + icon + '<span><strong>' + title + '</strong>' + (sub ? '<span>' + sub + '</span>' : '') + '</span></button>';
+    return sheetHead(g.name, 'game-menu-close')
+      + row('preset-new', ICON.bolt, presetsFor(g).length ? 'Create another preset room' : 'Create preset room', 'Then host this game in one tap')
+      + (g.dbId || codesOf(g).length ? row('report-open', ICON.flag, 'Report a problem', 'Wrong barcode, name or details') : '')
+      + (n ? row('plays-clear', ICON.history, 'Clear play history', n + (n === 1 ? ' play' : ' plays')) : '')
+      + row('remove', ICON.trash, 'Remove from my collection', '', ' lib-danger-text')
       + '</section>';
   }
   if (st.newList) {
@@ -269,9 +280,10 @@ function renderSheets() {
   }
   if (st.fpick) {
     const row = TONIGHT.find(r => r[0] === st.fpick);
-    if (row) return sheetHead(row[1], 'fpick-close')
+    if (row) return sheetHead(row[0] === 'time' ? 'Longest play time' : row[1], 'fpick-close')
       + '<div class="lib-sheet-pills">' + pills(row[2], st[row[0]], row[0]) + '</div>'
       + (row[0] === 'players' && st.players ? '<button class="lib-secondary" data-act="players" data-v="' + st.players + '">Any number of players</button>' : '')
+      + (row[0] === 'time' && st.time ? '<button class="lib-secondary" data-act="time" data-v="' + st.time + '">Any length</button>' : '')
       + '</section>';
   }
   if (st.sortOpen) {
@@ -329,11 +341,10 @@ function renderListScreen() {
   const items = L.games.map(id => all.find(g => g.id === id)).filter(Boolean);
   const medal = ['#f2c14e', '#c9ccd6', '#d08a52'];
   let h = '<div class="lib-screen lib-slide"><header class="lib-head"><button class="lib-icon" data-act="list-back" aria-label="Back to shelf">' + ICON.back + '</button>'
-    + '<div class="lib-title"><h1>' + esc(L.name) + '</h1><span>' + items.length + (L.kind === 'top10' ? ' of 10' : items.length === 1 ? ' game' : ' games') + (L.ranked ? ' · drag to reorder' : '') + '</span></div>'
-    + '<button class="lib-icon lib-icon-accent" data-act="list-add" aria-label="Add games to ' + esc(L.name) + '">' + ICON.plus + '</button></header>';
+    + '<div class="lib-title"><h1>Edit ' + esc(L.name) + '</h1><span>' + items.length + (L.kind === 'top10' ? ' of 10' : items.length === 1 ? ' game' : ' games') + (L.ranked && items.length > 1 ? ' · drag to reorder' : '') + '</span></div></header>';
   h += '<div class="lib-list-scroll">';
-  h += '<button class="lib-check-row lib-public" role="switch" aria-checked="' + L.public + '" data-act="list-public"><span><strong>Show on my profile</strong><span>' + (L.public ? 'Friends can see this list' : 'Only you can see this list') + '</span></span><span class="lib-switch' + (L.public ? ' on' : '') + '"></span></button>';
-  if (!items.length) h += '<div class="lib-empty lib-empty-inline"><strong>No games yet</strong><span>' + (L.kind === 'fav' ? 'Tap the heart on any game to add it.' : 'Tap + to add games.') + '</span></div>';
+  if (!(L.kind === 'top10' && L.games.length >= TOP10_MAX)) h += '<button class="lib-add-row" data-act="list-add">' + ICON.plus + 'Add games</button>';
+  if (!items.length) h += '<div class="lib-empty lib-empty-inline"><strong>No games yet</strong><span>' + (L.kind === 'fav' ? 'You can also tap the heart on any game’s page.' : 'You can also add games from their own pages.') + '</span></div>';
   h += '<ol class="lib-rank-list" id="lib-rank-list">' + items.map((g, i) => '<li class="lib-rank-row" data-i="' + i + '">'
     + (L.ranked ? '<span class="lib-rank-num" style="color:' + (medal[i] || 'var(--muted, #9c9ab8)') + '">' + (i + 1) + '</span>' : '')
     + '<span class="lib-mini" style="background:' + (usesPhoto(g) ? (photoSquare(g) ? 'url(' + esc(g.photo) + ') center/contain no-repeat #000' : 'url(' + esc(g.photo) + ') center/cover') : COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g)) + '"></span>'
@@ -341,6 +352,7 @@ function renderListScreen() {
     + '<button class="lib-rank-x" data-act="list-remove" data-id="' + esc(g.id) + '" aria-label="Remove ' + esc(g.name) + ' from ' + esc(L.name) + '">' + ICON.close + '</button>'
     + (L.ranked ? '<button class="lib-grip-btn" data-drag="' + i + '" aria-label="Move ' + esc(g.name) + ', number ' + (i + 1) + '. Use arrow keys or drag.">' + ICON.grip + '</button>' : '')
     + '</li>').join('') + '</ol>';
+  h += '<button class="lib-check-row lib-public" role="switch" aria-checked="' + L.public + '" data-act="list-public"><span><strong>Show on my profile</strong><span>' + (L.public ? 'Friends can see this list' : 'Only you can see this list') + '</span></span><span class="lib-switch' + (L.public ? ' on' : '') + '"></span></button>';
   if (L.kind === 'custom') h += '<div class="lib-two lib-list-actions"><button class="lib-secondary" data-act="list-rename">Rename</button><button class="lib-secondary lib-danger-text" data-act="list-delete">Delete list</button></div>';
   h += '</div></div>';
   return h;
@@ -409,6 +421,10 @@ const ICON = {
   paste: '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h4"/></svg>',
   sort: '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>',
   heart: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 22.7 8.4 21.2 11.4 19 15.6 12 20 12 20z"/></svg>',
+  more: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  flag: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h11l-2 4 2 4H6"/></svg>',
+  history: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2"/></svg>',
+  trash: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
   list: '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
   grip: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
   play: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>',
@@ -421,8 +437,8 @@ const ICON = {
 // Tonight filters: [state key, label, [value, text] choices]
 const TONIGHT = [
   ['players', 'Players', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6+']]],
-  ['time', 'Time', [[0, 'Any'], [30, '30m'], [60, '1h'], [120, '2h']]],
-  ['type', 'Type', [['all', 'All'], ['coop', 'Co-op'], ['competitive', 'Versus'], ['party', 'Party']]],
+  ['time', 'Up to', [[30, '30m'], [60, '1h'], [90, '1.5h'], [120, '2h']]],
+  ['type', 'Type', [['all', 'All'], ['coop', 'Co-op'], ['competitive', 'Versus'], ['party', 'Party'], ['teams', 'Teams']]],
 ];
 // Short screens get the one-row Tonight filters (see render).
 function shortScreen() { return (window.innerHeight || 800) < 700; }
@@ -450,16 +466,26 @@ function render() {
   if (!el) return;
   const key = screenKey(), same = key === shownKey && !!el.firstElementChild;
   const old = same && el.querySelector(SCROLLERS), top = old ? old.scrollTop : 0;
+  const sheetOf = () => { const all = el.querySelectorAll('.lib-sheet'); return all[all.length - 1] || null; };
+  const sheetName = x => x && (x.getAttribute('aria-label') || x.getAttribute('aria-labelledby'));
+  const was = same ? sheetOf() : null, wasName = sheetName(was), wasTop = was ? was.scrollTop : 0;
+  const picks = was && was.querySelector('.lib-pick-list'), picksTop = picks ? picks.scrollTop : 0;
   shownKey = key;
   el.classList.toggle('lib-still', same);
   draw(el);
   const now = top ? el.querySelector(SCROLLERS) : null;
   if (now) now.scrollTop = top;
+  // A pop-up that was already open stays where it is instead of sliding up again
+  const sheet = wasName ? sheetOf() : null;
+  if (sheet && sheetName(sheet) === wasName) {
+    sheet.style.animation = 'none'; sheet.scrollTop = wasTop;
+    const list = picksTop ? sheet.querySelector('.lib-pick-list') : null; if (list) list.scrollTop = picksTop;
+  }
 }
 function draw(el) {
   stopStackCamera();
   if (st.crop && photoDraft()) { el.innerHTML = renderCrop(); afterCrop(); return; }
-  if (st.edit) { el.innerHTML = renderEditor() + renderTagSheet(); afterEditor(); afterTagSheet(); return; }
+  if (st.edit) { el.innerHTML = renderEditor() + renderEditSheet() + renderTagSheet(); afterEditor(); afterTagSheet(); return; }
   if (st.add) { el.innerHTML = renderAdd(); afterAdd(); return; }
   if (st.gameId) { el.innerHTML = renderGame() + renderSheets(); afterSheets(); fitCoverNames(el); loadPlays().then(changed => { if (changed && st.open && st.gameId) render(); }); return; }
   if (st.listView) { el.innerHTML = renderListScreen() + renderSheets(); afterSheets(); return; }
@@ -476,10 +502,11 @@ function draw(el) {
       + '<button class="lib-icon" data-act="search-close" aria-label="Close search">' + ICON.close + '</button>';
   } else {
     const n = L ? list.length : all.length;
-    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : 'My Collection') + '</h1><span>' + (L ? n + (n === 1 ? ' game' : ' games') : countLabel(n)) + (shelf && canArrange() ? ' · hold to move' : L && L.public ? ' · on profile' : L && L.ranked ? ' · ranked' : '') + '</span></div>';
+    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : 'My Collection') + '</h1><span>' + (L ? n + (L.kind === 'top10' ? ' of 10' : n === 1 ? ' game' : ' games') : countLabel(n)) + (shelf && canArrange() ? ' · hold to move' : L && L.public ? ' · on profile' : L && L.ranked ? ' · ranked' : '') + '</span></div>';
     if (!shelf) h += '<button class="lib-icon" data-act="search" aria-label="Search your games">' + ICON.search + '</button>';
-    if (L) h += '<button class="lib-icon" data-act="list-open" aria-label="' + esc(L.name) + ' settings">' + ICON.list + '</button>';
-    h += '<button class="lib-icon lib-icon-accent" data-act="add" aria-label="Add a game">' + ICON.plus + '</button>';
+    // On a list, + would mean "new game for the collection": the list has its own Add tile instead
+    if (L) h += '<button class="lib-text-btn" data-act="list-open">Edit list</button>';
+    else h += '<button class="lib-icon lib-icon-accent" data-act="add" aria-label="Add a game">' + ICON.plus + '</button>';
   }
   h += '</header>';
   // The two ways to see your collection: a big switch under the header.
@@ -493,11 +520,11 @@ function draw(el) {
       h += '<div class="lib-tonight-row" role="group" aria-label="Tonight filters">' + TONIGHT.map(([key, label, opts]) => {
         const cur = opts.find(o => o[0] === st[key]);
         const on = key === 'type' ? st.type !== 'all' : !!st[key];
-        return '<button class="lib-drop' + (on ? ' on' : '') + '" data-act="fpick" data-v="' + key + '" aria-haspopup="dialog"><span>' + label + '</span>' + (cur ? cur[1] : 'Any') + ICON.down + '</button>';
+        return '<button class="lib-drop' + (on ? ' on' : '') + '" data-act="fpick" data-v="' + key + '" aria-haspopup="dialog"><span>' + (key === 'time' && !cur ? 'Time' : label) + '</span>' + (cur ? cur[1] : 'Any') + ICON.down + '</button>';
       }).join('') + '</div>';
     } else {
       h += '<section class="lib-tonight" aria-label="Tonight filters">'
-        + TONIGHT.map(([key, label, opts]) => '<div class="lib-row"><span>' + label + '</span><div>' + pills(opts, st[key], key) + '</div></div>').join('')
+        + TONIGHT.map(([key, label, opts]) => '<div class="lib-row lib-row-' + key + '"><span>' + label + '</span><div>' + pills(opts, st[key], key) + '</div></div>').join('')
         + '</section>';
     }
     const more = moreFilterCount();
@@ -596,14 +623,17 @@ function layoutPages() {
   const L10 = currentList();
   const crown = !browse && cols === 3 && rows >= 2 && L10 && L10.kind === 'top10' && currentSort() === 'rank';
   const pages = [];
-  for (let i = 0; i < list.length;) { const n = crown && !i ? perPage - 2 : perPage; pages.push(list.slice(i, i + n)); i += n; }
+  // A list ends with its own "Add to…" tile (not while a game is being moved, or when nothing is left to add)
+  const canAdd = L10 && !(sd && sd.active) && list.length < all.length && !(L10.kind === 'top10' && L10.games.length >= TOP10_MAX);
+  const items = canAdd ? list.concat([{ addTile: true }]) : list;
+  for (let i = 0; i < items.length;) { const n = crown && !i ? perPage - 2 : perPage; pages.push(items.slice(i, i + n)); i += n; }
   pageCount = pages.length;
   const ft = browse ? framedTile(tileW, tileShape.h / tileShape.w) : null;
   const tpl = 'grid-template-columns:repeat(' + cols + ',' + tileW.toFixed(1) + 'px);grid-auto-rows:' + tileH.toFixed(1) + 'px;gap:' + gap + 'px;padding:' + padY + 'px ' + padX + 'px;'
     + (browse ? 'align-content:center;--lib-band:' + ft.band + 'px;' : '');
   watchPager(pager);
   pager.innerHTML = pages.map((pg, i) => '<div class="lib-page' + (browse && tileW >= 135 ? ' lib-page-icons' : '') + '" style="' + tpl + '" aria-label="Page ' + (i + 1) + ' of ' + pages.length + '">'
-    + pg.map((g, j) => { const rk = rankOf(g); const place = crown && !i ? (j === 0 ? ' style="grid-column:2"' : j === 1 ? ' style="grid-column-start:1"' : '') : ''; return '<button class="lib-tile"' + place + ' data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id), bare: st.view === 'shelf', framed: browse }) + '</button>'; }).join('')
+    + pg.map((g, j) => { const rk = g.addTile ? 0 : rankOf(g); const place = crown && !i ? (j === 0 ? ' style="grid-column:2"' : j === 1 ? ' style="grid-column-start:1"' : '') : ''; if (g.addTile) return '<button class="lib-tile lib-add-tile"' + place + ' data-act="list-add"><span>' + ICON.plus + '<b>Add to ' + esc(L10.name) + '</b></span></button>'; return '<button class="lib-tile"' + place + ' data-act="game" data-id="' + esc(g.id) + '" aria-label="' + esc((rk ? '#' + rk + ' ' : '') + g.name) + '">' + coverHTML(g, { picked: g.id === st.picked, rank: rk, fav: isFavorite(g.id), bare: st.view === 'shelf', framed: browse }) + '</button>'; }).join('')
     + '</div>').join('');
   fitCoverNames(pager);
   st.page = Math.min(st.page, pages.length - 1);
@@ -626,13 +656,12 @@ function goToPage(i, smooth) {
 }
 
 function renderFilters(count) {
-  const chip = (on, act, v, label) => '<button class="lib-pill lib-pill-wide' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>';
+  const row = (act, on, title) => '<button class="lib-check-row" role="switch" aria-checked="' + on + '" data-act="' + act + '"><span><strong>' + title + '</strong></span><span class="lib-switch' + (on ? ' on' : '') + '"></span></button>';
   return '<div class="lib-sheet-back" data-act="filters-close"></div>'
     + '<section class="lib-sheet" role="dialog" aria-modal="true" aria-label="More filters"><div class="lib-grip"></div>'
-    + '<div class="lib-sheet-head"><h2>More filters</h2><button data-act="filters-reset">Reset</button></div>'
-    + '<h3>How you play</h3><div class="lib-wrap">' + CATS.map(([v, l]) => chip(st.cats.has(v), 'cat', v, l)).join('') + '</div>'
-    + tagFilterHTML(chip)
-    + '<h3>Show only</h3><div class="lib-wrap">' + chip(st.favorites, 'fav', '1', 'My favorites') + '</div>'
+    + '<div class="lib-sheet-head"><h2>More filters</h2>' + (moreFilterCount() ? '<button data-act="filters-reset">Reset</button>' : '') + '</div>'
+    + tagFilterHTML()
+    + row('fav', st.favorites, 'Only my favorites') + row('solo', st.solo, 'Can be played solo')
     + '<button class="lib-primary" data-act="filters-close">' + (count === 1 ? 'Show 1 game' : 'Show ' + count + ' games') + '</button></section>';
 }
 
@@ -649,7 +678,7 @@ function presetsFor(g) {
 }
 function presetsHTML(g) {
   const list = presetsFor(g);
-  if (!list.length) return '<button class="lib-lists-card lib-preset-new" data-act="preset-new"><span class="lib-lists-icon">' + ICON.bolt + '</span><span class="lib-lists-text"><strong>Create preset room</strong><span>Then host ' + esc(g.name) + ' in one tap</span></span>' + ICON.chevron + '</button>';
+  if (!list.length) return ''; // made from the ⋯ menu
   const DIR = { cw: 'Left', ccw: 'Right', both: 'Both ways' }, FEAT = { nudge: 'Nudge', awards: 'Awards', vp: 'Victory Points' };
   return '<section class="lib-presets" aria-label="Preset rooms for ' + esc(g.name) + '">' + list.map(p => {
     const prof = p.profile || {}, av = String(prof.avatar || '');
@@ -657,35 +686,32 @@ function presetsHTML(g) {
     return '<div class="lib-preset-row"><button class="lib-preset-main" data-act="preset-edit" data-v="' + esc(p.id) + '" aria-label="Edit preset ' + esc(p.name) + '"><span class="lib-preset-face"' + (prof.color ? ' style="background:' + esc(prof.color) + '"' : '') + '>'
       + (window.isImageAvatar && window.isImageAvatar(av) ? '<img src="' + esc(av) + '" alt="">' : esc(av)) + '</span><span class="lib-lists-text"><strong>' + esc(p.name) + '</strong><span>' + esc(sub) + '</span></span></button>'
       + '<button class="lib-preset-host" data-act="preset-host" data-v="' + esc(p.id) + '" aria-label="Host ' + esc(p.name) + '">Host</button></div>';
-  }).join('') + '<button class="lib-preset-add" data-act="preset-new">' + ICON.plus + 'New preset for ' + esc(g.name) + '</button></section>';
+  }).join('') + '</section>';
 }
 
 function renderGame() {
   const g = games().find(x => x.id === st.gameId);
   if (!g) { st.gameId = null; return ''; }
-  const tags = (g.categories || []).map(c => (CATS.find(x => x[0] === c) || [0, c])[1])
-    .concat((g.mechanics || []).map(tagLabel));
+  const types = CATS.filter(c => (g.categories || []).includes(c[0])).map(c => c[1]);
+  const tags = [...new Set((g.mechanics || []).map(tagLabel))].filter(Boolean);
+  const a = g.minPlayers || g.maxPlayers || 0, b = Math.max(a, g.maxPlayers || 0);
+  const facts = [[b ? (a === b ? b : a + '–' + b) + (b === 1 ? ' player' : ' players') : '', timeLabel(g)].filter(Boolean).join(' · '), types.join(' · ')].filter(Boolean);
   let h = '<div class="lib-screen lib-slide">';
   const fav = isFavorite(g.id);
   h += '<header class="lib-head"><button class="lib-icon" data-act="game-back" aria-label="Back to Library">' + ICON.back + '</button><div class="lib-title"></div>'
     + '<button class="lib-icon lib-fav' + (fav ? ' on' : '') + '" data-act="fav-game" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '">' + ICON.heart + '</button>'
-    + '<button class="lib-text-btn" data-act="edit">Edit</button></header>';
+    + '<button class="lib-text-btn" data-act="edit">Edit</button>'
+    + '<button class="lib-icon" data-act="game-menu" aria-haspopup="dialog" aria-label="More options">' + ICON.more + '</button></header>';
   h += '<div class="lib-game-scroll">';
-  h += '<div class="lib-game-top">' + coverHTML(g, { big: true })
-    + '<div class="lib-game-info"><h1>' + esc(g.name) + '</h1>' + ratingHTML(starsOf(g), 'game', true)
-    + (tags.length ? '<div class="lib-tags">' + tags.slice(0, 4).map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') + '</div></div>';
+  h += '<div class="lib-game-top">' + coverHTML(g, { big: true, bare: true })
+    + '<div class="lib-game-info"><h1>' + esc(g.name) + '</h1>' + (facts.length ? '<p class="lib-facts">' + facts.map(esc).join('<br>') + '</p>' : '') + ratingHTML(starsOf(g), 'game', true)
+    + (tags.length ? '<div class="lib-tags">' + tags.slice(0, 6).map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') + '</div></div>';
   h += '<button class="lib-primary lib-play-btn" data-act="play-tonight">' + ICON.play + 'Play this tonight</button>';
   h += presetsHTML(g);
   const inLists = listsWith(g.id).filter(l => l.kind !== 'fav');
-  if (legendary()) h += '<button class="lib-lists-card" data-act="save-sheet"><span class="lib-lists-icon">' + ICON.list + '</span><span class="lib-lists-text"><strong>' + (inLists.length ? 'In ' + inLists.map(l => esc(l.name)).join(', ') : 'Save to a list') + '</strong><span>' + (inLists.length ? 'Tap to change' : 'Top 10, or lists you make') + '</span></span>' + ICON.plus + '</button>';
-  h += '<div class="lib-stats">'
-    + '<div><span>Players</span><strong>' + esc(playersLabel(g).replace('p', '') || '–') + '</strong></div>'
-    + '<div><span>Time</span><strong>' + esc(timeLabel(g) || '–') + '</strong></div>'
-    + '<div><span>Type</span><strong>' + esc(TYPE_LABEL[gameType(g)] || '–') + '</strong></div></div>';
+  if (legendary()) h += '<button class="lib-lists-row" data-act="save-sheet">' + ICON.list + '<strong>' + (inLists.length ? 'In ' + inLists.map(l => esc(l.name)).join(', ') : 'Save to a list') + '</strong><span>' + (inLists.length ? 'Change lists' : 'Choose') + '</span></button>';
   h += playHistoryHTML(g, st.playsAll);
   if (g.notes) h += '<section class="lib-card"><span class="lib-label">Your notes</span><p class="lib-notes">' + esc(g.notes) + '</p></section>';
-  if (g.dbId || codesOf(g).length) h += '<button class="lib-report-link" data-act="report-open">Something wrong with this game or its barcode?</button>';
-  h += '<button class="lib-danger" data-act="remove">Remove from my collection</button>';
   h += '</div></div>';
   return h;
 }
@@ -1133,7 +1159,7 @@ export async function openLibrary() {
   if (!el) return;
   try { st.view = localStorage.getItem(PREF_KEY) === 'shelf' ? 'shelf' : 'browse'; } catch {}
   st.open = true; st.gameId = null; st.add = null; st.edit = null; st.crop = null; st.filtersOpen = false; st.fpick = null; st.page = 0; st.picked = null;
-  st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.chipMenu = null; st.tagSheet = null;
+  st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.gameMenu = false; st.tagSheet = null;
   try { st.sorts = JSON.parse(localStorage.getItem(SORT_KEY) || '{}') || {}; } catch { st.sorts = {}; }
   try { st.list = localStorage.getItem(LIST_KEY) || 'all'; } catch { st.list = 'all'; }
   el.classList.add('show');
@@ -1274,20 +1300,27 @@ function openEditor(id, opts) {
   const draft = g ? JSON.parse(JSON.stringify(g)) : { name: '', minPlayers: 2, maxPlayers: 4, playTime: '', notes: '', categories: [], mechanics: [], rating: 0 };
   if (!draft.coverMode) draft.coverMode = draft.photo ? 'photo' : 'designed';
   if (opts && opts.coverMode) draft.coverMode = opts.coverMode;
-  st.edit = { id: id || null, draft, error: '', fromAdd: !!st.add };
+  st.edit = { id: id || null, draft, error: '', fromAdd: !!st.add, sheet: opts && opts.coverMode ? 'cover' : '', customTime: !!draft.playTime && !presetTime(draft.playTime) };
+  st.gameMenu = false;
   render();
+}
+const TIMES = [['15 min', '15m'], ['30 min', '30m'], ['45 min', '45m'], ['60 min', '1h'], ['90 min', '1.5h'], ['120 min', '2h']];
+function presetTime(t) { const p = parseTime(t); const f = p && p.min === p.max && TIMES.find(x => parseInt(x[0], 10) === p.max); return f ? f[0] : ''; }
+function timeNote(t) {
+  const l = timeLabel({ playTime: t });
+  return l ? 'Shows as ' + l : 'Minutes or hours, like 45-90 min, 3h or 1h 30m';
 }
 function editorCoverPreview(d) {
   const show = Object.assign({}, d, { name: d.name || 'Your game' });
   if (d.coverMode === 'photo' && !d.photo) show.coverMode = 'designed';
   if (d.coverMode !== 'photo') { show.coverMode = 'designed'; }
-  return coverHTML(show, { big: true });
+  return coverHTML(show, { big: true, bare: true });
 }
 function stepperHTML(label, key, value) {
   return '<div class="lib-stepper"><span>' + label + '</span><div>'
-    + '<button data-act="ed-step" data-k="' + key + '" data-v="-1" aria-label="Fewer ' + label.toLowerCase() + '">−</button>'
+    + '<button data-act="ed-step" data-k="' + key + '" data-v="-1" aria-label="' + label + ': one less">−</button>'
     + '<strong id="ed-' + key + '">' + value + '</strong>'
-    + '<button data-act="ed-step" data-k="' + key + '" data-v="1" aria-label="More ' + label.toLowerCase() + '">+</button></div></div>';
+    + '<button data-act="ed-step" data-k="' + key + '" data-v="1" aria-label="' + label + ': one more">+</button></div></div>';
 }
 // Camera / Gallery / Paste, shared by the editor and "Looks right?"
 function photoButtonsHTML(d) {
@@ -1313,15 +1346,12 @@ function patternSwatches(d) {
 }
 // Color and pattern taps repaint the cover where it is; nothing else on the page is redrawn.
 function repaintCover(d, tapped) {
-  const c = root().querySelector(st.edit ? '#ed-cover .lib-cover' : '.lib-center .lib-cover');
-  if (c) c.style.background = COVER_PATTERNS[coverPattern(d)] + ', ' + coverColor(d);
+  root().querySelectorAll(st.edit ? '#ed-cover .lib-cover, #ed-cover-big .lib-cover' : '.lib-center .lib-cover')
+    .forEach(c => { c.style.background = COVER_PATTERNS[coverPattern(d)] + ', ' + coverColor(d); });
   tapped.parentElement.querySelectorAll('.lib-swatch').forEach(b => b.classList.toggle('on', b === tapped));
 }
 function renderEditor() {
   const e = st.edit, d = e.draft, isNew = !e.id;
-  // A free account can't add photos, but one added while Legendary stays and can be adjusted or removed
-  const photos = legendary() || !!d.photo;
-  const photo = photos && d.coverMode === 'photo';
   const chip = (on, act, v, label) => '<button class="lib-pill lib-pill-wide' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="' + act + '" data-v="' + v + '">' + label + '</button>';
   let h = '<div class="lib-screen lib-slide">';
   h += '<header class="lib-head"><button class="lib-icon" data-act="ed-cancel" aria-label="Cancel">' + ICON.close + '</button>'
@@ -1330,47 +1360,56 @@ function renderEditor() {
   h += '<div class="lib-edit-top"><div id="ed-cover">' + editorCoverPreview(d) + '</div>'
     + '<div class="lib-edit-name"><label for="ed-name">Name</label><input id="ed-name" type="text" autocomplete="off" placeholder="Game name" value="' + esc(d.name) + '">'
     + '<span class="lib-error" id="ed-error" role="alert">' + esc(e.error) + '</span>'
-    + '<span class="lib-label">Your rating</span>' + ratingHTML(starsOf(d), 'editor') + '</div></div>';
-  h += '<section class="lib-card">' + (!photos ? '<span class="lib-label">Cover</span>' : '<div class="lib-seg">'
-    + '<button class="' + (photo ? '' : 'on') + '" data-act="ed-cover-mode" data-v="designed">Designed cover</button>'
-    + '<button class="' + (photo ? 'on' : '') + '" data-act="ed-cover-mode" data-v="photo">My photo</button></div>');
-  if (!photo) {
-    h += '<div class="lib-swatch-row"><span>Color</span><div>' + colorSwatches(d) + '</div></div>';
-    h += '<div class="lib-swatch-row"><span>Pattern</span><div>' + patternSwatches(d) + '</div></div>';
-  } else {
-    h += photoButtonsHTML(d) + (d.photo ? '' : '<p class="lib-note lib-center-text">Take a photo of the box, or pick one you already have.</p>');
-  }
-  h += '</section>';
-  h += '<section class="lib-card"><span class="lib-label">Players</span><div class="lib-two">'
-    + stepperHTML('Min', 'minPlayers', d.minPlayers || 1) + stepperHTML('Max', 'maxPlayers', d.maxPlayers || d.minPlayers || 1) + '</div>'
-    + '<label class="lib-label" for="ed-time">Play time</label>'
-    + '<input id="ed-time" class="lib-input" type="text" inputmode="text" autocomplete="off" placeholder="45-90 min" value="' + esc(d.playTime || '') + '">'
-    + '<div class="lib-wrap">' + [['15 min', '15m'], ['30 min', '30m'], ['45 min', '45m'], ['60 min', '1h'], ['90 min', '1.5h'], ['120 min', '2h']].map(([v, l]) => '<button class="lib-pill lib-pill-small" data-act="ed-time" data-v="' + v + '">' + l + '</button>').join('') + '</div></section>';
-  h += '<section class="lib-card"><span class="lib-label">How you play</span><div class="lib-wrap">' + CATS.map(([v, l]) => chip((d.categories || []).includes(v), 'ed-cat', v, l)).join('') + '</div>'
-    + tagEditorHTML(d) + '</section>';
-  h += '<section class="lib-card"><label class="lib-label" for="ed-upc">Barcode</label><div class="lib-upc-row">'
-    + '<input id="ed-upc" class="lib-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Numbers under the bars" value="' + esc(d.upc || '') + '">'
-    + '<button class="lib-option lib-upc-scan" data-act="ed-scan" aria-label="Scan barcode">' + ICON.barcode + '</button></div>'
-    + '<p class="lib-note">Saved for everyone: the next scan of this box fills the game in.</p></section>';
-  h += '<section class="lib-card"><label class="lib-label" for="ed-notes">Notes</label><textarea id="ed-notes" class="lib-input lib-textarea" rows="3" placeholder="House rules, which expansions to add, who wins too often…">' + esc(d.notes || '') + '</textarea></section>';
+    + '<button class="lib-edit-btn" data-act="ed-sheet" data-v="cover">' + ICON.pencil + 'Change cover</button></div></div>';
+  h += '<div class="lib-two">' + stepperHTML('Fewest players', 'minPlayers', d.minPlayers || 1) + stepperHTML('Most players', 'maxPlayers', d.maxPlayers || d.minPlayers || 1) + '</div>';
+  const now = e.customTime ? '' : presetTime(d.playTime);
+  h += '<div class="lib-field"><span class="lib-label">Play time</span><div class="lib-chips-row lib-chips-fill" id="ed-times">'
+    + TIMES.map(([v, l]) => chip(now === v, 'ed-time', v, l)).join('') + chip(e.customTime, 'ed-time-custom', '', 'Custom') + '</div>'
+    + '<div id="ed-time-box" class="lib-time-box"' + (e.customTime ? '' : ' hidden') + '><input id="ed-time" class="lib-input" type="text" autocomplete="off" maxlength="40" placeholder="45-90 min" aria-label="Custom play time" value="' + esc(d.playTime || '') + '"><p class="lib-note" id="ed-time-note">' + esc(timeNote(d.playTime)) + '</p></div></div>';
+  h += '<div class="lib-field"><span class="lib-label">Type</span><div class="lib-chips-row lib-chips-fill">' + CATS.map(([v, l]) => chip((d.categories || []).includes(v), 'ed-cat', v, l)).join('') + '</div></div>';
+  h += tagEditorHTML(d);
+  const codes = codesOf(d).length, notes = String(d.notes || '').trim().replace(/\s+/g, ' ');
+  h += '<div class="lib-edit-rows"><button data-act="ed-sheet" data-v="notes"><strong>Notes</strong><span>' + (notes ? esc(notes) : 'Add') + '</span>' + ICON.chevron + '</button>'
+    + '<button data-act="ed-sheet" data-v="barcode"><strong>Barcode</strong><span>' + (codes > 1 ? codes + ' saved' : codes ? 'Saved' : 'Add') + '</span>' + ICON.chevron + '</button></div>';
   h += '</div><div class="lib-edit-foot"><button class="lib-primary" data-act="ed-save">' + (isNew ? 'Add to my shelf' : 'Save changes') + '</button></div>';
   h += photoInputsHTML();
   return h + '</div>';
 }
+// Cover, notes and barcode open over the editor
+function renderEditSheet() {
+  const e = st.edit, d = e.draft;
+  const done = '<button class="lib-primary" data-act="ed-sheet-close">Done</button></section>';
+  if (e.sheet === 'cover') {
+    // A free account can't add photos, but one added while Legendary stays and can be adjusted or removed
+    const photos = legendary() || !!d.photo, photo = photos && d.coverMode === 'photo';
+    return sheetHead('Cover', 'ed-sheet-close') + '<div id="ed-cover-big">' + editorCoverPreview(d) + '</div>'
+      + (photos ? '<div class="lib-seg"><button class="' + (photo ? '' : 'on') + '" data-act="ed-cover-mode" data-v="designed">Designed cover</button><button class="' + (photo ? 'on' : '') + '" data-act="ed-cover-mode" data-v="photo">My photo</button></div>' : '')
+      + (photo ? photoButtonsHTML(d) + (d.photo ? '' : '<p class="lib-note lib-center-text">Take a photo of the box, or pick one you already have.</p>')
+        : '<div class="lib-swatches"><div class="lib-swatches-center">' + colorSwatches(d) + '</div><div class="lib-swatches-center">' + patternSwatches(d) + '</div></div>')
+      + done;
+  }
+  if (e.sheet === 'notes') return sheetHead('Notes', 'ed-sheet-close')
+    + '<textarea id="ed-notes" class="lib-input lib-textarea" rows="4" aria-label="Notes" placeholder="House rules, which expansions to add, who wins too often…">' + esc(d.notes || '') + '</textarea>' + done;
+  if (e.sheet === 'barcode') return sheetHead('Barcode', 'ed-sheet-close')
+    + '<div class="lib-upc-row"><input id="ed-upc" class="lib-input" type="text" inputmode="numeric" autocomplete="off" aria-label="Barcode" placeholder="Numbers under the bars" value="' + esc(d.upc || '') + '">'
+    + '<button class="lib-option lib-upc-scan" data-act="ed-scan" aria-label="Scan barcode">' + ICON.barcode + '</button></div>'
+    + ((d.upcs || []).length ? '<p class="lib-note">Also saved for other printings: ' + d.upcs.map(esc).join(', ') + '</p>' : '')
+    + '<p class="lib-note">Saved for everyone: the next scan of this box fills the game in.</p>' + done;
+  return '';
+}
 function afterEditor() {
-  fitCoverNames(document.getElementById('ed-cover'));
+  ['ed-cover', 'ed-cover-big'].forEach(id => { const b = document.getElementById(id); if (b) fitCoverNames(b); });
   const name = document.getElementById('ed-name');
   if (name) {
     name.addEventListener('input', () => {
       st.edit.draft.name = name.value;
-      const n = document.querySelector('#ed-cover .lib-cover-name');
-      if (n) n.textContent = name.value || 'Your game';
+      if (st.edit.draft.coverMode !== 'photo') refreshEditorCover();
       if (st.edit.error) { st.edit.error = ''; document.getElementById('ed-error').textContent = ''; }
     });
     if (!st.edit.id && !st.edit.draft.name) setTimeout(() => name.focus(), 60);
   }
   const time = document.getElementById('ed-time');
-  if (time) time.addEventListener('input', () => { st.edit.draft.playTime = time.value; refreshEditorCover(); });
+  if (time) time.addEventListener('input', () => { st.edit.draft.playTime = time.value; const n = document.getElementById('ed-time-note'); if (n) n.textContent = timeNote(time.value); });
   const notes = document.getElementById('ed-notes');
   if (notes) notes.addEventListener('input', () => { st.edit.draft.notes = notes.value; });
   const upc = document.getElementById('ed-upc');
@@ -1379,7 +1418,8 @@ function afterEditor() {
 }
 function refreshEditorCover() {
   const box = document.getElementById('ed-cover');
-  if (box) box.innerHTML = editorCoverPreview(st.edit.draft);
+  if (!box) return;
+  box.innerHTML = editorCoverPreview(st.edit.draft);
   fitCoverNames(box);
 }
 // Shrink a photo to at most 900px on its longest side (keeps saves small).
@@ -1669,7 +1709,7 @@ async function saveEditor() {
   const game = Object.assign({}, d, {
     id: e.id || ('cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
     minPlayers: a, maxPlayers: b,
-    playTime: String(d.playTime || '').trim(),
+    playTime: cleanTime(d.playTime),
     notes: String(d.notes || '').trim(),
     rating: Math.max(0, Math.min(10, Math.round(Number(d.rating) || 0))),
   });
@@ -1717,10 +1757,18 @@ async function onEditorClick(t, act, v) {
       try { haptic(5); } catch {}
       refreshEditorCover(); return true;
     }
-    case 'ed-time': {
-      d.playTime = v;
-      const time = document.getElementById('ed-time'); if (time) time.value = v;
-      refreshEditorCover(); return true;
+    case 'ed-sheet': st.edit.sheet = v; keepEditorScroll(render); return true;
+    case 'ed-sheet-close': st.edit.sheet = ''; keepEditorScroll(render); return true;
+    case 'ed-time': case 'ed-time-custom': {
+      const custom = act === 'ed-time-custom', off = !custom && t.classList.contains('on'); // tapping the chosen one clears it
+      st.edit.customTime = custom;
+      if (!custom) d.playTime = off ? '' : v;
+      t.parentElement.querySelectorAll('.lib-pill').forEach(b => { const on = b === t && !off; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      const box = document.getElementById('ed-time-box'), time = document.getElementById('ed-time');
+      if (box) box.hidden = !custom;
+      if (time) { time.value = d.playTime || ''; if (custom) { document.getElementById('ed-time-note').textContent = timeNote(time.value); time.focus(); time.select(); } }
+      try { haptic(5); } catch {}
+      return true;
     }
     case 'ed-mech': {
       const before = (d.mechanics || []).slice(), k = tagKey(v);
@@ -1768,6 +1816,7 @@ async function onClick(e) {
   if (!t || !root().contains(t)) return;
   const act = t.getAttribute('data-act'), v = t.getAttribute('data-v');
   if (act.startsWith('ed-') && photoDraft()) { await onEditorClick(t, act, v); return; }
+  if (st.gameMenu && act !== 'game-menu') { st.gameMenu = false; render(); } // every choice in the ⋯ menu closes it first
   const num = v != null && v !== '' && !isNaN(v) ? Number(v) : v;
   const resetPages = () => { st.page = 0; st.picked = null; };
   switch (act) {
@@ -1776,11 +1825,11 @@ async function onClick(e) {
     case 'search': st.searching = true; break;
     case 'search-close': st.searching = false; st.search = ''; resetPages(); break;
     case 'players': st.players = st.players === num ? 0 : num; st.fpick = null; resetPages(); break;
-    case 'time': st.time = num; st.fpick = null; resetPages(); break;
+    case 'time': st.time = st.time === num ? 0 : num; st.fpick = null; resetPages(); break;
     case 'type': st.type = v; st.fpick = null; resetPages(); break;
     case 'fpick': st.fpick = v; break;
     case 'fpick-close': st.fpick = null; break;
-    case 'clear': st.players = 0; st.time = 0; st.type = 'all'; st.search = ''; st.cats.clear(); st.mechs.clear(); st.favorites = false; resetPages(); break;
+    case 'clear': st.players = 0; st.time = 0; st.type = 'all'; st.search = ''; st.solo = false; st.mechs.clear(); st.favorites = false; resetPages(); break;
     case 'filters': st.filtersOpen = true; break;
     case 'tag-sheet': st.tagSheet = { text: '', err: '' }; tagRender(true); return;
     case 'tag-close': st.tagSheet = null; tagRender(); return;
@@ -1788,8 +1837,8 @@ async function onClick(e) {
     case 'tag-example': tagAdd(v); return;
     case 'tag-remove': tagRemove(v); return;
     case 'filters-close': st.filtersOpen = false; st.page = 0; break;
-    case 'filters-reset': st.cats.clear(); st.mechs.clear(); st.favorites = false; break;
-    case 'cat': st.cats.has(v) ? st.cats.delete(v) : st.cats.add(v); resetPages(); break;
+    case 'filters-reset': st.solo = false; st.mechs.clear(); st.favorites = false; break;
+    case 'solo': st.solo = !st.solo; resetPages(); break;
     case 'mech': st.mechs.has(v) ? st.mechs.delete(v) : st.mechs.add(v); resetPages(); break;
     case 'fav': st.favorites = !st.favorites; resetPages(); break;
     case 'page': goToPage(num, true); return;
@@ -1798,20 +1847,6 @@ async function onClick(e) {
     case 'sort-pick': st.sorts[sortContext()] = v; st.sortOpen = false; st.page = 0; saveSorts(); try { haptic(8); } catch {} break;
     case 'list': st.list = v; st.page = 0; saveSorts(); break;
     case 'list-open': st.listView = st.list; break;
-    case 'chip-close': st.chipMenu = null; break;
-    case 'chip-settings': st.list = st.chipMenu; st.listView = st.chipMenu; st.chipMenu = null; st.page = 0; saveSorts(); break;
-    case 'chip-rename': { const L = getList(st.chipMenu); st.chipMenu = null; if (L) st.newList = { name: L.name, renameId: L.id }; break; }
-    case 'chip-delete': {
-      const L = getList(st.chipMenu);
-      if (!L || L.kind !== 'custom') return;
-      const ok = window.showConfirm ? await window.showConfirm('Delete the list “' + L.name + '”? The games stay in your collection.') : true;
-      if (!ok) return;
-      st.chipMenu = null;
-      await deleteList(L.id);
-      if (st.list === L.id) { st.list = 'all'; st.page = 0; }
-      saveSorts();
-      break;
-    }
     case 'list-back': st.listView = null; st.pickFor = null; break;
     case 'list-add': st.pickFor = st.listView || (currentList() || {}).id || null; if (!st.pickFor) return; break;
     case 'pick-close': st.pickFor = null; break;
@@ -1859,16 +1894,13 @@ async function onClick(e) {
       try { haptic(15); } catch {}
       break;
     }
-    case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; st.report = null; st.playsAll = false; try { haptic(5); } catch {} break;
+    case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; st.report = null; st.gameMenu = false; st.playsAll = false; try { haptic(5); } catch {} break;
     case 'log-play': { const g = games().find(x => x.id === st.gameId); if (window.openLogGame) window.openLogGame({ game: g }); else openLogPlay(g); return; }
     case 'plays-all': st.playsAll = !st.playsAll; break;
-    case 'plays-menu': openPlaysMenu(games().find(x => x.id === st.gameId)); return;
-    case 'play-delete': {
-      const ok = window.showConfirm ? await window.showConfirm('Delete this play from your history? Friends you played with keep theirs.') : true;
-      if (!ok) return;
-      await deletePlay(v);
-      break;
-    }
+    case 'game-menu': st.gameMenu = true; break;
+    case 'game-menu-close': return;
+    case 'plays-clear': clearGameHistory(games().find(x => x.id === st.gameId)); return;
+    case 'play-open': openPlay(v); return;
     case 'game-back': st.gameId = null; st.saveSheet = false; st.report = null; break;
     case 'report-open': st.report = { reason: '', note: '' }; break;
     case 'report-close': st.report = null; break;
@@ -2078,7 +2110,7 @@ function onKey(e) {
     if (document.querySelector('.tools-overlay.show')) return; // let editor/scanner close first
     if (st.tagSheet) st.tagSheet = null;
     else if (st.filtersOpen) st.filtersOpen = false;
-    else if (st.chipMenu) st.chipMenu = null;
+    else if (st.gameMenu) st.gameMenu = false;
     else if (st.newList) st.newList = null;
     else if (st.sortOpen) st.sortOpen = false;
     else if (st.fpick) st.fpick = null;
@@ -2086,6 +2118,7 @@ function onKey(e) {
     else if (st.report) st.report = null;
     else if (st.pickFor) st.pickFor = null;
     else if (st.crop) st.crop = null;
+    else if (st.edit && st.edit.sheet) st.edit.sheet = '';
     else if (st.edit) st.edit = null;
     else if (st.listView) st.listView = null;
     else if (st.add) st.add = null;
@@ -2101,15 +2134,13 @@ function tagChip(on, act, t) { return '<button class="lib-pill lib-pill-wide' + 
 const TAG_PLUS = '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 function tagFilterHTML() {
   const tags = allTags(games());
-  return '<h3>Style of game</h3>' + (tags.length
-    ? '<div class="lib-wrap">' + tags.map(t => tagChip(st.mechs.has(t), 'mech', t)).join('') + '<button class="lib-pill lib-tag-new" data-act="tag-sheet">' + TAG_PLUS + 'New tag</button></div>'
-    : '<div class="lib-tag-empty"><p>Make your own tags for the kind of game, like <b>Card Game</b>, <b>Dice</b> or <b>Deck Builder</b>, then tap them onto your games.</p><button class="lib-pill lib-tag-new" data-act="tag-sheet">' + TAG_PLUS + 'New tag</button></div>');
+  return '<h3>Your tags</h3>' + (tags.length ? '<div class="lib-wrap">' + tags.map(t => tagChip(st.mechs.has(t), 'mech', t)).join('') + '</div>' : '')
+    + '<p class="lib-note">' + (tags.length ? 'You make and delete tags while editing a game.' : 'Make your own, like <b>Card Game</b> or <b>Dice</b>, while editing a game. Then find those games here.') + '</p>';
 }
 function tagEditorHTML(d) {
   const tags = allTags(games());
-  return '<span class="lib-label">Style of game</span>'
-    + (tags.length ? '' : '<p class="lib-tag-hint">Your own tags, like Card Game, Dice or Deck Builder.</p>')
-    + '<div class="lib-wrap">' + tags.map(t => tagChip(gameHasTag(d, t), 'ed-mech', t)).join('') + '<button class="lib-pill lib-tag-new" data-act="tag-sheet">' + TAG_PLUS + (tags.length ? 'New tag' : 'Add a tag') + '</button></div>';
+  return '<div class="lib-field"><span class="lib-label">Your tags</span>'
+    + '<div class="lib-wrap lib-chips-row">' + tags.map(t => tagChip(gameHasTag(d, t), 'ed-mech', t)).join('') + '<button class="lib-pill lib-tag-new" data-act="tag-sheet">' + (tags.length ? 'Edit tags' : TAG_PLUS + 'Add a tag, like Card Game') + '</button></div></div>';
 }
 function renderTagSheet() {
   const s = st.tagSheet;
@@ -2118,13 +2149,13 @@ function renderTagSheet() {
   const ideas = TAG_EXAMPLES.filter(x => !tags.some(t => tagKey(t) === tagKey(x)));
   return '<div class="lib-sheet-back" data-act="tag-close"></div>'
     + '<section class="lib-sheet lib-tag-sheet" role="dialog" aria-modal="true" aria-labelledby="tag-sheet-title"><div class="lib-grip"></div>'
-    + '<div class="lib-sheet-head"><h2 id="tag-sheet-title">Style tags</h2></div>'
+    + '<div class="lib-sheet-head"><h2 id="tag-sheet-title">Your tags</h2></div>'
     + '<p class="lib-note">A tag is your own word for the kind of game it is. Add one here, then tap it onto a game or use it in More filters to find games.</p>'
     + '<div class="lib-tag-add"><input id="tag-new" class="lib-input" type="text" maxlength="' + TAG_MAX + '" autocomplete="off" enterkeyhint="done" placeholder="Tag name, like Card Game" aria-label="New tag name" value="' + esc(s.text || '') + '">'
     + '<button class="lib-tag-go" data-act="tag-add">Add</button></div>'
     + (s.err ? '<p class="lib-tag-err" role="alert">' + esc(s.err) + '</p>' : '')
     + (ideas.length ? '<span class="lib-label">Ideas · tap to add</span><div class="lib-wrap">' + ideas.map(x => '<button class="lib-pill lib-tag-idea" data-act="tag-example" data-v="' + esc(x) + '">' + TAG_PLUS + esc(x) + '</button>').join('') + '</div>' : '')
-    + (tags.length ? '<span class="lib-label">Your tags</span><div class="lib-tag-list">' + tags.map(t => {
+    + (tags.length ? '<span class="lib-label">Tags you have</span><div class="lib-tag-list">' + tags.map(t => {
         const n = all.filter(g => gameHasTag(g, t)).length;
         return '<div class="lib-tag-row"><span><strong>' + esc(t) + '</strong><span>' + (n ? n + (n === 1 ? ' game' : ' games') : 'Not on a game yet') + '</span></span>'
           + '<button class="lib-tag-x" data-act="tag-remove" data-v="' + esc(t) + '" aria-label="Delete tag ' + esc(t) + '">' + ICON.close + '</button></div>';
@@ -2168,8 +2199,10 @@ const HOLD_MS = 380, CHIP_HOLD_MS = 450;
 const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 function canArrange() {
   const L = currentList();
-  return !!(L && L.ranked && st.view === 'shelf' && currentSort() === 'rank' && !st.gameId && !st.listView && !st.add && !st.edit && !st.sortOpen && !st.newList && !st.chipMenu);
+  return !!(L && L.ranked && st.view === 'shelf' && currentSort() === 'rank' && !st.gameId && !st.listView && !st.add && !st.edit && !st.sortOpen && !st.newList && !st.pickFor);
 }
+// Holding a list's chip opens the same screen as Edit list
+function openListEditor(id) { st.list = id; st.listView = id; st.page = 0; saveSorts(); render(); }
 function sdDown(e) {
   if (sd || (e.button != null && e.button > 0)) return;
   const chip = e.target.closest && e.target.closest('.lib-listchip[data-act="list"]');
@@ -2179,7 +2212,7 @@ function sdDown(e) {
       if (!sd || !sd.chip) return;
       const id = sd.chip; sd = null; sdNoClick = Date.now();
       try { haptic(18); } catch {}
-      st.chipMenu = id; render();
+      openListEditor(id);
     }, CHIP_HOLD_MS);
     return;
   }
@@ -2296,9 +2329,9 @@ function setup() {
   el.addEventListener('touchend', () => { if (sd) sdEnd(); });
   el.addEventListener('contextmenu', e => {
     if (sd) { e.preventDefault(); return; }
-    // Right-click (or a long press the browser reports this way) on a list chip opens its menu
+    // Right-click (or a long press the browser reports this way) on a list chip opens Edit list
     const c = e.target.closest && e.target.closest('.lib-listchip[data-act="list"]');
-    if (c && c.dataset.v !== 'all' && getList(c.dataset.v)) { e.preventDefault(); st.chipMenu = c.dataset.v; render(); }
+    if (c && c.dataset.v !== 'all' && getList(c.dataset.v)) { e.preventDefault(); openListEditor(c.dataset.v); }
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (st.open) fitCoverNames(el); });
   el.addEventListener('input', onInput);

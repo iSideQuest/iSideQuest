@@ -61,16 +61,13 @@ body.lib-open { overflow: hidden; }
 .lib-page { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; display: grid; justify-content: center; align-content: start; }
 .lib-tile { container-type: size; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; min-width: 0; min-height: 0; border-radius: 16px; transition: transform 0.12s; }
 .lib-tile:active { transform: scale(0.96); }
-/* v573: hold a game on a ranked shelf to move it; hold a list chip for its menu */
+/* v573: hold a game on a ranked shelf to move it; hold a list chip to edit it */
 .lib-tile, .lib-listchip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .lib-tile img { -webkit-user-drag: none; pointer-events: none; }
 .lib-arranging { overflow-x: hidden !important; touch-action: none; }
 .lib-arranging .lib-tile:active { transform: none; }
 .lib-tile-slot { opacity: 0.22; outline: 2px dashed rgba(var(--ink, 255,255,255),0.55); outline-offset: -2px; }
 .lib-drag-ghost { position: fixed; z-index: 50; margin: 0; pointer-events: none; transform-origin: center; filter: drop-shadow(0 14px 22px rgba(0,0,0,0.55)); transition: none; will-change: transform; }
-.lib-menu-row { width: 100%; justify-content: space-between; }
-.lib-menu-row > svg { flex: none; opacity: 0.6; }
-.lib-menu-delete { width: 100%; margin-top: 6px; }
 .lib-dots { display: flex; justify-content: center; align-items: center; gap: 2px; min-height: 30px; flex: none; }
 .lib-dot { width: 20px; height: 30px; border: 0; background: transparent; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .lib-dot::after { content: ''; width: 8px; height: 8px; border-radius: 4px; background: rgba(var(--ink, 255,255,255),0.2); transition: width 0.2s, background 0.2s; }
@@ -438,7 +435,7 @@ body.lib-open { overflow: hidden; }
 
 /* Game page: preset rooms for this game (v557) */
 #library .lib-preset-new { background: color-mix(in srgb, var(--accent, #7c5cbf) 20%, transparent); border: 1.5px solid var(--accent-light, #a07ee0); }
-.lib-presets { padding: 12px 14px 4px; border-radius: 18px; background: color-mix(in srgb, var(--accent, #7c5cbf) 20%, transparent); border: 1.5px solid var(--accent-light, #a07ee0); display: flex; flex-direction: column; gap: 10px; }
+.lib-presets { padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--accent, #7c5cbf) 20%, transparent); border: 1.5px solid var(--accent-light, #a07ee0); display: flex; flex-direction: column; gap: 10px; }
 .lib-preset-row { display: flex; align-items: center; gap: 12px; }
 #library .lib-preset-main { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: var(--text, #f0eeff); text-align: left; cursor: pointer; }
 .lib-preset-main .lib-lists-text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -479,3 +476,54 @@ body.lib-open { overflow: hidden; }
 .lib-edit-name .lib-rating-stars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(100%, 176px); }
 .lib-edit-name .lib-rstar { width: 100%; height: auto; aspect-ratio: 1; }
 .lib-edit-name .lib-rstar svg { width: 100%; height: 100%; }
+
+/* ── v592: calmer game page, filters, lists and editor ── */
+.lib-game-top { align-items: center; }
+.lib-game-top .lib-cover-big { width: 132px; height: 178px; }
+.lib-facts { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.45; color: var(--muted, #cfcce4); }
+.lib-game-info .lib-rating-num { display: none; }
+.lib-game-info .lib-rating { padding: 0; }
+#library .lib-lists-row { flex: none; min-height: 52px; width: 100%; padding: 6px 16px; box-sizing: border-box; border-radius: 18px; border: 1px solid rgba(var(--ink, 255,255,255),0.1); background: rgba(var(--ink, 255,255,255),0.04); color: var(--text, #f0eeff); display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; }
+.lib-lists-row svg { flex: none; color: var(--accent-light, #b9a3ee); }
+.lib-lists-row strong { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-lists-row span { flex: none; font-size: 13px; font-weight: 800; color: var(--accent-light, #b9a3ee); }
+.lib-game-act > svg { flex: none; color: var(--accent-light, #b9a3ee); }
+#library .lib-game-act.lib-danger-text > svg { color: inherit; }
+#library .lib-game-act.lib-danger-text strong { color: #ff8a8a; }
+
+/* Five types share one row: each as wide as its word needs */
+.lib-row-type .lib-pill { flex: 1 1 auto; padding: 0 5px; }
+.lib-row-type > div { gap: 5px; }
+
+/* Lists: "Add to…" tile and row */
+.lib-add-tile > span { width: 100%; height: 100%; box-sizing: border-box; padding: 6px; border-radius: 14px; border: 2px dashed rgba(var(--accent-rgb),0.7); background: rgba(var(--accent-rgb),0.08); color: var(--accent-light, #b9a3ee); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.lib-add-tile b { font-size: 13px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#library .lib-add-row { flex: none; min-height: 54px; border-radius: 16px; border: 2px dashed rgba(var(--accent-rgb),0.7); background: rgba(var(--accent-rgb),0.08); color: var(--accent-light, #b9a3ee); font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
+
+/* Editor */
+.lib-edit > * { flex: none; }
+.lib-edit-top { align-items: center; }
+.lib-edit-top .lib-cover-big { width: 96px; height: 128px; border-radius: 16px; }
+#library .lib-edit-name input { text-align: center; }
+#library .lib-edit-btn { height: 44px; border-radius: 22px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.lib-edit-btn svg { width: 17px; height: 17px; color: var(--accent-light, #b9a3ee); }
+.lib-stepper > span { text-align: center; }
+.lib-field { display: flex; flex-direction: column; gap: 7px; }
+.lib-field > .lib-label { font-size: 12px; }
+.lib-chips-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.lib-chips-row .lib-pill { flex: none; height: 38px; padding: 0 14px; border-radius: 19px; font-size: 13px; font-weight: 800; }
+.lib-chips-fill { flex-wrap: nowrap; gap: 5px; }
+.lib-chips-fill .lib-pill { flex: 1 1 auto; min-width: 0; padding: 0 5px; }
+.lib-time-box { display: flex; flex-direction: column; gap: 6px; }
+.lib-time-box[hidden] { display: none; }
+#library .lib-time-box input { text-align: center; }
+.lib-time-box .lib-note { text-align: center; }
+.lib-edit-rows { border-radius: 16px; border: 1px solid rgba(var(--ink, 255,255,255),0.1); background: rgba(var(--ink, 255,255,255),0.04); overflow: hidden; }
+#library .lib-edit-rows button { width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 0; background: transparent; color: var(--text, #f0eeff); display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
+#library .lib-edit-rows button + button { border-top: 1px solid rgba(var(--ink, 255,255,255),0.1); }
+.lib-edit-rows strong { flex: 1; font-size: 14px; font-weight: 800; }
+.lib-edit-rows span { max-width: 58%; font-size: 13px; font-weight: 600; color: var(--muted, #9c9ab8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-edit-rows svg { flex: none; color: var(--muted, #9c9ab8); }
+#ed-cover-big { display: flex; justify-content: center; }
+#ed-cover-big .lib-cover-big { width: 138px; height: 184px; }
+@media (max-width: 380px) { .lib-row-type .lib-pill { padding: 0 3px; } .lib-row-type > div { gap: 4px; } .lib-chips-fill .lib-pill { font-size: 12px; padding: 0 3px; } .lib-chips-fill { gap: 4px; } }
