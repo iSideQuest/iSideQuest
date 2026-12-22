@@ -139,3 +139,7 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - A new room starts with Awards on (`resetCreateWizardState` in main.js). Presets keep their own setting.
 - Turn times are recorded for the awards even though the Timers feature is hidden: `rooms/<code>/turnClock` + `playerTimes`, `turnTimeUpdates` in timers-ceremony.js. This gives Most / Least Time Taken (The Tortoise, Lightning) in every room with Awards on.
 - Pass cards: `fitNames` in turn-tracker.js sizes the name to the card (two lines if one would be small), so names are never cut.
+
+## v582: Account Levels layout
+- account-levels.js: one search field (name or friend code), your friends, "All other accounts" (opens, 25 at a time), then "Everyone else: Starting level" (`tiers/default`). Rows show avatar, name, code and level.
+- All accounts = `friendCodeIndex` + `users/<uid>/preferredName|avatar|color`. New rules (publish in the Firebase console): Creators may read the whole `friendCodeIndex` and those three fields, nothing else in `users`. Loads up to 500 names, one account at a time; past that it needs a real index.

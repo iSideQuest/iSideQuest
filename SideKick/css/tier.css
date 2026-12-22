@@ -26,12 +26,19 @@ body:not(.tier-legendary) #theme-opt-cozy { display: none !important; }
 .tl-soft { margin: 6px 4px 0; text-align: center; }
 .tl-label { margin: 10px 4px 0; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tl-soft); }
 .tl-find { display: flex; gap: 8px; }
-#tier-screen .tl-find input { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0 14px; box-sizing: border-box; border-radius: 14px; border: 1px solid var(--tl-line); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font: 800 17px Inter, sans-serif; letter-spacing: 0.08em; }
-.tl-msg { margin: 0; font-size: 13px; font-weight: 700; color: #f0c76a; }
+#tier-screen .tl-find input { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0 14px; box-sizing: border-box; border-radius: 14px; border: 1px solid var(--tl-line); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font: 700 16px Inter, sans-serif; letter-spacing: normal; }
+#tl-people { display: flex; flex-direction: column; gap: 10px; }
+.tl-code { flex: none; font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--tl-soft); }
+.tl-note { border-color: rgba(240,199,106,0.45); background: rgba(240,199,106,0.08); }
+#tier-screen .tl-more { width: 100%; min-height: 50px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--tl-line); background: rgba(var(--ink, 255,255,255),0.05); font-size: 15px; font-weight: 800; }
+#tier-screen .tl-toggle { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.tl-toggle span { flex: 1; text-align: left; }
+.tl-toggle b { font-size: 14px; color: var(--tl-soft); }
+.tl-toggle svg { transition: transform 0.2s; }
+.tl-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .tl-row { display: flex; align-items: center; gap: 10px; }
 .tl-face { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--c, #5b5f66); display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: #fff; font-weight: 800; font-size: 18px; }
 .tl-face img { width: 100% !important; height: 100% !important; object-fit: cover; }
-.tl-face-plain { background: rgba(var(--ink, 255,255,255),0.1); color: var(--tl-soft); }
 .tl-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .tl-name strong { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-name span { font-size: 12.5px; color: var(--tl-soft); }
