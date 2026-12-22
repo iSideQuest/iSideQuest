@@ -150,3 +150,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - A free account keeps plays of games on its shelf (`onMyShelf` in play-log.js), besides plays with a Legendary player and rivalry games.
 - Full Shelf trophy, My Stats and the Profile card's "In collection" now count for every account.
 - The limit is in the app only; the database rules don't enforce it yet.
+
+## v584: one of each for free accounts, and an account offer for guests
+- `FREE_ONE` / `atLimit` / `showLimit` in tier.js: a free account can start 1 rivalry, run 1 campaign and save 1 preset. Buttons are always shown; the limit is explained when it is met (`canStart` in rivalries.js, `canGM` in rpg.js, `presetLimitMet` in tours.js, last stop in `saveVoicePreset`). Joining is unlimited; ones made while Legendary stay.
+- `guest-keep.js`: Game Over shows a signed-out player "You won 2 trophies! Create free account". Guests' trophies wait in `sk_awards_guest`, games in `sk_plays_guest`; the first sign-in after tapping (within 14 days, `sk_guest_claim`) moves that name's into the account (`keepPlays` in play-log.js; awards get `kept: true` so a free account's Display Case shows them).
+- Presets on a phone are cleared when a different account signs in that has none (`sk_voicePresets_uid`).

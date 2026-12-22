@@ -187,8 +187,8 @@ function rankOf(g) { const L = currentList(); if (L && L.ranked && sd && sd.acti
 
 function games() { return collectionState.games || []; }
 
-// ── Free SideKick accounts (v583): 10 games, designed covers, Favorites. Photos, Top 10,
-// lists and presets are Legendary, and are left out of the screens rather than shown locked.
+// ── Free SideKick accounts (v583): 10 games, designed covers, Favorites. Photos, Top 10
+// and lists are Legendary, and are left out of the screens rather than shown locked.
 const legendary = () => !window.skIsLegendary || window.skIsLegendary();
 const limit = () => (window.skCollectionLimit ? window.skCollectionLimit() : Infinity);
 const shelfFull = () => games().length >= limit();
@@ -630,7 +630,6 @@ function presetsFor(g) {
   });
 }
 function presetsHTML(g) {
-  if (!legendary()) return '';
   const list = presetsFor(g);
   if (!list.length) return '<button class="lib-lists-card lib-preset-new" data-act="preset-new"><span class="lib-lists-icon">' + ICON.bolt + '</span><span class="lib-lists-text"><strong>Create preset room</strong><span>Then host ' + esc(g.name) + ' in one tap</span></span>' + ICON.chevron + '</button>';
   const DIR = { cw: 'Left', ccw: 'Right', both: 'Both ways' }, FEAT = { nudge: 'Nudge', awards: 'Awards', vp: 'Victory Points' };

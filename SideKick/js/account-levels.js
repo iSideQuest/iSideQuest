@@ -96,7 +96,7 @@ function view() {
     + '<div class="tl-find"><input id="tl-code" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Name or friend code" aria-label="Search by name or friend code" value="' + esc(st.code) + '"></div>'
     + '<div id="tl-people">' + people() + '</div>'
     + '<div class="tl-label">Everyone else</div><section class="tl-card"><strong>Starting level</strong><p>New accounts, and everyone set to Default, get this level. Setting a person above always wins over it.</p>' + seg('', def, false) + '</section>'
-    + '<p class="tl-soft">Changes save when you tap and reach their phone within a few seconds. Nothing is deleted when someone moves to SideKick: all their games stay on their shelf, they just can’t add more past 10. Their presets and lists are hidden, and come back if they’re made Legendary again.</p></div></div>';
+    + '<p class="tl-soft">Changes save when you tap and reach their phone within a few seconds. Nothing is deleted when someone moves to SideKick: their games, rivalries, campaigns and presets all stay, they just can’t add more past the free limits (10 games, 1 of each of the others). Their Top 10 and lists are hidden, and come back if they’re made Legendary again.</p></div></div>';
 }
 function render() {
   if (!st.open) return;

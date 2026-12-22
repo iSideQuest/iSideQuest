@@ -114,7 +114,12 @@ export async function loadVoicePresetsFromFirebase() {
       const data = snap.val();
       const list = Array.isArray(data) ? data : Object.values(data);
       saveVoicePresetsLocal(list);
+    } else {
+      // Presets on this phone may be from the account used before: don't hand them to this one
+      const owner = localStorage.getItem(VOICE_PRESETS_LS + '_uid');
+      if (owner && owner !== uid) saveVoicePresetsLocal([]);
     }
+    localStorage.setItem(VOICE_PRESETS_LS + '_uid', uid);
   } catch {}
 }
 async function saveVoicePresetsToFirebase(list) {
@@ -128,6 +133,7 @@ export function normalizePhrase(s) {
 export async function saveVoicePreset(preset) {
   const list = getVoicePresets();
   const idx = list.findIndex(p => p.id === preset.id);
+  if (idx < 0 && window.skAtLimit && window.skAtLimit('preset', list.length)) return; // last stop; tours.js asks first
   if (idx >= 0) list[idx] = preset; else list.push(preset);
   saveVoicePresetsLocal(list);
   await saveVoicePresetsToFirebase(list);

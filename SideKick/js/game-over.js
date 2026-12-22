@@ -3,6 +3,7 @@
 // timers-ceremony.js opens and closes the screen (showGameOver, roomClosed).
 import { avatarHTML } from './avatars-profile.js';
 import { isHost, myId } from './main.js';
+import { keepOfferHTML } from './guest-keep.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -57,6 +58,11 @@ export function drawGameOver(room, players, ask) {
   const scored = Object.keys(vp).length ? players.slice().sort((a, b) => ((Number(vp[b.id]) || 0) - (Number(vp[a.id]) || 0)) * (low ? -1 : 1)) : [];
   put('go-scores', scored.map(p => '<div' + (winners.some(w => w.id === p.id) ? ' class="top"' : '') + '>' + face(p, 36) + '<span>' + esc(p.name || 'Player') + '</span><b>' + (Number(vp[p.id]) || 0) + '</b></div>').join(''));
 
+  // No account: a card that offers one (guest-keep.js)
+  let keep = $('go-keep');
+  if (!keep && $('go-scores')) { keep = document.createElement('div'); keep.id = 'go-keep'; $('go-scores').after(keep); }
+  put('go-keep', ask ? '' : keepOfferHTML(room));
+
   // Guests can go once their copy of the game is saved; before that, going home would lose it
   const saved = !game || !!r;
   showButtons(saved, players.some(p => p.id !== myId && !p.standin));
@@ -71,7 +77,7 @@ export function resetGameOver() {
   put('awards-gameover-icon', cup('gold'));
   put('awards-gameover-title-text', 'Game <em>Over</em>');
   put('awards-gameover-sub-text', 'Great game, everyone!');
-  put('go-meta', ''); put('go-scores', '');
+  put('go-meta', ''); put('go-scores', ''); put('go-keep', '');
   const box = $('pl-gameover'); if (box) box.innerHTML = '';
   showButtons(false, false);
 }

@@ -5,8 +5,7 @@
 body.tier-guest #log-game-btn,
 body.tier-guest #pm-collection-btn { display: none !important; }
 
-/* SideKick (free): no presets, Legendary themes or Legendary avatars. My Collection holds 10 games (library.js) */
-body:not(.tier-legendary) .hp-box,
+/* SideKick (free): no Legendary themes or Legendary avatars. 10 games, 1 rivalry, 1 campaign, 1 preset (tier.js) */
 body:not(.tier-legendary) #theme-opt-arcane,
 body:not(.tier-legendary) #theme-opt-retro,
 body:not(.tier-legendary) #theme-opt-cozy { display: none !important; }

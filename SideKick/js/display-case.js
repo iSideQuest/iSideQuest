@@ -113,7 +113,7 @@ function cleanAwards(list) {
 }
 const freeLevel = () => !!(window.skTier && window.skTier() === 'sidekick');
 // v578: a free account's case holds only awards from games it kept
-const myAwards = () => (myUid() ? cleanAwards(readJSON('sk_awards_' + myUid(), [])).filter(a => !freeLevel() || !!playOf(a)) : []);
+const myAwards = () => (myUid() ? cleanAwards(readJSON('sk_awards_' + myUid(), [])).filter(a => !freeLevel() || a.kept || !!playOf(a)) : []);
 const winsOf = (t, awards) => awards.filter(a => keyOf(a) === t.id);
 
 function countsNow() {

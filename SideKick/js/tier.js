@@ -30,6 +30,15 @@ export const hasAccount = () => tier() !== 'guest';
 // collection-store.js as the last stop.
 export const FREE_GAMES = 10;
 export const collectionLimit = () => (tier() === 'sidekick' ? FREE_GAMES : Infinity);
+// v584: one of each of these on a free account. Joining friends' rivalries and campaigns has
+// no limit, and ones made while Legendary stay. showLimit explains it when the limit is met.
+export const FREE_ONE = {
+  rivalry: ['One Rivalry at a Time', 'A SideKick account can start 1 rivalry, and join as many as friends invite you to. Delete yours to start another. Legendary accounts can start more.'],
+  campaign: ['One Campaign at a Time', 'A SideKick account can run 1 campaign as Game Master, and join as many as you like. Delete yours to start another. Legendary accounts can run more.'],
+  preset: ['One Preset at a Time', 'A SideKick account can save 1 preset. Change it, or delete it to make another. Legendary accounts have no limit.'],
+};
+export const atLimit = (kind, count) => tier() === 'sidekick' && count >= 1 && !!FREE_ONE[kind];
+export function showLimit(kind) { const m = FREE_ONE[kind]; if (m && window.showAlert) window.showAlert(m[1], { title: m[0], ok: 'Got it', icon: 'info' }); }
 
 function apply() {
   const t = tier(), b = document.body;
@@ -88,5 +97,7 @@ export const defaultTier = () => st.def;
 
 window.skTier = tier;
 window.skCollectionLimit = collectionLimit;
+window.skAtLimit = atLimit;
+window.skShowLimit = showLimit;
 window.skIsLegendary = isLegendary;
 window.skAnyLegendary = anyLegendary;

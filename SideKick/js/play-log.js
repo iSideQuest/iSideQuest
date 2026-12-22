@@ -85,6 +85,7 @@ async function storePlay(play) {
   await loadPlays();
   if (plays.list.some(p => p.id === play.id)) return false;
   if (!(await mayKeep(play))) { notKept.add(play.id); return false; }
+  if (plays.list.some(p => p.id === play.id)) return false; // two room updates at once
   notKept.delete(play.id);
   plays.list.push(play);
   writeLocal();
@@ -95,6 +96,18 @@ async function storePlay(play) {
 
 // Log a Game (log-game.js) saves its plays here too
 export function savePlay(play) { return storePlay(play); }
+
+// Games from before the account existed (guest-keep.js). Kept on every level
+export async function keepPlays(list) {
+  await loadPlays();
+  for (const p of list) {
+    notKept.delete(p.id);
+    if (db && currentUser) await set(ref(db, playsPath(currentUser.uid, p.id)), p);
+    if (!plays.list.some(x => x.id === p.id)) plays.list.push(p);
+  }
+  writeLocal();
+  window.dispatchEvent(new CustomEvent('sk-plays-changed'));
+}
 
 export async function deletePlay(id) {
   await loadPlays();
@@ -440,14 +453,17 @@ export function savePlayCopy(res) {
   const copy = Object.assign({}, res, { me });
   storePlay(copy).then(added => { if (added) showSavedNote(res); else if (notKept.has(res.id)) showNotKeptNote(); });
 }
+// Signed out it is only on this phone, and guest-keep.js offers an account instead
+function savedNote() { return currentUser ? '<p class="pl-saved">✓ Saved to your play history</p>' : ''; }
 function showSavedNote(res) {
   const box = document.getElementById('pl-gameover');
-  if (box) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>';
+  if (box) box.innerHTML = savedNote();
 }
 
 const NOT_KEPT = '<p class="pl-saved pl-notkept">Not saved to your history<span>SideKick accounts keep plays of the games on their shelf, games with a Legendary player in them, and rivalry games.</span></p>';
 function showNotKeptNote() {
   const box = document.getElementById('pl-gameover');
+  if (localStorage.getItem('sk_guest_claim')) return; // just signed up from Game Over: guest-keep.js is saving it
   if (box && !box.querySelector('.pl-notkept')) box.innerHTML = NOT_KEPT;
 }
 
@@ -463,7 +479,7 @@ export function onGameOver(room) {
   const vpw = !room.result && game ? vpWinners(room, players) : null;
   const ask = !!(isHost && game && !room.result && !(vpw && vpw.length));
   drawGameOver(room, players, ask);
-  if (room.result) { box.onclick = null; box._ask = null; if (plays.list.some(p => p && p.id === room.result.id)) box.innerHTML = '<p class="pl-saved">✓ Saved to your play history</p>'; else if (notKept.has(room.result.id)) showNotKeptNote(); else if (!box.querySelector('.pl-saved')) box.innerHTML = ''; return; } // v578: only once it's really kept
+  if (room.result) { box.onclick = null; box._ask = null; if (plays.list.some(p => p && p.id === room.result.id)) box.innerHTML = savedNote(); else if (notKept.has(room.result.id)) showNotKeptNote(); else if (!box.querySelector('.pl-saved')) box.innerHTML = ''; return; } // v578: only once it's really kept
   if (!ask) {
     box.innerHTML = '';
     if (isHost && vpw && vpw.length && askedFor !== room.startedAt) { askedFor = room.startedAt; writeResult(room, 'win', vpw); }

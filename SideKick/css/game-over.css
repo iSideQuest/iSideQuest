@@ -110,3 +110,11 @@ body.in-game.theme-cozy .skc-card { background: #17161f !important; }
 .wv-name { max-width: 100%; font-size: clamp(32px, 11vw, 46px); font-weight: 900; letter-spacing: -0.03em; line-height: 1.08; text-align: center; color: #fff; overflow-wrap: anywhere; text-wrap: balance; }
 .wv-stat { font-size: 17px; font-weight: 700; color: #cfcbe4; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .vp-reveal-spectator .vp-spec-inner { animation: none; } }
+
+/* ── No account: keep what you earned (guest-keep.js, v584) ── */
+#go-keep { width: 100%; max-width: 340px; }
+#go-keep:empty { display: none; }
+.go-keep { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; border-radius: 22px; text-align: center; border: 1.5px solid color-mix(in srgb, #f0c76a 55%, transparent); background: color-mix(in srgb, #f0c76a 10%, transparent); }
+.go-keep strong { font-size: 17px; font-weight: 900; }
+.go-keep span { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--go-soft); text-wrap: balance; }
+.go-screen .go-keep button { width: 100%; height: 48px; margin-top: 6px; border-radius: 24px; background: #f0c76a; color: #1c1408; font-size: 15.5px; font-weight: 900; cursor: pointer; }

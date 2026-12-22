@@ -868,6 +868,7 @@ window.clearPresetGame = function() { _editingPresetGame = null; renderPresetGam
 // My Collection → game page → "Create preset room": a new preset with the game filled in
 window.openPresetForGame = function(game) {
   if (!window.requireHostAccount()) return;
+  if (presetLimitMet()) return;
   window.openVoicePresetEdit();
   _editingPresetGame = { name: String(game.name || '').slice(0, 60), cid: game.cid || null, dbId: game.dbId || null };
   _editingPresetDir = 'cw';
@@ -876,7 +877,14 @@ window.openPresetForGame = function(game) {
   if (tag) tag.textContent = 'From My Collection';
   renderPresetGame();
 };
+// v584: a free account saves one preset (tier.js). True = the limit is met and the player was told
+function presetLimitMet() {
+  if (!window.skAtLimit || !window.skAtLimit('preset', window.getVoicePresets().length)) return false;
+  window.skShowLimit('preset');
+  return true;
+}
 window.openVoicePresetEdit = function(id) {
+  if (!id && presetLimitMet()) return;
   _editingVoicePresetId = id || null;
   const preset = id ? window.getVoicePresets().find(p=>p.id===id) : null;
   document.getElementById('voice-preset-edit-title').textContent = preset ? 'Edit Preset' : 'New Preset';

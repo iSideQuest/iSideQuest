@@ -532,7 +532,9 @@ function showWinnerReveal(award, room) {
   let isNew = false;
   const mine = award.winnerId === myId; // a created player's award is shown here but never saved to the host's account
   try {
-    const uid = mine ? currentUser?.uid || '' : '';
+    // Signed out: trophies wait on this phone in case they make an account (guest-keep.js)
+    const guest = mine && !currentUser;
+    const uid = guest ? 'guest' : mine ? currentUser?.uid || '' : '';
     if (uid) {
       const key = 'sk_awards_' + uid;
       const list = JSON.parse(localStorage.getItem(key) || '[]');
@@ -545,11 +547,12 @@ function showWinnerReveal(award, room) {
       if (isNew) {
         const rec = { key: award.key, category: award.category, trophy: award.trophy, stat: award.stat, date: now };
         if (play) rec.play = play;
+        if (guest) { rec.name = award.winnerName; if (list.length > 60) list.splice(0, list.length - 60); }
         if (room && room.boardGame && room.boardGame.name) rec.game = room.boardGame.name;
         list.push(rec);
         localStorage.setItem(key, JSON.stringify(list));
         // Sync to Firebase
-        if (db) set(ref(db, `users/${uid}/awards`), list).catch(() => {});
+        if (db && !guest) set(ref(db, `users/${uid}/awards`), list).catch(() => {});
       }
     }
   } catch {}

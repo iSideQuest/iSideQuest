@@ -16,8 +16,14 @@ import {
 } from './rpg-data.js';
 import { getFriendsData, friendName, friendAvatar } from './friends.js';
 // v578: running campaigns is Legendary; free accounts keep up to 3 characters
-const canGM = () => !window.skIsLegendary || window.skIsLegendary();
-const charMax = () => (canGM() ? MAX_CHARS : 3);
+// v584: a free account can run one campaign (tier.js); false = the limit is met and the player was told
+function canGM() {
+  const mine = Object.values(D.camps).filter(isGM).length;
+  if (!window.skAtLimit || !window.skAtLimit('campaign', mine)) return true;
+  window.skShowLimit('campaign');
+  return false;
+}
+const charMax = () => (!window.skIsLegendary || window.skIsLegendary() ? MAX_CHARS : 3);
 import { gameIsQuiet } from './display-case.js';
 import { getSavedName, getSavedAvatar } from './account.js';
 import { avatarHTML } from './avatars-profile.js';
@@ -121,10 +127,10 @@ function homeView() {
     const gm = isGM(c);
     h += '<button type="button" class="rp-live" data-act="' + (gm ? 'open-gm' : 'open-live') + '" data-arg="' + esc(id) + '"><span class="rp-dot"></span><span class="rp-row-t"><strong>' + esc(c.name) + ' is live</strong><span>Session ' + (c.live.session || 1) + (gm ? ' · you are the Game Master' : ' · ' + esc(c.gmName) + ' (GM)') + '</span></span><span class="rp-pill">' + (gm ? 'Open' : 'Join') + '</span></button>';
   });
-  h += '<div class="rp-grid2' + (canGM() ? '' : ' rp-grid1') + '">' + (canGM() ? '<button type="button" class="rp-card rp-action" data-act="camp-new"><span class="rp-ico">' + I.book + '</span><strong>New campaign</strong><span>Run a story as the Game Master</span></button>' : '')
+  h += '<div class="rp-grid2">' + '<button type="button" class="rp-card rp-action" data-act="camp-new"><span class="rp-ico">' + I.book + '</span><strong>New campaign</strong><span>Run a story as the Game Master</span></button>'
     + '<button type="button" class="rp-card rp-action" data-act="join"><span class="rp-ico">' + I.qr + '</span><strong>Join campaign</strong><span>Type the code your GM shares</span></button></div>';
   h += label('My campaigns');
-  if (!camps.length) h += empty('No campaigns yet', canGM() ? 'Start one, or join your Game Master’s with their code.' : 'Join your Game Master’s campaign with their code.');
+  if (!camps.length) h += empty('No campaigns yet', 'Start one, or join your Game Master’s with their code.');
   camps.forEach(({ id, c }) => {
     const gm = isGM(c), n = Object.keys(c.members || {}).length, ch = myChar(c);
     const line = c.live && c.live.on ? '<span class="rp-green">Live now</span>' : gm ? (c.sched ? 'Next: ' + esc(c.sched) : plural(n, 'player', 'players')) : ch ? 'Playing ' + esc(ch.name) : '<span class="rp-goldt">Pick your character</span>';
@@ -841,6 +847,7 @@ async function onClick(e) {
     case 'cn-create': {
       if (!clean(t.d.name)) { say('Give your campaign a name first.'); return; }
       b.disabled = true;
+      if (!canGM()) return;
       try { const id = await createCampaign(t.d, me()); haptic(25); replace({ v: 'camp', id }); st.sheet = { k: 'qr' }; render(); }
       catch (err) { b.disabled = false; oops(err); }
       return;
