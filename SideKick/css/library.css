@@ -527,3 +527,12 @@ body.lib-open { overflow: hidden; }
 #ed-cover-big { display: flex; justify-content: center; }
 #ed-cover-big .lib-cover-big { width: 138px; height: 184px; }
 @media (max-width: 380px) { .lib-row-type .lib-pill { padding: 0 3px; } .lib-row-type > div { gap: 4px; } .lib-chips-fill .lib-pill { font-size: 12px; padding: 0 3px; } .lib-chips-fill { gap: 4px; } }
+
+/* Add a game: search + Scan, then Add by hand, always in view above the results (v593) */
+.lib-add-head { flex: none; padding: 0 20px 14px; display: flex; flex-direction: column; gap: 10px; }
+.lib-add-find { display: flex; gap: 8px; }
+.lib-add-find .lib-search-big { flex: 1; }
+#library .lib-scan-btn { flex: none; height: 54px; padding: 0 16px; border-radius: 16px; border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: var(--text, #f0eeff); font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.lib-scan-btn svg { color: var(--accent-light, #b9a3ee); }
+#library .lib-by-hand { min-height: 46px; border-width: 1.5px; font-size: 14px; }
+.lib-by-hand svg { width: 17px; height: 17px; }

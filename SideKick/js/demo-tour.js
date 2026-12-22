@@ -78,7 +78,7 @@ const toGame = ([name, categories, minPlayers, maxPlayers, playTime, rating], i)
 const gameByName = (name) => s.games.find(g => g.name === name) || toGame(BASE_GAMES.find(x => x[0] === name) || NEW_GAME, 98);
 
 const MISSIONS = [
-  { id: 'shelf', title: 'Add a game', sub: 'Your shelf, on every device', icon: '<path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3 13"/>' },
+  { id: 'shelf', title: 'Add a game', sub: 'Your collection, on every device', icon: '<path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3 13"/>' },
   { id: 'pick', title: 'Game Night Pick', sub: 'The whole table picks together', icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/>' },
   { id: 'theme', title: '16 themes', sub: 'Change the whole look in a tap', icon: '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/>' },
   { id: 'find', title: 'Find tonight’s game', sub: 'Filter by players and time', icon: '<path d="M4 6h16M7 12h10M10 18h4"/>' },
@@ -87,20 +87,20 @@ const MISSIONS = [
 ];
 // What the end screen lists: the missions, then what's included without one
 const END_LIST = [
-  ['shelf', 'Your shelf, on every device', 'Add, scan and show off your games'],
+  ['shelf', 'Your collection, on every device', 'Add, scan and show off your games'],
   ['pick', 'Game Night Pick', 'The whole table picks together'],
   ['theme', 'Every theme', '8 colors, plus Arcane, Retro and Cozy'],
-  ['find', 'Find tonight’s game', 'Filter your shelf by players and time'],
+  ['find', 'Find tonight’s game', 'Filter your collection by players and time'],
   ['stats', 'Stats + rivals', 'Win rates and head-to-head records'],
   ['covers', 'Your own covers', 'Designed covers or photos of your boxes'],
   ['', 'Friends + play history', 'Your crew and every game you’ve logged'],
 ];
 // Free / Legendary line shown when each mission is done
 const SPLIT = {
-  shelf: ['Turn tracking, timers and dice', 'your shelf, saved and synced'],
+  shelf: ['Turn tracking, timers and dice', 'your collection, saved and synced'],
   pick: ['Passing turns, timers and dice', 'the whole table picks the game'],
   theme: ['8 colors, Dark and Light', 'also Arcane, Retro and Cozy'],
-  find: ['Turn tracking', 'your shelf filtered for tonight'],
+  find: ['Turn tracking', 'your collection filtered for tonight'],
   stats: ['Playing the game', 'every game logged, stats and rivals'],
   covers: ['Turn tracking', 'covers styled your way, or your own photos'],
 };
@@ -278,7 +278,7 @@ function shelfHTML() {
     + '<div class="lib-pager" id="dt-pager"></div><div class="lib-dots" id="dt-dots"></div><div class="lib-foot-space"></div>'
     + '</div></div>';
   h += s.added
-    ? doneCoach('shelf', 'Cascadia is on my shelf, with its own cover. With Legendary, this is your shelf, on every device.')
+    ? doneCoach('shelf', 'Cascadia is in my collection, with its own cover. With Legendary, this is your collection, on every device.')
     : coachHTML('TRY IT', 'Tap + (top right) to add a game. In your own account you can scan the box, or a whole stack.');
   return h;
 }
@@ -477,10 +477,10 @@ function coversHTML() {
     + COVER_COLORS.map(([hex, name]) => '<button type="button" role="radio" aria-checked="' + (c.color === hex) + '" aria-label="' + name + '" class="dt-swatch' + (c.color === hex ? ' on' : '') + '" style="background:' + hex + '" data-act="c-color" data-v="' + hex + '"></button>').join('')
     + '</div><span class="dt-card-label dt-pad">PATTERN</span><div class="dt-patterns" role="radiogroup" aria-label="Cover pattern">'
     + COVER_PATTERNS.map(([k, name]) => '<button type="button" role="radio" aria-checked="' + (c.pattern === k) + '" class="lib-pill' + (c.pattern === k ? ' on' : '') + '" data-act="c-pattern" data-v="' + k + '">' + name + '</button>').join('')
-    + '</div><button type="button" class="dt-btn-line dt-wide dt-photo" data-act="note" data-v="In your own account, this opens your camera so the shelf shows your real box.">' + SVG.camera + 'Snap a photo of your box</button>'
+    + '</div><button type="button" class="dt-btn-line dt-wide dt-photo" data-act="note" data-v="In your own account, this opens your camera so your collection shows your real box.">' + SVG.camera + 'Snap a photo of your box</button>'
     + '<div class="dt-coach-room"></div></div></div>';
   h += c.touched
-    ? doneCoach('covers', 'That’s the cover on Dante’s shelf now. In your own account, you can snap a photo of your real box too.')
+    ? doneCoach('covers', 'That’s the cover in Dante’s collection now. In your own account, you can snap a photo of your real box too.')
     : coachHTML('TRY IT', 'Pick a color or a pattern for Cascadia’s cover.');
   return h;
 }

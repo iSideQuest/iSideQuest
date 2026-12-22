@@ -251,7 +251,7 @@ async function onClick(e) {
     case 'approve': return write({ ['communityApproved/' + v]: true });
     case 'reject': {
       const c = (d.communityGames || {})[v];
-      if (!(await ask('Remove ' + (c && !isFlaggedName(c.name) ? '“' + c.name + '”' : 'this game') + ' for everyone? Players who added it keep it on their own shelf.'))) return;
+      if (!(await ask('Remove ' + (c && !isFlaggedName(c.name) ? '“' + c.name + '”' : 'this game') + ' for everyone? Players who added it keep it in their own collection.'))) return;
       return write(removeGamePaths(v));
     }
     case 'edit': {
@@ -270,7 +270,7 @@ async function onClick(e) {
       return write({ [base + 'name']: name, [base + 'minPlayers']: a, [base + 'maxPlayers']: b, [base + 'playTime']: String(ed.playTime || '').trim().slice(0, 20) || null, ['communityApproved/' + ed.slug]: true }, () => { rv.edit = null; });
     }
     case 'purge': {
-      if (!(await ask('Remove every game, barcode answer and report this player shared, and stop them sharing again? Their own shelf is not touched.'))) return;
+      if (!(await ask('Remove every game, barcode answer and report this player shared, and stop them sharing again? Their own collection is not touched.'))) return;
       const uid = v, paths = { ['blockedUsers/' + uid]: true };
       Object.entries(d.communityGames || {}).forEach(([slug, c]) => { if (c && c.createdBy === uid) Object.assign(paths, removeGamePaths(slug)); });
       Object.entries(d.barcodeVotes || {}).forEach(([c, byUser]) => { if (byUser && byUser[uid]) paths['barcodeVotes/' + c + '/' + uid] = null; });

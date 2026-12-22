@@ -193,3 +193,7 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Lists: the header has Edit list instead of +; the shelf ends with an "Add to…" tile (`addTile` in layoutPages). One edit screen per list, no chip menu.
 - Edit game: cover, notes and barcode are sheets (`st.edit.sheet`, `renderEditSheet`). Custom play times: `parseTime` reads 3h, 1h 30m, 1-2 hours; `cleanTime` saves them as minutes ("180 min"), which the other modules expect.
 - `render()` keeps an open sheet still (no second slide-up) and keeps its scroll.
+
+## v593: one word, "collection"
+- What players read says collection (or My Collection), never shelf or Library, except the Display Shelf view. Ids and code names (`view: 'shelf'`, library.js, the `shelf` trophy, now shown as Full Collection) are unchanged.
+- Add a game: `.lib-add-head` (search, Scan, Not listed? Add it by hand) stays in view; only the results scroll.

@@ -465,7 +465,7 @@ async function save(play) {
     let ok = false;
     try { ok = !!(window.skOnMyShelf && await window.skOnMyShelf(play.game)); } catch {}
     if (!ok) try { ok = others.length ? await window.skAnyLegendary(others) : false; } catch {}
-    if (!ok) { if (window.showAlert) window.showAlert('SideKick accounts keep plays of the games on their shelf, games with a Legendary player in them, and rivalry games. Add this game to My Collection first, then log it.', { title: 'Can’t Save This One', ok: 'Got it', icon: 'info' }); return; }
+    if (!ok) { if (window.showAlert) window.showAlert('SideKick accounts keep plays of the games in their collection, games with a Legendary player in them, and rivalry games. Add this game to My Collection first, then log it.', { title: 'Can’t Save This One', ok: 'Got it', icon: 'info' }); return; }
   }
   st.busy = true;
   // Rivalry scores now and after, worked out here (rivalries.js adds the game to each one)

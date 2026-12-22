@@ -42,7 +42,7 @@ const TROPHIES = [
   { id: 'least-time',   art: 'bolt',   name: 'Lightning',    how: 'Take the least time',            label: 'Least Time Taken',     steps: WINS },
   { id: 'wins',         art: 'd20',    name: 'Winner',       how: 'Win games',                      milestone: true, unit: ['win', 'wins'],   steps: [1, 5, 10, 25],  said: n => plural(n, 'game won', 'games won') },
   { id: 'played',       art: 'meeple', name: 'Table Legend', how: 'Play games',                     milestone: true, unit: ['game', 'games'], steps: [5, 10, 25, 50], said: n => plural(n, 'game played', 'games played') },
-  { id: 'shelf',        art: 'boxes',  name: 'Full Shelf',   how: 'Add games to My Collection',     milestone: true, unit: ['game', 'games'], steps: [5, 10, 25, 50], said: n => plural(n, 'game on your shelf', 'games on your shelf') },
+  { id: 'shelf',        art: 'boxes',  name: 'Full Collection',   how: 'Add games to My Collection',     milestone: true, unit: ['game', 'games'], steps: [5, 10, 25, 50], said: n => plural(n, 'game in your collection', 'games in your collection') },
 ];
 const byId = id => TROPHIES.find(t => t.id === id);
 const trophyList = () => TROPHIES.filter(t => t.id !== 'shelf' || !window.skTier || window.skTier() !== 'guest'); // no Full Shelf without a collection

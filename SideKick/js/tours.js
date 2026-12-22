@@ -564,7 +564,7 @@ const PROFILE_STEPS = [
   { sel: '#demo-profile-avatar', title: 'Avatar & Name', text: 'My picture and name. Yours works the same way — tap to edit.' },
   { sel: '#demo-profile-title', title: 'Title', text: 'I’m showing off Duel King. You can pick your own title too.' },
   { sel: '#demo-row-themes', title: 'Themes', text: 'Recolor and restyle the whole app from here.' },
-  { sel: '#demo-row-collection', title: 'My Collection', text: 'A peek at my board game shelf — yours holds photos, ratings and filters.' },
+  { sel: '#demo-row-collection', title: 'My Collection', text: 'A peek at my board game collection — yours holds photos, ratings and filters.' },
   { sel: '#demo-row-friends', title: 'Friends', text: 'Add friends by code and visit their profiles.' },
   { sel: '#demo-profile-close', title: 'That’s Me!', text: 'Sign in anytime to build your own profile just like this one.' }
 ];

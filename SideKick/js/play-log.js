@@ -459,7 +459,7 @@ function showSavedNote(res) {
   if (box) box.innerHTML = savedNote();
 }
 
-const NOT_KEPT = '<p class="pl-saved pl-notkept">Not saved to your history<span>SideKick accounts keep plays of the games on their shelf, games with a Legendary player in them, and rivalry games.</span></p>';
+const NOT_KEPT = '<p class="pl-saved pl-notkept">Not saved to your history<span>SideKick accounts keep plays of the games in their collection, games with a Legendary player in them, and rivalry games.</span></p>';
 function showNotKeptNote() {
   const box = document.getElementById('pl-gameover');
   if (localStorage.getItem('sk_guest_claim')) return; // just signed up from Game Over: guest-keep.js is saving it

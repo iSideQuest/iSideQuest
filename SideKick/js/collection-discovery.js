@@ -155,7 +155,7 @@ export async function countedUpdate(paths) {
   for (const fresh of [expiredByClock, !expiredByClock]) {
     if (!fresh && !cur) continue;
     if (!fresh && cur.n >= DAILY_LIMIT) {
-      if (!limitShown) { limitShown = true; collectionDiscoveryServices.showAlert('You’ve shared a lot today! Your shelf is saved; sharing barcodes and games with other players picks up again tomorrow.'); }
+      if (!limitShown) { limitShown = true; collectionDiscoveryServices.showAlert('You’ve shared a lot today! Your collection is saved; sharing barcodes and games with other players picks up again tomorrow.'); }
       return 'limit';
     }
     const daily = fresh ? { start: serverTimestamp(), n: 1 } : { start: cur.start, n: (Number(cur.n) || 0) + 1 };
@@ -455,7 +455,7 @@ window.searchGameDatabase = function() {
     div.style.cssText = 'padding:0.5rem;border:1px solid var(--border);border-radius:0.5rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;' + (alreadyOwned ? 'opacity:0.5;' : '');
     div.innerHTML = '<div style="min-width:0;"><div style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + collectionDiscoveryServices.escapeHtml(g.name) + '</div>' +
       '<div style="font-size:0.72rem;color:var(--muted);">' + meta.join(' · ') + '</div></div>' +
-      (alreadyOwned ? '<span style="font-size:0.72rem;color:var(--muted);white-space:nowrap;">In Library</span>' : '<button class="btn-primary btn-sm" style="padding:0.25rem 0.6rem;font-size:0.75rem;white-space:nowrap;">Add</button>');
+      (alreadyOwned ? '<span style="font-size:0.72rem;color:var(--muted);white-space:nowrap;">In collection</span>' : '<button class="btn-primary btn-sm" style="padding:0.25rem 0.6rem;font-size:0.75rem;white-space:nowrap;">Add</button>');
     if (!alreadyOwned) {
       div.addEventListener('click', () => collectionDiscoveryServices.addGameFromDatabase(g));
     }

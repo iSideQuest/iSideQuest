@@ -99,7 +99,7 @@ function renderInvite() {
       const s2 = inviteState(uid);
       const p = getFriendProfile(uid);
       const games = gameCount(uid);
-      const line = INVITE_LINE[s2] || ((p && p.title) ? esc(p.title) : games ? games + (games === 1 ? ' game' : ' games') + ' on their shelf' : since(v.addedAt));
+      const line = INVITE_LINE[s2] || ((p && p.title) ? esc(p.title) : games ? games + (games === 1 ? ' game' : ' games') + ' in their collection' : since(v.addedAt));
       const tone = s2 === 'joined' || s2 === 'inLobby' ? ' fr-line-ok' : (s2 === 'dismissed' || s2 === 'left' || s2 === 'timedOut') ? ' fr-line-warn' : '';
       h += '<div class="fr-row" data-name="' + esc(friendName(uid).toLowerCase()) + '">'
         + avatar(uid, 48) + '<div class="fr-row-text"><strong>' + esc(friendName(uid)) + '</strong><span class="' + tone.trim() + '">' + line + '</span></div>'
@@ -148,7 +148,7 @@ function renderList() {
     friends.forEach(([uid, v]) => {
       const p = getFriendProfile(uid);
       const games = gameCount(uid);
-      const sub = (p && p.title) ? esc(p.title) : games ? games + (games === 1 ? ' game' : ' games') + ' on their shelf' : since(v.addedAt);
+      const sub = (p && p.title) ? esc(p.title) : games ? games + (games === 1 ? ' game' : ' games') + ' in their collection' : since(v.addedAt);
       h += '<div class="fr-row fr-row-tap" data-act="profile" data-uid="' + uid + '" data-name="' + esc(friendName(uid).toLowerCase()) + '" role="button" tabindex="0">'
         + avatar(uid, 48) + '<div class="fr-row-text"><strong>' + esc(friendName(uid)) + '</strong><span>' + sub + '</span></div>'
         + (hosting() ? inviteButton(uid) : '<span class="fr-chev">' + ICON.chevron + '</span>') + '</div>';
@@ -156,7 +156,7 @@ function renderList() {
     h += '<div class="fr-none" id="fr-no-match" hidden>No friends match that name.</div></div></section>';
   } else if (!incoming.length) {
     h += '<div class="fr-empty"><div class="fr-empty-art" aria-hidden="true"><span>🎲</span><span>🤝</span><span>🃏</span></div>'
-      + '<h2>Your table is waiting</h2><p>Add the people you play with. You can invite them straight into your rooms and see the games on their shelves.</p>'
+      + '<h2>Your table is waiting</h2><p>Add the people you play with. You can invite them straight into your rooms and see the games in their collections.</p>'
       + '<button class="fr-primary" data-act="add">' + ICON.plus + 'Add a friend</button>'
       + '<button class="fr-secondary" data-act="code">' + ICON.qr + 'Show my code</button></div>';
   }
@@ -218,7 +218,7 @@ function friendLists(uid) { return publicListsOf(getFriendProfile(uid)); }
 function collectionFor(uid, key) {
   const all = theirGames(uid);
   if (key === 'shared') return { label: 'In common', games: sharedGames(uid), ranked: false };
-  if (key === 'shelf') return { label: 'Shelf', games: all, ranked: false };
+  if (key === 'shelf') return { label: 'Collection', games: all, ranked: false };
   const L = friendLists(uid).find(l => l.id === key);
   if (!L) return null;
   return { label: L.name, games: L.games.map(id => all.find(g => g.id === id)).filter(Boolean), ranked: L.ranked, list: L };
@@ -301,7 +301,7 @@ function renderProfile() {
     h += section('shared', shared, '<div class="fr-rows-head"><h2>You both own <span>· ' + shared.games.length + '</span></h2><button class="fr-link fr-see" data-act="see" data-v="shared">See all' + ICON.chevron + '</button></div>');
   }
   const chips = '<div class="fr-chips" role="tablist" aria-label="' + esc(name) + '’s games">'
-    + [['shelf', 'Shelf', all.length]].concat(lists.map(l => [l.id, l.name, collectionFor(uid, l.id).games.length]))
+    + [['shelf', 'Collection', all.length]].concat(lists.map(l => [l.id, l.name, collectionFor(uid, l.id).games.length]))
       .map(([k, label, n]) => '<button class="fr-chip' + (st.row2 === k ? ' on' : '') + '" role="tab" aria-selected="' + (st.row2 === k) + '" data-act="row2" data-v="' + esc(k) + '">' + esc(label) + '<span>' + n + '</span></button>').join('')
     + '</div>';
   h += section(st.row2, row2, '<div class="fr-rows-head">' + chips + '<button class="fr-link fr-see" data-act="see" data-v="' + esc(st.row2) + '">See all' + ICON.chevron + '</button></div>');
@@ -323,12 +323,12 @@ function renderExpanded() {
   const lists = friendLists(uid);
   const list = sortedGames(key, c);
   const name = friendName(uid);
-  const title = key === 'shared' ? 'You both own' : key === 'shelf' ? name + '’s shelf' : c.label;
+  const title = key === 'shared' ? 'You both own' : key === 'shelf' ? name + '’s collection' : c.label;
   const perPage = st.expPerPage || 12;
   let h = '<div class="fr-screen fr-locked fr-slide">';
   h += '<header class="fr-head"><button class="fr-icon" data-act="exp-back" aria-label="Back to ' + esc(name) + '’s profile">' + ICON.back + '</button>'
     + avatar(uid, 38) + '<div class="fr-title"><h1>' + esc(title) + '</h1><span>' + list.length + (list.length === 1 ? ' game' : ' games') + (c.ranked ? ' · ranked by ' + esc(name) : '') + '</span></div></header>';
-  const tabs = (sharedGames(uid).length ? [['shared', 'In common', sharedGames(uid).length]] : []).concat([['shelf', 'Shelf', theirGames(uid).length]])
+  const tabs = (sharedGames(uid).length ? [['shared', 'In common', sharedGames(uid).length]] : []).concat([['shelf', 'Collection', theirGames(uid).length]])
     .concat(lists.map(l => [l.id, l.name, collectionFor(uid, l.id).games.length]));
   h += '<div class="fr-exp-bar"><div class="fr-chips" role="tablist" aria-label="Which games">' + tabs.map(([k, label, n]) => '<button class="fr-chip fr-chip-big' + (key === k ? ' on' : '') + '" role="tab" aria-selected="' + (key === k) + '" data-act="see" data-v="' + esc(k) + '">' + esc(label) + '<span>' + n + '</span></button>').join('') + '<span class="fr-chips-end"></span></div>'
     + '<button class="fr-sortbtn" data-act="sort" aria-label="Sort: ' + esc((sortOptionsFor(c).find(o => o[0] === sortKeyFor(key, c)) || SORTS[0])[2]) + '">' + ICON.sort + esc((sortOptionsFor(c).find(o => o[0] === sortKeyFor(key, c)) || SORTS[0])[1]) + '</button></div>';

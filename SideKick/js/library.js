@@ -209,8 +209,8 @@ function showFull() {
   if (!window.showAlert) return;
   const n = games().length;
   window.showAlert(n > limit()
-    ? 'All ' + n + ' of your games stay on your shelf. A SideKick account can’t add new ones past ' + limit() + '. Legendary accounts have no limit.'
-    : 'A SideKick account holds ' + limit() + ' games. Remove one to make room for another. Legendary accounts have no limit.', { title: 'Your Shelf Is Full', ok: 'Got it', icon: 'info' });
+    ? 'All ' + n + ' of your games stay in your collection. A SideKick account can’t add new ones past ' + limit() + '. Legendary accounts have no limit.'
+    : 'A SideKick account holds ' + limit() + ' games. Remove one to make room for another. Legendary accounts have no limit.', { title: 'Your Collection Is Full', ok: 'Got it', icon: 'info' });
 }
 // Every new game goes through here. False: the shelf is full, and the player has been told.
 async function saveNew(game, photo) {
@@ -314,7 +314,7 @@ function renderSheets() {
       + '<div role="radiogroup" aria-label="What’s wrong">' + REPORT_REASONS.map(([k, label]) => '<button class="lib-radio' + (r.reason === k ? ' on' : '') + '" role="radio" aria-checked="' + (r.reason === k) + '" data-act="report-reason" data-v="' + k + '"><span>' + label + '</span><span class="lib-radio-dot"></span></button>').join('') + '</div>'
       + '<label class="lib-label" for="lib-report-note">Tell us more (optional)</label>'
       + '<textarea id="lib-report-note" class="lib-input lib-textarea" maxlength="300" placeholder="e.g. It’s the Seafarers expansion">' + esc(r.note) + '</textarea>'
-      + '<p class="lib-note lib-center-text">Your own shelf stays as it is. If enough players report a barcode, it goes back to “check this”.</p>'
+      + '<p class="lib-note lib-center-text">Your own collection stays as it is. If enough players report a barcode, it goes back to “check this”.</p>'
       + '<button class="lib-primary" data-act="report-send"' + (r.reason ? '' : ' disabled') + '>Send report</button></section>';
   }
   if (st.pickFor) {
@@ -340,7 +340,7 @@ function renderListScreen() {
   const all = games();
   const items = L.games.map(id => all.find(g => g.id === id)).filter(Boolean);
   const medal = ['#f2c14e', '#c9ccd6', '#d08a52'];
-  let h = '<div class="lib-screen lib-slide"><header class="lib-head"><button class="lib-icon" data-act="list-back" aria-label="Back to shelf">' + ICON.back + '</button>'
+  let h = '<div class="lib-screen lib-slide"><header class="lib-head"><button class="lib-icon" data-act="list-back" aria-label="Back to the list">' + ICON.back + '</button>'
     + '<div class="lib-title"><h1>Edit ' + esc(L.name) + '</h1><span>' + items.length + (L.kind === 'top10' ? ' of 10' : items.length === 1 ? ' game' : ' games') + (L.ranked && items.length > 1 ? ' · drag to reorder' : '') + '</span></div></header>';
   h += '<div class="lib-list-scroll">';
   if (!(L.kind === 'top10' && L.games.length >= TOP10_MAX)) h += '<button class="lib-add-row" data-act="list-add">' + ICON.plus + 'Add games</button>';
@@ -586,7 +586,7 @@ function layoutPages() {
     pageCount = 0;
     pager.innerHTML = all.length
       ? '<div class="lib-empty"><strong>Nothing fits tonight</strong><span>Try fewer filters, or a longer time.</span><button data-act="clear">Clear filters</button></div>'
-      : '<div class="lib-empty"><strong>Your shelf is empty</strong><span>Add your first game and it gets its own cover.</span><button data-act="add">Add a game</button></div>';
+      : '<div class="lib-empty"><strong>Your collection is empty</strong><span>Add your first game and it gets its own cover.</span><button data-act="add">Add a game</button></div>';
     const L = currentList();
     if (L && all.length) pager.innerHTML = '<div class="lib-empty"><strong>' + esc(L.name) + ' is empty</strong><span>' + (L.kind === 'fav' ? 'Tap the heart on any game to add it here.' : 'Add games from here, or from any game’s page.') + '</span><button data-act="list-add">Add games</button></div>';
     renderDots();
@@ -698,7 +698,7 @@ function renderGame() {
   const facts = [[b ? (a === b ? b : a + '–' + b) + (b === 1 ? ' player' : ' players') : '', timeLabel(g)].filter(Boolean).join(' · '), types.join(' · ')].filter(Boolean);
   let h = '<div class="lib-screen lib-slide">';
   const fav = isFavorite(g.id);
-  h += '<header class="lib-head"><button class="lib-icon" data-act="game-back" aria-label="Back to Library">' + ICON.back + '</button><div class="lib-title"></div>'
+  h += '<header class="lib-head"><button class="lib-icon" data-act="game-back" aria-label="Back to My Collection">' + ICON.back + '</button><div class="lib-title"></div>'
     + '<button class="lib-icon lib-fav' + (fav ? ' on' : '') + '" data-act="fav-game" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '">' + ICON.heart + '</button>'
     + '<button class="lib-text-btn" data-act="edit">Edit</button>'
     + '<button class="lib-icon" data-act="game-menu" aria-haspopup="dialog" aria-label="More options">' + ICON.more + '</button></header>';
@@ -746,12 +746,13 @@ function renderAdd() {
     + (a.step === 'confirm' ? '<button class="lib-icon" data-act="add-back" aria-label="Back to search">' + ICON.back + '</button>' : '<button class="lib-icon" data-act="add-close" aria-label="Close">' + ICON.close + '</button>')
     + '<div class="lib-title"><h1>' + heading + '</h1></div></header>';
   if (a.step === 'search') {
-    h += '<div class="lib-add">'
-      + '<label class="lib-search lib-search-big"><span class="lib-sr">Game name</span>' + ICON.search + '<input id="lib-add-input" type="search" placeholder="Type a game’s name" value="' + esc(a.query) + '" autocomplete="off"></label>'
+    // Search, Scan and Add by hand stay put; only the results scroll
+    h += '<div class="lib-add-head"><div class="lib-add-find"><label class="lib-search lib-search-big"><span class="lib-sr">Game name</span>' + ICON.search + '<input id="lib-add-input" type="search" placeholder="Game name" value="' + esc(a.query) + '" autocomplete="off"></label>'
+      + '<button class="lib-scan-btn" data-act="scan" aria-label="' + (a.unknownUpc ? 'Scan again' : 'Scan barcodes') + '">' + ICON.barcode + 'Scan</button></div>'
+      + '<button class="lib-add-row lib-by-hand" data-act="by-hand">' + ICON.pencil + (a.unknownUpc ? 'Not listed? Create it' : 'Not listed? Add it by hand') + '</button></div><div class="lib-add">'
       + (a.unknownUpc
-        ? '<div class="lib-new-code">' + ICON.barcode + '<div><strong>New barcode</strong><span>Pick the game below if it’s listed. If not, create it. Either way SideKick remembers this barcode, so the next scan by anyone fills everything in.</span></div></div>'
+        ? '<div class="lib-new-code">' + ICON.barcode + '<div><strong>New barcode</strong><span>Pick the game below if it’s listed. If not, tap “Create it” above. Either way SideKick remembers this barcode, so the next scan by anyone fills everything in.</span></div></div>'
         : '')
-      + '<div class="lib-two"><button class="lib-option" data-act="scan">' + ICON.barcode + (a.unknownUpc ? 'Scan again' : 'Scan barcodes') + '</button><button class="lib-option" data-act="by-hand">' + ICON.pencil + (a.unknownUpc ? 'Create new game' : 'Add by hand') + '</button></div>'
       + '<span class="lib-label" id="lib-add-label"></span><div class="lib-results" id="lib-add-results"></div></div>'
       + '<div class="lib-added-bar" id="lib-add-bar" hidden></div>';
   } else if (a.step === 'confirm') {
@@ -768,12 +769,12 @@ function renderAdd() {
         ? '<div class="lib-trust"><span class="lib-trust-chip">' + esc(statusLabel(info)) + '</span><p class="lib-note lib-center-text">This barcode isn’t confirmed yet. Check the box, then tell us. Your answer helps everyone who scans it.</p></div><div class="lib-grow"></div>'
           + '<button class="lib-primary" data-act="add-save">Yes, add ' + esc(d.name) + '</button><button class="lib-secondary" data-act="add-notit">No, find the right game</button></div>'
         : '<p class="lib-note lib-center-text">You can change any detail later from the game’s page.</p><div class="lib-grow"></div>'
-          + '<button class="lib-primary" data-act="add-save">Add to my shelf</button></div>');
+          + '<button class="lib-primary" data-act="add-save">Add to my collection</button></div>');
   } else {
     const d = a.draft;
     h += '<div class="lib-add lib-done"><div class="lib-land">' + coverHTML(d, { big: true }) + '<span class="lib-badge">' + ICON.check + '</span></div>'
-      + '<strong class="lib-done-title">' + esc(d.name) + ' is on your shelf</strong><span class="lib-note">That makes ' + countLabel(games().length) + ' in your collection.</span><div class="lib-grow"></div>'
-      + '<div class="lib-two"><button class="lib-secondary" data-act="add-again">Add another</button><button class="lib-primary" data-act="add-shelf">See my shelf</button></div></div>';
+      + '<strong class="lib-done-title">' + esc(d.name) + ' is in your collection</strong><span class="lib-note">That makes ' + countLabel(games().length) + '.</span><div class="lib-grow"></div>'
+      + '<div class="lib-two"><button class="lib-secondary" data-act="add-again">Add another</button><button class="lib-primary" data-act="add-shelf">See my collection</button></div></div>';
   }
   return h + '</div>';
 }
@@ -804,7 +805,7 @@ async function renderAddResults() {
     list = list.filter(g => !g.expansionOf).sort((x, y) => (x.featured || 999) - (y.featured || 999));
   }
   list = list.slice(0, 30);
-  if (label) label.textContent = !q ? (list.length ? (a.unknownUpc ? 'Which game is it?' : 'Games you might have · tap + to add') : '') : (list.length ? list.length + (list.length === 30 ? '+' : '') + ' matches' : (a.unknownUpc ? 'Not listed. Tap Create new game.' : 'No matches. Try Add by hand.'));
+  if (label) label.textContent = !q ? (list.length ? (a.unknownUpc ? 'Which game is it?' : 'Games you might have · tap + to add') : '') : (list.length ? list.length + (list.length === 30 ? '+' : '') + (list.length === 1 ? ' match' : ' matches') : (a.unknownUpc ? 'No matches. Create it with the button above.' : 'No matches. Try another spelling, or add it by hand.'));
   box.innerHTML = list.map(g => {
     const draft = draftFromDb(g);
     const isOwned = owned.has(String(g.name || '').toLowerCase());
@@ -816,11 +817,11 @@ async function renderAddResults() {
     const row = '<button class="lib-result' + (quick ? ' lib-result-quick' : '') + '" data-act="add-pick" data-id="' + esc(g.id) + '"' + (isOwned && !just ? ' data-owned="1"' + (a.unknownUpc ? '' : ' aria-disabled="true"') : '') + (just ? ' data-just="' + esc(just.id) + '"' : '') + '>'
       + '<span class="lib-mini" style="background:' + COVER_PATTERNS[coverPattern(draft)] + ', ' + coverColor(draft) + '"></span>'
       + '<span class="lib-result-text"><strong>' + esc(shownName) + '</strong><span>' + esc(meta) + '</span></span>'
-      + (quick ? '' : isOwned ? '<span class="lib-owned' + (a.unknownUpc ? ' lib-owned-link' : '') + '">' + (a.unknownUpc ? 'Link barcode' : 'On shelf') + '</span>' : '<span class="lib-result-add">' + ICON.plus + '</span>') + '</button>';
+      + (quick ? '' : isOwned ? '<span class="lib-owned' + (a.unknownUpc ? ' lib-owned-link' : '') + '">' + (a.unknownUpc ? 'Link barcode' : 'In collection') + '</span>' : '<span class="lib-result-add">' + ICON.plus + '</span>') + '</button>';
     if (!quick) return row;
     return '<div class="lib-result-wrap">' + row + (just
       ? '<button class="lib-quick on" data-act="add-unquick" data-v="' + esc(just.id) + '" aria-label="' + esc(shownName) + ' added. Tap to undo">' + ICON.check + '</button>'
-      : '<button class="lib-quick" data-act="add-quick" data-id="' + esc(g.id) + '" aria-label="Add ' + esc(shownName) + ' to your shelf">' + ICON.plus + '</button>') + '</div>';
+      : '<button class="lib-quick" data-act="add-quick" data-id="' + esc(g.id) + '" aria-label="Add ' + esc(shownName) + ' to your collection">' + ICON.plus + '</button>') + '</div>';
   }).join('');
 }
 function renderAddBar() {
@@ -835,7 +836,7 @@ function renderAddBar() {
     return;
   }
   bar.hidden = !n;
-  bar.innerHTML = n ? '<span class="lib-added-text" role="status">' + n + (n === 1 ? ' game' : ' games') + ' added' + (limit() === Infinity ? ' to your shelf' : ' · ' + games().length + ' of ' + limit()) + '</span>'
+  bar.innerHTML = n ? '<span class="lib-added-text" role="status">' + n + (n === 1 ? ' game' : ' games') + ' added' + (limit() === Infinity ? ' to your collection' : ' · ' + games().length + ' of ' + limit()) + '</span>'
     + '<button class="lib-link" data-act="add-undo">Undo</button><button class="lib-added-done" data-act="add-done">Done</button>' : '';
 }
 
@@ -960,7 +961,7 @@ async function stackScanned(code) {
   }
   if (st.add !== a) return;
   a.stackItems.unshift(item);
-  setStackStatus(item.kind === 'added' ? 'Added ' + item.name + '. Next box!' : item.kind === 'owned' ? item.name + ' is already on your shelf.' : item.kind === 'full' ? 'No room for ' + item.name + '. Your shelf is full.' : item.kind === 'check' ? 'Is it ' + item.name + '? Tap Yes or No below.' : 'New barcode. You can name it when you tap Done.', item.kind === 'added' ? 'ok' : item.kind === 'check' || item.kind === 'full' ? 'warn' : '');
+  setStackStatus(item.kind === 'added' ? 'Added ' + item.name + '. Next box!' : item.kind === 'owned' ? item.name + ' is already in your collection.' : item.kind === 'full' ? 'No room for ' + item.name + '. Your collection is full.' : item.kind === 'check' ? 'Is it ' + item.name + '? Tap Yes or No below.' : 'New barcode. You can name it when you tap Done.', item.kind === 'added' ? 'ok' : item.kind === 'check' || item.kind === 'full' ? 'warn' : '');
   renderStackList(); renderAddBar();
 }
 function renderStackList() {
@@ -976,7 +977,7 @@ function renderStackList() {
         + '<button class="lib-yesno lib-yes" data-act="stack-yes" data-v="' + esc(it.code) + '" aria-label="Yes, it is ' + esc(it.name) + '">Yes</button>'
         + '<button class="lib-yesno" data-act="stack-no" data-v="' + esc(it.code) + '" aria-label="No, it is not ' + esc(it.name) + '">No</button></div>';
     }
-    const sub = it.kind === 'added' ? 'Added to your shelf' : it.kind === 'undone' ? 'Taken off again' : it.kind === 'full' ? 'Not added · your shelf is full' : it.kind === 'owned' ? (it.extra ? 'On your shelf · this barcode saved too' : 'Already on your shelf') : 'Name it when you tap Done';
+    const sub = it.kind === 'added' ? 'Added to your collection' : it.kind === 'undone' ? 'Taken off again' : it.kind === 'full' ? 'Not added · your collection is full' : it.kind === 'owned' ? (it.extra ? 'In your collection · this barcode saved too' : 'Already in your collection') : 'Name it when you tap Done';
     const right = it.kind === 'added' ? '<button class="lib-quick on" data-act="stack-undo" data-v="' + esc(it.id) + '" aria-label="' + esc(it.name) + ' added. Tap to undo">' + ICON.check + '</button>' : '';
     return '<div class="lib-result-wrap"><div class="lib-result lib-stack-row' + (right ? ' lib-result-quick' : '') + (it.kind === 'undone' ? ' lib-stack-off' : '') + '">' + cover
       + '<span class="lib-result-text"><strong>' + esc(it.kind === 'new' ? 'New barcode' : it.name || 'New barcode') + '</strong><span>' + esc(sub) + '</span></span></div>' + right + '</div>';
@@ -1026,7 +1027,7 @@ async function stackAnswer(code, yes) {
     learnBarcode(code, it.dbId);
     markCommunityAdd(it.dbId);
     try { haptic(15); } catch {}
-    setStackStatus('Thanks! ' + it.name + (it.kind === 'added' ? ' is on your shelf.' : ' has this barcode now.'), 'ok');
+    setStackStatus('Thanks! ' + it.name + (it.kind === 'added' ? ' is in your collection.' : ' has this barcode now.'), 'ok');
   }
   renderStackList(); renderAddBar();
 }
@@ -1371,7 +1372,7 @@ function renderEditor() {
   const codes = codesOf(d).length, notes = String(d.notes || '').trim().replace(/\s+/g, ' ');
   h += '<div class="lib-edit-rows"><button data-act="ed-sheet" data-v="notes"><strong>Notes</strong><span>' + (notes ? esc(notes) : 'Add') + '</span>' + ICON.chevron + '</button>'
     + '<button data-act="ed-sheet" data-v="barcode"><strong>Barcode</strong><span>' + (codes > 1 ? codes + ' saved' : codes ? 'Saved' : 'Add') + '</span>' + ICON.chevron + '</button></div>';
-  h += '</div><div class="lib-edit-foot"><button class="lib-primary" data-act="ed-save">' + (isNew ? 'Add to my shelf' : 'Save changes') + '</button></div>';
+  h += '</div><div class="lib-edit-foot"><button class="lib-primary" data-act="ed-save">' + (isNew ? 'Add to my collection' : 'Save changes') + '</button></div>';
   h += photoInputsHTML();
   return h + '</div>';
 }
@@ -1529,7 +1530,7 @@ function renderCrop() {
     + '<button class="' + (sq ? 'on' : '') + '" aria-pressed="' + sq + '" data-act="ed-crop-shape" data-v="square">Square</button></div>'
     + '<div class="lib-crop-preview">'
     + (() => { const ft = framedTile(tileShape.w, tileShape.h / tileShape.w); return '<div class="lib-crop-tile" id="crop-tile" style="width:' + tileShape.w + 'px;height:' + Math.round(ft.h) + 'px;--lib-band:' + ft.band + 'px">' + coverHTML(show, { framed: true }) + '</div>'; })()
-    + '<div class="lib-crop-note"><strong>How it looks in your Library</strong><span>Drag to move. Drag a corner or pinch to resize.</span></div></div>'
+    + '<div class="lib-crop-note"><strong>How it looks in your collection</strong><span>Drag to move. Drag a corner or pinch to resize.</span></div></div>'
     + '<div class="lib-two"><button class="lib-secondary" data-act="ed-crop-cancel">Cancel</button><button class="lib-primary" data-act="ed-crop-use">Use photo</button></div></div>';
   return h + '</div>';
 }
@@ -1914,7 +1915,7 @@ async function onClick(e) {
       if (!ok) { t.disabled = false; if (window.showAlert) window.showAlert('Could not send that. Make sure you’re signed in and online, then try again.'); return; }
       st.report = null;
       try { haptic(15); } catch {}
-      if (window.showAlert) window.showAlert('Thanks! We’ll take a look. Your shelf stays as it is.');
+      if (window.showAlert) window.showAlert('Thanks! We’ll take a look. Your collection stays as it is.');
       break;
     }
     case 'edit': openEditor(st.gameId); return;
@@ -1980,7 +1981,7 @@ async function onClick(e) {
       if (!a || !(a.added || []).length) return;
       const id = act === 'add-undo' ? a.added[a.added.length - 1].id : v;
       await undoAdded(id);
-      if (a.step === 'stack') { renderStackList(); setStackStatus('Taken off your shelf. Scan it again to add it back.'); } else renderAddResults();
+      if (a.step === 'stack') { renderStackList(); setStackStatus('Removed from your collection. Scan it again to add it back.'); } else renderAddResults();
       renderAddBar();
       return;
     }
@@ -2180,7 +2181,7 @@ async function tagAdd(name) {
 }
 async function tagRemove(t) {
   const on = games().filter(g => gameHasTag(g, t));
-  const ok = window.showConfirm ? await window.showConfirm(on.length ? 'It comes off ' + on.length + (on.length === 1 ? ' game' : ' games') + '. Your games stay on your shelf.' : 'It isn’t on any of your games.', { title: 'Delete “' + t + '”?', ok: 'Delete Tag', icon: 'trash', danger: true }) : true;
+  const ok = window.showConfirm ? await window.showConfirm(on.length ? 'It comes off ' + on.length + (on.length === 1 ? ' game' : ' games') + '. Your games stay in your collection.' : 'It isn’t on any of your games.', { title: 'Delete “' + t + '”?', ok: 'Delete Tag', icon: 'trash', danger: true }) : true;
   if (!ok) return;
   const k = tagKey(t);
   await removeTag(t);
