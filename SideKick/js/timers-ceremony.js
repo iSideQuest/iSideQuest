@@ -322,16 +322,6 @@ export async function runCeremonyAsHost() {
 
     // Slowest and fastest need two different times to compare
     if (byTime.length > 1 && byTime[0].secs > byTime[byTime.length - 1].secs) {
-      // Most time taken (slowest)
-      const slowest = byTime[0];
-      awards.push({
-        key: 'most-time',
-        category: 'Most Time Taken',
-        trophy: '🐢',
-        winner: slowest,
-        stat: `${fmtTime(slowest.secs)} total turn time`
-      });
-
       // Least time taken (fastest)
       const fastest = byTime[byTime.length - 1];
       awards.push({
@@ -340,6 +330,16 @@ export async function runCeremonyAsHost() {
         trophy: '⚡',
         winner: fastest,
         stat: `${fmtTime(fastest.secs)} total turn time`
+      });
+
+      // Most time taken (slowest)
+      const slowest = byTime[0];
+      awards.push({
+        key: 'most-time',
+        category: 'Most Time Taken',
+        trophy: '🐢',
+        winner: slowest,
+        stat: `${fmtTime(slowest.secs)} total turn time`
       });
     }
   }
