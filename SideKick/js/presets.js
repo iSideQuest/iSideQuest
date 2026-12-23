@@ -248,7 +248,7 @@ async function onClick(e) {
     case 'game-new': openGame(''); return;
     case 'group': push({ v: 'group', d: groupDraft(id) }); return;
     case 'group-new': if (!limitMet('group', groups().length)) push({ v: 'group', d: groupDraft('') }); return;
-    case 'host-game': if (await window.hostWith(id, '')) close(); return;
+    case 'host-game': if (groups().length) close(); window.skHostPreset(id).then(ok => { if (ok) close(); }); return;
     case 'host-group': close(); window.openHostStart({ group: id }); return;
     case 'play': { const g = groups().find(x => x.id === id); if (g && await window.hostWith(g.game, g.id)) close(); return; }
     // Game preset

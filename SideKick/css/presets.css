@@ -145,27 +145,81 @@ body.light-mode:not(.in-game) :is(.ps-sets button, .ps-tap)[aria-pressed="true"]
 [aria-checked="true"] > .ps-switch::before { transform: translateX(21px); }
 .ps-switch-row[aria-disabled="true"] { opacity: 0.75; }
 
-/* Host Room: title and tabs, above the three steps (New) or with a list (.hs-on) */
+/* Host Room: "Choose How To Host". Three big buttons (.hs-choose) that shrink into the tabs at the top;
+   under them the three steps (New Room) or a list (.hs-on) */
 #host-start { display: none; }
-#screen-create.hs-tabs { padding-top: 0 !important; }
-#screen-create.hs-tabs #host-start { --hs-h: 132px; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--hs-h) + env(safe-area-inset-top, 0px)); box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); display: flex; flex-direction: column; }
-#screen-create.hs-tabs > .screen-content-scaler { margin-top: calc(132px + env(safe-area-inset-top, 0px)); height: calc(100% - 132px - env(safe-area-inset-top, 0px)) !important; }
-body.sk-setup-v2 #screen-create.hs-tabs #create-cards-area { padding-top: 1.25rem !important; }
+#screen-create.hs-tabs { --hs-top: 172px; padding-top: 0 !important; }
+#screen-create.hs-tabs #host-start { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--hs-top) + env(safe-area-inset-top, 0px)); box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); display: flex; flex-direction: column; }
+#screen-create.hs-tabs > .screen-content-scaler { margin-top: calc(var(--hs-top) + env(safe-area-inset-top, 0px)); height: calc(100% - var(--hs-top) - env(safe-area-inset-top, 0px)) !important; animation: hs-rise 0.3s 0.12s ease-out backwards; }
+body.sk-setup-v2 #screen-create.hs-tabs #create-cards-area { padding-top: 1rem !important; }
 #screen-create.hs-on { padding: 0 !important; }
 #screen-create.hs-on > .screen-content-scaler { display: none !important; }
 #screen-create.hs-on #host-start { height: 100%; padding-bottom: env(safe-area-inset-bottom, 0px); }
 #screen-create.hs-sheet #host-start { z-index: 30; }
-#host-start > :not(.ps-veil, .ps-sheet) { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
-.hs-head { flex: none; padding: 17px 66px 14px; text-align: center; }
+#host-start > :not(.hs-over) { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+@keyframes hs-rise { from { opacity: 0; translate: 0 22px; } to { opacity: 1; translate: 0 0; } }
+.hs-head { flex: none; height: 74px; padding: 17px 66px 0; text-align: center; }
 .hs-head h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; line-height: 31px; }
-#host-start > .hs-tabbar { width: calc(100% - 32px); max-width: 528px; }
+.hs-ask { position: absolute; left: 0; right: 0; top: calc(72px + env(safe-area-inset-top, 0px)); padding: 0 16px; text-align: center; opacity: 0; visibility: hidden; transition: opacity 0.16s, visibility 0s 0.16s; }
+.hs-choose .hs-ask { opacity: 1; visibility: visible; transition: opacity 0.2s 0.14s; }
+.hs-ask strong { display: block; font-size: clamp(24px, 7.4vw, 29px); font-weight: 900; letter-spacing: -0.035em; line-height: 1.2; }
+.hs-ask span { display: block; min-height: 20px; font-size: 15px; font-weight: 700; line-height: 20px; color: var(--ps-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The buttons: --n is their place. Same elements in both states, so everything that differs is a transition */
+.hs-picks { --e: 0.38s cubic-bezier(0.3, 0.9, 0.3, 1); position: relative; flex: none; height: 84px; padding: 0 16px; }
+#host-start .hs-pick { position: absolute; left: calc(16px + var(--n) * ((100% - 48px) / 3 + 8px)); top: 0; width: calc((100% - 48px) / 3); height: 84px; box-sizing: border-box; overflow: hidden; border-radius: 20px; border: 1.5px solid rgba(var(--ink, 255,255,255),0.16); background: rgba(var(--ink, 255,255,255),0.06);
+  transition: left var(--e), top var(--e), width var(--e), height var(--e), border-radius var(--e), background 0.25s, border-color 0.25s; }
+.hs-pick:nth-child(1) { --n: 0; } .hs-pick:nth-child(2) { --n: 1; } .hs-pick:nth-child(3) { --n: 2; }
+#host-start .hs-pick[aria-pressed="true"] { background: var(--accent, #7c5cbf); border-color: var(--ps-edge); color: var(--on-accent, #fff); }
+.hs-art { position: absolute; left: calc(50% - 24px); top: 9px; width: 104px; height: 88px; display: flex; align-items: center; justify-content: center; transform-origin: 0 0; transform: scale(0.46); transition: left var(--e), top var(--e), transform var(--e); }
+.hs-pick b { position: absolute; left: 50%; top: 57px; transform: translateX(-50%); font-size: clamp(11.5px, 3.55vw, 14px); font-weight: 900; letter-spacing: -0.025em; line-height: 1.2; white-space: nowrap; transition: left var(--e), top var(--e), transform var(--e), font-size var(--e); }
+.hs-pick small { position: absolute; left: 140px; top: calc(50% + 5px); width: calc(100vw - 186px); max-width: 370px; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ps-soft); opacity: 0; transition: opacity 0.12s; }
+.hs-choose { --bh: clamp(92px, calc((100dvh - 226px) / 3), 150px); }
+.hs-choose .hs-picks { height: calc(3 * var(--bh) + 86px); }
+#host-start.hs-choose .hs-pick { left: 16px; top: calc(58px + var(--n) * (var(--bh) + 14px)); width: calc(100% - 32px); height: var(--bh); border-radius: 28px; }
+.hs-choose .hs-art { left: 18px; top: calc(50% - 44px); transform: none; }
+.hs-choose .hs-pick b { left: 140px; top: calc(50% - 27px); transform: none; font-size: clamp(20px, 6.4vw, 25px); }
+.hs-choose .hs-pick small { opacity: 1; transition: opacity 0.2s 0.16s; }
+.hs-plus { width: 78px; height: 78px; border-radius: 50%; background: color-mix(in srgb, var(--accent, #7c5cbf) 72%, #fff); color: #fff; display: flex; align-items: center; justify-content: center; }
+.hs-fan, .hs-trio { position: relative; width: 104px; height: 88px; }
+.hs-fan i { position: absolute; top: 18px; left: 0; width: 54px; height: 54px; border-radius: 13px; background: linear-gradient(160deg, #3aa0c9, #0d3f63); transform: rotate(-10deg); }
+.hs-fan i:nth-child(2) { left: 50px; background: linear-gradient(160deg, #e0569a, #7a1748); transform: rotate(10deg); }
+.hs-fan i:nth-child(3) { left: 22px; top: 11px; width: 60px; height: 60px; background: linear-gradient(160deg, #e08a3c, #7a2e12); color: #fff; transform: none; display: flex; align-items: center; justify-content: center; }
+.hs-trio i { position: absolute; left: 0; top: 36px; width: 52px; height: 52px; box-sizing: border-box; border-radius: 50%; border: 3px solid #c2491d; background: #1c1a28; display: flex; align-items: center; justify-content: center; }
+.hs-trio i:nth-child(1) { left: 26px; top: 0; border-color: #7b45c4; } .hs-trio i:nth-child(3) { left: 52px; border-color: #2f6fd6; }
+.hs-trio img { width: 39px; height: 39px; border-radius: 50%; }
+
+.hs-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hs-choose .hs-body { display: none; }
+.hs-body.hs-rise { animation: hs-rise 0.3s 0.12s ease-out backwards; }
+
+/* Its two sheets: Who's playing? and Pick a game */
+.hs-search { position: relative; display: block; margin: 0; }
+.hs-search > svg { position: absolute; left: 17px; top: 15px; color: var(--ps-soft); }
+.ps-root .hs-search input.ps-field { height: 50px; padding-left: 47px; border-radius: 25px; font-size: 16px; }
+.hs-found { min-height: min(420px, 45dvh) !important; }
+.hs-found h3 { margin: 4px 4px 0; font-size: 14px; font-weight: 800; color: var(--ps-soft); letter-spacing: 0; text-transform: none; }
+.hs-found > * { flex: none; }
+.hs-lobby small { display: block; margin-top: 1px; font-size: 13px; font-weight: 600; color: var(--ps-soft); }
+.ps-root .hs-lobby { min-height: 60px; }
 #host-start .hs-game { flex-direction: row; align-items: center; gap: 13px; padding: 12px 14px 12px 12px; }
 .hs-empty { align-items: center; gap: 16px !important; padding: 30px 22px 22px !important; text-align: center; }
 .hs-empty > .ps-bolt { width: 58px; height: 58px; border-radius: 17px; }
 .hs-empty h2 { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; text-wrap: balance; }
 .hs-empty p { font-size: 15px; font-weight: 600; line-height: 1.45; color: var(--ps-soft); text-wrap: balance; }
 #create-group-note { gap: 9px; }
+#create-group-note.hs-both { --ps-soft: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); width: 100%; box-sizing: border-box; padding: 7px 8px 7px 10px; border-radius: 20px; font-family: Inter, system-ui, sans-serif; text-align: left; }
+#create-group-note.hs-both ~ #create-game-note { display: none; }
 
-/* Low screens (a phone on its side) */
-@media (max-height: 460px) { .ps-root .ps-person { height: 116px; } }
-@media (prefers-reduced-motion: reduce) { #presets-screen.show { animation: none; } .ps-switch::before { transition: none; } }
+/* Low screens (a phone on its side): the choices side by side, small tabs */
+@media (max-height: 460px) {
+  #screen-create.hs-tabs { --hs-top: 124px; }
+  .hs-picks, #host-start .hs-pick { height: 40px; }
+  .hs-art { top: 60px; } .hs-pick b { top: 10px; }
+  .hs-choose .hs-picks { height: calc(100dvh - 90px); }
+  #host-start.hs-choose .hs-pick { left: calc(16px + var(--n) * ((100% - 48px) / 3 + 8px)); top: 58px; width: calc((100% - 48px) / 3); height: 170px; }
+  .hs-choose .hs-art { left: calc(50% - 40px); top: 14px; transform: scale(0.77); }
+  .hs-choose .hs-pick b { left: 50%; top: 92px; transform: translateX(-50%); font-size: 18px; }
+  .hs-pick small { left: 10px; top: 117px; width: calc(100% - 20px); font-size: 13px; text-align: center; }
+  .ps-root .ps-person { height: 116px; } }
+@media (prefers-reduced-motion: reduce) { #presets-screen.show, .hs-body.hs-rise, #screen-create.hs-tabs > .screen-content-scaler { animation: none; } #host-start .hs-pick, .hs-pick *, .hs-ask { transition: none !important; } .ps-switch::before { transition: none; } }

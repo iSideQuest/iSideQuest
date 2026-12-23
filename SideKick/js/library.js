@@ -2516,7 +2516,8 @@ async function onClick(e) {
     case 'preset-host': {
       if (!window.createRoomFromPresetId) return;
       closeLibrary();
-      window.createRoomFromPresetId(v);
+      if (window.skHostPreset) window.skHostPreset(v); // v614: asks who is playing when there are groups
+      else window.createRoomFromPresetId(v);
       return;
     }
     case 'play-tonight': {
@@ -2529,7 +2530,7 @@ async function onClick(e) {
       pending.at = Date.now();
       window._skPendingRoomGame = pending; // play-log.js saves it on the new room
       showHostGameNote(pending.name);
-      if (window.skHostTonight) window.skHostTonight(pending); // v612: who is playing, when groups or a preset for it exist
+      if (window.skHostTonight) window.skHostTonight(pending); // host-presets.js: the three choices, for this game
       return;
     }
     case 'add-pick': {
@@ -2901,6 +2902,8 @@ function showHostGameNote(name) {
   note.innerHTML = '<span>Tonight: <strong>' + esc(name) + '</strong></span><button type="button" class="create-game-note-x" aria-label="Don’t set a game">' + ICON.close + '</button>';
   note.querySelector('button').addEventListener('click', clearPendingRoomGame);
 }
+window.skHostGameNote = showHostGameNote; // host-presets.js: a game picked for a group
+window.skClearHostGame = clearPendingRoomGame;
 document.addEventListener('click', e => {
   if (!window._skPendingRoomGame || !e.target || !e.target.closest) return;
   if (e.target.closest('#screen-create .sk-back, [onclick^="showCreateRoom"]')) clearPendingRoomGame();
