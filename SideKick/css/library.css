@@ -640,44 +640,40 @@ body.light-mode .lib-lent > svg { color: #9a6a00; }
 #library .lib-gt-tabs button.on { background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
 .lib-head .lib-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ── v603: the lists row on the Display Shelf has a name, New list and See all ── */
-.lib-listhead { flex: none; height: 32px; margin: -2px 20px 4px; display: flex; align-items: center; gap: 18px; }
-.lib-listhead h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 900; letter-spacing: -0.01em; }
-#library .lib-listhead button { position: relative; height: 32px; padding: 0; border: 0; background: none; color: var(--accent-light, #b9a3ee); font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; }
-.lib-listhead button::after { content: ''; position: absolute; inset: -6px -8px; }
-.lib-listhead svg { width: 16px; height: 16px; }
-.lib-listchips { scroll-padding: 0 34px; }
-.lib-listchips.lib-more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
-.lib-listchips.lib-more-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px); mask-image: linear-gradient(90deg, transparent, #000 44px); }
-.lib-listchips.lib-more-l.lib-more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
-/* The space under the covers is trimmed, so they stay as tall as they were */
-.lib-on-shelf .lib-dots, .lib-on-shelf .lib-dot { min-height: 0; height: 20px; }
-.lib-on-shelf .lib-foot-space { height: 5px; }
+/* ── v604: three tabs along the bottom, one job each ── */
+.lib-tabbed { padding-bottom: 0; }
+.lib-tabs { flex: none; height: calc(66px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; padding: 7px 14px env(safe-area-inset-bottom, 0px); display: flex; border-top: 1px solid rgba(var(--ink, 255,255,255),0.1); background: rgba(var(--ink, 255,255,255),0.03); }
+#library .lib-tabs button { flex: 1; min-width: 0; height: 52px; padding: 0; border: 0; background: none; box-shadow: none; color: color-mix(in srgb, var(--muted, #a3a1bd) 60%, var(--text, #f0eeff)); font: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lib-tabs span { position: relative; width: 62px; height: 31px; border-radius: 16px; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+.lib-tabs svg { width: 20px; height: 20px; }
+#library .lib-tabs button.on { color: var(--text, #f0eeff); }
+.lib-tabs .on span { background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
+.lib-tabs .lib-chip-new { position: absolute; top: 4px; right: 14px; }
+#library .lib-tabs button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: -2px; border-radius: 14px; }
+body.kb-open .lib-tabs { display: none; } /* typing a search: the room goes to the games */
+.lib-tabbed .lib-foot { padding: 4px 20px 12px; }
+.lib-on-shelf .lib-dots, .lib-on-shelf .lib-dot { min-height: 0; height: 26px; }
 
-#library .lib-on-shelf .lib-text-btn { padding: 0 13px; }
-.lib-on-shelf .lib-head { gap: 6px; }
-
-/* Your lists */
-.lib-yl-sheet .lib-primary { display: flex; align-items: center; justify-content: center; gap: 9px; }
-.lib-yl-sheet { overflow: hidden; gap: 10px; }
-.lib-yl-sheet > * { flex: none; }
-.lib-yl-sheet > .lib-note { margin: -6px 0 0; }
-.lib-yl-sheet > .lib-yl-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 0 -8px; overscroll-behavior: contain; }
-.lib-yl { gap: 2px; }
-.lib-yl-row { list-style: none; border-radius: 16px; border: 1px solid transparent; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.lib-row-ghost.lib-yl-row { border: 1px solid var(--accent-light, #a07ee0); }
-.lib-yl-row.lib-row-slot { border: 1px dashed rgba(var(--ink, 255,255,255),0.4); }
-.lib-yl-row.on:not(.lib-row-ghost) { background: rgba(var(--accent-rgb),0.24); }
-.lib-yl > li { cursor: grab; }
-#library .lib-yl-row .lib-rank-text { width: 100%; min-height: 56px; padding: 6px 14px 6px 8px; box-sizing: border-box; flex-direction: row; align-items: center; gap: 13px; font: inherit; }
-.lib-yl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#library .lib-yl-row strong { color: var(--text, #f0eeff); font-size: 16px; display: flex; align-items: center; gap: 7px; }
-#library .lib-yl-row .lib-yl-text > span { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lib-yl-row b { font-size: 15px; font-weight: 800; }
-.lib-yl-row .lib-rank-text > svg { flex: none; width: 20px; height: 20px; color: var(--accent-light, #b9a3ee); }
-.lib-list-art { flex: none; width: 42px; height: 42px; border-radius: 10px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; color: var(--muted, #9c9ab8); }
-.lib-list-art.lib-one { display: flex; align-items: center; justify-content: center; background: rgba(var(--ink, 255,255,255),0.07); }
-#library .lib-list-art .lib-mini { width: 100%; height: 100%; min-height: 0; border-radius: 0; }
+/* The Lists page */
+.lib-cards { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lib-cards > li { min-height: 146px; display: flex; border-radius: 20px; border: 1px solid rgba(var(--ink, 255,255,255),0.1); background: rgba(var(--ink, 255,255,255),0.05); touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+body.light-mode:not(.in-game) .lib-cards > li { background: var(--surface, #fff); }
+#library .lib-listcard .lib-rank-text { flex: 1; min-width: 0; padding: 12px; font: inherit; justify-content: space-between; align-items: stretch; gap: 0; border-radius: 20px; }
+.lib-card-art { flex: 1; display: flex; align-items: flex-start; gap: 5px; }
+#library .lib-card-art { font-size: 0; }
+#library .lib-card-art .lib-mini { width: 46px; max-width: calc((100% - 10px) / 3); height: 62px; }
+.lib-card-art > i { width: 46px; height: 62px; border-radius: 8px; border: 1px dashed rgba(var(--ink, 255,255,255),0.3); box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+#library .lib-listcard strong { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 16px; font-weight: 900; letter-spacing: -0.01em; }
+#library .lib-listcard strong > span { min-width: 0; font-size: inherit; color: inherit; overflow: hidden; text-overflow: ellipsis; }
+.lib-listcard strong > :not(span) { flex: none; }
+.lib-listcard small { margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--muted, #9c9ab8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#library .lib-cards > .lib-card-new { border: 0; background: none; }
+#library .lib-card-new button { flex: 1; border: 2px dashed color-mix(in srgb, var(--accent, #7c5cbf) 65%, transparent); border-radius: 20px; background: none; color: var(--accent-light, #b9a3ee); font: inherit; font-size: 16px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+body.theme-cozy #library .lib-card-new button { color: var(--text); border-color: currentColor; }
+.lib-card-new svg { width: 26px; height: 26px; }
+#library .lib-row-ghost.lib-listcard { border-radius: 20px; border: 1px solid var(--accent-light, #a07ee0); display: flex; }
+.lib-cards > .lib-row-slot { border-style: dashed; }
+@media (min-width: 520px) { .lib-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ── Showcase: only the games ── */
 .lib-show { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior: contain; box-sizing: border-box; animation: lib-show-in 0.25s ease-out; }

@@ -236,6 +236,11 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Any `.skc-card` pop-up with a field: its `.skc-primary` button sticks to the bottom while the keyboard is up.
 
 ## v603: lists row, list order, Showcase
-- Display Shelf: `.lib-listhead` (New list, See all) above the chips; `fadeChips()` fades a side with more chips. See all shows from 3 lists up. The covers keep their height because the space under them is trimmed (`.lib-on-shelf`).
-- Your lists (`st.allLists`, `allListsHTML`): hold and drag uses the same `rd*` code as Edit list (`#lib-all-lists`). The order is `listsState.order` (ids, `gt:` too), saved at `privatePhotos/<uid>/_listOrder`; always show lists through `inOrder()` / `myLists()`.
+- The lists row above the shelf and the Your lists sheet were replaced in v604. The order of the lists is `listsState.order` (ids, `gt:` too), saved at `privatePhotos/<uid>/_listOrder`; always show lists through `inOrder()` / `myLists()`.
 - Showcase (`st.show`, `drawShowcase`): the current list, in its current sort, with no other controls. Look: `sk_showcase_look` on this phone. A game opened from it comes back to the same place (`st.showTop`).
+
+## v604: My Collection in three tabs
+- `goTab('shelf' | 'lists' | 'browse')`, saved as `sk_library_view`. Shelf is every game (`st.view` 'shelf', `st.list` 'all'); the Lists page is `st.home`; a list open from it is `st.view` 'shelf' with `st.list` = its id (`openList`, `toLists`). `tabOf()` says which tab is lit.
+- Lists page: `listsPageHTML`, cards in `#lib-all-lists`. Dragging a card uses `rd*` with `rd.cards` (fixed places in the grid, `rdPlaceCard`).
+- ⋯ (`st.more`, `moreHTML`): Sort and Showcase on the shelf; Edit list, Sort and Share on a list.
+- Find a Game keeps the one-tap filters (Brian prefers them to pick-from-a-sheet buttons).
