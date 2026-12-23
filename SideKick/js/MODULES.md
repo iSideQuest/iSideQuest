@@ -209,3 +209,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - A collection game's notes: `notes` (general text) and `noteParts` = [{ t: name, x: text }]. One sheet (`notesSheetHTML` in library.js) for the game page (saves when it closes, `st.noteSheet`) and Edit game (saves with the game). Preset names are `NOTE_TAGS`; names a player made are offered on their other games. Empty sections are dropped on save.
 - Rating: `.lib-rstar-fill` is a full-size star cut with clip-path. Don't size it by width: the page's svg max-width rule shrinks the star.
 - How long?: `TIME_CHOICES`, `customTimeHTML` and `readCustomTime` in play-log.js serve both Log a Game forms. Plays saved as 180 minutes before (3h+) show as 3h.
+
+## v596: S-Tier lists, hold to reorder
+- A list has `style`: `ranked`, `tier` (with `tiers` = { gameId: 'S' }), `order`, or '' (Favorites and lists from before v596: A–Z on the shelf until they are reordered). `ranked` stays in step with it. `tierGroups` (lists-store.js) groups the ids; a game without a tier is "Not placed yet".
+- Edit list: rows are dragged by holding them anywhere (`rd*` in library.js; a mouse needs no hold). The rows move in the page and `saveRowOrder` reads order and tiers back from it. Arrow keys on a row do the same. `render()` waits while a row is held.
+- Shelf: a tier list in "Tiers" sort is `layoutBoard`, not pages; `sd*` moves covers between tiers. Friends see the letter on the cover (`coverHTML` `opts.tier`).

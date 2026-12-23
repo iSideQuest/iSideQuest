@@ -6,7 +6,7 @@ import {
   sendFriendRequest, ensureFriendCode, _inviteStatus, MAX_FRIENDS,
 } from './friends.js';
 import { coverHTML, fitCoverNames } from './library.js';
-import { publicListsOf } from './lists-store.js';
+import { publicListsOf, tierGroups } from './lists-store.js';
 import { collectionState, loadCollection, ensureCollection } from './collection-store.js?v=353';
 import { avatarHTML } from './avatars-profile.js';
 import { haptic } from './haptics.js';
@@ -221,15 +221,15 @@ function collectionFor(uid, key) {
   if (key === 'shelf') return { label: 'Collection', games: all, ranked: false };
   const L = friendLists(uid).find(l => l.id === key);
   if (!L) return null;
-  return { label: L.name, games: L.games.map(id => all.find(g => g.id === id)).filter(Boolean), ranked: L.ranked, list: L };
+  return { label: L.name, games: (L.style === 'tier' ? tierGroups(L.games, L.tiers).flatMap(x => x[1]) : L.games).map(id => all.find(g => g.id === id)).filter(Boolean), ranked: L.ranked, list: L };
 }
-function sortOptionsFor(c) { return c && c.ranked ? [['rank', 'Ranked', 'Their ranking (#1 first)']].concat(SORTS) : SORTS; }
+function sortOptionsFor(c) { const s = c && c.list && c.list.style; return s ? [s === 'ranked' ? ['rank', 'Ranked', 'Their ranking (#1 first)'] : s === 'tier' ? ['rank', 'Tiers', 'Their tiers (S first)'] : ['rank', 'Their order', 'Their order']].concat(SORTS) : SORTS; }
 function sortKeyFor(key, c) { const want = st.sorts[key]; const opts = sortOptionsFor(c); return want && opts.some(o => o[0] === want) ? want : opts[0][0]; }
 function sortedGames(key, c) {
   const k = sortKeyFor(key, c);
   const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' });
   const rate = g => Number(g.rating) || 0;
-  const rank = c.list ? new Map(c.list.games.map((id, i) => [id, i])) : null;
+  const rank = c.list ? new Map(c.games.map((g, i) => [g.id, i])) : null;
   const cmp = {
     rank: (a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999), az: byName,
     high: (a, b) => (rate(b) - rate(a)) || byName(a, b), low: (a, b) => ((rate(a) || 99) - (rate(b) || 99)) || byName(a, b),
@@ -243,7 +243,7 @@ function tilesHTML(list, c, perPage, key) {
   st.pages[key] = Math.min(st.pages[key] || 0, Math.max(0, pages.length - 1));
   return pages.map((pg, i) => '<div class="fr-page" aria-label="Page ' + (i + 1) + ' of ' + pages.length + '">' + pg.map(g => {
     const rank = c.list && c.ranked ? c.list.games.indexOf(g.id) + 1 : 0;
-    return '<div class="fr-cover" role="img" aria-label="' + esc((rank ? '#' + rank + ' ' : '') + g.name) + '">' + coverHTML(g, { rank }) + '</div>';
+    return '<div class="fr-cover" role="img" aria-label="' + esc((rank ? '#' + rank + ' ' : '') + g.name) + '">' + coverHTML(g, { rank, tier: c.list && c.list.style === 'tier' ? c.list.tiers[g.id] : '' }) + '</div>';
   }).join('') + '</div>').join('');
 }
 function dotsHTML(key, count) {
@@ -327,7 +327,7 @@ function renderExpanded() {
   const perPage = st.expPerPage || 12;
   let h = '<div class="fr-screen fr-locked fr-slide">';
   h += '<header class="fr-head"><button class="fr-icon" data-act="exp-back" aria-label="Back to ' + esc(name) + '’s profile">' + ICON.back + '</button>'
-    + avatar(uid, 38) + '<div class="fr-title"><h1>' + esc(title) + '</h1><span>' + list.length + (list.length === 1 ? ' game' : ' games') + (c.ranked ? ' · ranked by ' + esc(name) : '') + '</span></div></header>';
+    + avatar(uid, 38) + '<div class="fr-title"><h1>' + esc(title) + '</h1><span>' + list.length + (list.length === 1 ? ' game' : ' games') + (c.ranked ? ' · ranked by ' + esc(name) : c.list && c.list.style === 'tier' ? ' · S-Tier by ' + esc(name) : '') + '</span></div></header>';
   const tabs = (sharedGames(uid).length ? [['shared', 'In common', sharedGames(uid).length]] : []).concat([['shelf', 'Collection', theirGames(uid).length]])
     .concat(lists.map(l => [l.id, l.name, collectionFor(uid, l.id).games.length]));
   h += '<div class="fr-exp-bar"><div class="fr-chips" role="tablist" aria-label="Which games">' + tabs.map(([k, label, n]) => '<button class="fr-chip fr-chip-big' + (key === k ? ' on' : '') + '" role="tab" aria-selected="' + (key === k) + '" data-act="see" data-v="' + esc(k) + '">' + esc(label) + '<span>' + n + '</span></button>').join('') + '<span class="fr-chips-end"></span></div>'

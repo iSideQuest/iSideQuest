@@ -9,7 +9,7 @@ import { statusLabel, REPORT_REASONS } from './barcode-trust.js';
 import { haptic } from './haptics.js';
 import { clearGameHistory, loadPlays, openLogPlay, openPlay, playHistoryHTML, playsFor, setMiniCover } from './play-log.js';
 import { tagsState, loadTags, allTags, gameHasTag, tagLabel, tagKey, addTag, removeTag, cleanTag, TAG_MAX, TAG_EXAMPLES } from './game-tags.js';
-import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, moveInList, createList, deleteList, saveList, forgetGame, TOP10_MAX } from './lists-store.js';
+import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, createList, deleteList, saveList, forgetGame, TOP10_MAX, TIERS, tierGroups } from './lists-store.js';
 
 // ── Cover design ──
 const COVER_COLORS = [
@@ -118,7 +118,7 @@ export function coverHTML(g, opts = {}) {
     return '<div class="lib-cover lib-framed' + (opts.picked ? ' lib-picked' : '') + '">' + art + band + '</div>';
   }
   const top = '<div class="lib-cover-top">'
-    + (opts.rank ? '<span class="lib-rank">#' + opts.rank + '</span>' : '<span class="lib-cover-type">' + esc(TYPE_LABEL[type]) + '</span>')
+    + (opts.tier ? '<span class="lib-rank lib-t lib-t-' + opts.tier + '">' + opts.tier + '</span>' : opts.rank ? '<span class="lib-rank">#' + opts.rank + '</span>' : '<span class="lib-cover-type">' + esc(TYPE_LABEL[type]) + '</span>')
     + '<span class="lib-marks">' + (opts.fav ? HEART : '') + (r ? '<span class="lib-rate" aria-label="Rated ' + r + ' of 5">' + STAR_SMALL + r + '</span>' : '') + '</span></div>';
   const body = top + '<span class="lib-cover-mid"><span class="lib-cover-name">' + esc(g.name) + '</span></span><div class="lib-chips">' + chips + '</div>';
   if (usesPhoto(g)) return '<div class="' + cls + ' lib-cover-photo' + (photoSquare(g) ? ' lib-photo-square' : '') + '"><img src="' + esc(g.photo) + '" alt=""><div class="lib-cover-shade"></div>' + body + '</div>';
@@ -158,7 +158,8 @@ const st = {
   sorts: {},          // { browse, shelf, 'list:<id>' } → sort key
   saveSheet: false,   // game page: Save to lists
   report: null,       // game page: Something wrong? { reason, note }
-  newList: null,      // { name, ranked, forGame, renameId }
+  newList: null,      // { name, style, forGame, renameId }
+  tierFor: null,      // v596: a game id while its tier is being picked on Edit list
   listView: null,     // list settings / ranking screen
   tagSheet: null,     // v574: { text, err } while the Style tags sheet is open
   gameMenu: false,    // v592: the game page's ⋯ menu
@@ -172,11 +173,15 @@ const SORTS = [['az', 'A–Z', 'Alphabetical (A–Z)'], ['high', 'Top rated', 'R
 
 function currentList() { return st.view === 'shelf' && st.list !== 'all' ? getList(st.list) : null; }
 function sortContext() { const L = currentList(); return st.view === 'browse' ? 'browse' : L ? 'list:' + L.id : 'shelf'; }
-function sortOptions() { const L = currentList(); return L && L.ranked ? [['rank', 'Ranked', 'My ranking (#1 first)']].concat(SORTS) : SORTS; }
+// Every list keeps its own order: numbers on a ranked list, S to F on a tier list, no marks on the others (v596)
+const ORDER_SORT = { ranked: ['rank', 'Ranked', 'My ranking (#1 first)'], tier: ['rank', 'Tiers', 'My tiers (S first)'] };
+const orderSort = L => ORDER_SORT[L.style] || ['rank', 'My order', 'My order'];
+function sortOptions() { const L = currentList(); return L ? [orderSort(L)].concat(SORTS) : SORTS; }
 function currentSort() {
   const opts = sortOptions(), want = st.sorts[sortContext()];
   if (want && opts.some(o => o[0] === want)) return want;
-  return opts[0][0] === 'rank' ? 'rank' : 'az';
+  const L = currentList();
+  return L && L.style ? 'rank' : 'az'; // Favorites and lists from before v596 stay A–Z until they are put in order
 }
 function addedOf(g, i) { return Number(g.addedAt) || (g.order != null ? Number(g.order) : i); }
 function sortGames(list, key, L) {
@@ -194,7 +199,7 @@ function sortGames(list, key, L) {
   }[key] || byName;
   return list.slice().sort(cmp);
 }
-function rankOf(g) { const L = currentList(); if (L && L.ranked && sd && sd.active) return sd.order.indexOf(g.id) + 1; return L && L.ranked ? L.games.indexOf(g.id) + 1 : 0; }
+function rankOf(g) { const L = currentList(); if (L && L.ranked && sd && sd.active && currentSort() === 'rank') return sd.order.indexOf(g.id) + 1; return L && L.ranked ? L.games.indexOf(g.id) + 1 : 0; }
 
 function games() { return collectionState.games || []; }
 
@@ -258,6 +263,14 @@ function listChip(id, name, count, heart) {
 }
 function saveSorts() { try { localStorage.setItem(SORT_KEY, JSON.stringify(st.sorts)); localStorage.setItem(LIST_KEY, st.list); } catch {} }
 function sheetHead(title, act) { return '<div class="lib-sheet-back" data-act="' + act + '"></div><section class="lib-sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="lib-grip"></div><div class="lib-sheet-head"><h2>' + esc(title) + '</h2></div>'; }
+// The three kinds of list, with a small picture of each
+const styleArt = rows => '<span class="lib-style-art" aria-hidden="true">' + rows.map(([t, c]) => '<i><b' + (c ? ' class="lib-t lib-t-' + c + '"' : '') + '>' + t + '</b></i>').join('') + '</span>';
+const LIST_STYLES = [
+  ['order', 'Drag to reorder', 'Your order, no numbers', styleArt([['', ''], ['', ''], ['', '']])],
+  ['ranked', 'Ranked', 'Numbered #1, #2, #3…', styleArt([['1', ''], ['2', ''], ['3', '']])],
+  ['tier', 'S-Tier', 'Sort games into S, A, B, C, D and F', styleArt([['S', 'S'], ['A', 'A'], ['B', 'B']])],
+];
+const styleWord = l => (l.ranked ? 'ranked' : l.style === 'tier' ? 'S-Tier' : '');
 function renderSheets() {
   if (st.noteSheet) return notesSheetHTML(st.noteSheet, 'nt-close');
   if (st.gameMenu && st.gameId) {
@@ -274,11 +287,19 @@ function renderSheets() {
   }
   if (st.newList) {
     const n = st.newList;
-    return sheetHead(n.renameId ? 'Rename list' : 'New list', 'new-close')
+    const styles = '<div class="lib-styles" role="radiogroup" aria-label="Kind of list">' + LIST_STYLES.map(([k, t, sub, art]) =>
+      '<button class="lib-check-row lib-style" role="radio" aria-checked="' + (n.style === k) + '" data-act="new-style" data-v="' + k + '">' + art + '<span><strong>' + t + '</strong><span>' + sub + '</span></span><span class="lib-radio-dot"></span></button>').join('') + '</div>';
+    return sheetHead(n.renameId ? 'Name and type' : 'New list', 'new-close')
       + '<label class="lib-label" for="lib-list-name">List name</label><input id="lib-list-name" class="lib-input" maxlength="40" autocomplete="off" placeholder="Party night, Want to play…" value="' + esc(n.name) + '">'
-      + (n.renameId ? '' : '<button class="lib-check-row" role="switch" aria-checked="' + !!n.ranked + '" data-act="new-ranked"><span><strong>Ranked list</strong><span>Number the games #1, #2… and drag to reorder</span></span><span class="lib-switch' + (n.ranked ? ' on' : '') + '"></span></button>')
-      + '<p class="lib-note">New lists are private. You can show one on your profile from its settings.</p>'
-      + '<button class="lib-primary" data-act="new-save">' + (n.renameId ? 'Save name' : 'Create list') + '</button></section>';
+      + styles + (n.renameId ? '' : '<p class="lib-note">New lists are private. You can show one on your profile from Edit list.</p>')
+      + '<button class="lib-primary" data-act="new-save">' + (n.renameId ? 'Save' : 'Create list') + '</button></section>';
+  }
+  if (st.tierFor && st.listView) {
+    const L = getList(st.listView), g = games().find(x => x.id === st.tierFor);
+    if (!L || !g) return '';
+    const cur = L.tiers[g.id] || '';
+    return sheetHead(g.name, 'tier-close') + '<div class="lib-tier-picks">' + TIERS.map(t => '<button class="lib-t lib-t-' + t + '" aria-pressed="' + (cur === t) + '" aria-label="' + t + ' tier" data-act="tier-set" data-v="' + t + '">' + t + '</button>').join('') + '</div>'
+      + (cur ? '<button class="lib-secondary" data-act="tier-set" data-v="">Take it out of ' + cur + ' tier</button>' : '') + '</section>';
   }
   if (st.fpick) {
     const row = TONIGHT.find(r => r[0] === st.fpick);
@@ -300,7 +321,7 @@ function renderSheets() {
     return sheetHead('Save ' + g.name + ' to…', 'save-close')
       + listsState.lists.map(l => {
         const on = l.games.includes(g.id);
-        const sub = l.kind === 'fav' ? 'Your favorite games' : l.kind === 'top10' ? (on ? 'Ranked #' + (l.games.indexOf(g.id) + 1) : l.games.length >= TOP10_MAX ? 'Full — remove a game first' : l.games.length + ' of 10') : l.games.length + (l.games.length === 1 ? ' game' : ' games') + (l.ranked ? ' · ranked' : '');
+        const sub = l.kind === 'fav' ? 'Your favorite games' : l.kind === 'top10' ? (on ? 'Ranked #' + (l.games.indexOf(g.id) + 1) : l.games.length >= TOP10_MAX ? 'Full — remove a game first' : l.games.length + ' of 10') : l.games.length + (l.games.length === 1 ? ' game' : ' games') + (on && l.tiers[g.id] ? ' · in ' + l.tiers[g.id] + ' tier' : styleWord(l) ? ' · ' + styleWord(l) : '');
         return '<button class="lib-check-row" role="checkbox" aria-checked="' + on + '" data-act="save-toggle" data-v="' + esc(l.id) + '"><span class="lib-list-badge lib-badge-' + l.kind + '" aria-hidden="true">' + (l.kind === 'fav' ? ICON.heart : l.kind === 'top10' ? '10' : esc(l.name.slice(0, 1).toUpperCase())) + '</span>'
           + '<span><strong>' + esc(l.name) + '</strong><span>' + sub + (l.public ? ' · on profile' : '') + '</span></span><span class="lib-box' + (on ? ' on' : '') + '">' + (on ? ICON.check : '') + '</span></button>';
       }).join('')
@@ -341,67 +362,128 @@ function renderListScreen() {
   if (!L) { st.listView = null; return ''; }
   const all = games();
   const items = L.games.map(id => all.find(g => g.id === id)).filter(Boolean);
-  const medal = ['#f2c14e', '#c9ccd6', '#d08a52'];
+  const tier = L.style === 'tier', movable = items.length > (tier ? 0 : 1);
   let h = '<div class="lib-screen lib-slide"><header class="lib-head"><button class="lib-icon" data-act="list-back" aria-label="Back to the list">' + ICON.back + '</button>'
-    + '<div class="lib-title"><h1>Edit ' + esc(L.name) + '</h1><span>' + items.length + (L.kind === 'top10' ? ' of 10' : items.length === 1 ? ' game' : ' games') + (L.ranked && items.length > 1 ? ' · drag to reorder' : '') + '</span></div></header>';
+    + '<div class="lib-title"><h1>Edit ' + esc(L.name) + '</h1><span>' + items.length + (L.kind === 'top10' ? ' of 10' : items.length === 1 ? ' game' : ' games') + (movable ? ' · hold a game to move it' : '') + '</span></div></header>';
   h += '<div class="lib-list-scroll">';
   if (!(L.kind === 'top10' && L.games.length >= TOP10_MAX)) h += '<button class="lib-add-row" data-act="list-add">' + ICON.plus + 'Add games</button>';
   if (!items.length) h += '<div class="lib-empty lib-empty-inline"><strong>No games yet</strong><span>' + (L.kind === 'fav' ? 'You can also tap the heart on any game’s page.' : 'You can also add games from their own pages.') + '</span></div>';
-  h += '<ol class="lib-rank-list" id="lib-rank-list">' + items.map((g, i) => '<li class="lib-rank-row" data-i="' + i + '">'
-    + (L.ranked ? '<span class="lib-rank-num" style="color:' + (medal[i] || 'var(--muted, #9c9ab8)') + '">' + (i + 1) + '</span>' : '')
+  const row = (g, i) => { const t = L.tiers[g.id] || ''; return '<li class="lib-rank-row" data-id="' + esc(g.id) + '">'
+    + (L.ranked ? '<span class="lib-rank-num" style="color:' + rankColor(i) + '">' + (i + 1) + '</span>' : tier ? '<button class="lib-tier-chip ' + (t ? 'lib-t lib-t-' + t : '') + '" data-act="tier-open" data-id="' + esc(g.id) + '" aria-label="' + esc(g.name) + ': ' + (t ? t + ' tier' : 'no tier yet') + '. Change">' + (t || '?') + '</button>' : '')
     + '<span class="lib-mini" style="background:' + (usesPhoto(g) ? (photoSquare(g) ? 'url(' + esc(g.photo) + ') center/contain no-repeat #000' : 'url(' + esc(g.photo) + ') center/cover') : COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g)) + '"></span>'
-    + '<button class="lib-rank-text" data-act="game" data-id="' + esc(g.id) + '"><strong>' + esc(g.name) + '</strong><span>' + esc([ratingNum(g) ? '★ ' + ratingNum(g) : '', playersLabel(g), timeLabel(g)].filter(Boolean).join(' · ')) + '</span></button>'
-    + '<button class="lib-rank-x" data-act="list-remove" data-id="' + esc(g.id) + '" aria-label="Remove ' + esc(g.name) + ' from ' + esc(L.name) + '">' + ICON.close + '</button>'
-    + (L.ranked ? '<button class="lib-grip-btn" data-drag="' + i + '" aria-label="Move ' + esc(g.name) + ', number ' + (i + 1) + '. Use arrow keys or drag.">' + ICON.grip + '</button>' : '')
-    + '</li>').join('') + '</ol>';
+    + '<button class="lib-rank-text" data-act="game" data-id="' + esc(g.id) + '"' + (movable ? ' aria-describedby="lib-move-help"' : '') + '><strong>' + esc(g.name) + '</strong><span>' + esc([ratingNum(g) ? '★ ' + ratingNum(g) : '', playersLabel(g), timeLabel(g)].filter(Boolean).join(' · ')) + '</span></button>'
+    + '<button class="lib-rank-x" data-act="list-remove" data-id="' + esc(g.id) + '" aria-label="Remove ' + esc(g.name) + ' from ' + esc(L.name) + '">' + ICON.close + '</button></li>'; };
+  const byId = new Map(items.map(g => [g.id, g]));
+  h += '<ol class="lib-rank-list" id="lib-rank-list">' + (tier && items.length
+    ? tierGroups(items.map(g => g.id), L.tiers).filter(([t, ids]) => t || ids.length).map(([t, ids]) => '<li class="lib-tier-head" data-tier="' + t + '">' + (t ? t + ' tier' : 'Not placed yet') + '</li>' + ids.map(id => row(byId.get(id), 0)).join('')).join('')
+    : items.map(row).join('')) + '</ol>';
+  if (movable) h += '<span class="lib-sr" id="lib-move-help">Hold and drag to move, or use the up and down arrow keys.</span>';
   h += '<button class="lib-check-row lib-public" role="switch" aria-checked="' + L.public + '" data-act="list-public"><span><strong>Show on my profile</strong><span>' + (L.public ? 'Friends can see this list' : 'Only you can see this list') + '</span></span><span class="lib-switch' + (L.public ? ' on' : '') + '"></span></button>';
-  if (L.kind === 'custom') h += '<div class="lib-two lib-list-actions"><button class="lib-secondary" data-act="list-rename">Rename</button><button class="lib-secondary lib-danger-text" data-act="list-delete">Delete list</button></div>';
+  if (L.kind === 'custom') h += '<div class="lib-two lib-list-actions"><button class="lib-secondary" data-act="list-rename">Name and type</button><button class="lib-secondary lib-danger-text" data-act="list-delete">Delete list</button></div>';
   h += '</div></div>';
   return h;
 }
 
-// Drag a ranked row by its handle; arrow keys on the handle move it one place.
-let drag = null;
-function onDragDown(e) {
-  const h = e.target.closest && e.target.closest('[data-drag]');
-  if (!h || !st.listView) return;
-  e.preventDefault();
-  const li = h.closest('li'), rows = [...document.querySelectorAll('#lib-rank-list .lib-rank-row')];
-  const step = li.getBoundingClientRect().height + 8;
-  drag = { from: Number(h.getAttribute('data-drag')), to: Number(h.getAttribute('data-drag')), y: e.clientY, step, li, rows, id: e.pointerId };
-  try { h.setPointerCapture(e.pointerId); } catch {}
-  li.classList.add('lib-dragging');
+// Edit list: hold a row anywhere and drag it (a mouse drags right away). On a tier list the rows move
+// between the tier headings too. The rows really move in the page, so the end result is read from it.
+const rankColor = i => ['#f2c14e', '#c9ccd6', '#d08a52'][i] || 'var(--muted, #9c9ab8)';
+const ROW_HOLD_MS = 260;
+let rd = null;
+function rdDown(e) {
+  if (rd || !st.listView || (e.button != null && e.button > 0) || !e.target.closest || e.target.closest('.lib-rank-x, .lib-tier-chip')) return;
+  const li = e.target.closest('#lib-rank-list .lib-rank-row');
+  if (!li || li.parentElement.children.length < 2) return;
+  rd = { li, list: li.parentElement, x: e.clientX, y: e.clientY, ly: e.clientY, pid: e.pointerId, mouse: e.pointerType === 'mouse', active: false };
+  if (!rd.mouse) rd.timer = setTimeout(rdStart, ROW_HOLD_MS);
 }
-function onDragMove(e) {
-  if (!drag || e.pointerId !== drag.id) return;
-  const dy = e.clientY - drag.y;
-  drag.li.style.transform = 'translateY(' + dy + 'px)';
-  const to = Math.max(0, Math.min(drag.rows.length - 1, drag.from + Math.round(dy / drag.step)));
-  if (to !== drag.to) { drag.to = to; try { haptic(6); } catch {} }
-  drag.rows.forEach((r, i) => {
-    if (r === drag.li) return;
-    const shift = drag.from < drag.to ? (i > drag.from && i <= drag.to ? -1 : 0) : (i < drag.from && i >= drag.to ? 1 : 0);
-    r.style.transform = shift ? 'translateY(' + (shift * drag.step) + 'px)' : '';
+function rdStart() {
+  if (!rd) return;
+  if (!rd.li.isConnected) { rd = null; return; }
+  const r = rd.li.getBoundingClientRect(), ghost = rd.li.cloneNode(true);
+  ghost.classList.add('lib-row-ghost'); ghost.setAttribute('aria-hidden', 'true');
+  ghost.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
+  root().appendChild(ghost);
+  Object.assign(rd, { active: true, ghost, top: r.top, h: r.height, was: rowOrder(rd.list) });
+  rd.li.classList.add('lib-row-slot');
+  try { haptic(18); } catch {}
+  edgeScroll(rd.list.closest('.lib-list-scroll'), () => (rd && rd.active ? rd.ly : null), rdPlace);
+  rdPlace();
+}
+function rdMove(x, y) {
+  if (!rd) return;
+  rd.ly = y;
+  if (!rd.active) {
+    if (Math.hypot(x - rd.x, y - rd.y) < 8) return;
+    if (!rd.mouse) { clearTimeout(rd.timer); rd = null; return; } // scrolling
+    rdStart(); if (!rd) return;
+  }
+  rdPlace();
+}
+function rdPlace() {
+  const { li, list, ghost } = rd, dy = rd.ly - rd.y;
+  ghost.style.transform = 'translateY(' + dy + 'px) scale(1.02)';
+  const c = rd.top + dy + rd.h / 2 - list.getBoundingClientRect().top;
+  const others = [...list.children].filter(x => x !== li);
+  let ref = others.find(x => x.offsetTop + x.offsetHeight / 2 > c) || null;
+  if (ref && ref === others[0] && ref.classList.contains('lib-tier-head')) ref = others[1] || null; // nothing goes above the first tier
+  if (ref === li.nextElementSibling) return;
+  const before = others.map(x => x.offsetTop);
+  list.insertBefore(li, ref);
+  try { haptic(6); } catch {}
+  list.querySelectorAll('.lib-rank-num').forEach((n, i) => { n.textContent = i + 1; n.style.color = rankColor(i); });
+  const num = ghost.querySelector('.lib-rank-num'), mine = li.querySelector('.lib-rank-num'); if (num) { num.textContent = mine.textContent; num.style.color = mine.style.color; }
+  if (!calm()) others.forEach((x, i) => {
+    const d = before[i] - x.offsetTop; if (!d) return;
+    x.style.transition = 'none'; x.style.transform = 'translateY(' + d + 'px)';
+    requestAnimationFrame(() => requestAnimationFrame(() => { x.style.transition = 'transform 0.16s ease'; x.style.transform = ''; }));
   });
 }
-async function onDragUp(e) {
-  if (!drag || e.pointerId !== drag.id) return;
-  const d = drag; drag = null;
-  if (d.to !== d.from) await moveInList(st.listView, d.from, d.to);
+async function rdEnd() {
+  if (!rd) return;
+  const d = rd; rd = null;
+  clearTimeout(d.timer);
+  if (!d.active) return;
+  sdNoClick = Date.now();
+  d.ghost.remove(); d.li.classList.remove('lib-row-slot');
+  if (rowOrder(d.list) !== d.was) { saveRowOrder(d.list); try { haptic(10); } catch {} }
   render();
 }
-async function onDragKey(e) {
-  const h = e.target.closest && e.target.closest('[data-drag]');
-  if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return false;
+function rowOrder(list) { return [...list.children].map(x => x.dataset.id || '#' + x.dataset.tier).join('|'); }
+// What the list shows now becomes the list. The save itself isn't waited for: it is on this phone already.
+function saveRowOrder(list) {
+  const L = getList(st.listView); if (!L) return;
+  let t = '';
+  const order = [], tiers = Object.assign({}, L.tiers);
+  [...list.children].forEach(x => {
+    if (x.dataset.id == null) { t = x.dataset.tier; return; }
+    order.push(x.dataset.id);
+    if (L.style === 'tier') { if (t) tiers[x.dataset.id] = t; else delete tiers[x.dataset.id]; }
+  });
+  saveList(Object.assign({}, L, { games: order.concat(L.games.filter(id => !order.includes(id))), tiers }));
+  if (!L.style) { st.sorts['list:' + L.id] = 'rank'; saveSorts(); } // so the shelf shows this order too
+}
+// Up and down arrows on a row do the same without dragging
+function onDragKey(e) {
+  const b = e.target.closest && e.target.closest('#lib-rank-list .lib-rank-text');
+  if (!b || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return false;
   e.preventDefault();
-  const from = Number(h.getAttribute('data-drag')), to = from + (e.key === 'ArrowUp' ? -1 : 1);
-  const L = getList(st.listView);
-  if (!L || to < 0 || to >= L.games.length) return true;
-  await moveInList(L.id, from, to);
-  render();
-  const again = document.querySelector('[data-drag="' + to + '"]');
+  const li = b.closest('li'), list = li.parentElement, up = e.key === 'ArrowUp', to = up ? li.previousElementSibling : li.nextElementSibling;
+  if (!to || (up && !to.previousElementSibling && to.classList.contains('lib-tier-head'))) return true;
+  list.insertBefore(up ? li : to, up ? to : li);
+  saveRowOrder(list); render();
+  const again = [...document.querySelectorAll('#lib-rank-list .lib-rank-text')].find(x => x.dataset.id === li.dataset.id);
   if (again) again.focus();
   return true;
+}
+// While something is dragged near the top or bottom of a scroller, keep scrolling it
+function edgeScroll(box, at, moved) {
+  const step = () => {
+    const y = at(); if (y == null || !box || !box.isConnected) return;
+    const r = box.getBoundingClientRect(), d = y < r.top + 56 ? y - r.top - 56 : y > r.bottom - 56 ? y - r.bottom + 56 : 0;
+    if (d) { const was = box.scrollTop; box.scrollTop += Math.max(-9, Math.min(9, d / 5)); if (box.scrollTop !== was) moved(); }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // ── Rendering ──
@@ -462,10 +544,10 @@ function screenKey() {
   return st.crop && photoDraft() ? 'crop' : st.edit ? 'edit:' + (st.edit.id || 'new') : st.add ? 'add:' + st.add.step
     : st.gameId ? 'game:' + st.gameId : st.listView ? 'list' : 'main';
 }
-const SCROLLERS = '.lib-edit, .lib-add, .lib-game-scroll';
+const SCROLLERS = '.lib-edit, .lib-add, .lib-game-scroll, .lib-list-scroll, .lib-board';
 function render() {
   const el = root();
-  if (!el) return;
+  if (!el || (rd && rd.active)) return; // never redraw under a finger that is moving a row
   const key = screenKey(), same = key === shownKey && !!el.firstElementChild;
   const old = same && el.querySelector(SCROLLERS), top = old ? old.scrollTop : 0;
   const sheetOf = () => { const all = el.querySelectorAll('.lib-sheet'); return all[all.length - 1] || null; };
@@ -504,7 +586,7 @@ function draw(el) {
       + '<button class="lib-icon" data-act="search-close" aria-label="Close search">' + ICON.close + '</button>';
   } else {
     const n = L ? list.length : all.length;
-    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : 'My Collection') + '</h1><span>' + (L ? n + (L.kind === 'top10' ? ' of 10' : n === 1 ? ' game' : ' games') : countLabel(n)) + (shelf && canArrange() ? ' · hold to move' : L && L.public ? ' · on profile' : L && L.ranked ? ' · ranked' : '') + '</span></div>';
+    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : 'My Collection') + '</h1><span>' + (L ? n + (L.kind === 'top10' ? ' of 10' : n === 1 ? ' game' : ' games') : countLabel(n)) + (shelf && canArrange() ? ' · hold to move' : L && L.public ? ' · on profile' : L && styleWord(L) ? ' · ' + styleWord(L) : '') + '</span></div>';
     if (!shelf) h += '<button class="lib-icon" data-act="search" aria-label="Search your games">' + ICON.search + '</button>';
     // On a list, + would mean "new game for the collection": the list has its own Add tile instead
     if (L) h += '<button class="lib-text-btn" data-act="list-open">Edit list</button>';
@@ -595,6 +677,7 @@ function layoutPages() {
     return;
   }
   const W = pager.clientWidth, H = pager.clientHeight;
+  if (W && H && boardOn()) { layoutBoard(pager, list, W); return; }
   if (!W || !H) return; // not laid out yet; the resize observer calls again
   // Same page on every device: 3 columns. Find a Game shows 2 rows at the fixed
   // tile shape; the Shelf shows 4. A very short screen drops to fewer rows.
@@ -640,6 +723,24 @@ function layoutPages() {
   fitCoverNames(pager);
   st.page = Math.min(st.page, pages.length - 1);
   pager.scrollLeft = st.page * pager.clientWidth;
+  renderDots();
+}
+// A tier list on the shelf: one row per tier, covers side by side; hold a cover to move it (v596)
+function boardOn() { const L = currentList(); return !!L && L.style === 'tier' && currentSort() === 'rank'; }
+function layoutBoard(pager, list, W) {
+  const L = currentList(), byId = new Map(list.map(g => [g.id, g])), moving = !!(sd && sd.active);
+  const w = Math.floor((W - 40 - 44 - 12 - 18) / 4), size = 'width:' + w + 'px;height:' + Math.round(w * Math.min(1.42, tileShape.h / tileShape.w)) + 'px';
+  const old = pager.querySelector('.lib-board'), y = old ? old.scrollTop : 0;
+  watchPager(pager);
+  pageCount = 1; st.page = 0;
+  pager.innerHTML = '<div class="lib-board">' + tierGroups(list.map(g => g.id), moving ? sd.tiers : L.tiers).filter(([t, ids]) => t || ids.length || moving).map(([t, ids]) =>
+    '<section class="lib-tier" data-tier="' + t + '" aria-label="' + (t ? t + ' tier' : 'Not placed yet') + '"><b class="lib-tier-name' + (t ? ' lib-t lib-t-' + t : '') + '">' + (t || '?') + '</b><div>'
+    + ids.map(id => '<button class="lib-tile" style="' + size + '" data-act="game" data-id="' + esc(id) + '" aria-label="' + esc(byId.get(id).name) + '">' + coverHTML(byId.get(id), { bare: true }) + '</button>').join('')
+    + (!t && !moving ? '<span class="lib-tier-hint">Hold a game, then drag it into a tier</span>' : '') + '</div></section>').join('')
+    + (list.length < games().length && !moving ? '<button class="lib-add-row" data-act="list-add">' + ICON.plus + 'Add games</button>' : '') + '</div>';
+  pager.querySelector('.lib-board').scrollTop = y;
+  pager.scrollLeft = 0;
+  fitCoverNames(pager);
   renderDots();
 }
 function renderDots() {
@@ -1163,7 +1264,7 @@ export async function openLibrary() {
   try { st.view = localStorage.getItem(PREF_KEY) === 'shelf' ? 'shelf' : 'browse'; } catch {}
   st.open = true; st.gameId = null; st.add = null; st.edit = null; st.crop = null; st.filtersOpen = false; st.fpick = null; st.page = 0; st.picked = null;
   if (st.noteSheet) { saveNotes(); st.noteSheet = null; }
-  st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.gameMenu = false; st.tagSheet = null;
+  st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.tierFor = null; st.gameMenu = false; st.tagSheet = null;
   try { st.sorts = JSON.parse(localStorage.getItem(SORT_KEY) || '{}') || {}; } catch { st.sorts = {}; }
   try { st.list = localStorage.getItem(LIST_KEY) || 'all'; } catch { st.list = 'all'; }
   el.classList.add('show');
@@ -1940,23 +2041,39 @@ async function onClick(e) {
     case 'fav-game': { await toggleFavorite(st.gameId); try { haptic(isFavorite(st.gameId) ? 18 : 8); } catch {} break; }
     case 'save-sheet': st.saveSheet = true; break;
     case 'save-close': st.saveSheet = false; break;
-    case 'list-remove': await toggleInList(st.listView, t.getAttribute('data-id')); break;
+    case 'list-remove': {
+      const id = t.getAttribute('data-id'), L = getList(st.listView), g = games().find(x => x.id === id);
+      if (!L || !g) return;
+      if (window.showConfirm && !(await window.showConfirm('Remove ' + g.name + ' from “' + L.name + '”? It stays in your collection.'))) return;
+      if (getList(L.id) && getList(L.id).games.includes(id)) toggleInList(L.id, id);
+      break;
+    }
+    case 'tier-open': st.tierFor = t.getAttribute('data-id'); break;
+    case 'tier-close': st.tierFor = null; break;
+    case 'tier-set': {
+      const L = getList(st.listView), id = st.tierFor; st.tierFor = null;
+      if (!L || !id) break;
+      const tiers = Object.assign({}, L.tiers); if (v) tiers[id] = v; else delete tiers[id];
+      saveList(Object.assign({}, L, { games: L.games.filter(x => x !== id).concat(id), tiers })); // last in its new tier
+      try { haptic(10); } catch {}
+      break;
+    }
     case 'list-public': { const L = getList(st.listView); if (!L) return; const err = await saveList(Object.assign({}, L, { public: !L.public })); if (err && window.showAlert) window.showAlert('Could not update this list on your account. Check your connection.'); try { haptic(10); } catch {} break; }
-    case 'new-list': st.newList = { name: '', ranked: false, forGame: v === 'game' ? st.gameId : null }; st.saveSheet = false; break;
+    case 'new-list': st.newList = { name: '', style: 'order', forGame: v === 'game' ? st.gameId : null }; st.saveSheet = false; break;
     case 'new-close': { const back = st.newList && st.newList.forGame; st.newList = null; if (back) st.saveSheet = true; break; }
-    case 'new-ranked': st.newList.ranked = !st.newList.ranked; { const sw = t.querySelector('.lib-switch'); if (sw) sw.classList.toggle('on', st.newList.ranked); t.setAttribute('aria-checked', String(st.newList.ranked)); } return;
+    case 'new-style': st.newList.style = v; root().querySelectorAll('.lib-style').forEach(x => x.setAttribute('aria-checked', String(x === t))); try { haptic(6); } catch {} return;
     case 'new-save': {
       const n = st.newList, name = String(n.name || '').trim();
       if (!name) { const i = document.getElementById('lib-list-name'); if (i) i.focus(); return; }
-      if (n.renameId) { const L = getList(n.renameId); if (L) await saveList(Object.assign({}, L, { name })); st.newList = null; break; }
-      const L = await createList(name, n.ranked);
+      if (n.renameId) { const L = getList(n.renameId); if (L) saveList(Object.assign({}, L, { name }, L.kind === 'custom' ? { ranked: n.style === 'ranked', style: n.style } : {})); st.newList = null; break; }
+      const L = await createList(name, n.style);
       st.newList = null;
       if (n.forGame) { await toggleInList(L.id, n.forGame); st.saveSheet = true; }
       else { st.view = 'shelf'; st.list = L.id; st.page = 0; saveSorts(); }
       try { haptic(15); } catch {}
       break;
     }
-    case 'list-rename': { const L = getList(st.listView); if (L) st.newList = { name: L.name, renameId: L.id }; break; }
+    case 'list-rename': { const L = getList(st.listView); if (L) st.newList = { name: L.name, renameId: L.id, style: L.style || 'order' }; break; }
     case 'list-delete': {
       const L = getList(st.listView);
       if (!L) return;
@@ -2194,6 +2311,7 @@ function onKey(e) {
     else if (st.filtersOpen) st.filtersOpen = false;
     else if (st.gameMenu) st.gameMenu = false;
     else if (st.newList) st.newList = null;
+    else if (st.tierFor) st.tierFor = null;
     else if (st.sortOpen) st.sortOpen = false;
     else if (st.fpick) st.fpick = null;
     else if (st.saveSheet) st.saveSheet = false;
@@ -2202,7 +2320,7 @@ function onKey(e) {
     else if (st.crop) st.crop = null;
     else if (st.edit && st.edit.sheet) st.edit.sheet = '';
     else if (st.edit) st.edit = null;
-    else if (st.listView) st.listView = null;
+    else if (st.listView && !st.gameId) st.listView = null; // a game opened from Edit list goes back to it
     else if (st.add) st.add = null;
     else if (st.gameId) st.gameId = null;
     else { closeLibrary(); return; }
@@ -2281,7 +2399,7 @@ const HOLD_MS = 380, CHIP_HOLD_MS = 450;
 const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 function canArrange() {
   const L = currentList();
-  return !!(L && L.ranked && st.view === 'shelf' && currentSort() === 'rank' && !st.gameId && !st.listView && !st.add && !st.edit && !st.sortOpen && !st.newList && !st.pickFor);
+  return !!(L && st.view === 'shelf' && currentSort() === 'rank' && !st.gameId && !st.listView && !st.add && !st.edit && !st.sortOpen && !st.newList && !st.pickFor);
 }
 // Holding a list's chip opens the same screen as Edit list
 function openListEditor(id) { st.list = id; st.listView = id; st.page = 0; saveSorts(); render(); }
@@ -2309,9 +2427,14 @@ function sdStart() {
   const t = tileFor(sd.id), pager = document.getElementById('lib-pager');
   if (!t || !pager) { sd = null; return; }
   const r = t.getBoundingClientRect();
+  // Moving redraws the page, which takes this cover out of it. Its touch events still reach the cover itself:
+  // without this the phone would start scrolling the board in the middle of the move.
+  t.addEventListener('touchmove', e => { if (sd && sd.active) { e.preventDefault(); const p = e.touches[0]; if (p) sdMove(p.clientX, p.clientY); } }, { passive: false });
+  t.addEventListener('touchend', () => { if (sd && sd.active) sdEnd(); });
   sd.active = true;
   sd.order = filtered().map(g => g.id);
-  sd.start = sd.order.join('|');
+  sd.tiers = boardOn() ? Object.assign({}, currentList().tiers) : null;
+  const key = d => d.order.join('|') + JSON.stringify(d.tiers); sd.key = key; sd.start = key(sd);
   const ghost = t.cloneNode(true);
   ghost.className = 'lib-tile lib-drag-ghost';
   ghost.removeAttribute('data-id'); ghost.removeAttribute('data-act'); ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
@@ -2322,6 +2445,12 @@ function sdStart() {
   try { haptic(18); } catch {}
   sdDraw();
   sdPlace(sd.lx, sd.ly);
+  if (sd.tiers) sdEdge();
+}
+// The board is drawn again on every move, so the scroller is looked up again each time
+function sdEdge() {
+  const box = { get b() { return document.querySelector('#lib-pager .lib-board'); }, get isConnected() { return !!this.b; }, getBoundingClientRect() { return this.b.getBoundingClientRect(); }, get scrollTop() { return this.b.scrollTop; }, set scrollTop(v) { this.b.scrollTop = v; } };
+  edgeScroll(box, () => (sd && sd.active ? sd.ly : null), () => sdMove(sd.lx, sd.ly));
 }
 function sdPlace(x, y) { if (sd && sd.ghost) sd.ghost.style.transform = 'translate(' + (x - sd.x) + 'px,' + (y - sd.y) + 'px) scale(1.08)'; }
 function sdMove(x, y) {
@@ -2331,6 +2460,18 @@ function sdMove(x, y) {
   sdPlace(x, y);
   const pager = document.getElementById('lib-pager');
   if (!pager) return;
+  if (sd.tiers) { // tier board: into the row under the finger, before or after the cover there
+    const at = document.elementFromPoint(x, y), tr = at && at.closest && at.closest('.lib-tier'); if (!tr) return;
+    const tile = at.closest('.lib-tile[data-id]'), t = tr.dataset.tier, now = sd.tiers[sd.id] || '';
+    if (tile && tile.dataset.id === sd.id) return;
+    if (!tile && t === now) return;
+    const next = sd.order.filter(id => id !== sd.id);
+    if (tile) { const r = tile.getBoundingClientRect(); next.splice(next.indexOf(tile.dataset.id) + (x > r.left + r.width / 2 ? 1 : 0), 0, sd.id); } else next.push(sd.id);
+    if (t === now && next.join() === sd.order.join()) return;
+    sd.order = next; if (t) sd.tiers[sd.id] = t; else delete sd.tiers[sd.id];
+    try { haptic(6); } catch {}
+    sdDraw(); return;
+  }
   // Turn the page when held near an edge
   const pr = pager.getBoundingClientRect();
   const edge = x < pr.left + 30 && st.page > 0 ? -1 : x > pr.right - 30 && st.page < pageCount - 1 ? 1 : 0;
@@ -2378,11 +2519,11 @@ async function sdEnd() {
     d.ghost.style.transition = 'transform 0.18s ease';
     d.ghost.style.transform = 'translate(' + (r.left - d.left) + 'px,' + (r.top - d.top) + 'px) scale(1)';
   }
-  const L = currentList(), changed = d.order.join('|') !== d.start;
+  const L = currentList(), changed = d.key(d) !== d.start;
   const finish = () => { if (d.ghost) d.ghost.remove(); if (st.open && !st.gameId && !st.listView) render(); };
   if (L && changed) {
     const rest = L.games.filter(id => !d.order.includes(id)); // games no longer in the collection stay at the end
-    try { await saveList(Object.assign({}, L, { games: d.order.concat(rest) })); try { haptic(10); } catch {} } catch {}
+    try { await saveList(Object.assign({}, L, { games: d.order.concat(rest), tiers: d.tiers || L.tiers })); try { haptic(10); } catch {} } catch {}
   }
   setTimeout(finish, d.ghost && slot && !calm() ? 190 : 0);
 }
@@ -2398,19 +2539,19 @@ function setup() {
   el.addEventListener('pointerup', onRatingUp);
   el.addEventListener('pointercancel', onRatingUp);
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'tag-new') { e.preventDefault(); tagAdd(e.target.value); } });
-  el.addEventListener('keydown', async e => { if (onRatingKey(e)) { e.stopPropagation(); return; } if (await onDragKey(e)) e.stopPropagation(); });
-  el.addEventListener('pointerdown', onDragDown);
-  el.addEventListener('pointermove', onDragMove);
-  el.addEventListener('pointerup', onDragUp);
-  el.addEventListener('pointercancel', onDragUp);
+  el.addEventListener('keydown', async e => { if (onRatingKey(e)) { e.stopPropagation(); return; } if (onDragKey(e)) e.stopPropagation(); });
+  el.addEventListener('pointerdown', rdDown);
+  window.addEventListener('pointermove', e => { if (rd && e.pointerId === rd.pid) rdMove(e.clientX, e.clientY); });
+  window.addEventListener('pointerup', e => { if (rd && e.pointerId === rd.pid) rdEnd(); });
+  window.addEventListener('pointercancel', e => { if (rd && e.pointerId === rd.pid) rdEnd(); });
   el.addEventListener('pointerdown', sdDown);
   el.addEventListener('pointermove', e => { if (sd && e.pointerId === sd.pid) sdMove(e.clientX, e.clientY); });
   el.addEventListener('pointerup', e => { if (sd && e.pointerId === sd.pid) sdEnd(); });
   el.addEventListener('pointercancel', e => { if (sd && e.pointerId === sd.pid) sdEnd(); });
-  el.addEventListener('touchmove', e => { if (sd && sd.active) { e.preventDefault(); const t = e.touches[0]; if (t) sdMove(t.clientX, t.clientY); } }, { passive: false });
-  el.addEventListener('touchend', () => { if (sd) sdEnd(); });
+  el.addEventListener('touchmove', e => { if (rd && rd.active) { e.preventDefault(); const t = e.touches[0]; if (t) rdMove(t.clientX, t.clientY); } if (sd && sd.active) { e.preventDefault(); const t = e.touches[0]; if (t) sdMove(t.clientX, t.clientY); } }, { passive: false });
+  el.addEventListener('touchend', () => { if (sd) sdEnd(); if (rd) rdEnd(); });
   el.addEventListener('contextmenu', e => {
-    if (sd) { e.preventDefault(); return; }
+    if (sd || rd) { e.preventDefault(); return; }
     // Right-click (or a long press the browser reports this way) on a list chip opens Edit list
     const c = e.target.closest && e.target.closest('.lib-listchip[data-act="list"]');
     if (c && c.dataset.v !== 'all' && getList(c.dataset.v)) { e.preventDefault(); openListEditor(c.dataset.v); }

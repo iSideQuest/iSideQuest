@@ -1,6 +1,7 @@
 // lists-store.js — Favorites, Top 10 and custom game lists.
 //
-// A list is { id, name, kind: 'fav'|'top10'|'custom', ranked, public, games: [gameId…], createdAt }.
+// A list is { id, name, kind: 'fav'|'top10'|'custom', ranked, style, tiers, public, games: [gameId…], createdAt }.
+// style (v596): 'ranked' (numbers), 'tier' (S to F, tiers = { gameId: 'S' }), 'order' (your order, no numbers), '' (made before v596).
 // Every list starts private. Where it is saved decides who can read it:
 //   private → privatePhotos/<uid>/_lists/<id>  (only you; that path's rule is owner-only)
 //   public  → users/<uid>/lists/<id>           (you and your friends)
@@ -9,6 +10,7 @@
 import { getStoreServices } from './collection-store.js?v=353';
 
 export const TOP10_MAX = 10;
+export const TIERS = ['S', 'A', 'B', 'C', 'D', 'F'];
 export const listsState = { lists: [], loaded: false };
 
 const DEFAULTS = () => [
@@ -21,6 +23,13 @@ function user() { const u = svc().getCurrentUser(); return u && u.uid ? u : null
 function uid() { const u = user(); return u ? u.uid : 'guest'; }
 function localKey() { return 'sk_lists_' + uid(); }
 function clean(l) {
+  const c = cleanBase(l), tiers = {};
+  c.style = c.ranked ? 'ranked' : l.style === 'tier' || l.style === 'order' ? l.style : '';
+  if (l.tiers && typeof l.tiers === 'object') c.games.forEach(id => { if (TIERS.includes(l.tiers[id])) tiers[id] = l.tiers[id]; });
+  c.tiers = tiers;
+  return c;
+}
+function cleanBase(l) {
   return {
     id: String(l.id), name: String(l.name || 'List').slice(0, 40),
     kind: l.kind === 'fav' || l.kind === 'top10' ? l.kind : 'custom',
@@ -67,7 +76,7 @@ async function saveRemote(list) {
   const u = user(), db = svc().getDb && svc().getDb();
   if (!u || !db) return null;
   const pubPath = 'users/' + u.uid + '/lists/' + list.id, privPath = 'privatePhotos/' + u.uid + '/_lists/' + list.id;
-  const rec = { name: list.name, kind: list.kind, ranked: list.ranked, games: list.games, createdAt: list.createdAt };
+  const rec = { name: list.name, kind: list.kind, ranked: list.ranked, games: list.games, createdAt: list.createdAt, style: list.style || null, tiers: list.tiers || null };
   try {
     const updates = {};
     updates[list.public ? pubPath : privPath] = rec;
@@ -111,8 +120,14 @@ export async function moveInList(listId, from, to) {
   await saveList(Object.assign({}, l, { games }));
 }
 
-export async function createList(name, ranked) {
-  const list = { id: 'l_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: String(name || '').trim() || 'New list', kind: 'custom', ranked: !!ranked, public: false, games: [], createdAt: Date.now() };
+// A tier list's games in groups: [['S', [id…]], … , ['', [ids not placed yet]]], each in list order
+export function tierGroups(ids, tiers) {
+  return TIERS.concat('').map(t => [t, ids.filter(id => ((tiers || {})[id] || '') === t)]);
+}
+
+export async function createList(name, style) {
+  if (typeof style !== 'string') style = style ? 'ranked' : 'order';
+  const list = { id: 'l_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: String(name || '').trim() || 'New list', kind: 'custom', ranked: style === 'ranked', style, public: false, games: [], createdAt: Date.now() };
   await saveList(list);
   return getList(list.id);
 }
