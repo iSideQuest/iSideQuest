@@ -473,12 +473,7 @@ export function updateAccountButtonUI() {
   if (currentUser) {
     const name = getSavedName();
     const initial = (currentUser.email || '?').charAt(0).toUpperCase();
-    // The name has its own element so it can wear the theme's color (css/home.css)
-    const hey = document.createElement('span'), who = document.createElement('span');
-    who.className = 'home-hey-name';
-    who.textContent = name || initial;
-    hey.append(t('hey') + ' ', who, '!');
-    btn.replaceChildren(hey);
+    btn.textContent = t('hey') + ' ' + (name || initial) + '!';
     btn.onclick = () => openProfileScreen();
   } else {
     btn.textContent = t('login');

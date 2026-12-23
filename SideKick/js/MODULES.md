@@ -230,9 +230,6 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Themes (`#themes-overlay`): `.set-screen` like Settings. The sample on top is styled by the live theme, and `markTheme` (theme.js) names it. A color's tile is drawn from `--sw` (color-themes.css); a Legendary tile shows `img/themes/<id>-home.webp`.
 - Tools (`#tools-overlay`): one markup, two looks. `openToolsOverlay(true)` (Profile) adds `.tools-full`: full screen, z-index 9400, and it stays open under a tool's pop-up. Without it (Host Menu, in a game) it is the pop-up, as before.
 
-## v600: the name on Home's profile button
-- `updateAccountButtonUI` (avatars-profile.js) puts the name in `.home-hey-name`; its color per theme is in css/home.css. It uses `--accent-light`, the shade of each theme that is readable as text, in Dark and Light.
-
 ## v601: Edit Profile as a full screen
 - `#edit-profile-overlay` > `.set-screen.skc-card.ep-screen`: header, `.set-body.ep-body` (scrolls), `.ep-foot` (Save, never scrolls away). css/sheets.css. While the phone's keyboard is up (`.kb-fit`, keyboard-space.js) the picture shrinks beside the name.
 - `closeEditProfileOverlay` asks before dropping unsaved changes. `saveEditProfile` closes it without asking.
