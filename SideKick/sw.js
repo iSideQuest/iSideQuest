@@ -1,13 +1,29 @@
 ﻿// SideKick Service Worker
 
 // âš ï¸ Bump this on every release so the new version takes effect for all users.
-const CACHE_NAME = 'sidekick-v604';
+const CACHE_NAME = 'sidekick-v605';
 
 // Files to cache on install â€” the core app shell (relative paths)
 const PRECACHE = [
   './',
   './index.html',
-  './css/styles.css?v=374',
+  './css/styles.css?v=375',
+  './css/fonts.css',
+  './fonts/caveat-latin-wght-normal.woff2',
+  './fonts/cinzel-latin-wght-normal.woff2',
+  './fonts/cormorant-garamond-latin-600-italic.woff2',
+  './fonts/cousine-latin-400-normal.woff2',
+  './fonts/cousine-latin-700-normal.woff2',
+  './fonts/fraunces-latin-opsz-normal.woff2',
+  './fonts/gelasio-latin-400-normal.woff2',
+  './fonts/gelasio-latin-700-normal.woff2',
+  './fonts/inter-latin-ext-wght-normal.woff2',
+  './fonts/inter-latin-wght-normal.woff2',
+  './fonts/nunito-latin-wght-normal.woff2',
+  './fonts/press-start-2p-latin-400-normal.woff2',
+  './fonts/sk-emoji-v1.woff2',
+  './fonts/sk-symbols-v1.woff2',
+  './fonts/vt323-latin-400-normal.woff2',
   './js/sound.js?v=346',
   './js/i18n-data.js?v=349',
   './js/feature-data.js?v=352',
@@ -199,6 +215,21 @@ self.addEventListener('fetch', event => {
 
   // Only handle GET requests
   if (event.request.method !== 'GET') return;
+
+  // SideKick's own fonts and emoji: saved copy first, so icons show at once and offline.
+  // (A changed font gets a new file name.)
+  if (url.startsWith(new URL('./fonts/', self.location).href)) {
+    event.respondWith(
+      caches.match(event.request).then(cached => cached || fetch(event.request).then(res => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
+        return res;
+      }))
+    );
+    return;
+  }
 
   // For page navigations, bypass the HTTP cache (GitHub Pages sends
   // Cache-Control: max-age=600) so we always get the latest HTML.

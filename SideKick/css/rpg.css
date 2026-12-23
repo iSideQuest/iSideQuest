@@ -37,7 +37,7 @@
 .rp-soft { font-size: 12.5px; color: var(--rp-soft); line-height: 1.4; }
 .rp-soft.center, .center { text-align: center; }
 .rp-text { font-size: 14.5px; line-height: 1.5; color: #e6dcc8; white-space: pre-line; }
-.rp-text.letter { font-family: Georgia, serif; font-size: 16px; line-height: 1.6; padding: 14px; border-radius: 12px; background: #2b2418; border: 1px solid var(--rp-line); }
+.rp-text.letter { font-family: 'SK Serif', serif; font-size: 16px; line-height: 1.6; padding: 14px; border-radius: 12px; background: #2b2418; border: 1px solid var(--rp-line); }
 .rp-goldt { color: var(--rp-gold); font-weight: 700; }
 .rp-green { color: #46d483; font-weight: 700; }
 .rp-err { color: #ff8f8f; font-size: 13px; font-weight: 600; }

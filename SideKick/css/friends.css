@@ -67,7 +67,7 @@
 /* Your code card */
 .fr-code-card { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 20px; border: 1px dashed rgba(var(--ink, 255,255,255),0.2); background: transparent; color: inherit; cursor: pointer; text-align: left; }
 .fr-code-qr { width: 44px; height: 44px; border-radius: 12px; background: rgba(var(--ink, 255,255,255),0.08); color: var(--accent-light, #b9a3ee); display: flex; align-items: center; justify-content: center; flex: none; }
-.fr-code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 800; letter-spacing: 0.14em; color: var(--text, #f0eeff) !important; font-size: 17px !important; }
+.fr-code { font-family: 'SK Mono', monospace; font-weight: 800; letter-spacing: 0.14em; color: var(--text, #f0eeff) !important; font-size: 17px !important; }
 .fr-code-big { font-size: 28px !important; text-align: center; color: var(--accent-light, #b9a3ee) !important; }
 
 /* Empty state */

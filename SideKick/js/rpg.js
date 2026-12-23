@@ -82,13 +82,6 @@ function root() {
   box.addEventListener('change', onChange);
   return box;
 }
-function loadFont() {
-  if (document.getElementById('rpg-font')) return;
-  const l = document.createElement('link');
-  l.id = 'rpg-font'; l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap';
-  document.head.appendChild(l);
-}
 
 // ── Pieces ───────────────────────────────────────────
 function head(title, sub, right, close) {
@@ -704,7 +697,6 @@ function back() {
 }
 window.openRoleplaying = function(opts) {
   listen();
-  loadFont();
   st.open = true;
   st.stack = [{ v: 'home' }];
   st.sheet = null;

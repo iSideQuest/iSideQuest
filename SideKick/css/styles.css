@@ -433,7 +433,7 @@
     color: var(--accent-light);
     text-align: center;
     padding: 0.6rem 0;
-    font-family: 'Courier New', monospace;
+    font-family: 'SK Mono', monospace;
   }
 
   .room-code-label { font-size: 0.75rem; color: var(--muted); text-align: center; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.25rem; }
@@ -912,7 +912,7 @@
     padding: 0.1875rem 0.75rem;
     font-size: 0.78rem;
     color: rgba(255,255,255,0.8);
-    font-family: 'Courier New', monospace;
+    font-family: 'SK Mono', monospace;
     font-weight: 700;
     letter-spacing: 0.05em;
     white-space: nowrap;
@@ -1285,7 +1285,7 @@
   .saved-screen-title { font-size: 1.6rem; font-weight: 900; color: var(--accent-light); }
   .saved-screen-sub { font-size: 0.9rem; color: var(--muted); max-width: 20rem; }
   .saved-screen-code {
-    font-family: 'Courier New', monospace;
+    font-family: 'SK Mono', monospace;
     font-size: 2rem; font-weight: 800; letter-spacing: 0.15em;
     background: #1e1e2e; border: 1px solid var(--border); border-radius: 0.75rem;
     padding: 0.75rem 1.5rem; margin: 0.5rem 0; color: var(--text);
@@ -1887,7 +1887,7 @@
   body.light-mode:not(.in-game) .rng-result { background: #f0f0fb; }
   .rng-result-value {
     font-size: 2.2rem; font-weight: 800; color: var(--accent-light);
-    font-family: 'Courier New', monospace;
+    font-family: 'SK Mono', monospace;
   }
   .rng-result-sub {
     font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem;
@@ -1927,7 +1927,7 @@
   .timer-pane { display: none; flex-direction: column; gap: 0.5rem; }
   .timer-pane.active { display: flex; }
   .timer-display {
-    font-family: 'Courier New', monospace;
+    font-family: 'SK Mono', monospace;
     font-size: 2.2rem; font-weight: 800; color: var(--accent-light);
     text-align: center; background: #1e1e2e; border: 1px solid var(--border);
     border-radius: 0.75rem; padding: 1rem 0.5rem; letter-spacing: 0.02em;
@@ -2820,7 +2820,7 @@
     border: 1px solid var(--border);
     border-radius: 0.5rem;
     padding: 1rem;
-    font-family: 'Courier New', monospace;
+    font-family: 'SK Mono', monospace;
     font-size: 0.78rem;
     color: #a0e0c0;
     white-space: pre-wrap;

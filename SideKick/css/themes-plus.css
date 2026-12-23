@@ -8,7 +8,7 @@
    - In-game screens keep the palette only (no particles, no fancy frames).
    - Everything animated stops under prefers-reduced-motion. */
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Cormorant+Garamond:ital,wght@1,600&family=Press+Start+2P&family=VT323&family=Fraunces:opsz,wght@9..144,800&family=Nunito:wght@700;800;900&family=Caveat:wght@700&display=swap');
+/* The theme fonts are SideKick's own files: css/fonts.css */
 
 /* ── Shared plumbing ─────────────────────────────────────────────────── */
 #tp-ambient, #tp-scan { position: fixed; inset: 0; pointer-events: none; display: none; overflow: hidden; }

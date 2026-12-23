@@ -23,11 +23,13 @@
 <meta name="twitter:title" content="SideKick — Board Game Turn Tracker">
 <meta name="twitter:description" content="Pass the turn. Keep the vibe. A real-time turn tracker for tabletop game nights.">
 <meta name="twitter:image" content="icon-512.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<!-- SideKick's own fonts, symbols and emoji, the same on every device (css/fonts.css) -->
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sk-symbols-v1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sk-emoji-v1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 
-<link rel="stylesheet" href="css/styles.css?v=374">
+<link rel="stylesheet" href="css/styles.css?v=375">
 <link rel="stylesheet" href="css/library.css">
 <link rel="stylesheet" href="css/play-log.css">
 <link rel="stylesheet" href="css/game-pick.css">
@@ -412,7 +414,7 @@
             <div style="flex:1;display:flex;align-items:center;justify-content:center;">
               <span style="font-size:1.05rem;font-weight:700;color:#fff;" data-i18n="typeCode">Type Code</span>
             </div>
-            <input id="join-code" placeholder="----" maxlength="4" inputmode="numeric" oninput="updateJoinCollapseSummary()" style="width:100%;background:transparent;border:none;color:var(--text);font-family:monospace;font-size:1.3rem;letter-spacing:0.4em;text-align:center;text-transform:uppercase;outline:none;padding:0;">
+            <input id="join-code" placeholder="----" maxlength="4" inputmode="numeric" oninput="updateJoinCollapseSummary()" style="width:100%;background:transparent;border:none;color:var(--text);font-family:'SK Mono',monospace;font-size:1.3rem;letter-spacing:0.4em;text-align:center;text-transform:uppercase;outline:none;padding:0;">
           </div>
         </div>
         <button class="btn-primary" id="join-final-btn" onclick="joinRoom()" style="width:100%;" data-i18n="joinRoom">Join Room</button>
@@ -1673,7 +1675,7 @@
       </button>
     </div>
     <div id="add-friend-code-section" style="display:none;">
-      <input id="friends-add-input" placeholder="Enter code..." style="width:100%;padding:0.6rem;border-radius:0.5rem;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:monospace;font-size:1.1rem;letter-spacing:0.2em;text-align:center;text-transform:uppercase;outline:none;margin-bottom:0.5rem;" maxlength="9">
+      <input id="friends-add-input" placeholder="Enter code..." style="width:100%;padding:0.6rem;border-radius:0.5rem;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:'SK Mono',monospace;font-size:1.1rem;letter-spacing:0.2em;text-align:center;text-transform:uppercase;outline:none;margin-bottom:0.5rem;" maxlength="9">
       <div id="add-friend-status" style="font-size:0.8rem;text-align:center;min-height:1rem;margin-bottom:0.4rem;"></div>
       <div style="display:flex;gap:0.5rem;">
         <button class="btn-secondary btn-sm" style="flex:1;" onclick="hideFriendCodeInput()">Back</button>
@@ -1995,7 +1997,7 @@ if ('serviceWorker' in navigator) {
     <!-- Room Code -->
     <div style="text-align:center; margin-bottom:1.1rem;">
       <div style="font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.25rem;">Room Code</div>
-      <span id="settings-overlay-room-code" style="font-family:'Courier New',monospace;font-size:1.6rem;font-weight:800;color:var(--accent-light);letter-spacing:0.2em;">----</span>
+      <span id="settings-overlay-room-code" style="font-family:'SK Mono',monospace;font-size:1.6rem;font-weight:800;color:var(--accent-light);letter-spacing:0.2em;">----</span>
     </div>
 
   </div>
@@ -2541,7 +2543,7 @@ if ('serviceWorker' in navigator) {
       </div>
       <!-- Slide 4 -->
       <div class="tutorial-slide">
-        <div class="tutorial-icon">⏭️</div>
+        <div class="tutorial-icon">⏭</div>
         <div class="tutorial-title">Take Turns</div>
         <div class="tutorial-desc">The host taps <strong>Start Game</strong>. Each player sees their own screen with a big <strong>Pass Turn</strong> button. Tap it when you're done — the next player's screen lights up. The active player's name glows so everyone knows whose turn it is.</div>
       </div>

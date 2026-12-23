@@ -762,7 +762,7 @@ export function showRoundVPEntryOverlay(room) {
     const allReady = localPlayers.length > 0 && localPlayers.every(p => vpRoundReady[p.id]);
     beginBtn.classList.toggle('show', allReady);
     const isFinalRound = currentRound >= roundsTotal;
-    beginBtn.textContent = isFinalRound ? '🏆 Final Results' : '➡️ Next Round';
+    beginBtn.textContent = isFinalRound ? '🏆 Final Results' : '➡ Next Round';
     beginBtn.onclick = isFinalRound ? () => nextRoundAfterVP(true) : () => nextRoundAfterVP(false);
   } else if (beginBtn && !isHost) {
     beginBtn.classList.remove('show');
