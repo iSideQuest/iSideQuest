@@ -309,7 +309,12 @@ window.confirmEditProfileColor = function() {
   haptic(5);
 };
 
-window.closeEditProfileOverlay = function() {
+// The back arrow (and the phone's Back): ask before throwing away what was changed (v601)
+window.closeEditProfileOverlay = async function() {
+  const changed = document.getElementById('edit-profile-name-input').value.trim() !== (getSavedName() || '').trim()
+    || (editProfileAvatarSelection || '') !== (getSavedAvatar() || '') || (editProfileColorSelection || '') !== (getSavedColor() || '')
+    || (editProfileTitleSelection || '') !== (getSavedTitle() || '');
+  if (changed && !(await window.showConfirm('Your changes will be lost.', { title: 'Leave without saving?', ok: 'Leave', cancel: 'Keep editing', danger: true }))) return;
   document.getElementById('edit-profile-overlay').classList.remove('show');
 };
 window.saveEditProfile = function() {

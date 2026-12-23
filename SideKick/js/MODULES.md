@@ -232,3 +232,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 
 ## v600: the name on Home's profile button
 - `updateAccountButtonUI` (avatars-profile.js) puts the name in `.home-hey-name`; its color per theme is in css/home.css. It uses `--accent-light`, the shade of each theme that is readable as text, in Dark and Light.
+
+## v601: Edit Profile as a full screen
+- `#edit-profile-overlay` > `.set-screen.skc-card.ep-screen`: header, `.set-body.ep-body` (scrolls), `.ep-foot` (Save, never scrolls away). css/sheets.css. While the phone's keyboard is up (`.kb-fit`, keyboard-space.js) the picture shrinks beside the name.
+- `closeEditProfileOverlay` asks before dropping unsaved changes. `saveEditProfile` closes it without asking.
+- Any `.skc-card` pop-up with a field: its `.skc-primary` button sticks to the bottom while the keyboard is up.

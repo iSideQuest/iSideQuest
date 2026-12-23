@@ -2245,10 +2245,13 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 <div class="avatar-overlay" id="edit-profile-overlay">
-  <!-- v594: the Create Player card (css/sheets.css) with a live preview; filled in by avatars-profile.js -->
-  <div class="sk-has-x skc-card" role="dialog" aria-label="Edit Profile">
-    <button type="button" class="sk-x" onclick="closeEditProfileOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="skc-head"><h2 data-i18n="editProfile">Edit Profile</h2></div>
+  <!-- v601: a full screen; Save stays at the bottom, above the keyboard (css/sheets.css). Live preview filled in by avatars-profile.js -->
+  <div class="set-screen skc-card ep-screen" role="dialog" aria-label="Edit Profile">
+    <header class="set-head">
+      <button type="button" class="sk-back" onclick="closeEditProfileOverlay()" aria-label="Back"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <h2 data-i18n="editProfile">Edit Profile</h2>
+    </header>
+    <div class="set-body ep-body">
     <div class="skc-preview ep-preview" aria-hidden="true">
       <span class="skc-face" id="edit-profile-face"></span>
       <strong id="edit-profile-name-preview"></strong>
@@ -2270,7 +2273,8 @@ if ('serviceWorker' in navigator) {
       <span class="skc-pick-text"><strong>Title</strong><span id="edit-profile-title-label">No Title</span></span>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
     </button>
-    <button type="button" class="skc-primary" onclick="saveEditProfile()">Save</button>
+    </div>
+    <div class="ep-foot"><button type="button" class="skc-primary" onclick="saveEditProfile()">Save</button></div>
   </div>
 </div>
 <div class="avatar-overlay" id="title-picker-overlay">
