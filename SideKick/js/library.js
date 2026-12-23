@@ -563,12 +563,34 @@ const TONIGHT = [
 ];
 // Short screens get the one-row Tonight filters (see render).
 function shortScreen() { return (window.innerHeight || 800) < 700; }
-let wasShort = null;
+let wasShort = null; // what the filters on screen were drawn for
+function tonightHTML() {
+  wasShort = shortScreen();
+  if (wasShort) {
+    // Short phones: one row of buttons; each opens its choices in a sheet,
+    // which leaves room for 2 rows of full-size tiles.
+    return '<div class="lib-tonight-row" role="group" aria-label="Tonight filters">' + TONIGHT.map(([key, label, opts]) => {
+      const cur = opts.find(o => o[0] === st[key]);
+      const on = key === 'type' ? st.type !== 'all' : !!st[key];
+      return '<button class="lib-drop' + (on ? ' on' : '') + '" data-act="fpick" data-v="' + key + '" aria-haspopup="dialog"><span>' + (key === 'time' && !cur ? 'Time' : label) + '</span>' + (cur ? cur[1] : 'Any') + ICON.down + '</button>';
+    }).join('') + '</div>';
+  }
+  return '<section class="lib-tonight" aria-label="Tonight filters">'
+      + TONIGHT.map(([key, label, opts]) => '<div class="lib-row lib-row-' + key + '"><span>' + label + '</span><div>' + pills(opts, st[key], key) + '</div></div>').join('')
+      + '</section>';
+}
 window.addEventListener('resize', () => {
   const now = shortScreen();
-  if (wasShort === null) { wasShort = now; return; }
-  if (now !== wasShort) { wasShort = now; if (st.open && !st.gameId && !st.add && !st.edit && st.view !== 'shelf') render(); }
+  if (wasShort !== null && now !== wasShort) { if (st.open && !st.gameId && !st.add && !st.edit && st.view !== 'shelf') swapTonight(); }
 });
+// The phone's keyboard coming and going is a resize too, so only the filters change here (v598). Drawing the whole
+// page put the cursor back in the search box, which opened the keyboard again, for ever.
+function swapTonight() {
+  const old = root().querySelector('.lib-tonight, .lib-tonight-row');
+  if (!old) return;
+  old.outerHTML = tonightHTML();
+  layoutPages();
+}
 function pills(list, current, act) {
   return list.map(([v, l]) => '<button class="lib-pill' + (current === v ? ' on' : '') + '" aria-pressed="' + (current === v) + '" data-act="' + act + '" data-v="' + v + '">' + l + '</button>').join('');
 }
@@ -636,19 +658,7 @@ function draw(el) {
     + '<button data-act="view" data-v="browse" aria-pressed="' + !shelf + '" class="' + (shelf ? '' : 'on') + '">' + ICON.filters + '<span>Find a Game</span></button>'
     + '<button data-act="view" data-v="shelf" aria-pressed="' + shelf + '" class="' + (shelf ? 'on' : '') + '">' + ICON.grid + '<span>Display Shelf</span></button></div>';
   if (!shelf) {
-    if (shortScreen()) {
-      // Short phones: one row of buttons; each opens its choices in a sheet,
-      // which leaves room for 2 rows of full-size tiles.
-      h += '<div class="lib-tonight-row" role="group" aria-label="Tonight filters">' + TONIGHT.map(([key, label, opts]) => {
-        const cur = opts.find(o => o[0] === st[key]);
-        const on = key === 'type' ? st.type !== 'all' : !!st[key];
-        return '<button class="lib-drop' + (on ? ' on' : '') + '" data-act="fpick" data-v="' + key + '" aria-haspopup="dialog"><span>' + (key === 'time' && !cur ? 'Time' : label) + '</span>' + (cur ? cur[1] : 'Any') + ICON.down + '</button>';
-      }).join('') + '</div>';
-    } else {
-      h += '<section class="lib-tonight" aria-label="Tonight filters">'
-        + TONIGHT.map(([key, label, opts]) => '<div class="lib-row lib-row-' + key + '"><span>' + label + '</span><div>' + pills(opts, st[key], key) + '</div></div>').join('')
-        + '</section>';
-    }
+    h += tonightHTML();
     const more = moreFilterCount();
     h += '<div class="lib-fit"><span>' + (list.length === all.length ? (all.length ? 'All ' + all.length + ' games' : '') : list.length + ' of ' + all.length + ' fit tonight') + '</span>'
       + (st.players || st.time || st.type !== 'all' || st.search || more ? '<button data-act="clear">Clear</button>' : '')
@@ -673,7 +683,9 @@ function draw(el) {
   const chipOn = el.querySelector('.lib-listchip.on');
   if (chipOn && chipOn.scrollIntoView) chipOn.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   const input = document.getElementById('lib-search-input');
-  if (input && st.searching) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  // Only when the search was just opened: any other redraw must leave a keyboard you put away where it is
+  if (input && st.searchFocus) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  st.searchFocus = false;
 }
 
 // Find a Game tile for a tile this wide: the picture (photo crop shape) + black info band.
@@ -2141,7 +2153,7 @@ async function onClick(e) {
   switch (act) {
     case 'close': closeLibrary(); return;
     case 'view': st.view = v; st.page = 0; st.searching = false; try { localStorage.setItem(PREF_KEY, v); } catch {} break;
-    case 'search': st.searching = true; break;
+    case 'search': st.searching = true; st.searchFocus = true; break;
     case 'search-close': st.searching = false; st.search = ''; resetPages(); break;
     case 'players': st.players = st.players === num ? 0 : num; st.fpick = null; resetPages(); break;
     case 'time': st.time = st.time === num ? 0 : num; st.fpick = null; resetPages(); break;

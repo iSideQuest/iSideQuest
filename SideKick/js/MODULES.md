@@ -221,3 +221,6 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - game-pick.js: `bagEntry()` answers "What did you bring?" from `l_bag` (host at the start of a vote, guests once per vote while they haven't answered). Lent games (`l_loan`) are left out of "all".
 - `group-tiers.js`: `groupTiers/<id>` and `userGroupTiers/<uid>/<id>`, new in database.rules.json. In library.js a group list has the id `gt:<id>`; always use `findList` / `keepList` / `itemsOf`, not `getList` / `saveList` / `games()`, for a list that may be one.
 - `list-picture.js` draws a list on a canvas for the Share sheet. Nothing is uploaded.
+
+## v598: search keyboard loop in Find a Game
+- The keyboard opening or closing crosses the short-screen limit (700 px). That now swaps only the filters (`swapTonight`), never `render()`. The search box takes focus only when its button is tapped (`st.searchFocus`), not on every redraw: focus() on Android reopens a keyboard the person just closed.
