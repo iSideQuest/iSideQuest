@@ -42,8 +42,8 @@ export const presetArt = (p, w) => '<span class="ps-art" style="--w:' + w + 'px"
 export const gamePresets = () => (signedIn() && window.getVoicePresets ? window.getVoicePresets().filter(p => p && p.id && p.name) : []);
 export const presetById = id => gamePresets().find(p => p.id === id) || null;
 
-const shownFeatures = () => FEATURE_DEFS_GRID.filter(f => !HIDDEN_FEATURES.includes(f.key) && (!f.creatorOnly || isCreator));
-function counterText(c) {
+export const shownFeatures = () => FEATURE_DEFS_GRID.filter(f => !HIDDEN_FEATURES.includes(f.key) && (!f.creatorOnly || isCreator));
+export function counterText(c) {
   const list = c && c.list ? Object.entries(c.list) : [];
   if (!list.length) return '';
   if (list.length > 1) return list.length + ' counters';
@@ -51,7 +51,7 @@ function counterText(c) {
   return (k === 'own' ? v.name : { health: 'Health', points: 'Points', coins: 'Coins' }[k]) + ' ' + v.start;
 }
 const featureChips = p => shownFeatures().filter(f => p.features && p.features[f.key]).map(f => (f.key === 'counters' ? '<span class="on">' + esc(counterText(p.features.counters) || 'Counters') + '</span>' : '<span>' + esc(f.name) + '</span>')).join('');
-const turnText = p => ({ cw: 'Turns go left', ccw: 'Turns go right', both: 'Turns go both ways' }[p.turn && p.turn.passDirection] || 'No turn direction');
+export const turnText = p => ({ cw: 'Turns go left', ccw: 'Turns go right', both: 'Turns go both ways' }[p.turn && p.turn.passDirection] || 'No turn direction');
 
 // ═══════════════════════════════════════════
 //  1. THE SCREEN
@@ -227,6 +227,12 @@ function openGame(id, from, done) {
 
 // From a game page in My Collection (library.js, through tours.js)
 window.skEditPreset = (id, game) => openGame(id, game);
+// From Host Room's Groups tab: a new group on its own, back to Host Room after
+window.skEditGroup = id => {
+  if (!id && limitMet('group', groups().length)) return;
+  const v = { v: 'group', d: groupDraft(id) };
+  if (st.open) push(v); else { v.was = JSON.stringify(v.d); show([v]); }
+};
 
 async function onClick(e) {
   const b = e.target.closest('[data-ps]');
@@ -242,7 +248,7 @@ async function onClick(e) {
     case 'game-new': openGame(''); return;
     case 'group': push({ v: 'group', d: groupDraft(id) }); return;
     case 'group-new': if (!limitMet('group', groups().length)) push({ v: 'group', d: groupDraft('') }); return;
-    case 'host-game': close(); window.openHostStart({ game: id }); return;
+    case 'host-game': if (await window.hostWith(id, '')) close(); return;
     case 'host-group': close(); window.openHostStart({ group: id }); return;
     case 'play': { const g = groups().find(x => x.id === id); if (g && await window.hostWith(g.game, g.id)) close(); return; }
     // Game preset

@@ -1,24 +1,28 @@
-// host-presets.js — Host Room's first screen (v612): who is playing, then what.
-// Mockup: Design canvas "SideKick: health and points on the turn screen", page "Presets".
+// host-presets.js — Host Room's tabs (v613): New | Games | Groups, like the ones in Presets.
+// Mockup: Design canvas "SideKick: health and points on the turn screen", page "Host Room".
 //
-// showCreateRoom opens it (#host-start, on top of the three steps) when the account has a group or a game
-// preset. One tap on Host makes the room from the preset (createRoomFromPresetId in tours.js) with the
-// group's created players in it, in seat order, and sends the friends in it their invites.
-// "Set it up myself" goes on to the three steps; the group picked here still comes along.
-// Signed out, on the tour, or with nothing saved, Host Room starts at step 1 as before (with a small card
-// that says what presets are). Most-used groups and presets come first (counted on this phone).
+//   New     the three steps as they always were; the tabs show on step 1 only
+//   Games   saved game presets: Host opens the room (createRoomFromPresetId in tours.js), just the host in it
+//   Groups  saved groups: Play <usual game>, or Other game (a sheet: the presets, or set up a new game)
+// A group's created players are in the room from the start, in seat order; its friends get their invites.
+// "Set up a new game" goes to step 2 with the group held (tag on top, Back returns to Groups).
+// Opens on the tab this account last hosted from. Signed out, on the tour or in a quick game's guide: no tabs, just the steps.
+// #host-start holds the title, the tabs and the lists; #screen-create gets .hs-tabs (tabs shown) and
+// .hs-on (a list tab: the steps are hidden). Most-used groups and presets come first (counted on this phone).
 // Styles: css/presets.css (.hs-*).
 import { get, onValue, ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { seatFriend, squareRoom, tableForSeats } from './lobby-table.js';
-import { db, isHost, myId, roomCode, uid } from './main.js';
-import { groups, inRoom, loadPeople, peopleOf, person, rememberPlayed, roomPlayer, signedIn } from './people.js';
-import { esc, facesHTML, gamePresets, ic, invite, presetArt, presetById } from './presets.js';
+import { currentUser, db, isHost, myId, roomCode, uid } from './main.js';
+import { groups, inRoom, loadPeople, peopleOf, person, rememberPlayed, roomPlayer, savedPlayers, signedIn } from './people.js';
+import { counterText, esc, facesHTML, gamePresets, ic, invite, presetArt, presetById, shownFeatures, turnText } from './presets.js';
 
 const $ = id => document.getElementById(id);
-const BOLT = '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', PLUS = '<path d="M12 5v14M5 12h14"/>', X = '<path d="M6 6l12 12M18 6L6 18"/>';
-const st = { group: '', game: '', tonight: null, back: false, busy: false }; // group '' = just me; game '*' = tonight's game, no preset for it
+const X = '<path d="M6 6l12 12M18 6L6 18"/>', PLUS = '<path d="M12 5v14M5 12h14"/>', BOLT = '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>';
+const TABS = [['new', 'New'], ['games', 'Games'], ['groups', 'Groups']];
+// open: Host Room was opened to make a new room · sheet: the group picking another game · tonight: "Play this tonight"
+const st = { open: false, tab: 'new', sheet: '', tonight: null, busy: false };
 let holding = ''; // the group that joins the room the three steps make
 
 const usesOf = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
@@ -26,9 +30,15 @@ function count(k, id) { if (!id) return; const u = usesOf(k); u[id] = (u[id] || 
 const G = 'sk_group_uses', PU = 'sk_preset_uses';
 const byUse = (list, k) => { const u = usesOf(k); return list.slice().sort((a, b) => (u[b.id] || 0) - (u[a.id] || 0)); };
 const groupById = id => groups().find(g => g.id === id) || null;
-// The first few, always with the picked one among them
-const few = (list, n, id) => { const a = list.slice(0, n), p = list.find(x => x.id === id); if (p && !a.includes(p)) a[a.length - 1] = p; return a; };
-const useful = () => signedIn() && !(window.skInTour && window.skInTour()) && (groups().length > 0 || gamePresets().length > 0);
+const withTabs = () => signedIn() && !(window.skInTour && window.skInTour()) && !(window.skInQuickGuide && window.skInQuickGuide());
+const tabKey = () => 'sk_host_tab_' + (currentUser ? currentUser.uid : '');
+function lastTab(set) {
+  try {
+    if (set) { if (signedIn()) localStorage.setItem(tabKey(), set); return set; }
+    const t = localStorage.getItem(tabKey());
+    return TABS.some(([k]) => k === t) ? t : 'new';
+  } catch { return 'new'; }
+}
 
 // ── The screen ───────────────────────────────
 function el() {
@@ -37,65 +47,88 @@ function el() {
     box = document.createElement('div');
     box.id = 'host-start'; box.className = 'ps-root';
     box.addEventListener('click', onClick);
-    $('screen-create').appendChild(box);
+    $('screen-create').insertBefore(box, $('scaler-create'));
   }
   return box;
 }
-const isOn = () => $('screen-create').classList.contains('hs-on');
-function off() { $('screen-create').classList.remove('hs-on'); }
-function on() {
-  el().innerHTML = ''; // start at the top
-  $('screen-create').classList.add('hs-on');
-  draw();
-  if (window.skEnsureCollection && gamePresets().some(p => p.boardGame)) window.skEnsureCollection().then(draw).catch(() => {});
+const step1 = () => document.querySelector('#create-cards-area .create-step[data-step="1"]');
+function draw(top) {
+  const scr = $('screen-create'), list = st.open && !holding && st.tab !== 'new';
+  // On the steps the tabs belong to step 1; a held group came from the Groups tab, so its steps have none
+  const tabs = list || (st.open && !holding && !step1().classList.contains('collapsed'));
+  scr.classList.toggle('hs-tabs', tabs);
+  scr.classList.toggle('hs-on', list);
+  scr.classList.toggle('hs-sheet', !!(list && st.sheet));
+  if (!tabs) { if ($('host-start')) $('host-start').innerHTML = ''; return; }
+  const box = el(), old = box.querySelector('.ps-scroll'), y = !top && old ? old.scrollTop : 0;
+  const f = document.activeElement, at = f && box.contains(f) && f.dataset.hs ? f.dataset.hs + '|' + (f.dataset.id || '') : '';
+  box.innerHTML = '<header class="hs-head"><h1>Host Room</h1></header><div class="ps-tabs hs-tabbar" role="group" aria-label="How to host">'
+    + TABS.map(([k, n]) => '<button type="button" data-hs="tab" data-id="' + k + '" aria-pressed="' + (st.tab === k) + '">' + n + '</button>').join('') + '</div>'
+    + (st.tab === 'games' ? gamesTab() : st.tab === 'groups' ? groupsTab() : '') + (list && st.sheet ? sheet() : '');
+  const s = box.querySelector('.ps-scroll'); if (s && y) s.scrollTop = y;
+  if (at) { const n = [...box.querySelectorAll('[data-hs]')].find(q => q.dataset.hs + '|' + (q.dataset.id || '') === at); if (n) n.focus({ preventScroll: true }); }
 }
-function draw() {
-  if (!isOn()) return;
-  const g = groupById(st.group), games = byUse(gamePresets(), PU), all = byUse(groups(), G), picked = presetById(st.game);
-  if (!g) st.group = '';
-  if (!picked && !(st.game === '*' && st.tonight)) st.game = st.tonight ? '*' : games.length ? games[0].id : '';
-  const now = presetById(st.game);
-  const old = $('host-start') && $('host-start').querySelector('.ps-scroll'), y = old ? old.scrollTop : 0;
-  const friends = g ? peopleOf(g).filter(p => p.friend) : [], names = friends.map(p => p.name);
-  const see = tab => '<button type="button" class="hs-see" data-hs="see" data-id="' + tab + '">See all</button>';
-  const who = (id, name, sub, faces) => '<button type="button" class="hs-group" data-hs="group" data-id="' + esc(id) + '" aria-pressed="' + (st.group === id) + '"><span class="ps-text"><strong>' + esc(name) + '</strong><span>' + esc(sub) + '</span></span>' + facesHTML(faces, 36) + '</button>';
-  const list = names.length ? (names.length === 1 ? names[0] + ' gets an invite' : names.length === 2 ? names.join(' and ') + ' get an invite' : names.length + ' friends get an invite') : '';
-  const tile = (id, art, name) => '<button type="button" class="hs-game" data-hs="game" data-id="' + esc(id) + '" aria-pressed="' + (st.game === id) + '">' + art + '<span>' + esc(name) + '</span></button>';
-  let h = '<header class="hs-head"><h1>Host Room</h1></header><div class="ps-scroll hs-scroll">'
-    + '<section><div class="hs-h"><h2>Who’s playing?</h2>' + (all.length > 3 ? see('groups') : '') + '</div><div class="hs-groups">'
-    + few(all, 3, st.group).map(x => who(x.id, x.name, peopleOf(x).filter(p => !p.me).map(p => p.name).join(', '), peopleOf(x))).join('')
-    + who('', 'Just me', 'Others join from their phones', [person('me')])
-    + (all.length ? '' : '<button type="button" class="hs-more" data-hs="new-group">' + ic(PLUS, 18, 2.8) + 'New group</button>') + '</div></section>'
-    + '<section><div class="hs-h"><h2>What are you playing?</h2>' + (games.length > 3 ? see('games') : '') + '</div>'
-    + (games.length || st.tonight ? '<div class="hs-games">' + (st.tonight && !gamePresets().some(p => sameGame(p, st.tonight)) ? tile('*', presetArt({ boardGame: st.tonight }, 50), st.tonight.name) : '') + games.map(p => tile(p.id, presetArt(p, 50), p.name)).join('') + '</div>'
-      : '<button type="button" class="hs-more" data-hs="new-game">' + ic(PLUS, 18, 2.8) + 'New game preset</button><p class="ps-lead hs-soft">Save how you play a game, then host it in one tap.</p>')
-    + '</section>' + (now ? '<button type="button" class="hs-self" data-hs="self">Set it up myself</button>' : '') + '</div>'
-    + '<footer class="ps-foot hs-foot"><span aria-live="polite">' + esc(now ? list || (g ? 'Everyone plays from your phone' : 'Invite people from the lobby') : 'Next: turn direction and features') + '</span>'
-    + (now ? '<button type="button" class="ps-main ps-save" data-hs="host"><span>Host ' + esc(now.name) + '</span></button>' : '<button type="button" class="ps-main ps-save" data-hs="self"><span>Set up the room</span></button>') + '</footer>';
-  el().innerHTML = h;
-  const s = el().querySelector('.ps-scroll'); if (s && y) s.scrollTop = y;
-}
+const features = p => shownFeatures().filter(f => p.features && p.features[f.key]).map(f => (f.key === 'counters' && counterText(p.features.counters)) || f.name).join(', ');
+const add = (act, t) => '<footer class="ps-foot"><button type="button" class="ps-add" data-hs="' + act + '">' + ic(PLUS, 21, 2.8) + t + '</button></footer>';
+const empty = (art, title, text, act, label) => '<div class="ps-scroll"><section class="ps-card hs-empty">' + art + '<h2>' + title + '</h2><p>' + text + '</p><button type="button" class="ps-main ps-save" data-hs="' + act + '">' + label + '</button></section></div>';
 const sameGame = (p, g) => { const b = p.boardGame; return !!(b && b.name && g && ((b.cid && b.cid === g.cid) || (b.dbId && g.dbId && String(b.dbId) === String(g.dbId)) || b.name.trim().toLowerCase() === g.name.trim().toLowerCase())); };
+// The presets, tonight's game first
+function games() { const list = byUse(gamePresets(), PU); return st.tonight ? list.filter(p => sameGame(p, st.tonight)).concat(list.filter(p => !sameGame(p, st.tonight))) : list; }
+const presetForTonight = () => (st.tonight ? gamePresets().find(p => sameGame(p, st.tonight)) : null);
+
+function gamesTab() {
+  const list = games();
+  if (!list.length) return empty('<span class="ps-bolt">' + ic(BOLT, 28, 2) + '</span>', 'Play a game the same way every time?', 'Save it once, then host it with one tap.', 'new-game', 'New game preset');
+  return '<div class="ps-scroll"><p class="ps-lead">One tap opens the room, ready to play.</p>'
+    + list.map(p => '<section class="ps-card hs-game">' + presetArt(p, 50) + '<div class="ps-text"><strong>' + esc(p.name) + '</strong><span>' + turnText(p) + (features(p) ? '<br>' + esc(features(p)) : '') + '</span></div><button type="button" class="ps-small" data-hs="host" data-id="' + esc(p.id) + '" aria-label="Host ' + esc(p.name) + '">Host</button></section>').join('')
+    + '</div>' + add('new-game', 'New game preset');
+}
+function groupsTab() {
+  const list = byUse(groups(), G);
+  if (!list.length) return empty(facesHTML([person('me')].concat(savedPlayers().slice(0, 3).map(p => person('p:' + p.id))), 58), 'Play with the same people?', 'Save them as a group and get everyone into the room with one tap.', 'new-group', 'New group');
+  return '<div class="ps-scroll">' + list.map(g => {
+    const who = peopleOf(g), game = st.tonight ? presetForTonight() || st.tonight : presetById(g.game);
+    return '<section class="ps-card"><strong class="ps-title">' + esc(g.name) + '</strong><div class="ps-row ps-who">' + facesHTML(who, 44) + '<span>' + esc(who.map(p => p.name).join(', ')) + '</span></div><div class="ps-row ps-btns">'
+      + (game ? '<button type="button" class="ps-main" data-hs="play" data-id="' + esc(g.id) + '"><span>Play ' + esc(game.name) + '</span></button><button type="button" class="ps-second" data-hs="other" data-id="' + esc(g.id) + '">Other game</button>'
+        : '<button type="button" class="ps-main" data-hs="other" data-id="' + esc(g.id) + '">Pick a game</button>') + '</div></section>';
+  }).join('') + '</div>' + add('new-group', 'New group');
+}
+function sheet() {
+  const g = groupById(st.sheet);
+  return '<div class="ps-veil" data-hs="shut"></div><section class="ps-sheet" role="dialog" aria-modal="true" aria-label="Pick a game"><div class="ps-sheet-head"><button type="button" class="ps-round" data-hs="shut" aria-label="Close">' + ic(X, 19) + '</button><div><h2>Pick a game</h2><span>' + esc(g ? g.name : '') + ' comes along</span></div><span class="ps-gap"></span></div><div class="ps-sheet-body">'
+    + games().map(p => '<button type="button" class="ps-choice" data-hs="with" data-id="' + esc(p.id) + '">' + presetArt(p, 40) + '<span class="ps-text"><strong>' + esc(p.name) + '</strong><span>' + esc(features(p) || turnText(p)) + '</span></span><b class="ps-act">Play</b></button>').join('')
+    + '</div><button type="button" class="ps-second" data-hs="setup">Set up a new game</button></section>';
+}
 
 function onClick(e) {
   const b = e.target.closest('[data-hs]');
   if (!b || st.busy) return;
   const a = b.dataset.hs, id = b.dataset.id || '';
   haptic(5);
-  if (a === 'group') {
-    st.group = id;
-    const g = groupById(id);
-    if (g && presetById(g.game) && !st.tonight) st.game = g.game;
-  } else if (a === 'game') st.game = id;
-  else if (a === 'see') { window.openPresets(id); return; }
-  else if (a === 'new-group') { window.openPresets('groups'); return; }
-  else if (a === 'new-game') { window.openPresets('games'); return; }
-  else if (a === 'self') { setUp(); return; }
-  else if (a === 'host') { window.hostWith(st.game, st.group); return; }
-  const at = a + '|' + id, strip = el().querySelector('.hs-games'), x = strip ? strip.scrollLeft : 0;
-  draw();
-  const n = el().querySelector('.hs-games'); if (n) n.scrollLeft = x;
-  const f = [...el().querySelectorAll('[data-hs]')].find(q => q.dataset.hs + '|' + (q.dataset.id || '') === at); if (f) f.focus({ preventScroll: true });
+  switch (a) {
+    case 'tab': st.tab = id; draw(true); return;
+    case 'host': window.hostWith(id, ''); return;
+    case 'play': {
+      const g = groupById(id), p = st.tonight ? presetForTonight() : g && presetById(g.game);
+      if (p) window.hostWith(p.id, id); else if (st.tonight) setUp(id, true);
+      return;
+    }
+    case 'other': pickFor(id); return;
+    case 'with': window.hostWith(id, st.sheet); return;
+    case 'setup': setUp(st.sheet, false); return;
+    case 'shut': shut(); return;
+    case 'new-game': window.skEditPreset(''); return;
+    case 'new-group': window.skEditGroup('');
+  }
+}
+function pickFor(id) {
+  if (!gamePresets().length) { setUp(id, false); return; } // nothing to pick from
+  st.sheet = id; draw();
+  const x = $('host-start').querySelector('.ps-sheet .ps-round'); if (x) x.focus({ preventScroll: true });
+}
+function shut() {
+  const id = st.sheet; st.sheet = ''; draw();
+  const b = [...$('host-start').querySelectorAll('[data-hs="other"]')].find(q => q.dataset.id === id); if (b) b.focus({ preventScroll: true });
 }
 
 // ── The group's people in the room ───────────
@@ -124,6 +157,7 @@ window.hostWith = async function (presetId, groupId) {
   st.busy = false;
   if (!ok) return false;
   count(PU, presetId); count(G, groupId);
+  lastTab(g ? 'groups' : 'games');
   forget();
   if (s) after(list, s);
   return true;
@@ -172,70 +206,57 @@ function keepSeats(seats, keys) {
   stopSeats = stop;
 }
 
-// ── On to the three steps, and back ──────────
+// ── A group on the three steps ───────────────
 function note() {
   const g = groupById(holding), logo = $('create-logo'), was = $('create-group-note');
   if (was) was.remove();
   if (!g || !logo) return;
   const n = document.createElement('div');
   n.id = 'create-group-note'; n.className = 'create-game-note';
-  n.innerHTML = '<span>With <strong>' + esc(g.name) + '</strong></span><button type="button" class="create-game-note-x" aria-label="Without ' + esc(g.name) + '">' + ic(X, 16) + '</button>';
-  n.querySelector('button').addEventListener('click', () => { holding = ''; note(); });
+  n.innerHTML = facesHTML(peopleOf(g).filter(p => !p.me), 28) + '<span>With <strong>' + esc(g.name) + '</strong></span><button type="button" class="create-game-note-x" aria-label="Without ' + esc(g.name) + '">' + ic(X, 16) + '</button>';
+  n.querySelector('button').addEventListener('click', () => { holding = ''; st.tab = 'new'; note(); draw(); });
   logo.insertAdjacentElement('afterend', n);
 }
-function setUp() {
-  holding = st.group; st.back = true;
-  if (st.tonight && st.game === '*') window._skPendingRoomGame = { ...st.tonight, at: Date.now() };
+// The steps, with this group. The host's own player is known, so step 1 is only shown when something is missing there
+function setUp(id, tonight) {
+  holding = id; st.sheet = '';
+  if (tonight && st.tonight) window._skPendingRoomGame = { ...st.tonight, at: Date.now() };
   else { window._skPendingRoomGame = null; const n = $('create-game-note'); if (n) n.remove(); }
-  off(); note();
+  draw(); note();
+  window.createNextStep();
 }
-function forget() { off(); holding = ''; st.back = false; st.tonight = null; note(); }
+function forget() { st.open = false; st.sheet = ''; st.tonight = null; holding = ''; note(); draw(); }
 
-// Host Room with someone or something already picked (Presets screen)
+// Host Room with a group already picked: its games (Presets screen, "Other game")
 window.openHostStart = function (pick) {
   window.showCreateRoom();
-  if (pick && pick.group) { st.group = pick.group; const g = groupById(pick.group); if (g && g.game) st.game = g.game; }
-  if (pick && pick.game) st.game = pick.game;
-  if (isOn()) draw();
+  if (!st.open || !pick || !groupById(pick.group)) return;
+  st.tab = 'groups'; draw(true); pickFor(pick.group);
 };
 // "Play this tonight" on a game page (library.js), right after it opened Host Room
 window.skHostTonight = function (game) {
+  if (!st.open) return;
   st.tonight = game;
-  const p = gamePresets().find(x => sameGame(x, game));
-  st.game = p ? p.id : '*';
-  if (isOn()) draw();
+  st.tab = lastTab() === 'groups' && groups().length ? 'groups' : presetForTonight() ? 'games' : 'new';
+  draw(true);
 };
-
-// ── Step 1 with nothing saved yet: what presets are ──
-function intro() {
-  const step = document.querySelector('#create-cards-area .create-step[data-step="1"]');
-  if (!step) return;
-  let box = step.querySelector('.hp-box');
-  if (!signedIn() || useful() || (window.skInTour && window.skInTour())) { if (box) box.remove(); return; }
-  if (box) return;
-  box = document.createElement('div');
-  box.className = 'hp-box';
-  box.innerHTML = '<button type="button" class="hs-intro"><span class="ps-bolt">' + ic(BOLT, 20, 2) + '</span><span class="ps-text"><strong>Play together often?</strong><span>Save your players, games and groups, and host in one tap.</span></span>' + ic('<path d="M9 5l7 7-7 7"/>', 18) + '</button>';
-  box.firstChild.addEventListener('click', () => window.openPresets('players'));
-  step.appendChild(box);
-}
 
 function wire() {
   const { showCreateRoom, createRoom } = window;
   window.showCreateRoom = function () {
     forget();
     showCreateRoom.apply(this, arguments);
-    const first = byUse(groups(), G)[0];
-    st.group = first && usesOf(G)[first.id] ? first.id : '';
-    st.game = first && st.group && presetById(first.game) ? first.game : '';
-    if (useful()) on();
-    intro();
-    if (signedIn()) loadPeople();
+    if (!withTabs()) return;
+    st.open = true; st.tab = lastTab();
+    draw(true);
+    loadPeople();
+    if (window.skEnsureCollection && gamePresets().some(p => p.boardGame)) window.skEnsureCollection().then(() => { if (st.open && st.tab === 'games') draw(); }).catch(() => {});
   };
   window.createRoom = async function () {
     const g = groupById(holding), before = roomCode;
     await createRoom.apply(this, arguments);
     if (!roomCode || roomCode === before) return;
+    if (st.open) lastTab(g ? 'groups' : 'new');
     forget();
     if (!g) return;
     count(G, g.id);
@@ -245,13 +266,18 @@ function wire() {
     await wait(200);
     try { await seatGroup(peopleOf(g)); } catch { if (window.showToast) window.showToast('Could not add ' + g.name + '. Add them from Create Player.', true); }
   };
-  // The three steps' back button returns to the first screen when that is where they came from
+  // Back: closes the sheet, or takes a held group from the steps to the Groups tab
   document.addEventListener('click', e => {
-    if (!st.back || !e.target.closest || !e.target.closest('#screen-create > .sk-back') || isOn()) return;
+    if (!st.open || (!st.sheet && !holding) || !e.target.closest || !e.target.closest('#screen-create > .sk-back')) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    st.back = false; holding = ''; note(); on();
+    if (st.sheet) { shut(); return; }
+    holding = ''; st.tab = 'groups';
+    window.expandCreateStep(1);
+    note(); draw(true);
   }, true);
-  const again = () => { if (!$('screen-create').classList.contains('active')) return; if (isOn()) draw(); else if (!st.back) intro(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.open && st.sheet) { e.preventDefault(); e.stopImmediatePropagation(); shut(); } }, true);
+  new MutationObserver(() => { if (st.open && st.tab === 'new') draw(); }).observe(step1(), { attributes: true, attributeFilter: ['class'] });
+  const again = () => { if (st.open && $('screen-create').classList.contains('active')) draw(); };
   window.addEventListener('sk-people-changed', again);
   window.addEventListener('sk-presets-changed', again);
 }

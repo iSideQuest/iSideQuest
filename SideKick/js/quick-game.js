@@ -115,6 +115,7 @@ function openChooser() {
   try { haptic(8); } catch {}
 }
 function closeChooser() { const el = $('qg-choose'); if (el) el.classList.remove('show'); }
+window.skInQuickGuide = () => S.guide > 0; // host-presets.js: Host Room without its tabs
 window.closeQuickGameChooser = closeChooser; // back-nav.js presses .sk-x first
 
 // ═══════════════════════════════════════════

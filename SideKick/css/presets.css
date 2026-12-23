@@ -1,4 +1,4 @@
-/* presets.css (v612): Profile → Presets and Add Players (js/presets.js), Host Room's first screen
+/* presets.css (v612): Profile → Presets and Add Players (js/presets.js), Host Room's tabs
    (js/host-presets.js), and the two extra lines on the Create Player card. Colours come from the theme. */
 
 .ps-root { color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; text-align: left;
@@ -75,7 +75,7 @@
 .ps-btns { gap: 8px; }
 .ps-root .ps-main { flex: 1; min-width: 0; min-height: 50px; padding: 6px 16px; border-radius: 25px; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); font-size: 16px; font-weight: 900; text-align: center; }
 .ps-main > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ps-root .ps-second { flex: none; min-height: 50px; padding: 0 16px; border-radius: 25px; border: 1px solid color-mix(in srgb, var(--ps-edge) 50%, transparent); background: var(--ps-tint); font-size: 15.5px; font-weight: 900; }
+.ps-root .ps-second { flex: none; min-height: 50px; padding: 0 16px; border-radius: 25px; border: 1px solid color-mix(in srgb, var(--ps-edge) 50%, transparent); background: var(--ps-tint); font-size: 15.5px; font-weight: 900; text-align: center; }
 .ps-root .ps-save { width: 100%; min-height: 56px; border-radius: 28px; font-size: 18px; }
 .ps-root .ps-save[aria-disabled="true"] { background: rgba(var(--ink, 255,255,255),0.1); color: var(--ps-soft); }
 .ps-root .ps-add { width: 100%; height: 54px; border-radius: 27px; border: 2px dashed color-mix(in srgb, var(--ps-edge) 60%, transparent); color: var(--ps-edge); font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 9px; }
@@ -99,7 +99,7 @@ body.light-mode:not(.in-game) :is(.ps-root, .skc-card) .ps-delete { color: #b326
 .ps-feat small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 600; opacity: 0.9; }
 .ps-feat > svg { color: #ffd25e; }
 /* Light mode and Cozy: accent text and white icons are too weak on their pale cards */
-body.light-mode:not(.in-game) :is(.ps-feat > svg, .ps-bolt, .ps-plus, .ps-new, .ps-add, .ps-act, .hs-see, .hs-self, .hs-more) { color: var(--text, #1a1730) !important; }
+body.light-mode:not(.in-game) :is(.ps-feat > svg, .ps-bolt, .ps-plus, .ps-new, .ps-add, .ps-act) { color: var(--text, #1a1730) !important; }
 .ps-seats { list-style: none; display: flex; flex-direction: column; gap: 7px; }
 .ps-seats li { min-height: 58px; box-sizing: border-box; padding: 6px 7px 6px 12px; border-radius: 18px; border: 1px solid var(--ps-line); background: var(--ps-fill); display: flex; align-items: center; gap: 10px; }
 .ps-seats li > b { flex: none; min-width: 12px; font-size: 15px; color: var(--ps-soft); }
@@ -128,7 +128,7 @@ body.light-mode:not(.in-game) .ps-sheet { background: var(--surface, #fff); }
 .ps-sets::-webkit-scrollbar { display: none; }
 .ps-sets button { flex: 1 0 auto; max-width: 70%; height: 46px; padding: 0 15px; border-radius: 23px; border: 2px solid color-mix(in srgb, var(--ps-edge) 55%, transparent); background: var(--ps-tint); font-size: 14.5px; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ps-sets button[aria-pressed="true"] { border-color: #ffd25e; background: rgba(255,210,94,0.13); }
-body.light-mode:not(.in-game) :is(.ps-sets button, .ps-tap, .hs-group, .hs-game)[aria-pressed="true"] { border-color: #b57e00 !important; background: rgba(255,190,40,0.2) !important; }
+body.light-mode:not(.in-game) :is(.ps-sets button, .ps-tap)[aria-pressed="true"] { border-color: #b57e00 !important; background: rgba(255,190,40,0.2) !important; }
 .ps-choice { width: 100%; min-height: 64px; padding: 8px 14px !important; border-radius: 18px !important; border: 2px solid var(--ps-line) !important; background: var(--ps-fill) !important; display: flex; align-items: center; gap: 13px; }
 .ps-choice[aria-pressed="true"] { border-color: var(--ps-edge) !important; background: var(--ps-on) !important; }
 
@@ -145,36 +145,27 @@ body.light-mode:not(.in-game) :is(.ps-sets button, .ps-tap, .hs-group, .hs-game)
 [aria-checked="true"] > .ps-switch::before { transform: translateX(21px); }
 .ps-switch-row[aria-disabled="true"] { opacity: 0.75; }
 
-/* Host Room, first screen */
+/* Host Room: title and tabs, above the three steps (New) or with a list (.hs-on) */
 #host-start { display: none; }
+#screen-create.hs-tabs { padding-top: 0 !important; }
+#screen-create.hs-tabs #host-start { --hs-h: 132px; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--hs-h) + env(safe-area-inset-top, 0px)); box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); display: flex; flex-direction: column; }
+#screen-create.hs-tabs > .screen-content-scaler { margin-top: calc(132px + env(safe-area-inset-top, 0px)); height: calc(100% - 132px - env(safe-area-inset-top, 0px)) !important; }
+body.sk-setup-v2 #screen-create.hs-tabs #create-cards-area { padding-top: 1.25rem !important; }
 #screen-create.hs-on { padding: 0 !important; }
 #screen-create.hs-on > .screen-content-scaler { display: none !important; }
-#screen-create.hs-on #host-start { position: absolute; inset: 0; width: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); display: flex; flex-direction: column; }
-.hs-head { flex: none; padding: 17px 66px 6px; text-align: center; }
-.hs-head h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; }
-#host-start .hs-scroll { gap: 22px; padding-top: 12px; }
-.hs-h { min-height: 32px; margin: 0 4px 6px; display: flex; align-items: center; justify-content: space-between; }
-.hs-h h2 { font-size: 18px; font-weight: 900; }
-#host-start .hs-see { min-height: 44px; margin: -6px -8px -6px 0; padding: 0 8px; font-size: 14px; font-weight: 800; color: var(--ps-edge); }
-.hs-groups { display: flex; flex-direction: column; gap: 9px; }
-#host-start .hs-group { min-height: 66px; padding: 8px 14px; border-radius: 20px; border: 2px solid var(--ps-line); background: var(--ps-fill); display: flex; align-items: center; gap: 12px; }
-#host-start :is(.hs-group, .hs-game)[aria-pressed="true"] { border-color: #ffd25e; background: rgba(255,210,94,0.13); }
-.hs-group .ps-text strong { font-size: 16px; -webkit-line-clamp: 1; }
-.hs-group .ps-text > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hs-games { display: flex; gap: 9px; overflow-x: auto; margin: 0 -16px; padding: 3px 16px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 16px; }
-.hs-games::-webkit-scrollbar { display: none; }
-#host-start .hs-game { flex: 0 0 calc((100% - 18px) / 3); height: 132px; padding: 0 6px; box-sizing: border-box; border-radius: 20px; border: 2px solid var(--ps-line); background: var(--ps-fill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; font-size: 14px; font-weight: 800; text-align: center; scroll-snap-align: start; }
-.hs-game > span:last-child { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#host-start .hs-self { align-self: center; min-height: 44px; padding: 0 16px; color: var(--ps-edge); font-size: 16px; font-weight: 800; }
-#host-start .hs-more { width: 100%; height: 50px; border-radius: 20px; border: 2px dashed color-mix(in srgb, var(--ps-edge) 50%, transparent); color: var(--ps-edge); font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.hs-soft { margin-top: 8px !important; }
-.hs-foot { display: flex; flex-direction: column; gap: 9px; text-align: center; }
-.hs-foot > span { font-size: 14px; font-weight: 600; color: var(--ps-soft); }
-.hp-box { width: 100%; margin-top: 2rem; }
-.create-step.collapsed .hp-box { display: none !important; } /* only on step 1 itself (v577) */
-.hs-intro { --ps-on: color-mix(in srgb, var(--accent, #7c5cbf) 38%, transparent); --ps-soft: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); width: 100% !important; min-height: 74px; margin: 0 !important; padding: 10px 14px !important; border-radius: 20px !important; border: 1px solid rgba(var(--ink, 255,255,255),0.13) !important; background: rgba(var(--ink, 255,255,255),0.05) !important; box-shadow: none !important; color: var(--text, #f0eeff) !important; font-family: Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; display: flex; align-items: center; gap: 13px; text-align: left; cursor: pointer; }
-.hs-intro .ps-text strong { font-size: 15.5px; }
+#screen-create.hs-on #host-start { height: 100%; padding-bottom: env(safe-area-inset-bottom, 0px); }
+#screen-create.hs-sheet #host-start { z-index: 30; }
+#host-start > :not(.ps-veil, .ps-sheet) { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+.hs-head { flex: none; padding: 17px 66px 14px; text-align: center; }
+.hs-head h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; line-height: 31px; }
+#host-start > .hs-tabbar { width: calc(100% - 32px); max-width: 528px; }
+#host-start .hs-game { flex-direction: row; align-items: center; gap: 13px; padding: 12px 14px 12px 12px; }
+.hs-empty { align-items: center; gap: 16px !important; padding: 30px 22px 22px !important; text-align: center; }
+.hs-empty > .ps-bolt { width: 58px; height: 58px; border-radius: 17px; }
+.hs-empty h2 { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; text-wrap: balance; }
+.hs-empty p { font-size: 15px; font-weight: 600; line-height: 1.45; color: var(--ps-soft); text-wrap: balance; }
+#create-group-note { gap: 9px; }
 
 /* Low screens (a phone on its side) */
-@media (max-height: 460px) { .ps-root .ps-person { height: 116px; } .hs-foot { flex-direction: row; align-items: center; } .hs-foot > span { flex: 1; } .hs-foot .ps-save { flex: 1; width: auto; } }
+@media (max-height: 460px) { .ps-root .ps-person { height: 116px; } }
 @media (prefers-reduced-motion: reduce) { #presets-screen.show { animation: none; } .ps-switch::before { transition: none; } }
