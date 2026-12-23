@@ -2616,9 +2616,10 @@ if ('serviceWorker' in navigator) {
     <div id="invite-friends-list" style="margin-bottom:0.8rem;"></div>
   </div>
 </div>
-<div class="tools-overlay skc-layer" id="tools-overlay" onclick="if(event.target===this)closeToolsOverlay()">
+<!-- v599: a full screen with a back arrow from Profile (.tools-full), a pop-up with an ✕ during a game. tools.js, css/sheets.css -->
+<div class="tools-overlay skc-layer" id="tools-overlay" onclick="if(event.target===this&&!this.classList.contains('tools-full'))closeToolsOverlay()">
   <div class="sk-has-x skc-card" role="dialog" aria-label="Tools">
-    <button type="button" class="sk-x" onclick="closeToolsOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button type="button" class="sk-x" id="tools-exit" onclick="closeToolsOverlay()" aria-label="Close"><svg class="tools-x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><svg class="tools-back" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="skc-head"><h2>Tools</h2><div class="skc-sub">Handy extras for any game</div></div>
     <div class="skc-tools">
       <button type="button" class="skc-tool" onclick="openTool('timers')"><span class="skc-tool-ic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5"/></svg></span><span class="skc-tool-text"><strong>Timers</strong><span>Countdown and stopwatch</span></span><svg class="skc-tool-go" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -2630,16 +2631,26 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 </div>
+<!-- v599: a full screen like Settings. The sample on top wears the theme in use (css/sheets.css #themes-overlay); themes-plus.js adds the other tiles -->
 <div class="themes-overlay" id="themes-overlay">
-  <div class="sk-has-x themes-modal">
-    <button type="button" class="sk-x" onclick="closeThemesOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="themes-modal-title">Themes</div>
-    <div class="themes-grid">
-      <label class="theme-option selected" id="theme-opt-default" onclick="selectTheme('default')">
-        <input type="radio" name="sk-theme-choice" value="default" checked style="display:none;">
-        <div class="theme-preview preview-default"></div>
-        <div class="theme-option-name">Purple</div>
-      </label>
+  <div class="set-screen" role="dialog" aria-label="Themes">
+    <header class="set-head">
+      <button type="button" class="sk-back" onclick="closeThemesOverlay()" aria-label="Back"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <h2>Themes</h2>
+    </header>
+    <div class="th-demo skc-card">
+      <div class="th-tile" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 2.5L7.200 10.600h9.600zM7.200 10.600L12 21.500l4.800-10.900"/></svg></span><b>2–4 · 45m</b></div>
+      <div class="th-demo-side"><span class="th-now">Your theme</span><strong id="th-name" aria-live="polite">Purple</strong><span class="btn-primary th-btn" aria-hidden="true">Pass Turn</span></div>
+    </div>
+    <div class="set-body">
+      <div class="themes-grid">
+        <h3 class="set-label th-colors">Colors</h3>
+        <label class="theme-option selected" id="theme-opt-default" onclick="selectTheme('default')">
+          <input type="radio" name="sk-theme-choice" value="default" checked style="display:none;">
+          <div class="theme-preview preview-default"></div>
+          <div class="theme-option-name">Purple</div>
+        </label>
+      </div>
     </div>
   </div>
 </div>

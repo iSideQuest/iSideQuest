@@ -21,7 +21,11 @@ let toolsSource = 'host'; // 'host' or 'home'
 
 window.openToolsOverlay = function(fromHome) {
   toolsSource = fromHome ? 'home' : 'host';
-  document.getElementById('tools-overlay').classList.add('show');
+  // From Profile: a full screen with a back arrow. During a game: a pop-up with an ✕ (v599)
+  const o = document.getElementById('tools-overlay');
+  o.classList.toggle('tools-full', !!fromHome);
+  document.getElementById('tools-exit')?.setAttribute('aria-label', fromHome ? 'Back' : 'Close');
+  o.classList.add('show');
 };
 window.closeToolsOverlay = function() {
   document.getElementById('tools-overlay').classList.remove('show');
@@ -155,7 +159,8 @@ window.tutorialPrev = function() {
 window.openTool = function(toolId) {
   // toolsSource stays as set by openToolsOverlay — opening a tool from the
   // home-context list must not flip it back to 'host'.
-  closeToolsOverlay();
+  // The full screen stays open under the tool's pop-up; the in-game pop-up makes way for it.
+  if (toolsSource !== 'home') closeToolsOverlay();
   if (toolId === 'rng') {
     openRngOverlay();
     return;

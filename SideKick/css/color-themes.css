@@ -9,20 +9,20 @@ body.color-red { --accent: #a5182b; --accent-light: #ee6470; --accent-rgb: 165,2
   --accent-soft: #f1838d; --accent-soft-rgb: 238,100,112;
   --accent-3d-1: #871423; --accent-3d-2: #73111e; --accent-3d-3: #600e19; --accent-dark: #29060b; --accent-tint: #391a26; }
 body.light-mode.color-red:not(.in-game) { --accent: #a5182b; --accent-light: #8a1222; }
-.theme-preview.ct-red { background: linear-gradient(135deg, #0a0a0f 50%, #a5182b 50%); }
+.theme-preview.ct-red { --sw: #a5182b; }
 
 body.color-orange { --accent: #b8591a; --accent-light: #f2a56b; --accent-rgb: 184,89,26;
   --accent-soft: #f5b789; --accent-soft-rgb: 242,165,107;
   --accent-3d-1: #974915; --accent-3d-2: #813e12; --accent-3d-3: #6b340f; --accent-dark: #2e1606; --accent-tint: #3d2822; }
 body.light-mode.color-orange:not(.in-game) { --accent: #b8591a; --accent-light: #8f420e; }
-.theme-preview.ct-orange { background: linear-gradient(135deg, #0a0a0f 50%, #b8591a 50%); }
+.theme-preview.ct-orange { --sw: #b8591a; }
 
 /* The one light accent: dark text on it (--on-accent), and in Light mode a dark yellow for text (--accent-ink) */
 body.color-yellow { --accent: #f0d11c; --accent-light: #f7e25a; --accent-rgb: 240,209,28; --on-accent: #1d1800; --accent-end: #f7e25a;
   --accent-soft: #f9e87b; --accent-soft-rgb: 247,226,90;
   --accent-3d-1: #c5ab17; --accent-3d-2: #a89214; --accent-3d-3: #8b7910; --accent-dark: #3c3407; --accent-tint: #494222; }
 body.light-mode.color-yellow:not(.in-game) { --accent: #f0d11c; --accent-light: #6b5700; --accent-ink: #6b5700; --accent-soft: #6b5700; }
-.theme-preview.ct-yellow { background: linear-gradient(135deg, #0a0a0f 50%, #f0d11c 50%); }
+.theme-preview.ct-yellow { --sw: #f0d11c; }
 /* White signs and ticks on the accent that have no color of their own in the same rule */
 body.color-yellow :is(.vp-dial-minus, .vp-dial-plus, .nd-dial-minus, .nd-dial-plus, .vp-calc-key.eq, .vp-begin-btn, .fr-primary, .player-num, .manage-num, .skc-accent .skc-big-ic, .lg-pick[aria-pressed="true"] .lg-box) { color: var(--on-accent) !important; text-shadow: none !important; }
 body.color-yellow .dir-option.selected .sv2-radio { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1800' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 0.875rem no-repeat; }
@@ -31,29 +31,24 @@ body.color-green { --accent: #2c8250; --accent-light: #6fcf97; --accent-rgb: 44,
   --accent-soft: #8cd9ac; --accent-soft-rgb: 111,207,151;
   --accent-3d-1: #246b42; --accent-3d-2: #1f5b38; --accent-3d-3: #1a4b2e; --accent-dark: #0b2014; --accent-tint: #1e312e; }
 body.light-mode.color-green:not(.in-game) { --accent: #2c8250; --accent-light: #1c663b; }
-.theme-preview.ct-green { background: linear-gradient(135deg, #0a0a0f 50%, #2c8250 50%); }
+.theme-preview.ct-green { --sw: #2c8250; }
 
 body.color-teal { --accent: #1c7f86; --accent-light: #5ccdd1; --accent-rgb: 28,127,134;
   --accent-soft: #7dd7da; --accent-soft-rgb: 92,205,209;
   --accent-3d-1: #17686e; --accent-3d-2: #14595e; --accent-3d-3: #104a4e; --accent-dark: #072022; --accent-tint: #1a303a; }
 body.light-mode.color-teal:not(.in-game) { --accent: #1c7f86; --accent-light: #125f65; }
-.theme-preview.ct-teal { background: linear-gradient(135deg, #0a0a0f 50%, #1c7f86 50%); }
+.theme-preview.ct-teal { --sw: #1c7f86; }
 
 body.color-blue { --accent: #3b6fd0; --accent-light: #86aff6; --accent-rgb: 59,111,208;
   --accent-soft: #9ebff8; --accent-soft-rgb: 134,175,246;
   --accent-3d-1: #305bab; --accent-3d-2: #294e92; --accent-3d-3: #224079; --accent-dark: #0f1c34; --accent-tint: #212d4a; }
 body.light-mode.color-blue:not(.in-game) { --accent: #3b6fd0; --accent-light: #2851a6; }
-.theme-preview.ct-blue { background: linear-gradient(135deg, #0a0a0f 50%, #3b6fd0 50%); }
+.theme-preview.ct-blue { --sw: #3b6fd0; }
 
 body.color-pink { --accent: #c03d7d; --accent-light: #f28fbf; --accent-rgb: 192,61,125;
   --accent-soft: #f5a5cc; --accent-soft-rgb: 242,143,191;
   --accent-3d-1: #9d3266; --accent-3d-2: #862b58; --accent-3d-3: #6f2348; --accent-dark: #300f1f; --accent-tint: #3f2238; }
 body.light-mode.color-pink:not(.in-game) { --accent: #c03d7d; --accent-light: #972b60; }
-.theme-preview.ct-pink { background: linear-gradient(135deg, #0a0a0f 50%, #c03d7d 50%); }
+.theme-preview.ct-pink { --sw: #c03d7d; }
 
-/* Themes menu: eight colors, four across; the line and the three Legendary themes under them */
-#themes-overlay .themes-grid { grid-template-columns: repeat(12, 1fr); }
-#themes-overlay .theme-option { grid-column: span 3; }
-#themes-overlay .themes-label ~ .theme-option { grid-column: span 4; }
-.themes-label { grid-column: 1 / -1; margin: 0.35rem 0 -0.1rem; font-size: 0.8rem; font-weight: 800; color: #f2c14e; text-align: center; }
-body.light-mode:not(.in-game) .themes-label { color: #8a5f00; }
+/* The Themes screen itself: css/sheets.css. --sw above is the color its tile shows */

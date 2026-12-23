@@ -35,7 +35,7 @@ function addPickerTiles() {
     const lab = el('label', 'theme-option');
     lab.id = 'theme-opt-' + t.id;
     lab.setAttribute('onclick', own ? "skPickLegendaryTheme('" + t.id + "', event)" : "selectTheme('" + t.id + "')");
-    lab.innerHTML = '<input type="radio" name="sk-theme-choice" value="' + t.id + '" style="display:none;"><div class="theme-preview ' + art + '"></div><div class="theme-option-name">' + t.name + '</div>' + (own ? LOCK : '');
+    lab.innerHTML = '<input type="radio" name="sk-theme-choice" value="' + t.id + '" style="display:none;"><div class="theme-preview ' + art + '">' + (own ? '<img src="img/themes/' + t.id + '-home.webp" width="585" height="1266" alt="" loading="lazy" draggable="false">' : '') + '</div><div class="theme-option-name">' + t.name + '</div>' + (own ? LOCK : '');
     grid.append(lab);
   };
   COLORS.forEach(t => tile(t, 'ct-' + t.id));

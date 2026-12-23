@@ -59,15 +59,21 @@ export function toggleTheme() {
   }
 }
 
+// Ticks a theme's tile and names it on the sample at the top of the Themes screen
+function markTheme(name) {
+  document.querySelectorAll('.theme-option').forEach(el => el.classList.remove('selected'));
+  const opt = document.getElementById('theme-opt-' + name);
+  if (!opt) return;
+  opt.classList.add('selected');
+  const radio = opt.querySelector('input[type="radio"]');
+  if (radio) radio.checked = true;
+  const now = document.getElementById('th-name'), title = opt.querySelector('.theme-option-name');
+  if (now && title) now.textContent = title.textContent;
+}
+
 export function openThemesOverlay() {
   const current = themeName(localStorage.getItem('sk_named_theme'));
-  document.querySelectorAll('.theme-option').forEach(el => el.classList.remove('selected'));
-  const activeOpt = document.getElementById('theme-opt-' + current);
-  if (activeOpt) {
-    activeOpt.classList.add('selected');
-    const radio = activeOpt.querySelector('input[type="radio"]');
-    if (radio) radio.checked = true;
-  }
+  markTheme(current);
   const overlay = document.getElementById('themes-overlay');
   if (overlay) overlay.classList.add('show');
 }
@@ -84,13 +90,7 @@ export function selectTheme(name) {
   // the saved Light/Dark choice, not the page (Cozy turns Light on by itself)
   const isLight = localStorage.getItem('sk_theme') === 'light';
   applyFullTheme(picked, isLight);
-  document.querySelectorAll('.theme-option').forEach(el => el.classList.remove('selected'));
-  const activeOpt = document.getElementById('theme-opt-' + picked);
-  if (activeOpt) {
-    activeOpt.classList.add('selected');
-    const radio = activeOpt.querySelector('input[type="radio"]');
-    if (radio) radio.checked = true;
-  }
+  markTheme(picked);
   // Sync to Firebase
   const uid = (typeof currentUser !== 'undefined' && currentUser) ? currentUser.uid : null;
   const dbRef = (typeof db !== 'undefined') ? db : null;
