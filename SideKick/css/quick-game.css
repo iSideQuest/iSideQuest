@@ -58,6 +58,9 @@ body.qg-guiding #screen-create .screen-content-scaler, body.qg-guiding #screen-l
 /* the score strip looks like the timers; with many players it scrolls sideways */
 .qg-strip > span { white-space: nowrap; }
 .qg-strip .on b, .qg-strip .on i { color: var(--gold); opacity: 1; }
+/* this turn's points: not banked yet */
+.qg-strip em { margin-left: -2px; padding: 3px 6px; border-radius: 9px; border: 1.5px dashed var(--gold); font-style: normal; font-size: 13px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+.qg-strip .gone { opacity: 0.45; }
 .qg-strip i { max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; }
 .qg-strip.many { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
 .qg-strip.many::-webkit-scrollbar { display: none; }

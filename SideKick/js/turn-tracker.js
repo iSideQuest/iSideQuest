@@ -168,6 +168,7 @@ function drawRing(root) {
 // Simple, waiting: how long until this phone's player is up (only when turns go one way)
 function lineupHTML(s) {
   const me = s.players.find(p => p.id === s.me);
+  if (s.quick && s.quick.watching) return '<div class="tt-line"><strong>You’re out of this one</strong><p>' + esc(s.quick.watching) + '</p></div>';
   if (me && me.knockedOut) return '<div class="tt-line"><strong>You’re being skipped</strong><p>Tap Unskip below to come back in.</p></div>';
   if (!oneWay(s.dir) || !me) return '';
   const inn = s.players.filter(p => !p.knockedOut), n = inn.length;
@@ -262,7 +263,7 @@ function dockHTML(ctx) {
   let h = '';
   if (host && host.classList.contains('visible')) h += it('host', 'Host Menu', I.host);
   if (!document.body.classList.contains('qg-on')) h += it('view', VIEW[uiMode] || 'View', I[uiMode] || I.classic);
-  if (skip && skip.style.display !== 'none') h += it('skip', skip.textContent || 'Skip', I.skip);
+  if (skip && skip.style.display !== 'none' && !(last.s && last.s.quick && last.s.quick.noSkip)) h += it('skip', skip.textContent || 'Skip', I.skip);
   if (undo && undo.classList.contains('visible') && !document.body.classList.contains('qg-on')) h += it('undo', 'Undo', I.undo);
   return h;
 }

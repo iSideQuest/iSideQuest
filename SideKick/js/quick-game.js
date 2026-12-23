@@ -16,7 +16,9 @@
 //    Bank keeps the turn's points. Then the Pass card appears. 3 rounds.
 //  • Hot Potato: say something that fits the category, then Pass. When the
 //    hidden timer (quickGame/endsAt) runs out, whoever has the turn is burned
-//    and everyone else gets a point. 3 rounds, started by the host.
+//    and everyone else gets a point. 3 rounds, started by the host. A tie for
+//    first goes to sudden death: only the tied players pass the potato, whoever
+//    is burned is out, until one is left. They get one more point and win.
 //  • Undo is off in both. After round 3 the host writes the scores as Victory
 //    Points and starts the real ceremony (Awards if on, else the VP ceremony).
 // Only rooms with a quickGame node are touched; every other room is unchanged.
@@ -297,6 +299,8 @@ function hostDuties() {
     S.ending = roomCode;
     endGame();
   }
+  // The game was ended during sudden death: let everyone back in
+  if (st !== 'playing' && S.qg.sd) update(ref(db), endSudden()).catch(() => {});
   // Back in the lobby (Play Again): fresh game for next time
   if (st === 'lobby' && (S.qg.over || S.qg.passes || S.qg.n || S.qg.round) && S.resetting !== roomCode + ':' + S.qg.createdAt) {
     S.resetting = roomCode + ':' + S.qg.createdAt;
@@ -360,6 +364,12 @@ if (origSingle) window.passTurnSingle = async function () {
     try { return await origSingle.apply(this, arguments); } finally { gated = false; }
   }
   return origSingle.apply(this, arguments);
+};
+// Nobody walks in or out of sudden death with the Skip button
+const origSkip = window.toggleSelfSkip;
+if (origSkip) window.toggleSelfSkip = function () {
+  if (qgOn() && sudden()) { toast('Skip is off in sudden death.'); return; }
+  return origSkip.apply(this, arguments);
 };
 const origUndo = window.undoTurn;
 window.undoTurn = function () {
@@ -540,22 +550,64 @@ function potatoSVG(state) {
     + '<ellipse cx="52" cy="66" rx="7" ry="4" fill="#3c1e0a" fill-opacity="0.35"/><ellipse cx="122" cy="122" rx="8" ry="5" fill="#3c1e0a" fill-opacity="0.35"/>' + (boom ? burnt : calm) + '</svg>';
 }
 
+// ── Sudden death ──
+// quickGame/sd: { n: which one, in: { id: true }, was: { id: true }, winner? }. Players who are
+// not in it are marked as skipped (players/<id>/knockedOut), so passing jumps over them with
+// the app's own rules; `was` remembers who was already being skipped before.
+const sudden = () => (S.qg && S.qg.sd) || null;
+const nameOf = id => (players().find(p => p.id === id) || {}).name || 'Player';
+const listNames = ids => { const n = ids.map(nameOf); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; };
+// Who shares first place (only players who are still taking turns)
+function tiedForFirst() {
+  const sc = (S.qg && S.qg.scores) || {}, ps = players();
+  const top = Math.max(0, ...ps.map(p => sc[p.id] || 0));
+  const t = ps.filter(p => (sc[p.id] || 0) === top);
+  const here = t.filter(p => !p.knockedOut);
+  return top > 0 && t.length > 1 && here.length > 1 ? here.map(p => p.id) : [];
+}
+const roundOver = q => q.phase === 'boom' && (q.round || 0) >= ROUNDS;
+// What the host's button does next: another round, sudden death, or the winner
+function nextStep(q) {
+  if (!roundOver(q)) return 'round';
+  if (q.sd) return q.sd.winner ? 'finish' : 'sudden';
+  return tiedForFirst().length ? 'sudden' : 'finish';
+}
+// The first of `ids` to have the turn: `from` if they are in, else the next one round the table
+function firstOf(ids, from) {
+  const ps = players(), at = Math.max(0, ps.findIndex(p => p.id === from));
+  for (let k = 0; k < ps.length; k++) { const i = (at + k) % ps.length; if (ids.includes(ps[i].id)) return i; }
+  return -1;
+}
+function endSudden() {
+  const sd = sudden(), u = { [qp('sd')]: null };
+  if (sd) players().forEach(p => { u[`rooms/${roomCode}/players/${p.id}/knockedOut`] = !!(sd.was || {})[p.id]; });
+  return u;
+}
+
 // The host starts every round. The timer is 20 seconds plus a random bit that grows
-// with the number of players; endsAt is in server time, so every phone agrees.
+// with the number of players (sudden death: from 12 seconds); endsAt is in server time,
+// so every phone agrees.
 let starting = false;
 async function startRound() {
   const q = S.qg;
-  if (!isHost || starting || !qgOn() || !isPotato() || q.phase === 'play' || (q.round || 0) >= ROUNDS) return;
+  if (!isHost || starting || !qgOn() || !isPotato() || q.phase === 'play') return;
+  const step = nextStep(q);
+  if (step === 'finish') return;
   starting = true;
-  const used = q.used || {}, left = CATS.map((c, i) => i).filter(i => !used[i]);
+  const used = q.used || {}, fresh = CATS.map((c, i) => i).filter(i => !used[i]), left = fresh.length ? fresh : CATS.map((c, i) => i);
   const cat = left[Math.floor(Math.random() * left.length)];
-  const ps = players(), round = (q.round || 0) + 1, now = serverNow();
-  const u = {
-    [qp('round')]: round, [qp('phase')]: 'play', [qp('cat')]: CATS[cat], [qp('used/' + cat)]: true, [qp('burned')]: null,
-    [qp('endsAt')]: now + 20000 + Math.floor(Math.random() * (12000 + 3000 * Math.min(ps.length, 8))),
-  };
+  const ps = players(), now = serverNow(), u = { [qp('phase')]: 'play', [qp('cat')]: CATS[cat], [qp('used/' + cat)]: true, [qp('burned')]: null };
   // Whoever was burned starts the next round (a last-moment pass may have moved the turn)
-  const at = q.burned ? ps.findIndex(p => p.id === q.burned && !p.knockedOut) : -1;
+  let at = q.burned ? ps.findIndex(p => p.id === q.burned && !p.knockedOut) : -1, n = ps.length;
+  if (step === 'sudden') {
+    const old = q.sd, ids = old ? Object.keys(old.in || {}).filter(id => ps.some(p => p.id === id)) : tiedForFirst();
+    const was = old ? old.was || null : ps.reduce((o, p) => { if (p.knockedOut) o[p.id] = true; return o; }, {});
+    u[qp('sd')] = { n: ((old && old.n) || 0) + 1, in: ids.reduce((o, id) => { o[id] = true; return o; }, {}), was };
+    ps.forEach(p => { u[`rooms/${roomCode}/players/${p.id}/knockedOut`] = !ids.includes(p.id); });
+    at = firstOf(ids, q.burned);
+    n = ids.length;
+  } else u[qp('round')] = (q.round || 0) + 1;
+  u[qp('endsAt')] = now + (step === 'sudden' ? 12000 : 20000) + Math.floor(Math.random() * (12000 + 3000 * Math.min(n, 8)));
   if (at >= 0) u[`rooms/${roomCode}/activePlayerIndex`] = at;
   const first = at >= 0 ? ps[at] : activePlayer();
   if (first) u[`rooms/${roomCode}/turnClock`] = { id: first.id, at: now };
@@ -565,15 +617,22 @@ async function startRound() {
 // Time is up. The host's phone does this; another phone steps in if it doesn't.
 let exploding = '';
 async function explode() {
-  const key = roomCode + ':' + S.qg.createdAt + ':' + S.qg.round, a = activePlayer(), room = S.room, code = roomCode;
+  const sdn = (sudden() || {}).n || 0, key = roomCode + ':' + S.qg.createdAt + ':' + S.qg.round + ':' + sdn, a = activePlayer(), room = S.room, code = roomCode;
   if (!a || exploding === key) return;
   exploding = key;
   const ids = players().map(p => p.id), round = S.qg.round;
   try {
     const res = await runTransaction(ref(db, `rooms/${code}/quickGame`), q => {
       if (!q) return q;
-      if (q.phase !== 'play' || q.round !== round) return; // another phone was first
+      if (q.phase !== 'play' || q.round !== round || ((q.sd && q.sd.n) || 0) !== sdn) return; // another phone was first
       q.phase = 'boom'; q.burned = a.id; q.scores = q.scores || {};
+      if (q.sd) {
+        // Out. The last one left wins, with one more point
+        const left = Object.keys(q.sd.in || {}).filter(id => id !== a.id && ids.includes(id));
+        q.sd.in = left.reduce((o, id) => { o[id] = true; return o; }, {});
+        if (left.length < 2) { q.sd.winner = left[0] || a.id; q.scores[q.sd.winner] = (q.scores[q.sd.winner] || 0) + 1; }
+        return q;
+      }
       ids.forEach(id => { if (id !== a.id) q.scores[id] = (q.scores[id] || 0) + 1; });
       return q;
     });
@@ -611,9 +670,10 @@ function boomSound() {
 //  5. WHAT THE TURN SCREEN SHOWS
 // ═══════════════════════════════════════════
 const pts = n => n + (n === 1 ? ' point' : ' points');
-function scoresHTML(who) {
-  const sc = S.qg.scores || {}, ps = players();
-  return '<div class="tt-timer qg-strip' + (ps.length > 4 ? ' many' : '') + '">' + ps.map(p => '<span' + (p.id === who ? ' class="on"' : '') + '><i>' + esc(p.name) + '</i><b>' + (sc[p.id] || 0) + '</b></span>').join('') + '</div>';
+// `extra`: points of this turn that are not banked yet, shown next to the banked score
+function scoresHTML(who, extra) {
+  const sc = S.qg.scores || {}, ps = players(), sd = sudden(), cls = p => (p.id === who ? 'on' : '') + (sd && !(sd.in || {})[p.id] && sd.winner !== p.id ? ' gone' : '');
+  return '<div class="tt-timer qg-strip' + (ps.length > 4 ? ' many' : '') + '">' + ps.map(p => '<span' + (cls(p).trim() ? ' class="' + cls(p).trim() + '"' : '') + '><i>' + esc(p.name) + '</i><b>' + (sc[p.id] || 0) + '</b>' + (extra && p.id === who ? '<em>+' + extra + '</em>' : '') + '</span>').join('') + '</div>';
 }
 const wideBtn = (act, text, cls) => '<button type="button" class="qg-act wide ' + (cls || '') + '" data-tt="quick" data-do="' + act + '">' + text + '</button>';
 
@@ -626,7 +686,7 @@ window.quickGamePress = function (act) {
   if (act === 'roll') roll();
   if (act === 'bank') bank();
   if (act === 'round') startRound();
-  if (act === 'finish' && isHost) update(ref(db), { [qp('over')]: true }).catch(() => toast('Couldn’t end the game. Check your connection.', true));
+  if (act === 'finish' && isHost) update(ref(db), Object.assign(sudden() ? endSudden() : {}, { [qp('over')]: true })).catch(() => toast('Couldn’t end the game. Check your connection.', true));
 };
 
 function bankView() {
@@ -636,10 +696,11 @@ function bankView() {
   const none = { phase: 'roll', turnPts: 0, lastRoll: 0, banked: 0 };
   // While the die is in the air the screen keeps what it showed before the roll
   const t = S.anim ? (S.shown || none) : turnState();
+  const had = ((S.qg.scores || {})[a.id]) || 0; // already banked
   let line, act = null;
-  if (t.phase === 'banked') line = (me || !actor ? '' : a.name + ': ') + pts(t.banked) + ' banked';
-  else if (t.phase === 'bust') line = 'Rolled a 1. No points this turn.';
-  else if (t.turnPts) line = pts(t.turnPts) + (me ? ' this turn' : ' so far');
+  if (t.phase === 'banked') line = pts(t.banked) + ' banked' + (had > t.banked ? '. Total: ' + had : '');
+  else if (t.phase === 'bust') line = had ? 'Rolled a 1. Still at ' + had + '.' : 'Rolled a 1. No points this turn.';
+  else if (t.turnPts) line = had ? had + ' banked + ' + t.turnPts + ' this turn = ' + (had + t.turnPts) : pts(t.turnPts) + ' this turn';
   else line = me ? 'Roll as often as you like. A 1 loses it all.' : actor ? 'Roll for ' + a.name + '. A 1 loses it all.' : 'About to roll…';
   if (actor && t.phase === 'roll') {
     act = t.turnPts
@@ -649,7 +710,7 @@ function bankView() {
   }
   const face = t.lastRoll || 6;
   return {
-    name: NAME.bankOrBust, head: 'Round ' + roundNow() + ' of ' + ROUNDS, line, act, scores: scoresHTML(a.id),
+    name: NAME.bankOrBust, head: 'Round ' + roundNow() + ' of ' + ROUNDS, line, act, scores: scoresHTML(a.id, t.phase === 'roll' ? t.turnPts : 0),
     hero: '<div class="qg-spot' + (S.anim ? ' away' : '') + '" role="img" aria-label="' + (t.lastRoll ? 'Die showing ' + t.lastRoll : 'Die') + '"><span class="qg-rest"></span>' + cubeHTML(face, !t.lastRoll) + '</div>',
   };
 }
@@ -659,21 +720,27 @@ function potatoView() {
   if (!a) return null;
   const hostName = (players().find(p => p.id === (S.room && S.room.host)) || {}).name || 'the host';
   const wait = text => '<div class="tt-alone">' + text + '</div>';
-  const v = { name: NAME.hotPotato, head: 'Round ' + roundNow() + ' of ' + ROUNDS, act: null, scores: scoresHTML(a.id) };
+  const sd = sudden(), v = { name: NAME.hotPotato, head: sd ? 'Sudden death' : 'Round ' + roundNow() + ' of ' + ROUNDS, act: null, scores: scoresHTML(a.id), noSkip: !!sd };
   if (q.phase === 'ready') return Object.assign(v, {
     title: 'Hot Potato', scores: '', line: 'Say something that fits, then pass. No repeats! Don’t have the turn when time runs out.',
     hero: '<div class="qg-potato">' + potatoSVG() + '</div>', act: isHost ? wideBtn('round', 'Start round 1', 'gold low') : wait('Waiting for ' + esc(hostName) + ' to start'),
   });
   if (q.phase === 'boom') {
-    const b = players().find(p => p.id === q.burned), last = (q.round || 0) >= ROUNDS;
+    const step = nextStep(q), b = q.burned ? nameOf(q.burned) : 'Someone';
+    let title = b + ' got burned!', line = 'Everyone else gets a point', btn = 'Start round ' + ((q.round || 0) + 1), what = 'start round ' + ((q.round || 0) + 1);
+    if (step === 'sudden') { btn = 'Start sudden death'; what = 'start sudden death'; }
+    if (step === 'finish') btn = 'See who won';
+    if (sd) {
+      title = b + (sd.winner === q.burned ? ' wins!' : ' is out!');
+      line = sd.winner ? nameOf(sd.winner) + ' wins sudden death!' : listNames(Object.keys(sd.in || {})) + ' keep going';
+      if (step === 'sudden') { btn = 'Keep going'; what = 'keep going'; }
+    } else if (step === 'sudden') line = listNames(tiedForFirst()) + ' are tied for first!';
     return Object.assign(v, {
-      who: q.burned, scores: scoresHTML(q.burned), title: ((b && b.name) || 'Someone') + ' got burned!', line: 'Everyone else gets a point',
-      hero: '<div class="qg-potato boom">' + potatoSVG('boom') + '</div>',
-      act: isHost ? (last ? wideBtn('finish', 'See who won', 'gold low') : wideBtn('round', 'Start round ' + ((q.round || 0) + 1), 'gold low'))
-        : wait(last ? 'Waiting for ' + esc(hostName) : 'Waiting for ' + esc(hostName) + ' to start round ' + ((q.round || 0) + 1)),
+      who: q.burned, scores: scoresHTML(q.burned), title, line, hero: '<div class="qg-potato boom">' + potatoSVG('boom') + '</div>',
+      act: isHost ? wideBtn(step === 'finish' ? 'finish' : 'round', btn, 'gold low') : wait('Waiting for ' + esc(hostName) + (step === 'finish' ? '' : ' to ' + what)),
     });
   }
-  return Object.assign(v, { line: 'Name ' + q.cat + (isActor() ? ', then pass' : ''), hero: '<div class="qg-potato live">' + potatoSVG() + '</div>' });
+  return Object.assign(v, { line: 'Name ' + q.cat + (isActor() ? ', then pass' : ''), hero: '<div class="qg-potato live">' + potatoSVG() + '</div>', watching: sd && !(sd.in || {})[myId] ? 'Sudden death: ' + listNames(Object.keys(sd.in || {})) + '. Whoever is burned is out.' : '' });
 }
 
 function render() {
@@ -685,7 +752,7 @@ function render() {
   }
   if (isPotato()) {
     // The boom, once, on every phone that was watching
-    const key = S.qg.createdAt + ':' + S.qg.round + ':' + S.qg.phase;
+    const key = S.qg.createdAt + ':' + S.qg.round + ':' + ((S.qg.sd || {}).n || 0) + ':' + S.qg.phase;
     if (S.qg.phase === 'boom' && S.boomKey && S.boomKey !== key) { boomSound(); try { haptic([80, 40, 160]); } catch {} }
     S.boomKey = key;
   } else {
