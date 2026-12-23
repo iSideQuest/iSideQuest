@@ -8,7 +8,7 @@
 // Saved like a room's result (play-log.js savePlay): players carry account ids, so the play counts for
 // win rate and trophies, and rivalries.js adds it to every rivalry whose people all played
 // (entryFor). Guests are saved by name only. manual: true marks it "logged by hand".
-import { loadPlays, allPlays, playsFor, myPlayStats, savePlay } from './play-log.js';
+import { loadPlays, allPlays, playsFor, myPlayStats, savePlay, TIME_CHOICES, customTimeHTML, fmtMinutes, readCustomTime } from './play-log.js';
 import { collectionState, ensureCollection } from './collection-store.js?v=353';
 import { getFriendsData, friendName, friendAvatar, getFriendProfile } from './friends.js';
 import { getSavedName, getSavedAvatar, getSavedColor } from './account.js';
@@ -28,7 +28,6 @@ const I = {
   clip: icon('<path d="M9 4h6v3H9z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 13l2 2 4-4"/>', 18, 2.3),
   lock: icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 17, 2.3),
 };
-const MINUTES = [[30, '30m'], [45, '45m'], [60, '1h'], [90, '1.5h'], [120, '2h'], [180, '3h+']];
 const myUid = () => (currentUser && !currentUser.isAnonymous && currentUser.uid) || '';
 const ask = m => (window.showConfirm ? window.showConfirm(m) : Promise.resolve(confirm(m)));
 const toast = m => { if (window.showToast) window.showToast(m); };
@@ -150,6 +149,11 @@ function whenHTML(d) {
     .map(([k, n]) => '<button type="button" class="lg-chip" data-act="when" data-arg="' + k + '" aria-pressed="' + (d.when === k) + '">' + esc(n) + '</button>').join('')
     + '<input type="date" class="lg-hide" id="lg-date" data-f="date" value="' + esc(d.date) + '" max="' + todayISO() + '" tabindex="-1" aria-hidden="true"></div>';
 }
+function timeHTML(d) {
+  const chip = (act, v, on, l) => '<button type="button" class="lg-chip" data-act="' + act + '" data-arg="' + v + '" aria-pressed="' + on + '">' + l + '</button>';
+  return label('How long?', '<em>optional</em>') + '<div class="lg-chips lg-mins">' + TIME_CHOICES.map(([v, l]) => chip('min', v, !d.ownTime && d.minutes === v, l)).join('') + chip('min-own', '', !!d.ownTime, 'Custom') + '</div>'
+    + (d.ownTime ? customTimeHTML('lg', d.minutes) : '');
+}
 function formView() {
   const d = st.d;
   let h = head(titleHTML, 'Normal play', st.stack.length <= 1) + '<div class="fr-scroll lg-scroll">' + gameCard(d) + whenHTML(d);
@@ -171,7 +175,7 @@ function formView() {
   const all = '<div class="lg-outcomes">' + [['tie', 'It was a tie'], ['coop-won', 'We all won'], ['coop-lost', 'We all lost']].map(([k, n]) => '<button type="button" class="lg-chip" data-act="win" data-arg="' + k + '" aria-pressed="' + (d.win === k) + '">' + n + '</button>').join('') + '</div>';
   const each = '<div class="lg-chips">' + d.people.map(id => '<button type="button" class="lg-winner" data-act="win" data-arg="' + esc(id) + '" aria-pressed="' + (d.win === id) + '">' + face(id, 28) + esc(personOf(id).name) + '</button>').join('') + '</div>';
   h += d.game.kind === 'coop' ? all + each : each + all;
-  h += label('How long?', '<em>optional</em>') + '<div class="lg-chips lg-mins">' + MINUTES.map(([v, l]) => '<button type="button" class="lg-chip" data-act="min" data-arg="' + v + '" aria-pressed="' + (d.minutes === v) + '">' + l + '</button>').join('') + '</div>';
+  h += timeHTML(d);
   const hits = rivalryHits(d);
   if (hits.length) h += '<div class="lg-note lg-hit">' + I.shield + '<span>Also counts in <b>' + esc(hits.map(r => r.name).join(', ')) + '</b>' + (noWinner(d) ? ' once someone wins (co-op games and ties don’t change the score).' : ', because everyone in it played.') + '</span></div>';
   const ready = canSave(d);
@@ -206,7 +210,7 @@ function rivalView() {
       const a = r.sides[0], b = r.sides[1];
       h += '<p class="lg-after">After this: <b>' + esc(a.name) + ' ' + (a.score + (d.side === a.key ? 1 : 0)) + ' – ' + (b.score + (d.side === b.key ? 1 : 0)) + ' ' + esc(b.name) + '</b></p>';
     }
-    h += label('How long?', '<em>optional</em>') + '<div class="lg-chips lg-mins">' + MINUTES.map(([v, l]) => '<button type="button" class="lg-chip" data-act="min" data-arg="' + v + '" aria-pressed="' + (d.minutes === v) + '">' + l + '</button>').join('') + '</div>';
+    h += timeHTML(d);
   }
   const ready = r && d.game && d.game.kind !== 'coop' && d.side;
   h += '</div><footer class="lg-foot"><button type="button" class="fr-primary lg-save" data-act="save-rival"' + (ready ? '>Save game' : ' aria-disabled="true">' + (!r ? 'Pick a rivalry to save' : !d.game ? 'Pick the game to save' : d.game.kind === 'coop' ? 'Pick a game someone wins' : 'Tap who won to save')) + '</button></footer>';
@@ -220,7 +224,7 @@ function doneView() {
   const result = p.outcome === 'coop-won' ? 'Everyone won' : p.outcome === 'coop-lost' ? 'Everyone lost' : p.outcome === 'tie' ? 'It was a tie' : (p.winners || []).map(w => p.players[w].name).join(' & ') + ' won';
   const stats = myPlayStats(), rate = stats.decided ? Math.round(stats.wins / stats.decided * 100) + '%' : '–';
   let h = '<div class="fr-scroll lg-scroll lg-done"><span class="lg-check">' + I.done + '</span><h1 class="lg-big"><span>Game </span><b>logged</b></h1><p class="lg-soft center">Saved to your play history.</p>';
-  h += '<div class="lg-card lg-gamecard">' + cover(g, 52) + '<span class="fr-row-text"><strong>' + esc(g.name) + '</strong><span>' + esc(dayLabel(p.endedAt) + ' · ' + who + (p.minutes ? ' · ' + (MINUTES.find(m => m[0] === p.minutes) || [0, p.minutes + 'm'])[1] : '')) + '</span><span class="lg-gold">' + esc(result) + '</span></span></div>';
+  h += '<div class="lg-card lg-gamecard">' + cover(g, 52) + '<span class="fr-row-text"><strong>' + esc(g.name) + '</strong><span>' + esc(dayLabel(p.endedAt) + ' · ' + who + (p.minutes ? ' · ' + fmtMinutes(p.minutes) : '')) + '</span><span class="lg-gold">' + esc(result) + '</span></span></div>';
   h += '<div class="lg-card lg-facts">';
   s.hits.forEach(r => { h += '<div>' + I.shield + '<span>' + esc(r.name) + '</span><b>' + esc(r.after) + '</b></div>'; });
   h += '<div>' + I.books + '<span>' + esc(g.name) + '</span><b>Played ' + timesPlayed(g) + (timesPlayed(g) === 1 ? ' time' : ' times') + '</b></div>';
@@ -304,6 +308,7 @@ document.addEventListener('keydown', e => {
 }, true);
 
 function onInput(e) {
+  if (e.target.id === 'lg-h' || e.target.id === 'lg-m') { st.d.minutes = readCustomTime('lg'); return; }
   const f = e.target.dataset && e.target.dataset.f;
   if (f === 'q') {
     st.q = e.target.value;
@@ -390,7 +395,12 @@ async function onClick(e) {
       haptic(12); render(true); return;
     }
     case 'win': d.win = d.win === arg ? null : arg; haptic(8); render(true); return;
-    case 'min': d.minutes = d.minutes === +arg ? 0 : +arg; render(true); return;
+    case 'min': d.minutes = !d.ownTime && d.minutes === +arg ? 0 : +arg; d.ownTime = false; render(true); return;
+    case 'min-own': {
+      d.ownTime = !d.ownTime; d.minutes = 0; haptic(8); render(true);
+      const h = box.querySelector('#lg-h'); if (h) { h.focus(); h.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
     case 'rival': {
       d.rival = arg; d.side = null;
       const rv = rivalries().find(x => x.id === arg); // v576: a rivalry about one game fills that game in

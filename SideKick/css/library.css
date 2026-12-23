@@ -179,7 +179,7 @@ body.lib-open { overflow: hidden; }
 .lib-rating-stars { display: flex; gap: 4px; }
 .lib-rstar { position: relative; width: 32px; height: 32px; display: block; }
 .lib-rstar svg { position: absolute; left: 0; top: 0; width: 32px; height: 32px; fill: rgba(var(--ink, 255,255,255),0.12); stroke: #f2c14e; stroke-width: 1.4; stroke-linejoin: round; }
-.lib-rstar-fill { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; transition: width 0.08s; }
+.lib-rstar-fill { position: absolute; inset: 0; transition: clip-path 0.08s; } /* v595: a full-size star, cut off at the half */
 .lib-rstar-fill svg { fill: #f2c14e; }
 .lib-rating-num { font-size: 13px; font-weight: 800; color: var(--muted, #c9c6e4); white-space: nowrap; }
 .lib-rating-compact .lib-rating-stars { gap: 2px; }
@@ -536,3 +536,23 @@ body.lib-open { overflow: hidden; }
 .lib-scan-btn svg { color: var(--accent-light, #b9a3ee); }
 #library .lib-by-hand { min-height: 46px; border-width: 1.5px; font-size: 14px; }
 .lib-by-hand svg { width: 17px; height: 17px; }
+
+/* v595: notes with sections */
+.lib-notes-card { gap: 4px; }
+#library .lib-note-part { display: flex; flex-direction: column; gap: 3px; width: calc(100% + 16px); margin: 0 -8px; padding: 8px; border: 0; border-radius: 12px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+#library .lib-note-part:active { background: rgba(var(--ink, 255,255,255),0.07); }
+.lib-note-part strong { font-size: 13px; font-weight: 800; color: var(--accent-light, #b9a3ee); }
+.lib-note-part .lib-notes { overflow-wrap: anywhere; }
+.lib-note-sec { display: flex; flex-direction: column; }
+.lib-note-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.lib-sheet .lib-note-top h3 { margin: 0; font-size: 15px; color: var(--text, #f0eeff); overflow-wrap: anywhere; }
+#library .lib-note-x { flex: none; width: 44px; height: 40px; margin-right: -10px; padding: 0; border: 0; background: transparent; color: var(--muted, #9c9ab8); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.lib-note-x svg { width: 16px; height: 16px; }
+#library .lib-note-field { width: 100%; box-sizing: border-box; min-height: 76px; overflow: hidden; }
+.lib-note-own { display: inline-flex; align-items: center; gap: 6px; }
+.lib-note-own svg { width: 14px; height: 14px; }
+.lib-notes-done { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); margin: 4px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); background: var(--sheet-bg, #15141d); }
+.lib-notes-card .pl-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: -6px; }
+.lib-notes-card .pl-head h2 { margin: 0; font-size: 15px; font-weight: 800; }
+#library .lib-notes-card .pl-head .lib-link { height: 44px; padding: 0 8px; margin-right: -8px; }
+#library .lib-notes-done .lib-primary { width: 100%; }

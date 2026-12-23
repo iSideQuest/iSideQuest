@@ -216,7 +216,17 @@ function minutesOf(p) {
   if (p.startedAt && p.endedAt) { const m = Math.round((p.endedAt - p.startedAt) / 60000); if (m >= 3 && m <= 600) return m; }
   return 0;
 }
-function fmtMinutes(m) { return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm'; }
+export function fmtMinutes(m) { return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm'; }
+// "How long?" choices, shared with log-game.js (v595). Custom opens hours and minutes (keyboard.js NUM).
+export const TIME_CHOICES = [[30, '30m'], [45, '45m'], [60, '1h'], [90, '1.5h'], [120, '2h']];
+export function customTimeHTML(id, m) {
+  const f = (k, v, l) => '<label><input id="' + id + k + '" class="pl-input" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="0" value="' + (v || '') + '"><span>' + l + '</span></label>';
+  return '<div class="pl-time">' + f('-h', Math.floor(m / 60), 'hours') + f('-m', m % 60, 'minutes') + '</div>';
+}
+export function readCustomTime(id) {
+  const n = k => parseInt((document.getElementById(id + k) || {}).value, 10) || 0;
+  return n('-h') * 60 + n('-m');
+}
 function sinceLabel(ts) {
   const days = Math.floor((Date.now() - ts) / 86400000);
   if (days < 1) return ['Today', 'last played'];
@@ -553,15 +563,16 @@ export function openLogPlay(g) {
       + '<div class="pl-field"><span>Players</span><div class="pl-chips">' + [1, 2, 3, 4, 5, 6, 7, 8].map(n => chip(st.count === n, 'count', n, n === 8 ? '8+' : String(n))).join('') + '</div></div>'
       + '<div class="pl-field"><span>Who won?</span><div class="pl-chips">' + chip(st.win === 'me', 'win', 'me', esc(myDisplayName())) + chip(st.win === 'other', 'win', 'other', 'Someone else') + chip(st.win === 'coop-won', 'win', 'coop-won', 'We all won') + chip(st.win === 'coop-lost', 'win', 'coop-lost', 'We all lost') + chip(st.win === 'none', 'win', 'none', 'Skip') + '</div>'
       + (st.win === 'other' ? '<input id="pl-other" class="pl-input" type="text" maxlength="20" placeholder="Winner’s name" value="' + esc(st.other) + '">' : '') + '</div>'
-      + '<div class="pl-field"><span>How long? <em>optional</em></span><div class="pl-chips">' + [[30, '30m'], [45, '45m'], [60, '1h'], [90, '1.5h'], [120, '2h'], [180, '3h+']].map(([v, l]) => chip(st.minutes === v, 'min', v, l)).join('') + '</div></div>'
+      + '<div class="pl-field"><span>How long? <em>optional</em></span><div class="pl-chips">' + TIME_CHOICES.map(([v, l]) => chip(!st.ownTime && st.minutes === v, 'min', v, l)).join('') + chip(!!st.ownTime, 'min-own', '', 'Custom') + '</div>' + (st.ownTime ? customTimeHTML('pl', st.minutes) : '') + '</div>'
       + '<button class="pl-primary" data-pl="save">Save play</button>';
   };
   const el = openSheet(draw(), async (act, v) => {
-    const keep = () => { const d = document.getElementById('pl-date'); if (d && d.value) st.date = d.value; const o = document.getElementById('pl-other'); if (o) st.other = o.value; };
+    const keep = () => { const d = document.getElementById('pl-date'); if (d && d.value) st.date = d.value; const o = document.getElementById('pl-other'); if (o) st.other = o.value; if (st.ownTime) st.minutes = readCustomTime('pl'); };
     keep();
     if (act === 'count') st.count = Number(v);
     else if (act === 'win') st.win = v;
-    else if (act === 'min') st.minutes = st.minutes === Number(v) ? 0 : Number(v);
+    else if (act === 'min') { st.minutes = !st.ownTime && st.minutes === Number(v) ? 0 : Number(v); st.ownTime = false; }
+    else if (act === 'min-own') { st.ownTime = !st.ownTime; st.minutes = 0; }
     else if (act === 'save') {
       const day = new Date(st.date + 'T20:00:00');
       const ts = isNaN(day) ? Date.now() : Math.min(day.getTime(), Date.now());
@@ -575,5 +586,6 @@ export function openLogPlay(g) {
     }
     const sheet = el.querySelector('.pl-sheet');
     if (sheet) sheet.innerHTML = draw();
+    if (act === 'min-own' && st.ownTime) { const h = document.getElementById('pl-h'); if (h) { h.focus(); h.scrollIntoView({ block: 'nearest' }); } }
   });
 }

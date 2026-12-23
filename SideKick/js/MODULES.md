@@ -204,3 +204,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Roleplaying, Game Master's campaign page: Start session first; `settings`, `invite`, `journal` and `member` are sheets. A sheet opened from a sheet carries `from`, and `sheetBack()` returns to it. The player's page is unchanged.
 - Log a Game: `game.type` is what players read (Co-op, Party, Teams, Versus, Solo); `game.kind` only decides which outcomes come first and whether a rivalry counts. All outcomes always show, so there is no co-op switch. The Save button says what is missing.
 - Names: the Profile button is Tools; Random Number is Dice and Numbers; "Log a play" is Log a Game.
+
+## v595: notes with sections, half stars, custom length
+- A collection game's notes: `notes` (general text) and `noteParts` = [{ t: name, x: text }]. One sheet (`notesSheetHTML` in library.js) for the game page (saves when it closes, `st.noteSheet`) and Edit game (saves with the game). Preset names are `NOTE_TAGS`; names a player made are offered on their other games. Empty sections are dropped on save.
+- Rating: `.lib-rstar-fill` is a full-size star cut with clip-path. Don't size it by width: the page's svg max-width rule shrinks the star.
+- How long?: `TIME_CHOICES`, `customTimeHTML` and `readCustomTime` in play-log.js serve both Log a Game forms. Plays saved as 180 minutes before (3h+) show as 3h.

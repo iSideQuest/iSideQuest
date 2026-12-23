@@ -162,6 +162,7 @@ const st = {
   listView: null,     // list settings / ranking screen
   tagSheet: null,     // v574: { text, err } while the Style tags sheet is open
   gameMenu: false,    // v592: the game page's ⋯ menu
+  noteSheet: null,    // v595: { id, notes, noteParts } while a game's notes are open from its page
   pickFor: null,      // add games to a list
 };
 const PREF_KEY = 'sk_library_view';
@@ -258,6 +259,7 @@ function listChip(id, name, count, heart) {
 function saveSorts() { try { localStorage.setItem(SORT_KEY, JSON.stringify(st.sorts)); localStorage.setItem(LIST_KEY, st.list); } catch {} }
 function sheetHead(title, act) { return '<div class="lib-sheet-back" data-act="' + act + '"></div><section class="lib-sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="lib-grip"></div><div class="lib-sheet-head"><h2>' + esc(title) + '</h2></div>'; }
 function renderSheets() {
+  if (st.noteSheet) return notesSheetHTML(st.noteSheet, 'nt-close');
   if (st.gameMenu && st.gameId) {
     const g = games().find(x => x.id === st.gameId);
     if (!g) return '';
@@ -487,7 +489,7 @@ function draw(el) {
   if (st.crop && photoDraft()) { el.innerHTML = renderCrop(); afterCrop(); return; }
   if (st.edit) { el.innerHTML = renderEditor() + renderEditSheet() + renderTagSheet(); afterEditor(); afterTagSheet(); return; }
   if (st.add) { el.innerHTML = renderAdd(); afterAdd(); return; }
-  if (st.gameId) { el.innerHTML = renderGame() + renderSheets(); afterSheets(); fitCoverNames(el); loadPlays().then(changed => { if (changed && st.open && st.gameId) render(); }); return; }
+  if (st.gameId) { el.innerHTML = renderGame() + renderSheets(); afterSheets(); fitCoverNames(el); loadPlays().then(changed => { if (changed && st.open && st.gameId && !st.noteSheet) render(); }); return; }
   if (st.listView) { el.innerHTML = renderListScreen() + renderSheets(); afterSheets(); return; }
   const shelf = st.view === 'shelf';
   const L = currentList();
@@ -711,7 +713,7 @@ function renderGame() {
   const inLists = listsWith(g.id).filter(l => l.kind !== 'fav');
   if (legendary()) h += '<button class="lib-lists-row" data-act="save-sheet">' + ICON.list + '<strong>' + (inLists.length ? 'In ' + inLists.map(l => esc(l.name)).join(', ') : 'Save to a list') + '</strong><span>' + (inLists.length ? 'Change lists' : 'Choose') + '</span></button>';
   h += playHistoryHTML(g, st.playsAll);
-  if (g.notes) h += '<section class="lib-card"><span class="lib-label">Your notes</span><p class="lib-notes">' + esc(g.notes) + '</p></section>';
+  h += notesCardHTML(g);
   h += '</div></div>';
   return h;
 }
@@ -1160,6 +1162,7 @@ export async function openLibrary() {
   if (!el) return;
   try { st.view = localStorage.getItem(PREF_KEY) === 'shelf' ? 'shelf' : 'browse'; } catch {}
   st.open = true; st.gameId = null; st.add = null; st.edit = null; st.crop = null; st.filtersOpen = false; st.fpick = null; st.page = 0; st.picked = null;
+  if (st.noteSheet) { saveNotes(); st.noteSheet = null; }
   st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.gameMenu = false; st.tagSheet = null;
   try { st.sorts = JSON.parse(localStorage.getItem(SORT_KEY) || '{}') || {}; } catch { st.sorts = {}; }
   try { st.list = localStorage.getItem(LIST_KEY) || 'all'; } catch { st.list = 'all'; }
@@ -1230,7 +1233,7 @@ function ratingStarsInner(v) {
   for (let i = 1; i <= 5; i++) {
     const fill = Math.max(0, Math.min(1, v - (i - 1)));
     h += '<span class="lib-rstar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + STAR_PATH + '"/></svg>'
-      + '<span class="lib-rstar-fill" style="width:' + (fill * 100) + '%"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + STAR_PATH + '"/></svg></span></span>';
+      + '<span class="lib-rstar-fill" style="clip-path:inset(0 ' + (100 - fill * 100) + '% 0 0)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + STAR_PATH + '"/></svg></span></span>';
   }
   return h;
 }
@@ -1292,6 +1295,83 @@ function onRatingKey(e) {
   try { haptic(8); } catch {}
   ratingCommit(el);
   return true;
+}
+
+// ── Notes (v595): a general note (g.notes) plus sections, g.noteParts = [{ t: 'Setup', x: 'text' }] ──
+// The same sheet opens from the game page (saved when it closes) and inside Edit game (saved with the game).
+const NOTE_TAGS = ['House Rules', 'Setup', 'Remember!', 'Scoring', 'Expansions', 'Teaching Tips'];
+const NOTE_NAME_MAX = 24, NOTE_PARTS_MAX = 12;
+function notePartsOf(g) { return Object.values((g && g.noteParts) || {}).filter(p => p && p.t); }
+function cleanNoteParts(g) { const l = notePartsOf(g).map(p => ({ t: p.t, x: String(p.x || '').trim() })).filter(p => p.x); return l.length ? l : null; }
+const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+function notesCardHTML(g) {
+  const parts = notePartsOf(g);
+  if (!g.notes && !parts.length) return '<button class="lib-lists-row" data-act="nt-open">' + ICON.pencil + '<strong>Notes</strong><span>Add</span></button>';
+  const part = (v, t, x) => '<button class="lib-note-part" data-act="nt-open" data-v="' + v + '">' + (t ? '<strong>' + esc(t) + '</strong>' : '') + '<span class="lib-notes">' + esc(x) + '</span></button>';
+  return '<section class="lib-card lib-notes-card" aria-label="Notes"><div class="pl-head"><h2>Notes</h2><button class="lib-link" data-act="nt-open" data-v="end">Edit</button></div>'
+    + (g.notes ? part('main', '', g.notes) : '') + parts.map((p, i) => part(i, p.t, p.x)).join('') + '</section>';
+}
+function notesSheetHTML(d, close) {
+  const parts = notePartsOf(d), used = t => parts.some(p => sameName(p.t, t));
+  const field = (k, label, x, hint) => '<textarea class="lib-input lib-textarea lib-note-field" data-note="' + k + '" rows="3" maxlength="4000" aria-label="' + esc(label) + '" placeholder="' + esc(hint) + '">' + esc(x || '') + '</textarea>';
+  // Names you made for other games are offered here too
+  const mine = [];
+  games().forEach(g => notePartsOf(g).forEach(p => { if (!NOTE_TAGS.some(t => sameName(t, p.t)) && !mine.some(t => sameName(t, p.t))) mine.push(p.t); }));
+  const free = NOTE_TAGS.concat(mine.slice(0, 8)).filter(t => !used(t));
+  return sheetHead('Notes', close) + field('main', 'General notes', d.notes, 'Anything about this game')
+    + parts.map((p, i) => '<div class="lib-note-sec"><div class="lib-note-top"><h3>' + esc(p.t) + '</h3><button class="lib-note-x" data-act="nt-del" data-v="' + i + '" aria-label="Remove ' + esc(p.t) + '">' + ICON.close + '</button></div>' + field(i, p.t, p.x, 'Write here') + '</div>').join('')
+    + (parts.length < NOTE_PARTS_MAX ? '<h3>Add a section</h3><div class="lib-wrap">' + free.map(t => '<button class="lib-pill lib-pill-wide" data-act="nt-add" data-v="' + esc(t) + '">' + esc(t) + '</button>').join('')
+      + '<button class="lib-pill lib-pill-wide lib-note-own" data-act="nt-own">' + ICON.plus + 'Your own</button></div>' : '')
+    + '<div class="lib-notes-done"><button class="lib-primary" data-act="' + close + '">Done</button></div></section>';
+}
+const noteDraft = () => st.noteSheet || (st.edit && st.edit.draft);
+const noteField = k => root().querySelector('[data-note="' + k + '"]');
+function growNote(f) { f.style.height = 'auto'; f.style.height = Math.max(76, f.scrollHeight + 2) + 'px'; }
+function growNotes() { root().querySelectorAll('[data-note]').forEach(growNote); }
+function typeNote(f) {
+  const d = noteDraft(); if (!d) return;
+  if (f.dataset.note === 'main') d.notes = f.value;
+  else { const l = notePartsOf(d), p = l[Number(f.dataset.note)]; if (p) p.x = f.value; d.noteParts = l; }
+  growNote(f);
+}
+function focusNote(k) {
+  const f = noteField(k); if (!f) return;
+  f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch {}
+  f.scrollIntoView({ block: 'nearest' });
+}
+function saveNotes() { // only when something changed; the text is safe on this phone before the account answers
+  const n = st.noteSheet, g = n && games().find(x => x.id === n.id); if (!g) return;
+  const notes = String(n.notes || '').trim(), noteParts = cleanNoteParts(n);
+  if (notes === String(g.notes || '').trim() && JSON.stringify(noteParts) === JSON.stringify(cleanNoteParts(g))) return;
+  updateGame(g.id, { notes, noteParts });
+}
+function closeNotes() { saveNotes(); st.noteSheet = null; render(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && st.noteSheet) saveNotes(); });
+async function onNotesClick(t, act, v) {
+  if (act === 'nt-close') { closeNotes(); return; }
+  if (act === 'nt-open') {
+    const g = games().find(x => x.id === st.gameId); if (!g) return;
+    st.noteSheet = { id: g.id, notes: g.notes || '', noteParts: notePartsOf(g).map(p => ({ t: p.t, x: p.x || '' })) };
+    render(); growNotes();
+    if (v === 'main' || /^\d+$/.test(v || '')) focusNote(v); // tapped one note: straight into it
+    return;
+  }
+  const d = noteDraft(); if (!d) return;
+  const parts = notePartsOf(d);
+  if (act === 'nt-del') {
+    const p = parts[Number(v)]; if (!p) return;
+    if (String(p.x || '').trim() && window.showConfirm && !(await window.showConfirm('Delete “' + p.t + '” and what you wrote in it?'))) return;
+    d.noteParts = notePartsOf(d).filter(x => x.t !== p.t);
+    render(); growNotes(); return;
+  }
+  let name = v;
+  if (act === 'nt-own') name = window.showPrompt ? await window.showPrompt('Name this section', '') : prompt('Name this section');
+  name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, NOTE_NAME_MAX);
+  if (!name || noteDraft() !== d) return;
+  let i = parts.findIndex(p => sameName(p.t, name));
+  if (i < 0) { parts.push({ t: name, x: '' }); i = parts.length - 1; d.noteParts = parts; }
+  try { haptic(8); } catch {}
+  render(); growNotes(); focusNote(i);
 }
 
 // ── Editor: add by hand, edit a game, change its photo ──
@@ -1369,7 +1449,7 @@ function renderEditor() {
     + '<div id="ed-time-box" class="lib-time-box"' + (e.customTime ? '' : ' hidden') + '><input id="ed-time" class="lib-input" type="text" autocomplete="off" maxlength="40" placeholder="45-90 min" aria-label="Custom play time" value="' + esc(d.playTime || '') + '"><p class="lib-note" id="ed-time-note">' + esc(timeNote(d.playTime)) + '</p></div></div>';
   h += '<div class="lib-field"><span class="lib-label">Type</span><div class="lib-chips-row lib-chips-fill">' + CATS.map(([v, l]) => chip((d.categories || []).includes(v), 'ed-cat', v, l)).join('') + '</div></div>';
   h += tagEditorHTML(d);
-  const codes = codesOf(d).length, notes = String(d.notes || '').trim().replace(/\s+/g, ' ');
+  const codes = codesOf(d).length, notes = [String(d.notes || '').trim().replace(/\s+/g, ' ')].concat(notePartsOf(d).map(p => p.t)).filter(Boolean).join(' · ');
   h += '<div class="lib-edit-rows"><button data-act="ed-sheet" data-v="notes"><strong>Notes</strong><span>' + (notes ? esc(notes) : 'Add') + '</span>' + ICON.chevron + '</button>'
     + '<button data-act="ed-sheet" data-v="barcode"><strong>Barcode</strong><span>' + (codes > 1 ? codes + ' saved' : codes ? 'Saved' : 'Add') + '</span>' + ICON.chevron + '</button></div>';
   h += '</div><div class="lib-edit-foot"><button class="lib-primary" data-act="ed-save">' + (isNew ? 'Add to my collection' : 'Save changes') + '</button></div>';
@@ -1389,8 +1469,7 @@ function renderEditSheet() {
         : '<div class="lib-swatches"><div class="lib-swatches-center">' + colorSwatches(d) + '</div><div class="lib-swatches-center">' + patternSwatches(d) + '</div></div>')
       + done;
   }
-  if (e.sheet === 'notes') return sheetHead('Notes', 'ed-sheet-close')
-    + '<textarea id="ed-notes" class="lib-input lib-textarea" rows="4" aria-label="Notes" placeholder="House rules, which expansions to add, who wins too often…">' + esc(d.notes || '') + '</textarea>' + done;
+  if (e.sheet === 'notes') return notesSheetHTML(d, 'ed-sheet-close');
   if (e.sheet === 'barcode') return sheetHead('Barcode', 'ed-sheet-close')
     + '<div class="lib-upc-row"><input id="ed-upc" class="lib-input" type="text" inputmode="numeric" autocomplete="off" aria-label="Barcode" placeholder="Numbers under the bars" value="' + esc(d.upc || '') + '">'
     + '<button class="lib-option lib-upc-scan" data-act="ed-scan" aria-label="Scan barcode">' + ICON.barcode + '</button></div>'
@@ -1411,8 +1490,7 @@ function afterEditor() {
   }
   const time = document.getElementById('ed-time');
   if (time) time.addEventListener('input', () => { st.edit.draft.playTime = time.value; const n = document.getElementById('ed-time-note'); if (n) n.textContent = timeNote(time.value); });
-  const notes = document.getElementById('ed-notes');
-  if (notes) notes.addEventListener('input', () => { st.edit.draft.notes = notes.value; });
+  growNotes();
   const upc = document.getElementById('ed-upc');
   if (upc) upc.addEventListener('input', () => { st.edit.draft.upc = upc.value.replace(/\D/g, '').slice(0, 14); });
   wirePhotoInputs();
@@ -1711,7 +1789,7 @@ async function saveEditor() {
     id: e.id || ('cg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
     minPlayers: a, maxPlayers: b,
     playTime: cleanTime(d.playTime),
-    notes: String(d.notes || '').trim(),
+    notes: String(d.notes || '').trim(), noteParts: cleanNoteParts(d),
     rating: Math.max(0, Math.min(10, Math.round(Number(d.rating) || 0))),
   });
   if (!e.id) game.addedAt = Date.now();
@@ -1816,6 +1894,7 @@ async function onClick(e) {
   const t = e.target.closest('[data-act]');
   if (!t || !root().contains(t)) return;
   const act = t.getAttribute('data-act'), v = t.getAttribute('data-v');
+  if (act.startsWith('nt-')) { await onNotesClick(t, act, v); return; }
   if (act.startsWith('ed-') && photoDraft()) { await onEditorClick(t, act, v); return; }
   if (st.gameMenu && act !== 'game-menu') { st.gameMenu = false; render(); } // every choice in the ⋯ menu closes it first
   const num = v != null && v !== '' && !isNaN(v) ? Number(v) : v;
@@ -2085,6 +2164,7 @@ async function onClick(e) {
 }
 
 function onInput(e) {
+  if (e.target && e.target.dataset && e.target.dataset.note) { typeNote(e.target); return; }
   if (e.target && e.target.id === 'tag-new' && st.tagSheet) { st.tagSheet.text = e.target.value; st.tagSheet.err = ''; return; }
   if (e.target && e.target.id === 'lib-search-input') {
     st.search = e.target.value; st.page = 0; st.picked = null;
@@ -2109,6 +2189,7 @@ function onKey(e) {
   if (!st.open) return;
   if (e.key === 'Escape') {
     if (document.querySelector('.tools-overlay.show')) return; // let editor/scanner close first
+    if (st.noteSheet) { closeNotes(); return; }
     if (st.tagSheet) st.tagSheet = null;
     else if (st.filtersOpen) st.filtersOpen = false;
     else if (st.gameMenu) st.gameMenu = false;

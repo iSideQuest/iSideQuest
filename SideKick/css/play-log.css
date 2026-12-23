@@ -97,3 +97,8 @@
 .pl-details div { display: flex; gap: 12px; }
 .pl-details dt { width: 70px; flex: none; font-size: 13px; font-weight: 700; color: var(--muted, #9c9ab8); }
 .pl-details dd { margin: 0; flex: 1; font-size: 15px; font-weight: 700; }
+
+/* v595: a custom length, hours and minutes (also in Log a Game) */
+.pl-time { display: flex; gap: 10px; }
+.pl-time label { text-transform: none; letter-spacing: 0; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: inherit; }
+.pl-time .pl-input { flex: none; width: 64px; padding: 0 !important; text-align: center !important; font-size: 18px !important; font-weight: 800 !important; }
