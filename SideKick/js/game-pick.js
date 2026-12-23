@@ -3,7 +3,8 @@
 //
 // rooms/<code>/pick = {
 //   v: 1, id, status: 'bring' | 'vote' | 'final' | 'done',
-//   bring:  { <playerId>: { state: 'none' | 'some' | 'all', games: { <key>: game } } }
+//   bring:  { <playerId>: { state: 'none' | 'some' | 'all', games: { <key>: game }, bag?: true } }
+//           bag: filled in by that player's Game Night Bag list (v597); they can still change it
 //   pool:   { <key>: game }            games at the table that fit the player count
 //   voters: [playerId…]                everyone in the room when voting started
 //   votes:  { <voterId>: { <key>: true } }   round 1, up to 5 each
@@ -18,7 +19,8 @@ import { collectionState, loadCollection } from './collection-store.js?v=353';
 import { coverHTML, fitCoverNames } from './library.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { closeSheet } from './play-log.js';
-import { db, isHost, myId, roomCode } from './main.js';
+import { currentUser, db, isHost, myId, roomCode } from './main.js';
+import { getList, loadLists } from './lists-store.js';
 
 const MAX_PICKS = 5;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,6 +64,24 @@ function infoLine(g) {
   return bits.join(' · ');
 }
 function myGames() { return (collectionState.games || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name))); }
+// v597: a player's Game Night Bag (special-lists.js) answers "What did you bring?" for them.
+// null: no bag, or nothing in it. Games that are lent out aren't here either way.
+async function loadBag() { if (currentUser && !currentUser.isAnonymous && (!window.skIsLegendary || window.skIsLegendary())) try { await loadLists(); } catch {} }
+const usable = () => !!(currentUser && !currentUser.isAnonymous) && (!window.skIsLegendary || window.skIsLegendary());
+const lentIds = () => { const L = usable() && getList('l_loan'); return new Set(L ? L.games : []); };
+function bagEntry() {
+  const L = usable() && getList('l_bag'), lent = lentIds(), list = L ? myGames().filter(g => L.games.includes(g.id) && !lent.has(g.id)) : [];
+  return list.length ? { state: 'some', bag: true, games: packMany(list, myId) } : null;
+}
+function atHome() { const lent = lentIds(); return myGames().filter(g => !lent.has(g.id)); }
+async function bringBag(id) { // guests: once per vote, and only while they haven't answered
+  await loadBag();
+  const p = st.pick, entry = bagEntry();
+  if (!entry || !p || p.id !== id || p.status !== 'bring' || isHost || (p.bring && p.bring[myId]) || st.bringMode === 'none' || st.bringTouched) return;
+  p.bring = Object.assign({}, p.bring, { [myId]: entry });
+  st.bringMode = null; draw();
+  await write('bring/' + myId, entry);
+}
 async function write(path, value) { try { await set(ref(db, 'rooms/' + roomCode + '/pick' + (path ? '/' + path : '')), value); } catch (e) { console.error('[SK] pick write', e); } }
 
 // ── Screen element + lobby banner ────────────────────
@@ -105,8 +125,9 @@ window.startGameNightPick = async function() {
   if (!isHost || !db || !roomCode) return;
   closeSheet();
   try { await loadCollection(); } catch {}
+  await loadBag();
   const bring = {};
-  bring[myId] = { state: 'all', games: packMany(myGames(), myId) };
+  bring[myId] = bagEntry() || { state: 'all', games: packMany(atHome(), myId) };
   players().forEach(p => { if (p.standin) bring[p.id] = { state: 'none' }; });
   st.open = true;
   await write('', { v: 1, id: Date.now(), status: 'bring', bring });
@@ -129,7 +150,7 @@ export function renderPick(room) {
   if (pick.status !== st.status) {
     st.status = pick.status; st.open = true;
     st.voteSel = {}; st.finalSel = {}; st.voterTab = null; st.advancing = null;
-    if (pick.status === 'bring') loadCollection().then(() => { if (st.status === 'bring') draw(); }).catch(() => {});
+    if (pick.status === 'bring') { st.bringTouched = false; loadCollection().then(() => { if (st.status !== 'bring') return; draw(); return bringBag(pick.id); }).catch(() => {}); }
   }
   st.pick = pick;
   if (isHost) hostAdvance(pick);
@@ -265,7 +286,7 @@ function drawBring() {
     else if (!b) { what = 'Choosing what they brought…'; badge = 'Choosing'; cls = 'wait'; }
     else {
       const n = Object.keys(b.games || {}).length;
-      what = b.state === 'none' ? 'Brought nothing tonight' : b.state === 'all' ? (p.id === myId && isHost ? 'Host · whole collection (' + n + ')' : 'Brought all ' + n + ' of their games') : 'Brought ' + n + (n === 1 ? ' game' : ' games');
+      what = b.bag ? (p.id === myId ? 'From your' : 'From their') + ' Game Night Bag · ' + n + (n === 1 ? ' game' : ' games') : b.state === 'none' ? 'Brought nothing tonight' : b.state === 'all' ? (p.id === myId && isHost ? 'Host · whole collection (' + n + ')' : 'Brought all ' + n + ' of their games') : 'Brought ' + n + (n === 1 ? ' game' : ' games');
       badge = 'Ready'; cls = 'ok';
     }
     return '<div class="pk-row"><span class="pk-dot" style="background:' + esc(p.color || '#7c5cbf') + '" aria-hidden="true">' + esc((p.name || '?').slice(0, 1).toUpperCase()) + '</span>'
@@ -289,7 +310,7 @@ function drawBring() {
   return h;
 }
 function drawChooser(mine) {
-  const list = myGames();
+  const list = myGames(), here = atHome().length; // lent games aren't here
   if (!st.bringMode) {
     st.bringMode = mine ? mine.state : (isHost ? 'all' : 'some');
     if (mine && mine.games) st.bringSel = new Set(Object.keys(mine.games));
@@ -301,7 +322,7 @@ function drawChooser(mine) {
   const lastNames = list.filter(g => last.includes(keyOf(g))).map(g => g.name);
   const nq = norm(st.bringSearch);
   const shown = list.filter(g => !nq || norm(g.name).includes(nq));
-  const n = mode === 'all' ? list.length : mode === 'none' ? 0 : [...st.bringSel].filter(k => list.some(g => keyOf(g) === k)).length;
+  const n = mode === 'all' ? here : mode === 'none' ? 0 : [...st.bringSel].filter(k => list.some(g => keyOf(g) === k)).length;
   let h = header(isHost ? 'Your games tonight' : 'What did you bring?', isHost ? 'Untick any that are lent out' : 'Tap the games you have with you')
     + '<div class="pk-seg" role="radiogroup" aria-label="Games I brought">'
     + [['none', 'None'], ['some', 'Some'], ['all', 'All of them']].map(([v, l]) => '<button role="radio" aria-checked="' + (mode === v) + '" class="' + (mode === v ? 'on' : '') + '" data-act="bring-mode" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
@@ -310,9 +331,9 @@ function drawChooser(mine) {
       + (lastNames.length && !nq ? '<p class="pk-note">Last time you brought: ' + esc(lastNames.slice(0, 4).join(', ')) + '</p>' : '')
       + '<div class="pk-scroll"><div class="pk-grid">' + (shown.length ? shown.map(g => { const k = keyOf(g); return k ? tile(g, k, st.bringSel.has(k), { act: 'bring-toggle' }) : ''; }).join('') : '<p class="pk-note">' + (list.length ? 'No game by that name.' : 'Your collection is empty, so choose None.') + '</p>') + '</div></div>';
   } else {
-    h += '<div class="pk-scroll pk-center"><p class="pk-big">' + (mode === 'all' ? 'All ' + list.length + ' of your games are here.' : 'No games from you tonight. That’s fine!') + '</p></div>';
+    h += '<div class="pk-scroll pk-center"><p class="pk-big">' + (mode === 'all' ? (here < list.length ? here + ' of your games are here. ' + (list.length - here) + (list.length - here === 1 ? ' is' : ' are') + ' lent out.' : 'All ' + here + ' of your games are here.') : 'No games from you tonight. That’s fine!') + '</p></div>';
   }
-  const label = mode === 'none' ? 'I didn’t bring any games' : mode === 'all' ? (isHost ? 'Use all ' + list.length + ' games' : 'I brought all ' + list.length) : 'I brought ' + (n === 1 ? 'this 1' : 'these ' + n);
+  const label = mode === 'none' ? 'I didn’t bring any games' : mode === 'all' ? (isHost ? 'Use all ' + here + ' games' : 'I brought all ' + here) : 'I brought ' + (n === 1 ? 'this 1' : 'these ' + n);
   h += '<div class="pk-foot"><button class="pk-primary" data-act="bring-send"' + (mode === 'some' && !n ? ' disabled' : '') + '>' + label + '</button>'
     + '</div>';
   return h;
@@ -409,11 +430,11 @@ async function onClick(e) {
       return;
     }
     case 'edit-bring': st.editingBring = true; st.bringMode = null; draw(); return;
-    case 'bring-mode': st.bringMode = v; draw(); return;
-    case 'bring-toggle': if (st.bringSel.has(k)) st.bringSel.delete(k); else st.bringSel.add(k); draw(); return;
+    case 'bring-mode': st.bringMode = v; st.bringTouched = true; draw(); return;
+    case 'bring-toggle': st.bringTouched = true; if (st.bringSel.has(k)) st.bringSel.delete(k); else st.bringSel.add(k); draw(); return;
     case 'bring-send': {
       if (st.busy) return; st.busy = true;
-      const list = myGames(), mode = st.bringMode;
+      const list = st.bringMode === 'all' ? atHome() : myGames(), mode = st.bringMode;
       const chosen = mode === 'all' ? list : mode === 'some' ? list.filter(g => st.bringSel.has(keyOf(g))) : [];
       const entry = { state: mode };
       if (chosen.length) entry.games = packMany(chosen, myId);

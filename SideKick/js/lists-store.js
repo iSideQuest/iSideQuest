@@ -1,7 +1,8 @@
 // lists-store.js — Favorites, Top 10 and custom game lists.
 //
 // A list is { id, name, kind: 'fav'|'top10'|'custom', ranked, style, tiers, public, games: [gameId…], createdAt }.
-// style (v596): 'ranked' (numbers), 'tier' (S to F, tiers = { gameId: 'S' }), 'order' (your order, no numbers), '' (made before v596).
+// style (v596): 'ranked' (numbers), 'tier' (S to F, tiers = { gameId: 'S' }), 'order' (your order, no numbers), '' (made before v596),
+// or one of the ready-made lists of special-lists.js: 'shame', 'challenge', 'bag', 'loan' (always private; `extra` holds what they track).
 // Every list starts private. Where it is saved decides who can read it:
 //   private → privatePhotos/<uid>/_lists/<id>  (only you; that path's rule is owner-only)
 //   public  → users/<uid>/lists/<id>           (you and your friends)
@@ -10,6 +11,7 @@
 import { getStoreServices } from './collection-store.js?v=353';
 
 export const TOP10_MAX = 10;
+const READY_MADE = ['shame', 'challenge', 'bag', 'loan'];
 export const TIERS = ['S', 'A', 'B', 'C', 'D', 'F'];
 export const listsState = { lists: [], loaded: false };
 
@@ -24,10 +26,20 @@ function uid() { const u = user(); return u ? u.uid : 'guest'; }
 function localKey() { return 'sk_lists_' + uid(); }
 function clean(l) {
   const c = cleanBase(l), tiers = {};
-  c.style = c.ranked ? 'ranked' : l.style === 'tier' || l.style === 'order' ? l.style : '';
+  c.style = c.ranked ? 'ranked' : l.style === 'tier' || l.style === 'order' || READY_MADE.includes(l.style) ? l.style : '';
+  if (READY_MADE.includes(c.style)) { c.public = false; c.extra = cleanExtra(c.style, l.extra || {}, c.games); }
   if (l.tiers && typeof l.tiers === 'object') c.games.forEach(id => { if (TIERS.includes(l.tiers[id])) tiers[id] = l.tiers[id]; });
   c.tiers = tiers;
   return c;
+}
+function cleanExtra(style, x, games) {
+  const marks = (m, only) => { const o = {}; Object.keys(m && typeof m === 'object' ? m : {}).forEach(id => { if (m[id] && (!only || games.includes(id))) o[id] = true; }); return o; };
+  if (style === 'shame') return { played: marks(x.played) };
+  if (style === 'challenge') return { goal: Number(x.goal) === 5 ? 5 : 10, start: Number(x.start) || Date.now() };
+  if (style === 'bag') return { packed: marks(x.packed, true), back: marks(x.back, true), home: !!x.home };
+  const to = {};
+  games.forEach(id => { const t = x.to && x.to[id]; to[id] = { n: String((t && t.n) || 'Someone').slice(0, 24), at: Number(t && t.at) || Date.now() }; });
+  return { to };
 }
 function cleanBase(l) {
   return {
@@ -76,7 +88,7 @@ async function saveRemote(list) {
   const u = user(), db = svc().getDb && svc().getDb();
   if (!u || !db) return null;
   const pubPath = 'users/' + u.uid + '/lists/' + list.id, privPath = 'privatePhotos/' + u.uid + '/_lists/' + list.id;
-  const rec = { name: list.name, kind: list.kind, ranked: list.ranked, games: list.games, createdAt: list.createdAt, style: list.style || null, tiers: list.tiers || null };
+  const rec = { name: list.name, kind: list.kind, ranked: list.ranked, games: list.games, createdAt: list.createdAt, style: list.style || null, tiers: list.tiers || null, extra: list.extra || null };
   try {
     const updates = {};
     updates[list.public ? pubPath : privPath] = rec;
@@ -105,6 +117,7 @@ export async function toggleInList(listId, gameId) {
   const id = String(gameId);
   const has = l.games.includes(id);
   if (!has && l.kind === 'top10' && l.games.length >= TOP10_MAX) return { ok: false, full: true };
+  if (!has && l.style === 'challenge' && l.games.length >= l.extra.goal) return { ok: false, full: true };
   const next = Object.assign({}, l, { games: has ? l.games.filter(g => g !== id) : l.games.concat(id) });
   await saveList(next);
   return { ok: true, added: !has };
@@ -125,9 +138,10 @@ export function tierGroups(ids, tiers) {
   return TIERS.concat('').map(t => [t, ids.filter(id => ((tiers || {})[id] || '') === t)]);
 }
 
-export async function createList(name, style) {
+export async function createList(name, style, more) {
   if (typeof style !== 'string') style = style ? 'ranked' : 'order';
   const list = { id: 'l_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: String(name || '').trim() || 'New list', kind: 'custom', ranked: style === 'ranked', style, public: false, games: [], createdAt: Date.now() };
+  if (more) Object.assign(list, more); // a fixed id, or extra
   await saveList(list);
   return getList(list.id);
 }

@@ -214,3 +214,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - A list has `style`: `ranked`, `tier` (with `tiers` = { gameId: 'S' }), `order`, or '' (Favorites and lists from before v596: A–Z on the shelf until they are reordered). `ranked` stays in step with it. `tierGroups` (lists-store.js) groups the ids; a game without a tier is "Not placed yet".
 - Edit list: rows are dragged by holding them anywhere (`rd*` in library.js; a mouse needs no hold). The rows move in the page and `saveRowOrder` reads order and tiers back from it. Arrow keys on a row do the same. `render()` waits while a row is held.
 - Shelf: a tier list in "Tiers" sort is `layoutBoard`, not pages; `sd*` moves covers between tiers. Friends see the letter on the cover (`coverHTML` `opts.tier`).
+
+## v597: ready-made lists, group tier lists, sharing, smoother shelf drag
+- Shelf drag (`sd*` in library.js): the page isn't redrawn while a game moves. `sdMove` compares the middle of the picked-up cover with fixed places (`sd.slots`), never with what is under the finger, because covers are still gliding. `slide()` moves nodes and glides them from where they are.
+- `special-lists.js`: Shelf of Shame, 10×10 Challenge, Game Night Bag, Loaned Out. Lists with a style of their own and an `extra` object (`cleanExtra` in lists-store.js); always private; drawn as rows by `layoutSpecial`. Fixed ids: `l_shame`, `l_bag`, `l_loan`.
+- game-pick.js: `bagEntry()` answers "What did you bring?" from `l_bag` (host at the start of a vote, guests once per vote while they haven't answered). Lent games (`l_loan`) are left out of "all".
+- `group-tiers.js`: `groupTiers/<id>` and `userGroupTiers/<uid>/<id>`, new in database.rules.json. In library.js a group list has the id `gt:<id>`; always use `findList` / `keepList` / `itemsOf`, not `getList` / `saveList` / `games()`, for a list that may be one.
+- `list-picture.js` draws a list on a canvas for the Share sheet. Nothing is uploaded.

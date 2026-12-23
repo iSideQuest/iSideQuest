@@ -10,6 +10,10 @@ import { haptic } from './haptics.js';
 import { clearGameHistory, loadPlays, openLogPlay, openPlay, playHistoryHTML, playsFor, setMiniCover } from './play-log.js';
 import { tagsState, loadTags, allTags, gameHasTag, tagLabel, tagKey, addTag, removeTag, cleanTag, TAG_MAX, TAG_EXAMPLES } from './game-tags.js';
 import { listsState, loadLists, getList, listsWith, isFavorite, toggleInList, toggleFavorite, createList, deleteList, saveList, forgetGame, TOP10_MAX, TIERS, tierGroups } from './lists-store.js';
+import { SPECIALS, isSpecial, loanLine, loanOf, specialHTML, specialIds } from './special-lists.js';
+import { GROUP_FRIENDS_MAX, GROUP_GAMES_MAX, addToGroup, createGroup, endGroup, friendList, groupList, groupLists, groupStats, hasGame, isGroupId, isNew, markSeen, saveMyTiers, watchGroups, whyNot } from './group-tiers.js';
+import { listPicture } from './list-picture.js';
+import { getSavedName } from './account.js';
 
 // ── Cover design ──
 const COVER_COLORS = [
@@ -159,6 +163,10 @@ const st = {
   saveSheet: false,   // game page: Save to lists
   report: null,       // game page: Something wrong? { reason, note }
   newList: null,      // { name, style, forGame, renameId }
+  lend: null,         // v597: { id, name } while "Who has it?" is open
+  gd: null,           // v597: a group tier list being made (or added to): { name, step, games: Set, friends: Set, gid }
+  gtView: 'mine',     // v597: a group tier list shows 'mine' | 'group' | 'compare'
+  share: null,        // v597: { title, url, blob } while a list's picture is shown
   tierFor: null,      // v596: a game id while its tier is being picked on Edit list
   listView: null,     // list settings / ranking screen
   tagSheet: null,     // v574: { text, err } while the Style tags sheet is open
@@ -171,13 +179,25 @@ const SORT_KEY = 'sk_library_sort';
 const LIST_KEY = 'sk_library_list';
 const SORTS = [['az', 'A–Z', 'Alphabetical (A–Z)'], ['high', 'Top rated', 'Rating: high to low'], ['low', 'Low rated', 'Rating: low to high'], ['new', 'Newest', 'Recently added'], ['fav', 'Favorites', 'Favorites first']];
 
-function currentList() { return st.view === 'shelf' && st.list !== 'all' ? getList(st.list) : null; }
+// v597: a list by id, a group tier list ('gt:…', group-tiers.js) included. A group list has its own games (items).
+const findList = id => (isGroupId(id) ? groupList(id) : getList(id));
+function keepList(L) {
+  if (L.group) return saveMyTiers(L, L.tiers).catch(e => { if (window.showAlert) window.showAlert(whyNot(e)); });
+  return saveList(L);
+}
+const itemsOf = L => (L && L.items) || games();
+const spCtx = () => ({ games, playsFor, mini: miniHTML, esc, ICON });
+const countOf = L => (L.group ? L.items.length : isSpecial(L) ? specialIds(L, spCtx()).length : L.games.filter(id => games().some(g => g.id === id)).length);
+const miniHTML = g => '<span class="lib-mini" style="background:' + (usesPhoto(g) ? (photoSquare(g) ? 'url(' + esc(g.photo) + ') center/contain no-repeat #000' : 'url(' + esc(g.photo) + ') center/cover') : COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g)) + '"></span>';
+const canShare = L => !!L && !isSpecial(L) && countOf(L) > 0;
+function currentList() { return st.view === 'shelf' && st.list !== 'all' ? findList(st.list) : null; }
 function sortContext() { const L = currentList(); return st.view === 'browse' ? 'browse' : L ? 'list:' + L.id : 'shelf'; }
 // Every list keeps its own order: numbers on a ranked list, S to F on a tier list, no marks on the others (v596)
 const ORDER_SORT = { ranked: ['rank', 'Ranked', 'My ranking (#1 first)'], tier: ['rank', 'Tiers', 'My tiers (S first)'] };
 const orderSort = L => ORDER_SORT[L.style] || ['rank', 'My order', 'My order'];
 function sortOptions() { const L = currentList(); return L ? [orderSort(L)].concat(SORTS) : SORTS; }
 function currentSort() {
+  if ((currentList() || {}).group) return 'rank';
   const opts = sortOptions(), want = st.sorts[sortContext()];
   if (want && opts.some(o => o[0] === want)) return want;
   const L = currentList();
@@ -199,7 +219,7 @@ function sortGames(list, key, L) {
   }[key] || byName;
   return list.slice().sort(cmp);
 }
-function rankOf(g) { const L = currentList(); if (L && L.ranked && sd && sd.active && currentSort() === 'rank') return sd.order.indexOf(g.id) + 1; return L && L.ranked ? L.games.indexOf(g.id) + 1 : 0; }
+function rankOf(g) { const L = currentList(); return L && L.ranked ? L.games.indexOf(g.id) + 1 : 0; }
 
 function games() { return collectionState.games || []; }
 
@@ -208,7 +228,7 @@ function games() { return collectionState.games || []; }
 const legendary = () => !window.skIsLegendary || window.skIsLegendary();
 const limit = () => (window.skCollectionLimit ? window.skCollectionLimit() : Infinity);
 const shelfFull = () => games().length >= limit();
-const myLists = () => (legendary() ? listsState.lists : listsState.lists.filter(l => l.kind === 'fav'));
+const myLists = () => (legendary() ? listsState.lists : listsState.lists.filter(l => l.kind === 'fav')).concat(groupLists()); // a friend's group tier list is open to every account
 // "7 of 10 games" while there is a limit; more than the limit (once Legendary) is just a number
 function countLabel(n) { return n <= limit() && limit() !== Infinity ? n + ' of ' + limit() + ' games' : n + (n === 1 ? ' game' : ' games'); }
 function showFull() {
@@ -230,7 +250,8 @@ function filtered() {
   const all = games();
   if (st.view === 'shelf') {
     const L = currentList();
-    const base = L ? L.games.map(id => all.find(g => g.id === id)).filter(Boolean) : all;
+    if (isSpecial(L)) return specialIds(L, spCtx()).map(id => all.find(g => g.id === id));
+    const base = L ? L.games.map(id => itemsOf(L).find(g => g.id === id)).filter(Boolean) : all;
     return sortGames(base, currentSort(), L);
   }
   const q = st.search.trim().toLowerCase();
@@ -255,11 +276,11 @@ function moreFilterCount() { return (st.solo ? 1 : 0) + st.mechs.size + (st.favo
 
 // ── Sort, lists and their sheets ──
 function sortLabel(long) { const k = currentSort(); const o = sortOptions().find(x => x[0] === k) || SORTS[0]; return long ? o[2] : o[1]; }
-function listChip(id, name, count, heart) {
+function listChip(id, name, count, heart, dot) {
   const on = st.list === id;
   return '<button class="lib-listchip' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-act="list" data-v="' + esc(id) + '">'
     + (heart ? '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="#ff6b9a"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 22.7 8.4 21.2 11.4 19 15.6 12 20 12 20z"/></svg>' : '')
-    + esc(name) + '<span>' + count + '</span></button>';
+    + esc(name) + '<span>' + count + '</span>' + (dot ? '<i class="lib-chip-new" role="img" aria-label="New"></i>' : '') + '</button>';
 }
 function saveSorts() { try { localStorage.setItem(SORT_KEY, JSON.stringify(st.sorts)); localStorage.setItem(LIST_KEY, st.list); } catch {} }
 function sheetHead(title, act) { return '<div class="lib-sheet-back" data-act="' + act + '"></div><section class="lib-sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="lib-grip"></div><div class="lib-sheet-head"><h2>' + esc(title) + '</h2></div>'; }
@@ -270,6 +291,8 @@ const LIST_STYLES = [
   ['ranked', 'Ranked', 'Numbered #1, #2, #3…', styleArt([['1', ''], ['2', ''], ['3', '']])],
   ['tier', 'S-Tier', 'Sort games into S, A, B, C, D and F', styleArt([['S', 'S'], ['A', 'A'], ['B', 'B']])],
 ];
+const READY = ['shame', 'challenge', 'bag', 'loan', 'group'];
+const READY_TEXT = k => (k === 'group' ? { name: 'Group Tier List', sub: 'Rank the same games with friends' } : SPECIALS[k] || {});
 const styleWord = l => (l.ranked ? 'ranked' : l.style === 'tier' ? 'S-Tier' : '');
 function renderSheets() {
   if (st.noteSheet) return notesSheetHTML(st.noteSheet, 'nt-close');
@@ -280,6 +303,7 @@ function renderSheets() {
     const row = (act, icon, title, sub, cls) => '<button class="lib-check-row lib-game-act' + (cls || '') + '" data-act="' + act + '">' + icon + '<span><strong>' + title + '</strong>' + (sub ? '<span>' + sub + '</span>' : '') + '</span></button>';
     return sheetHead(g.name, 'game-menu-close')
       + row('preset-new', ICON.bolt, presetsFor(g).length ? 'Create another preset room' : 'Create preset room', 'Then host this game in one tap')
+      + (!legendary() ? '' : loanOf(findList('l_loan'), g.id) ? row('sp-returned', ICON.hand, 'It’s back', loanOf(findList('l_loan'), g.id).n + ' gave it back') : row('lend-open', ICON.hand, 'Lend to someone', 'Remember who has it'))
       + (g.dbId || codesOf(g).length ? row('report-open', ICON.flag, 'Report a problem', 'Wrong barcode, name or details') : '')
       + (n ? row('plays-clear', ICON.history, 'Clear play history', n + (n === 1 ? ' play' : ' plays')) : '')
       + row('remove', ICON.trash, 'Remove from my collection', '', ' lib-danger-text')
@@ -287,15 +311,27 @@ function renderSheets() {
   }
   if (st.newList) {
     const n = st.newList;
-    const styles = '<div class="lib-styles" role="radiogroup" aria-label="Kind of list">' + LIST_STYLES.map(([k, t, sub, art]) =>
-      '<button class="lib-check-row lib-style" role="radio" aria-checked="' + (n.style === k) + '" data-act="new-style" data-v="' + k + '">' + art + '<span><strong>' + t + '</strong><span>' + sub + '</span></span><span class="lib-radio-dot"></span></button>').join('') + '</div>';
-    return sheetHead(n.renameId ? 'Name and type' : 'New list', 'new-close')
-      + '<label class="lib-label" for="lib-list-name">List name</label><input id="lib-list-name" class="lib-input" maxlength="40" autocomplete="off" placeholder="Party night, Want to play…" value="' + esc(n.name) + '">'
-      + styles + (n.renameId ? '' : '<p class="lib-note">New lists are private. You can show one on your profile from Edit list.</p>')
-      + '<button class="lib-primary" data-act="new-save">' + (n.renameId ? 'Save' : 'Create list') + '</button></section>';
+    const kinds = n.special ? '' : '<div class="lib-styles" role="radiogroup" aria-label="Kind of list">' + LIST_STYLES.map(([k, t, sub, art]) =>
+      '<button class="lib-check-row lib-style" role="radio" aria-checked="' + (n.style === k) + '" data-act="new-style" data-v="' + k + '">' + art + '<span><strong>' + t + '</strong><span>' + sub + '</span></span><span class="lib-radio-dot"></span></button>').join('')
+      + (n.renameId || n.forGame ? '' : '<h3>Ready-made</h3><div class="lib-ready">' + READY.filter(k => !(SPECIALS[k] && SPECIALS[k].id && findList(SPECIALS[k].id))).map(k => { const x = READY_TEXT(k); return '<button class="lib-style lib-ready-one" role="radio" aria-checked="' + (n.style === k) + '" data-act="new-style" data-v="' + k + '"><strong>' + x.name + '</strong><span>' + x.sub + '</span></button>'; }).join('') + '</div>') + '</div>';
+    return sheetHead(n.special ? 'Rename list' : n.renameId ? 'Name and type' : 'New list', 'new-close')
+      + '<label class="lib-label" for="lib-list-name">List name</label><input id="lib-list-name" class="lib-input" maxlength="40" autocomplete="off" placeholder="' + esc(READY_TEXT(n.style).name || 'Party night, Want to play…') + '" value="' + esc(n.name) + '">'
+      + kinds + '<div class="lib-seg lib-goal" id="lib-goal"' + (n.style === 'challenge' && !n.renameId ? '' : ' hidden') + '>' + [[10, '10 × 10'], [5, '5 × 5']].map(([g, t]) => '<button class="' + (n.goal === g ? 'on' : '') + '" aria-pressed="' + (n.goal === g) + '" data-act="new-goal" data-v="' + g + '">' + t + '</button>').join('') + '</div>'
+      + '<div class="lib-notes-done"><button class="lib-primary" data-act="new-save">' + (n.renameId ? 'Save' : n.style === 'group' ? 'Next: pick the games' : 'Create list') + '</button></div></section>';
   }
-  if (st.tierFor && st.listView) {
-    const L = getList(st.listView), g = games().find(x => x.id === st.tierFor);
+  if (st.lend) {
+    const g = games().find(x => x.id === st.lend.id); if (!g) return '';
+    const L = findList('l_loan'), past = L ? Object.values(L.extra.to).map(t => t.n) : [];
+    const names = [...new Set(friendList().map(f => f.name).concat(past))].slice(0, 14);
+    return sheetHead('Who has ' + g.name + '?', 'lend-close') + (names.length ? '<div class="lib-wrap">' + names.map(x => '<button class="lib-pill lib-pill-wide" data-act="lend-save" data-v="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>' : '')
+      + '<label class="lib-label" for="lib-lend-name">' + (names.length ? 'Or type a name' : 'Their name') + '</label><input id="lib-lend-name" class="lib-input" maxlength="24" autocomplete="off" placeholder="Aunt May" value="' + esc(st.lend.name) + '">'
+      + '<button class="lib-primary" data-act="lend-save">Lend it</button></section>';
+  }
+  if (st.gd) return groupDraftHTML(st.gd);
+  if (st.share) return sheetHead(st.share.title, 'share-close') + (st.share.url ? '<img class="lib-share-img" src="' + st.share.url + '" alt="Your list as a picture">' : '<div class="lib-loading">Making your picture…</div>')
+    + '<div class="lib-two lib-share-acts"><button class="lib-secondary" data-act="share-save"' + (st.share.url ? '' : ' disabled') + '>Save picture</button><button class="lib-primary" data-act="share-go"' + (st.share.url ? '' : ' disabled') + '>Share</button></div></section>';
+  if (st.tierFor) {
+    const L = findList(st.listView || st.list), g = L && itemsOf(L).find(x => x.id === st.tierFor);
     if (!L || !g) return '';
     const cur = L.tiers[g.id] || '';
     return sheetHead(g.name, 'tier-close') + '<div class="lib-tier-picks">' + TIERS.map(t => '<button class="lib-t lib-t-' + t + '" aria-pressed="' + (cur === t) + '" aria-label="' + t + ' tier" data-act="tier-set" data-v="' + t + '">' + t + '</button>').join('') + '</div>'
@@ -319,9 +355,9 @@ function renderSheets() {
     const g = games().find(x => x.id === st.gameId);
     if (!g) return '';
     return sheetHead('Save ' + g.name + ' to…', 'save-close')
-      + listsState.lists.map(l => {
+      + listsState.lists.filter(l => l.style !== 'shame' && l.style !== 'loan').map(l => {
         const on = l.games.includes(g.id);
-        const sub = l.kind === 'fav' ? 'Your favorite games' : l.kind === 'top10' ? (on ? 'Ranked #' + (l.games.indexOf(g.id) + 1) : l.games.length >= TOP10_MAX ? 'Full — remove a game first' : l.games.length + ' of 10') : l.games.length + (l.games.length === 1 ? ' game' : ' games') + (on && l.tiers[g.id] ? ' · in ' + l.tiers[g.id] + ' tier' : styleWord(l) ? ' · ' + styleWord(l) : '');
+        const sub = l.kind === 'fav' ? 'Your favorite games' : l.kind === 'top10' ? (on ? 'Ranked #' + (l.games.indexOf(g.id) + 1) : l.games.length >= TOP10_MAX ? 'Full — remove a game first' : l.games.length + ' of 10') : l.style === 'challenge' ? l.games.length + ' of ' + l.extra.goal + ' games' : l.games.length + (l.games.length === 1 ? ' game' : ' games') + (on && l.tiers[g.id] ? ' · in ' + l.tiers[g.id] + ' tier' : styleWord(l) ? ' · ' + styleWord(l) : '');
         return '<button class="lib-check-row" role="checkbox" aria-checked="' + on + '" data-act="save-toggle" data-v="' + esc(l.id) + '"><span class="lib-list-badge lib-badge-' + l.kind + '" aria-hidden="true">' + (l.kind === 'fav' ? ICON.heart : l.kind === 'top10' ? '10' : esc(l.name.slice(0, 1).toUpperCase())) + '</span>'
           + '<span><strong>' + esc(l.name) + '</strong><span>' + sub + (l.public ? ' · on profile' : '') + '</span></span><span class="lib-box' + (on ? ' on' : '') + '">' + (on ? ICON.check : '') + '</span></button>';
       }).join('')
@@ -341,7 +377,7 @@ function renderSheets() {
       + '<button class="lib-primary" data-act="report-send"' + (r.reason ? '' : ' disabled') + '>Send report</button></section>';
   }
   if (st.pickFor) {
-    const L = getList(st.pickFor);
+    const L = findList(st.pickFor);
     if (!L) return '';
     return sheetHead('Add to ' + L.name, 'pick-close')
       + '<div class="lib-pick-list">' + sortGames(games(), 'az', null).map(g => { const on = L.games.includes(g.id); return '<button class="lib-check-row" role="checkbox" aria-checked="' + on + '" data-act="pick-toggle" data-v="' + esc(g.id) + '"><span class="lib-mini" style="background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '"></span><span><strong>' + esc(g.name) + '</strong><span>' + esc([playersLabel(g), timeLabel(g)].filter(Boolean).join(' · ')) + '</span></span><span class="lib-box' + (on ? ' on' : '') + '">' + (on ? ICON.check : '') + '</span></button>'; }).join('') + '</div>'
@@ -353,24 +389,29 @@ function afterSheets() {
   const note = document.getElementById('lib-report-note');
   if (note) note.addEventListener('input', () => { if (st.report) st.report.note = note.value; });
   const input = document.getElementById('lib-list-name');
-  if (input) { input.addEventListener('input', () => { st.newList.name = input.value; }); setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 60); }
+  if (input) { input.addEventListener('input', () => { st.newList.name = input.value; }); if (st.newList.renameId) setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 60); }
+  const who = document.getElementById('lib-lend-name');
+  if (who) who.addEventListener('input', () => { if (st.lend) st.lend.name = who.value; });
 }
 
 // List settings: show on profile, ranking (drag to reorder), remove games, rename/delete.
 function renderListScreen() {
-  const L = getList(st.listView);
+  const L = findList(st.listView);
   if (!L) { st.listView = null; return ''; }
+  if (L.group) return groupEditHTML(L);
+  const own = !isSpecial(L), auto = L.style === 'shame' || L.style === 'loan';
   const all = games();
-  const items = L.games.map(id => all.find(g => g.id === id)).filter(Boolean);
+  const items = auto ? [] : L.games.map(id => all.find(g => g.id === id)).filter(Boolean);
   const tier = L.style === 'tier', movable = items.length > (tier ? 0 : 1);
   let h = '<div class="lib-screen lib-slide"><header class="lib-head"><button class="lib-icon" data-act="list-back" aria-label="Back to the list">' + ICON.back + '</button>'
-    + '<div class="lib-title"><h1>Edit ' + esc(L.name) + '</h1><span>' + items.length + (L.kind === 'top10' ? ' of 10' : items.length === 1 ? ' game' : ' games') + (movable ? ' · hold a game to move it' : '') + '</span></div></header>';
+    + '<div class="lib-title"><h1>Edit ' + esc(L.name) + '</h1><span>' + (auto ? countOf(L) : items.length) + (L.kind === 'top10' ? ' of 10' : countOf(L) === 1 ? ' game' : ' games') + (movable ? ' · hold a game to move it' : '') + '</span></div></header>';
   h += '<div class="lib-list-scroll">';
-  if (!(L.kind === 'top10' && L.games.length >= TOP10_MAX)) h += '<button class="lib-add-row" data-act="list-add">' + ICON.plus + 'Add games</button>';
-  if (!items.length) h += '<div class="lib-empty lib-empty-inline"><strong>No games yet</strong><span>' + (L.kind === 'fav' ? 'You can also tap the heart on any game’s page.' : 'You can also add games from their own pages.') + '</span></div>';
+  if (!auto && !(L.kind === 'top10' && L.games.length >= TOP10_MAX) && !(L.style === 'challenge' && L.games.length >= L.extra.goal)) h += '<button class="lib-add-row" data-act="list-add">' + ICON.plus + 'Add games</button>';
+  if (auto) h += '<p class="lib-note">' + (L.style === 'shame' ? 'This list fills itself with every game you haven’t played yet.' : 'Lend a game and take it back on the list itself.') + '</p>';
+  else if (!items.length) h += '<div class="lib-empty lib-empty-inline"><strong>No games yet</strong><span>' + (L.kind === 'fav' ? 'You can also tap the heart on any game’s page.' : 'You can also add games from their own pages.') + '</span></div>';
   const row = (g, i) => { const t = L.tiers[g.id] || ''; return '<li class="lib-rank-row" data-id="' + esc(g.id) + '">'
     + (L.ranked ? '<span class="lib-rank-num" style="color:' + rankColor(i) + '">' + (i + 1) + '</span>' : tier ? '<button class="lib-tier-chip ' + (t ? 'lib-t lib-t-' + t : '') + '" data-act="tier-open" data-id="' + esc(g.id) + '" aria-label="' + esc(g.name) + ': ' + (t ? t + ' tier' : 'no tier yet') + '. Change">' + (t || '?') + '</button>' : '')
-    + '<span class="lib-mini" style="background:' + (usesPhoto(g) ? (photoSquare(g) ? 'url(' + esc(g.photo) + ') center/contain no-repeat #000' : 'url(' + esc(g.photo) + ') center/cover') : COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g)) + '"></span>'
+    + miniHTML(g)
     + '<button class="lib-rank-text" data-act="game" data-id="' + esc(g.id) + '"' + (movable ? ' aria-describedby="lib-move-help"' : '') + '><strong>' + esc(g.name) + '</strong><span>' + esc([ratingNum(g) ? '★ ' + ratingNum(g) : '', playersLabel(g), timeLabel(g)].filter(Boolean).join(' · ')) + '</span></button>'
     + '<button class="lib-rank-x" data-act="list-remove" data-id="' + esc(g.id) + '" aria-label="Remove ' + esc(g.name) + ' from ' + esc(L.name) + '">' + ICON.close + '</button></li>'; };
   const byId = new Map(items.map(g => [g.id, g]));
@@ -378,8 +419,8 @@ function renderListScreen() {
     ? tierGroups(items.map(g => g.id), L.tiers).filter(([t, ids]) => t || ids.length).map(([t, ids]) => '<li class="lib-tier-head" data-tier="' + t + '">' + (t ? t + ' tier' : 'Not placed yet') + '</li>' + ids.map(id => row(byId.get(id), 0)).join('')).join('')
     : items.map(row).join('')) + '</ol>';
   if (movable) h += '<span class="lib-sr" id="lib-move-help">Hold and drag to move, or use the up and down arrow keys.</span>';
-  h += '<button class="lib-check-row lib-public" role="switch" aria-checked="' + L.public + '" data-act="list-public"><span><strong>Show on my profile</strong><span>' + (L.public ? 'Friends can see this list' : 'Only you can see this list') + '</span></span><span class="lib-switch' + (L.public ? ' on' : '') + '"></span></button>';
-  if (L.kind === 'custom') h += '<div class="lib-two lib-list-actions"><button class="lib-secondary" data-act="list-rename">Name and type</button><button class="lib-secondary lib-danger-text" data-act="list-delete">Delete list</button></div>';
+  if (own) h += '<button class="lib-check-row lib-public" role="switch" aria-checked="' + L.public + '" data-act="list-public"><span><strong>Show on my profile</strong><span>' + (L.public ? 'Friends can see this list' : 'Only you can see this list') + '</span></span><span class="lib-switch' + (L.public ? ' on' : '') + '"></span></button>';
+  if (L.kind === 'custom') h += '<div class="lib-two lib-list-actions"><button class="lib-secondary" data-act="list-rename">' + (own ? 'Name and type' : 'Rename') + '</button><button class="lib-secondary lib-danger-text" data-act="list-delete">Delete list</button></div>';
   h += '</div></div>';
   return h;
 }
@@ -427,16 +468,10 @@ function rdPlace() {
   let ref = others.find(x => x.offsetTop + x.offsetHeight / 2 > c) || null;
   if (ref && ref === others[0] && ref.classList.contains('lib-tier-head')) ref = others[1] || null; // nothing goes above the first tier
   if (ref === li.nextElementSibling) return;
-  const before = others.map(x => x.offsetTop);
-  list.insertBefore(li, ref);
+  slide(others, () => list.insertBefore(li, ref));
   try { haptic(6); } catch {}
   list.querySelectorAll('.lib-rank-num').forEach((n, i) => { n.textContent = i + 1; n.style.color = rankColor(i); });
   const num = ghost.querySelector('.lib-rank-num'), mine = li.querySelector('.lib-rank-num'); if (num) { num.textContent = mine.textContent; num.style.color = mine.style.color; }
-  if (!calm()) others.forEach((x, i) => {
-    const d = before[i] - x.offsetTop; if (!d) return;
-    x.style.transition = 'none'; x.style.transform = 'translateY(' + d + 'px)';
-    requestAnimationFrame(() => requestAnimationFrame(() => { x.style.transition = 'transform 0.16s ease'; x.style.transform = ''; }));
-  });
 }
 async function rdEnd() {
   if (!rd) return;
@@ -451,7 +486,7 @@ async function rdEnd() {
 function rowOrder(list) { return [...list.children].map(x => x.dataset.id || '#' + x.dataset.tier).join('|'); }
 // What the list shows now becomes the list. The save itself isn't waited for: it is on this phone already.
 function saveRowOrder(list) {
-  const L = getList(st.listView); if (!L) return;
+  const L = findList(st.listView); if (!L) return;
   let t = '';
   const order = [], tiers = Object.assign({}, L.tiers);
   [...list.children].forEach(x => {
@@ -459,7 +494,7 @@ function saveRowOrder(list) {
     order.push(x.dataset.id);
     if (L.style === 'tier') { if (t) tiers[x.dataset.id] = t; else delete tiers[x.dataset.id]; }
   });
-  saveList(Object.assign({}, L, { games: order.concat(L.games.filter(id => !order.includes(id))), tiers }));
+  keepList(Object.assign({}, L, { games: order.concat(L.games.filter(id => !order.includes(id))), tiers }));
   if (!L.style) { st.sorts['list:' + L.id] = 'rank'; saveSorts(); } // so the shelf shows this order too
 }
 // Up and down arrows on a row do the same without dragging
@@ -510,6 +545,8 @@ const ICON = {
   history: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2"/></svg>',
   trash: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
   list: '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
+  share: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 7.5L12 3.500l4 4M6 11.500H5.500A1.500 1.500 0 0 0 4 13v6a1.500 1.500 0 0 0 1.500 1.500h13A1.500 1.500 0 0 0 20 19v-6a1.500 1.500 0 0 0-1.500-1.500H18"/></svg>'.replace(/\.500/g, '.5'),
+  hand: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13M13.5 4.5L17 8l-3.5 3.5M20 16H7M10.5 12.5L7 16l3.500 3.5"/></svg>'.replace('.500', '.5'),
   grip: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
   play: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>',
   chevron: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
@@ -547,7 +584,7 @@ function screenKey() {
 const SCROLLERS = '.lib-edit, .lib-add, .lib-game-scroll, .lib-list-scroll, .lib-board';
 function render() {
   const el = root();
-  if (!el || (rd && rd.active)) return; // never redraw under a finger that is moving a row
+  if (!el || (rd && rd.active) || (sd && sd.active)) return; // never redraw under a finger that is moving a game
   const key = screenKey(), same = key === shownKey && !!el.firstElementChild;
   const old = same && el.querySelector(SCROLLERS), top = old ? old.scrollTop : 0;
   const sheetOf = () => { const all = el.querySelectorAll('.lib-sheet'); return all[all.length - 1] || null; };
@@ -585,11 +622,12 @@ function draw(el) {
       + '<input id="lib-search-input" type="search" placeholder="Search your games" value="' + esc(st.search) + '" autocomplete="off"></label>'
       + '<button class="lib-icon" data-act="search-close" aria-label="Close search">' + ICON.close + '</button>';
   } else {
-    const n = L ? list.length : all.length;
-    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : 'My Collection') + '</h1><span>' + (L ? n + (L.kind === 'top10' ? ' of 10' : n === 1 ? ' game' : ' games') : countLabel(n)) + (shelf && canArrange() ? ' · hold to move' : L && L.public ? ' · on profile' : L && styleWord(L) ? ' · ' + styleWord(L) : '') + '</span></div>';
+    const n = L ? countOf(L) : all.length;
+    h += '<div class="lib-title"><h1>' + (L ? esc(L.name) : 'My Collection') + '</h1><span>' + (L ? n + (L.kind === 'top10' ? ' of 10' : n === 1 ? ' game' : ' games') : countLabel(n)) + (L && L.group ? ' · ' + Object.keys(L.group.members).length + ' people' : shelf && canArrange() ? ' · hold to move' : L && L.public ? ' · on profile' : L && styleWord(L) ? ' · ' + styleWord(L) : '') + '</span></div>';
     if (!shelf) h += '<button class="lib-icon" data-act="search" aria-label="Search your games">' + ICON.search + '</button>';
     // On a list, + would mean "new game for the collection": the list has its own Add tile instead
-    if (L) h += '<button class="lib-text-btn" data-act="list-open">Edit list</button>';
+    if (canShare(L)) h += '<button class="lib-icon" data-act="share-list" aria-label="Share this list as a picture">' + ICON.share + '</button>';
+    if (L) h += '<button class="lib-text-btn" data-act="list-open">' + (L.group ? 'Edit' : 'Edit list') + '</button>';
     else h += '<button class="lib-icon lib-icon-accent" data-act="add" aria-label="Add a game">' + ICON.plus + '</button>';
   }
   h += '</header>';
@@ -619,9 +657,9 @@ function draw(el) {
   } else {
     h += '<div class="lib-listbar"><div class="lib-listchips" role="tablist" aria-label="Lists">'
       + listChip('all', 'All games', all.length, false)
-      + myLists().map(l => listChip(l.id, l.name, l.games.filter(id => all.some(g => g.id === id)).length, l.kind === 'fav')).join('')
+      + myLists().map(l => listChip(l.id, l.name, countOf(l), l.kind === 'fav', l.group && isNew(l.gid))).join('')
       + (legendary() ? '<button class="lib-listchip lib-listchip-new" data-act="new-list">' + ICON.plus + 'New list</button>' : '') + '<span class="lib-listchips-end"></span></div>'
-      + '<button class="lib-icon lib-icon-small" data-act="sort" aria-label="Sort: ' + esc(sortLabel(true)) + '">' + ICON.sort + '</button></div>';
+      + (L && (L.group || isSpecial(L)) ? '' : '<button class="lib-icon lib-icon-small" data-act="sort" aria-label="Sort: ' + esc(sortLabel(true)) + '">' + ICON.sort + '</button>') + '</div>';
   }
   h += '<div class="lib-pager" id="lib-pager"></div><div class="lib-dots" id="lib-dots"></div>';
   if (!shelf) h += '<div class="lib-foot"><button class="lib-pick" data-act="pick">' + ICON.die + '<span>' + (st.picked ? 'Tonight: ' + esc((all.find(g => g.id === st.picked) || {}).name || '') : 'Pick one for us') + '</span></button></div>';
@@ -662,9 +700,11 @@ function watchPager(pager) {
 function layoutPages() {
   const pager = document.getElementById('lib-pager');
   if (!pager) return;
-  const all = games();
-  let list = filtered();
-  if (sd && sd.active) list = sd.order.map(id => all.find(g => g.id === id)).filter(Boolean); // v573: moving a game on the shelf
+  if (sd && sd.active) return; // a game is being moved: sdArrange keeps the page as it is
+  const special = currentList();
+  if (isSpecial(special)) { layoutSpecial(pager, special); return; }
+  if (special && special.group && st.gtView !== 'mine') { layoutGroup(pager, special); return; }
+  const all = games(), list = filtered();
   if (!list.length) {
     watchPager(pager);
     pageCount = 0;
@@ -709,7 +749,7 @@ function layoutPages() {
   const crown = !browse && cols === 3 && rows >= 2 && L10 && L10.kind === 'top10' && currentSort() === 'rank';
   const pages = [];
   // A list ends with its own "Add to…" tile (not while a game is being moved, or when nothing is left to add)
-  const canAdd = L10 && !(sd && sd.active) && list.length < all.length && !(L10.kind === 'top10' && L10.games.length >= TOP10_MAX);
+  const canAdd = L10 && list.length < all.length && !(L10.kind === 'top10' && L10.games.length >= TOP10_MAX);
   const items = canAdd ? list.concat([{ addTile: true }]) : list;
   for (let i = 0; i < items.length;) { const n = crown && !i ? perPage - 2 : perPage; pages.push(items.slice(i, i + n)); i += n; }
   pageCount = pages.length;
@@ -726,22 +766,109 @@ function layoutPages() {
   renderDots();
 }
 // A tier list on the shelf: one row per tier, covers side by side; hold a cover to move it (v596)
-function boardOn() { const L = currentList(); return !!L && L.style === 'tier' && currentSort() === 'rank'; }
-function layoutBoard(pager, list, W) {
-  const L = currentList(), byId = new Map(list.map(g => [g.id, g])), moving = !!(sd && sd.active);
-  const w = Math.floor((W - 40 - 44 - 12 - 18) / 4), size = 'width:' + w + 'px;height:' + Math.round(w * Math.min(1.42, tileShape.h / tileShape.w)) + 'px';
+function boardOn() { const L = currentList(); return !!L && L.style === 'tier' && currentSort() === 'rank' && (!L.group || st.gtView === 'mine'); }
+function boardTile(g, w, act) {
+  return '<button class="lib-tile" style="width:' + w + 'px;height:' + Math.round(w * Math.min(1.42, tileShape.h / tileShape.w)) + 'px" data-act="' + act + '" data-id="' + esc(g.id) + '" aria-label="' + esc(g.name) + '">' + coverHTML(g, { bare: true }) + '</button>';
+}
+const boardTileW = W => Math.floor((W - 40 - 44 - 12 - 18) / 4);
+const tierRow = (t, inside) => '<section class="lib-tier" data-tier="' + t + '" aria-label="' + (t ? t + ' tier' : 'Not placed yet') + '"><b class="lib-tier-name' + (t ? ' lib-t lib-t-' + t : '') + '">' + (t || '?') + '</b><div>' + inside + '</div></section>';
+function putBoard(pager, html) {
   const old = pager.querySelector('.lib-board'), y = old ? old.scrollTop : 0;
   watchPager(pager);
   pageCount = 1; st.page = 0;
-  pager.innerHTML = '<div class="lib-board">' + tierGroups(list.map(g => g.id), moving ? sd.tiers : L.tiers).filter(([t, ids]) => t || ids.length || moving).map(([t, ids]) =>
-    '<section class="lib-tier" data-tier="' + t + '" aria-label="' + (t ? t + ' tier' : 'Not placed yet') + '"><b class="lib-tier-name' + (t ? ' lib-t lib-t-' + t : '') + '">' + (t || '?') + '</b><div>'
-    + ids.map(id => '<button class="lib-tile" style="' + size + '" data-act="game" data-id="' + esc(id) + '" aria-label="' + esc(byId.get(id).name) + '">' + coverHTML(byId.get(id), { bare: true }) + '</button>').join('')
-    + (!t && !moving ? '<span class="lib-tier-hint">Hold a game, then drag it into a tier</span>' : '') + '</div></section>').join('')
-    + (list.length < games().length && !moving ? '<button class="lib-add-row" data-act="list-add">' + ICON.plus + 'Add games</button>' : '') + '</div>';
+  pager.innerHTML = '<div class="lib-board">' + html + '</div>';
   pager.querySelector('.lib-board').scrollTop = y;
   pager.scrollLeft = 0;
   fitCoverNames(pager);
   renderDots();
+}
+function layoutBoard(pager, list, W) {
+  const L = currentList(), byId = new Map(list.map(g => [g.id, g])), w = boardTileW(W);
+  putBoard(pager, (L.group ? groupTabs(L) : '') + tierGroups(list.map(g => g.id), L.tiers).filter(([t, ids]) => t || ids.length).map(([t, ids]) =>
+    tierRow(t, ids.map(id => boardTile(byId.get(id), w, L.group ? 'gt-tile' : 'game')).join('') + (t ? '' : '<span class="lib-tier-hint">Hold a game, then drag it into a tier' + (L.group ? ', or tap it' : '') + '</span>'))).join('')
+    + (!L.group && list.length < games().length ? '<button class="lib-add-row" data-act="list-add">' + ICON.plus + 'Add games</button>' : ''));
+}
+// The ready-made lists (special-lists.js) are rows with a button, not covers
+function layoutSpecial(pager, L) { putBoard(pager, specialHTML(L, spCtx())); }
+
+// ── Group tier lists (v597, group-tiers.js) ──
+const groupTabs = L => '<div class="lib-seg lib-gt-tabs">' + [['mine', 'My tiers'], ['group', 'The group'], ['compare', 'Compare']].map(([k, t]) => '<button class="' + (st.gtView === k ? 'on' : '') + '" aria-pressed="' + (st.gtView === k) + '" data-act="gt-view" data-v="' + k + '">' + t + '</button>').join('') + '</div>';
+function layoutGroup(pager, L) {
+  const S = groupStats(L), W = pager.clientWidth, wait = S.people - S.ranked;
+  let h = groupTabs(L) + '<p class="lib-note lib-gt-note">' + (wait ? S.ranked + ' of ' + S.people + ' have ranked. ' + (wait === 1 ? '1 to go.' : wait + ' to go.') : 'Everyone has ranked.') + '</p>';
+  if (st.gtView === 'group') {
+    const w = boardTileW(W), by = t => S.per.filter(x => x.tier === t).sort((a, b) => a.avg - b.avg || a.g.name.localeCompare(b.g.name));
+    h += TIERS.concat('').filter(t => t || by('').length).map(t => tierRow(t, by(t).map(x => boardTile(x.g, w, 'gt-who')).join('') + (t ? '' : '<span class="lib-tier-hint">Nobody has placed these yet</span>'))).join('');
+  } else {
+    const near = S.near;
+    if (near.length) h += '<div class="lib-sp-top lib-gt-near"><span>You agree most with</span><strong>' + esc(near[0].name) + '</strong>' + (near.length > 1 ? '<span>and least with ' + esc(near[near.length - 1].name) + '</span>' : '') + '</div>';
+    const word = x => (x.votes.length < 2 ? 'Waiting for more votes' : x.spread === 0 ? 'Everyone agrees' : x.spread >= 3 ? 'Big argument!' : x.spread === 2 ? 'Some disagree' : 'Close');
+    h += S.per.slice().sort((a, b) => b.spread - a.spread || b.votes.length - a.votes.length || a.g.name.localeCompare(b.g.name)).map(x => '<div class="lib-gt-row" data-gt="' + esc(x.g.id) + '">' + miniHTML(x.g) + '<div class="lib-sp-text"><strong>' + esc(x.g.name) + '</strong><span>' + word(x) + '</span><div class="lib-gt-votes">'
+      + x.votes.sort((a, b) => TIERS.indexOf(a.t) - TIERS.indexOf(b.t)).map(v => '<span><b class="lib-t lib-t-' + v.t + '">' + v.t + '</b>' + esc(v.name) + '</span>').join('') + '</div></div></div>').join('');
+  }
+  putBoard(pager, h);
+}
+function groupEditHTML(L) {
+  const ms = Object.entries(L.group.members).sort((a, b) => (b[0] === L.group.by) - (a[0] === L.group.by) || a[1].name.localeCompare(b[1].name));
+  return '<div class="lib-screen lib-slide"><header class="lib-head"><button class="lib-icon" data-act="list-back" aria-label="Back to the list">' + ICON.back + '</button><div class="lib-title"><h1>' + esc(L.name) + '</h1><span>' + L.items.length + ' games · ' + ms.length + ' people</span></div></header><div class="lib-list-scroll">'
+    + (L.mine ? '<div class="lib-two"><button class="lib-secondary" data-act="gd-more" data-v="games">Add games</button><button class="lib-secondary" data-act="gd-more" data-v="friends">Add friends</button></div>' : '')
+    + ms.map(([uid, m]) => { const n = Object.keys(m.tiers || {}).filter(k => L.group.games[k]).length; return '<div class="lib-gt-person">' + faceHTML(m) + '<span class="lib-sp-text"><strong>' + esc(m.name) + '</strong><span>' + (n >= L.items.length ? 'Ranked every game' : n ? 'Ranked ' + n + ' of ' + L.items.length : 'Hasn’t ranked yet') + (uid === L.group.by ? ' · made this list' : '') + '</span></span></div>'; }).join('')
+    + '<button class="lib-secondary lib-danger-text" data-act="gt-end">' + (L.mine ? 'Delete for everyone' : 'Leave this list') + '</button></div></div>';
+}
+const faceHTML = m => '<span class="lib-gt-face" style="background:' + esc(m.color || '#7c5cbf') + '">' + (window.isImageAvatar && window.isImageAvatar(m.avatar) ? '<img src="' + esc(m.avatar) + '" alt="">' : esc((m.name || '?').slice(0, 1).toUpperCase())) + '</span>';
+function groupDraftHTML(d) {
+  const L = d.gid ? findList('gt:' + d.gid) : null, row = (act, id, on, art, name, sub) => '<button class="lib-check-row" role="checkbox" aria-checked="' + on + '" data-act="' + act + '" data-v="' + esc(id) + '">' + art + '<span><strong>' + esc(name) + '</strong><span>' + esc(sub) + '</span></span><span class="lib-box' + (on ? ' on' : '') + '">' + (on ? ICON.check : '') + '</span></button>';
+  const go = (n, text, off) => '<button class="lib-primary" data-act="gd-go"' + (off || d.busy ? ' disabled' : '') + '>' + (d.busy ? 'Saving…' : text) + '</button></section>';
+  if (d.step === 'games') {
+    const list = sortGames(games(), 'az', null).filter(g => !L || !hasGame(L, g.name)), n = d.games.size;
+    return sheetHead(L ? 'Add games' : 'Pick the games', 'gd-close') + '<p class="lib-note">Friends don’t need to own them.</p>'
+      + '<div class="lib-pick-list">' + (list.map(g => row('gd-game', g.id, d.games.has(g.id), miniHTML(g), g.name, [playersLabel(g), timeLabel(g)].filter(Boolean).join(' · '))).join('') || '<p class="lib-note">Every game you own is in it.</p>') + '</div>'
+      + go(n, L ? (n ? 'Add ' + n + (n === 1 ? ' game' : ' games') : 'Pick a game') : n < 2 ? 'Pick at least 2 games' : 'Next: pick friends · ' + n + ' games', L ? !n : n < 2);
+  }
+  const fr = friendList().filter(f => !L || !L.group.members[f.uid]), n = d.friends.size;
+  return sheetHead(L ? 'Add friends' : 'Who’s ranking?', 'gd-close') + (fr.length ? '<p class="lib-note">It shows up in their My Collection. Everyone ranks on their own phone.</p>' : '<p class="lib-note">' + (L ? 'All your friends are in it.' : 'Add a friend first, from Friends on your Profile.') + '</p>')
+    + '<div class="lib-pick-list">' + fr.map(f => row('gd-friend', f.uid, d.friends.has(f.uid), faceHTML(f), f.name, 'Friend')).join('') + '</div>'
+    + go(n, !n ? 'Pick a friend' : L ? 'Add ' + n + (n === 1 ? ' friend' : ' friends') : 'Create with ' + n + (n === 1 ? ' friend' : ' friends'), !n);
+}
+async function groupGo() {
+  const d = st.gd; if (!d || d.busy) return;
+  if (d.step === 'games' && !d.gid) { d.step = 'friends'; render(); return; }
+  const pick = games().filter(g => d.games.has(g.id)).map(g => ({ name: g.name, color: coverColor(g), pattern: coverPattern(g) })), who = friendList().filter(f => d.friends.has(f.uid));
+  d.busy = true; render();
+  try {
+    if (d.gid) await addToGroup(findList('gt:' + d.gid), pick, who);
+    else { const id = await createGroup(d.name, pick, who); st.view = 'shelf'; st.list = id; st.gtView = 'mine'; saveSorts(); }
+    st.gd = null; try { haptic(20); } catch {}
+  } catch (e) { d.busy = false; if (window.showAlert) window.showAlert(whyNot(e)); }
+  render();
+}
+
+// ── A list as a picture (v597, list-picture.js) ──
+async function openShare() {
+  const L = currentList(); if (!L) return;
+  const title = L.name, mark = st.share = { title }; render();
+  const list = L.games.map(id => itemsOf(L).find(g => g.id === id)).filter(Boolean), me = String(getSavedName() || '').trim();
+  const look = g => ({ name: g.name, color: coverColor(g), pattern: coverPattern(g), photo: usesPhoto(g) ? g.photo : '', square: photoSquare(g) });
+  let o = { title, look, by: (me ? me + '’s ' : 'My ') + (L.style === 'tier' ? 'tier list' : L.ranked ? 'ranking' : 'list') };
+  if (L.group && st.gtView !== 'mine') {
+    const S = groupStats(L); o.by = 'Ranked together by ' + Object.values(L.group.members).filter(m => Object.keys(m.tiers || {}).length).map(m => m.name).join(', ');
+    o.rows = TIERS.map(t => [t, S.per.filter(x => x.tier === t).sort((a, b) => a.avg - b.avg).map(x => x.g)]);
+  } else if (L.style === 'tier') o.rows = tierGroups(list.map(g => g.id), L.tiers).filter(([t]) => t).map(([t, ids]) => [t, ids.map(id => list.find(g => g.id === id))]);
+  else { const sorted = filtered(); o.games = sorted.map(g => ({ g, n: L.ranked ? L.games.indexOf(g.id) + 1 : 0 })); }
+  if (o.rows && !o.rows.some(x => x[1].length)) { st.share = null; render(); if (window.showAlert) window.showAlert('Put a game in a tier first, then share it.'); return; }
+  try { const blob = await listPicture(o); if (st.share !== mark) return; st.share = { title, blob, url: URL.createObjectURL(blob) }; }
+  catch { if (st.share !== mark) return; st.share = null; if (window.showAlert) window.showAlert('The picture could not be made. Try again.'); }
+  render();
+}
+function closeShare() { if (st.share && st.share.url) URL.revokeObjectURL(st.share.url); st.share = null; }
+function savePicture() {
+  const a = document.createElement('a'); a.href = st.share.url; a.download = (st.share.title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'My list') + '.png';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function sharePicture() {
+  const file = new File([st.share.blob], 'sidekick-list.png', { type: 'image/png' }), data = { files: [file], title: st.share.title };
+  if (!(navigator.canShare && navigator.canShare(data))) { savePicture(); return; } // computers: save it instead
+  try { await navigator.share(data); } catch (e) { if (e && e.name !== 'AbortError') savePicture(); }
 }
 function renderDots() {
   const dots = document.getElementById('lib-dots');
@@ -810,8 +937,10 @@ function renderGame() {
     + '<div class="lib-game-info"><h1>' + esc(g.name) + '</h1>' + (facts.length ? '<p class="lib-facts">' + facts.map(esc).join('<br>') + '</p>' : '') + ratingHTML(starsOf(g), 'game', true)
     + (tags.length ? '<div class="lib-tags">' + tags.slice(0, 6).map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') + '</div></div>';
   h += '<button class="lib-primary lib-play-btn" data-act="play-tonight">' + ICON.play + 'Play this tonight</button>';
+  const lent = loanOf(findList('l_loan'), g.id);
+  if (lent) h += '<div class="lib-lent">' + ICON.hand + '<span><strong>' + esc(lent.n) + ' has this game</strong><span>' + esc(loanLine(lent)) + '</span></span><button class="lib-sp-btn" data-act="sp-returned">It’s back</button></div>';
   h += presetsHTML(g);
-  const inLists = listsWith(g.id).filter(l => l.kind !== 'fav');
+  const inLists = listsWith(g.id).filter(l => l.kind !== 'fav' && l.style !== 'loan');
   if (legendary()) h += '<button class="lib-lists-row" data-act="save-sheet">' + ICON.list + '<strong>' + (inLists.length ? 'In ' + inLists.map(l => esc(l.name)).join(', ') : 'Save to a list') + '</strong><span>' + (inLists.length ? 'Change lists' : 'Choose') + '</span></button>';
   h += playHistoryHTML(g, st.playsAll);
   h += notesCardHTML(g);
@@ -1264,7 +1393,7 @@ export async function openLibrary() {
   try { st.view = localStorage.getItem(PREF_KEY) === 'shelf' ? 'shelf' : 'browse'; } catch {}
   st.open = true; st.gameId = null; st.add = null; st.edit = null; st.crop = null; st.filtersOpen = false; st.fpick = null; st.page = 0; st.picked = null;
   if (st.noteSheet) { saveNotes(); st.noteSheet = null; }
-  st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.tierFor = null; st.gameMenu = false; st.tagSheet = null;
+  st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.tierFor = null; st.lend = null; st.gd = null; closeShare(); st.gtView = 'mine'; st.gameMenu = false; st.tagSheet = null;
   try { st.sorts = JSON.parse(localStorage.getItem(SORT_KEY) || '{}') || {}; } catch { st.sorts = {}; }
   try { st.list = localStorage.getItem(LIST_KEY) || 'all'; } catch { st.list = 'all'; }
   el.classList.add('show');
@@ -1275,10 +1404,19 @@ export async function openLibrary() {
   await migrateLootShelf();
   try { await loadLists(); } catch {}
   try { await loadTags(); } catch {}
+  watchGroups(true, redrawShelf);
+  loadPlays().then(changed => { if (changed) redrawShelf(); }).catch(() => {});
   if (st.list !== 'all' && !myLists().some(l => l.id === st.list)) st.list = 'all';
   render();
 }
+// Something the shelf shows changed elsewhere (a friend ranked, a play was logged): redraw it unless a pop-up is open
+function redrawShelf() {
+  if (!st.open || st.add || st.edit || st.gameId || st.newList || st.gd || st.lend || st.share || st.tierFor || st.pickFor || st.sortOpen) return;
+  if (st.list !== 'all' && !findList(st.list)) { if (isGroupId(st.list) && st.listView) st.listView = null; if (isGroupId(st.list)) st.list = 'all'; }
+  if (st.view === 'shelf' || st.listView) render();
+}
 export function closeLibrary() {
+  watchGroups(false);
   stopStackCamera();
   const el = root();
   st.open = false;
@@ -2026,15 +2164,78 @@ async function onClick(e) {
     case 'sort': st.sortOpen = true; break;
     case 'sort-close': st.sortOpen = false; break;
     case 'sort-pick': st.sorts[sortContext()] = v; st.sortOpen = false; st.page = 0; saveSorts(); try { haptic(8); } catch {} break;
-    case 'list': st.list = v; st.page = 0; saveSorts(); break;
+    case 'list': st.list = v; st.page = 0; st.gtView = 'mine'; saveSorts(); if (isGroupId(v)) markSeen(v.slice(3)); break;
+    // Ready-made lists (v597)
+    case 'sp-played': case 'sp-unmark': {
+      const L = currentList(); if (!isSpecial(L)) return;
+      if (act === 'sp-unmark' && window.showConfirm && !(await window.showConfirm('Put the games you marked as played back on this list?'))) return;
+      saveList(Object.assign({}, L, { extra: { played: act === 'sp-unmark' ? {} : Object.assign({}, L.extra.played, { [v]: true }) } }));
+      try { haptic(10); } catch {} break;
+    }
+    case 'sp-shame-pick': { const ids = specialIds(currentList(), spCtx()); st.gameId = ids[Math.floor(Math.random() * ids.length)]; st.playsAll = false; try { haptic([20, 60, 20]); } catch {} break; }
+    case 'sp-log': { const g = games().find(x => x.id === v); if (window.openLogGame) window.openLogGame({ game: g }); else openLogPlay(g); return; }
+    case 'sp-tick': {
+      const L = currentList(); if (!isSpecial(L)) return;
+      const k = L.extra.home ? 'back' : 'packed', m = Object.assign({}, L.extra[k]); if (m[v]) delete m[v]; else m[v] = true;
+      const next = Object.assign({}, L, { extra: Object.assign({}, L.extra, { [k]: m }) });
+      saveList(next); try { haptic(m[v] ? 14 : 6); } catch {}
+      const out = specialIds(next, spCtx()).filter(id => next.extra.packed[id]), all = out.length ? out : specialIds(next, spCtx());
+      if (next.extra.home && all.every(id => m[id])) {
+        render();
+        const empty = window.showConfirm ? await window.showConfirm('Every game is coming home! Empty the bag for next time?') : false;
+        const now = findList(L.id); if (now) saveList(Object.assign({}, now, { games: empty ? [] : now.games, extra: { packed: {}, back: {}, home: false } }));
+      }
+      break;
+    }
+    case 'sp-home': { const L = currentList(); if (!isSpecial(L)) return; saveList(Object.assign({}, L, { extra: Object.assign({}, L.extra, { home: !L.extra.home, back: {} }) })); break; }
+    case 'sp-returned': {
+      const L = findList('l_loan'), id = v || st.gameId, t = loanOf(L, id), g = games().find(x => x.id === id); if (!t || !g) return;
+      if (window.showConfirm && !(await window.showConfirm('Did ' + t.n + ' give ' + g.name + ' back?'))) return;
+      const now = findList('l_loan'); saveList(Object.assign({}, now, { games: now.games.filter(x => x !== id) })); try { haptic(14); } catch {} break;
+    }
+    case 'lend-open': st.lend = { id: st.gameId, name: '' }; break;
+    case 'lend-close': st.lend = null; break;
+    case 'lend-save': {
+      const name = String(v || st.lend.name || '').replace(/\s+/g, ' ').trim().slice(0, 24), id = st.lend.id;
+      if (!name) { const i = document.getElementById('lib-lend-name'); if (i) i.focus(); return; }
+      const L = findList('l_loan') || { id: 'l_loan', name: SPECIALS.loan.name, kind: 'custom', style: 'loan', games: [], extra: { to: {} }, createdAt: Date.now() };
+      saveList(Object.assign({}, L, { games: L.games.filter(x => x !== id).concat(id), extra: { to: Object.assign({}, L.extra.to, { [id]: { n: name, at: Date.now() } }) } }));
+      st.lend = null; try { haptic(14); } catch {} break;
+    }
+    // Group tier lists
+    case 'gt-view': st.gtView = v; break;
+    case 'gt-tile': st.tierFor = t.getAttribute('data-id'); break;
+    case 'gt-who': st.gtView = 'compare'; render(); { const x = [...document.querySelectorAll('.lib-gt-row')].find(e => e.dataset.gt === t.getAttribute('data-id')); if (x) { x.scrollIntoView({ block: 'center' }); x.classList.add('lib-gt-flash'); } } return;
+    case 'gd-close': st.gd = null; break;
+    case 'gd-more': st.gd = { gid: findList(st.listView).gid, step: v, games: new Set(), friends: new Set() }; break;
+    case 'gd-game': case 'gd-friend': {
+      const set = act === 'gd-game' ? st.gd.games : st.gd.friends, L = st.gd.gid ? findList('gt:' + st.gd.gid) : null;
+      const max = act === 'gd-game' ? GROUP_GAMES_MAX - (L ? L.items.length : 0) : GROUP_FRIENDS_MAX + 1 - (L ? Object.keys(L.group.members).length : 1);
+      if (set.has(v)) set.delete(v); else if (set.size >= max) { if (window.showAlert) window.showAlert(act === 'gd-game' ? 'A group tier list holds up to ' + GROUP_GAMES_MAX + ' games.' : 'A group tier list holds up to ' + (GROUP_FRIENDS_MAX + 1) + ' people.'); return; } else set.add(v);
+      try { haptic(6); } catch {} break;
+    }
+    case 'gd-go': await groupGo(); return;
+    case 'gt-end': {
+      const L = findList(st.listView); if (!L) return;
+      if (window.showConfirm && !(await window.showConfirm(L.mine ? 'Delete “' + L.name + '” for everyone in it?' : 'Leave “' + L.name + '”? Your tiers in it are deleted.'))) return;
+      try { await endGroup(L); st.listView = null; st.list = 'all'; saveSorts(); } catch (e) { if (window.showAlert) window.showAlert(whyNot(e)); }
+      break;
+    }
+    // A list as a picture
+    case 'share-list': openShare(); return;
+    case 'share-close': closeShare(); break;
+    case 'share-save': savePicture(); return;
+    case 'share-go': sharePicture(); return;
     case 'list-open': st.listView = st.list; break;
     case 'list-back': st.listView = null; st.pickFor = null; break;
     case 'list-add': st.pickFor = st.listView || (currentList() || {}).id || null; if (!st.pickFor) return; break;
     case 'pick-close': st.pickFor = null; break;
     case 'pick-toggle': case 'save-toggle': {
       const listId = act === 'pick-toggle' ? st.pickFor : v, gameId = act === 'pick-toggle' ? v : st.gameId;
+      const into = findList(listId);
+      if (into && into.style === 'loan') { if (!into.games.includes(gameId)) { st.pickFor = null; st.lend = { id: gameId, name: '' }; } break; }
       const r = await toggleInList(listId, gameId);
-      if (r.full) { if (window.showAlert) window.showAlert('Your Top 10 is full. Remove a game from it first.'); return; }
+      if (r.full) { if (window.showAlert) window.showAlert(into && into.style === 'challenge' ? 'This challenge has its ' + into.extra.goal + ' games. Remove one first.' : 'Your Top 10 is full. Remove a game from it first.'); return; }
       try { haptic(8); } catch {}
       break;
     }
@@ -2042,40 +2243,51 @@ async function onClick(e) {
     case 'save-sheet': st.saveSheet = true; break;
     case 'save-close': st.saveSheet = false; break;
     case 'list-remove': {
-      const id = t.getAttribute('data-id'), L = getList(st.listView), g = games().find(x => x.id === id);
+      const id = t.getAttribute('data-id'), L = findList(st.listView), g = games().find(x => x.id === id);
       if (!L || !g) return;
       if (window.showConfirm && !(await window.showConfirm('Remove ' + g.name + ' from “' + L.name + '”? It stays in your collection.'))) return;
-      if (getList(L.id) && getList(L.id).games.includes(id)) toggleInList(L.id, id);
+      if (findList(L.id) && findList(L.id).games.includes(id)) toggleInList(L.id, id);
       break;
     }
     case 'tier-open': st.tierFor = t.getAttribute('data-id'); break;
     case 'tier-close': st.tierFor = null; break;
     case 'tier-set': {
-      const L = getList(st.listView), id = st.tierFor; st.tierFor = null;
+      const L = findList(st.listView || st.list), id = st.tierFor; st.tierFor = null;
       if (!L || !id) break;
       const tiers = Object.assign({}, L.tiers); if (v) tiers[id] = v; else delete tiers[id];
-      saveList(Object.assign({}, L, { games: L.games.filter(x => x !== id).concat(id), tiers })); // last in its new tier
+      keepList(Object.assign({}, L, { games: L.games.filter(x => x !== id).concat(id), tiers })); // last in its new tier
       try { haptic(10); } catch {}
       break;
     }
-    case 'list-public': { const L = getList(st.listView); if (!L) return; const err = await saveList(Object.assign({}, L, { public: !L.public })); if (err && window.showAlert) window.showAlert('Could not update this list on your account. Check your connection.'); try { haptic(10); } catch {} break; }
-    case 'new-list': st.newList = { name: '', style: 'order', forGame: v === 'game' ? st.gameId : null }; st.saveSheet = false; break;
+    case 'list-public': { const L = findList(st.listView); if (!L) return; const err = await keepList(Object.assign({}, L, { public: !L.public })); if (err && window.showAlert) window.showAlert('Could not update this list on your account. Check your connection.'); try { haptic(10); } catch {} break; }
+    case 'new-list': st.newList = { name: '', style: 'order', goal: 10, forGame: v === 'game' ? st.gameId : null }; st.saveSheet = false; break;
     case 'new-close': { const back = st.newList && st.newList.forGame; st.newList = null; if (back) st.saveSheet = true; break; }
-    case 'new-style': st.newList.style = v; root().querySelectorAll('.lib-style').forEach(x => x.setAttribute('aria-checked', String(x === t))); try { haptic(6); } catch {} return;
+    case 'new-style': {
+      const n = st.newList; n.style = v;
+      root().querySelectorAll('.lib-style').forEach(x => x.setAttribute('aria-checked', String(x === t)));
+      const i = document.getElementById('lib-list-name'), g = document.getElementById('lib-goal'), b = root().querySelector('[data-act="new-save"]');
+      if (i) i.placeholder = READY_TEXT(v).name || 'Party night, Want to play…';
+      if (g) g.hidden = v !== 'challenge' || !!n.renameId;
+      if (b && !n.renameId) b.textContent = v === 'group' ? 'Next: pick the games' : 'Create list';
+      try { haptic(6); } catch {} return;
+    }
+    case 'new-goal': st.newList.goal = Number(v); t.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === t); x.setAttribute('aria-pressed', String(x === t)); }); return;
     case 'new-save': {
-      const n = st.newList, name = String(n.name || '').trim();
+      const n = st.newList, name = String(n.name || '').trim() || (n.renameId ? '' : n.style === 'challenge' && n.goal === 5 ? '5×5 Challenge' : READY_TEXT(n.style).name || '');
       if (!name) { const i = document.getElementById('lib-list-name'); if (i) i.focus(); return; }
-      if (n.renameId) { const L = getList(n.renameId); if (L) saveList(Object.assign({}, L, { name }, L.kind === 'custom' ? { ranked: n.style === 'ranked', style: n.style } : {})); st.newList = null; break; }
-      const L = await createList(name, n.style);
+      if (n.renameId) { const L = findList(n.renameId); if (L) keepList(Object.assign({}, L, { name }, L.kind === 'custom' && !isSpecial(L) ? { ranked: n.style === 'ranked', style: n.style } : {})); st.newList = null; break; }
+      if (n.style === 'group') { st.newList = null; st.gd = { name, step: 'games', games: new Set(), friends: new Set() }; break; }
+      const sp = SPECIALS[n.style], more = !sp ? null : Object.assign(sp.id ? { id: sp.id } : {}, { extra: n.style === 'challenge' ? { goal: n.goal, start: Date.now() } : {} });
+      const L = await createList(name, n.style, more);
       st.newList = null;
       if (n.forGame) { await toggleInList(L.id, n.forGame); st.saveSheet = true; }
       else { st.view = 'shelf'; st.list = L.id; st.page = 0; saveSorts(); }
       try { haptic(15); } catch {}
       break;
     }
-    case 'list-rename': { const L = getList(st.listView); if (L) st.newList = { name: L.name, renameId: L.id, style: L.style || 'order' }; break; }
+    case 'list-rename': { const L = findList(st.listView); if (L) st.newList = { name: L.name, renameId: L.id, style: L.style || 'order', special: isSpecial(L) }; break; }
     case 'list-delete': {
-      const L = getList(st.listView);
+      const L = findList(st.listView);
       if (!L) return;
       const ok = window.showConfirm ? await window.showConfirm('Delete the list “' + L.name + '”? The games stay in your collection.') : true;
       if (!ok) return;
@@ -2312,6 +2524,9 @@ function onKey(e) {
     else if (st.gameMenu) st.gameMenu = false;
     else if (st.newList) st.newList = null;
     else if (st.tierFor) st.tierFor = null;
+    else if (st.lend) st.lend = null;
+    else if (st.gd) st.gd = null;
+    else if (st.share) closeShare();
     else if (st.sortOpen) st.sortOpen = false;
     else if (st.fpick) st.fpick = null;
     else if (st.saveSheet) st.saveSheet = false;
@@ -2399,14 +2614,14 @@ const HOLD_MS = 380, CHIP_HOLD_MS = 450;
 const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 function canArrange() {
   const L = currentList();
-  return !!(L && st.view === 'shelf' && currentSort() === 'rank' && !st.gameId && !st.listView && !st.add && !st.edit && !st.sortOpen && !st.newList && !st.pickFor);
+  return !!(L && !isSpecial(L) && (!L.group || st.gtView === 'mine') && st.view === 'shelf' && currentSort() === 'rank' && !st.gameId && !st.listView && !st.add && !st.edit && !st.sortOpen && !st.newList && !st.pickFor);
 }
 // Holding a list's chip opens the same screen as Edit list
 function openListEditor(id) { st.list = id; st.listView = id; st.page = 0; saveSorts(); render(); }
 function sdDown(e) {
   if (sd || (e.button != null && e.button > 0)) return;
   const chip = e.target.closest && e.target.closest('.lib-listchip[data-act="list"]');
-  if (chip && chip.dataset.v !== 'all' && getList(chip.dataset.v) && !st.listView) {
+  if (chip && chip.dataset.v !== 'all' && findList(chip.dataset.v) && !st.listView) {
     sd = { chip: chip.dataset.v, x: e.clientX, y: e.clientY, pid: e.pointerId, active: false };
     sd.timer = setTimeout(() => {
       if (!sd || !sd.chip) return;
@@ -2422,110 +2637,128 @@ function sdDown(e) {
   sd.timer = setTimeout(sdStart, HOLD_MS);
 }
 function tileFor(id) { return [...document.querySelectorAll('#lib-pager .lib-tile[data-id]')].find(t => t.dataset.id === id) || null; }
+// v597: the page is not drawn again while a game moves. The same covers change places in it, and where the
+// game goes is worked out from the fixed places (not from the covers, which are still sliding: asking what is
+// under the finger made a game swap back and forth, and buzz, all the way).
 function sdStart() {
   if (!sd || sd.chip) return;
   const t = tileFor(sd.id), pager = document.getElementById('lib-pager');
   if (!t || !pager) { sd = null; return; }
-  const r = t.getBoundingClientRect();
-  // Moving redraws the page, which takes this cover out of it. Its touch events still reach the cover itself:
-  // without this the phone would start scrolling the board in the middle of the move.
-  t.addEventListener('touchmove', e => { if (sd && sd.active) { e.preventDefault(); const p = e.touches[0]; if (p) sdMove(p.clientX, p.clientY); } }, { passive: false });
-  t.addEventListener('touchend', () => { if (sd && sd.active) sdEnd(); });
-  sd.active = true;
-  sd.order = filtered().map(g => g.id);
-  sd.tiers = boardOn() ? Object.assign({}, currentList().tiers) : null;
-  const key = d => d.order.join('|') + JSON.stringify(d.tiers); sd.key = key; sd.start = key(sd);
+  const r = t.getBoundingClientRect(), board = boardOn() ? pager.querySelector('.lib-board') : null;
+  // Its touch events reach it even while it changes places; without this the phone could start scrolling mid-move
+  t.addEventListener('touchmove', e => { if (sd && sd.active) { e.preventDefault(); const p = e.touches[0]; if (p && sd.active !== 'done') sdMove(p.clientX, p.clientY); } }, { passive: false });
+  t.addEventListener('touchend', () => { if (sd && sd.active === true) sdEnd(); });
   const ghost = t.cloneNode(true);
   ghost.className = 'lib-tile lib-drag-ghost';
   ghost.removeAttribute('data-id'); ghost.removeAttribute('data-act'); ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
   ghost.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
   root().appendChild(ghost);
-  sd.ghost = ghost; sd.left = r.left; sd.top = r.top;
+  Object.assign(sd, { active: true, ghost, tile: t, board, left: r.left, top: r.top, w: r.width, h: r.height });
   pager.classList.add('lib-arranging');
+  t.classList.add('lib-tile-slot');
+  if (board) {
+    const hint = board.querySelector('.lib-tier-hint'); if (hint) hint.remove();
+    if (!board.querySelector('.lib-tier[data-tier=""]')) { const last = [...board.querySelectorAll('.lib-tier')].pop(); last.insertAdjacentHTML('afterend', tierRow('', '')); }
+    edgeScroll(board, () => (sd && sd.active === true ? sd.ly : null), () => sdMove(sd.lx, sd.ly));
+  } else {
+    sd.order = [...pager.querySelectorAll('.lib-tile[data-id]')].map(x => x.dataset.id);
+    sd.slots = [...pager.querySelectorAll('.lib-tile[data-id]')].map(x => { const page = x.closest('.lib-page'), a = page.getBoundingClientRect(), b = x.getBoundingClientRect(); return { page, n: [...document.querySelectorAll('#lib-pager .lib-page')].indexOf(page), x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, col: x.style.gridColumn, start: x.style.gridColumnStart }; });
+  }
+  sd.start = sdShape();
   try { haptic(18); } catch {}
-  sdDraw();
   sdPlace(sd.lx, sd.ly);
-  if (sd.tiers) sdEdge();
 }
-// The board is drawn again on every move, so the scroller is looked up again each time
-function sdEdge() {
-  const box = { get b() { return document.querySelector('#lib-pager .lib-board'); }, get isConnected() { return !!this.b; }, getBoundingClientRect() { return this.b.getBoundingClientRect(); }, get scrollTop() { return this.b.scrollTop; }, set scrollTop(v) { this.b.scrollTop = v; } };
-  edgeScroll(box, () => (sd && sd.active ? sd.ly : null), () => sdMove(sd.lx, sd.ly));
-}
-function sdPlace(x, y) { if (sd && sd.ghost) sd.ghost.style.transform = 'translate(' + (x - sd.x) + 'px,' + (y - sd.y) + 'px) scale(1.08)'; }
+// What the page shows, as text: to tell whether anything changed
+function sdShape() { return sd.board ? [...sd.board.querySelectorAll('.lib-tier')].map(r => r.dataset.tier + ':' + [...r.querySelectorAll('.lib-tile')].map(x => x.dataset.id)).join('|') : sd.order.join('|'); }
+function sdPlace(x, y) { if (sd && sd.ghost) sd.ghost.style.transform = 'translate3d(' + (x - sd.x) + 'px,' + (y - sd.y) + 'px,0) scale(1.08)'; }
 function sdMove(x, y) {
   if (!sd) return;
   sd.lx = x; sd.ly = y;
   if (!sd.active) { if (Math.hypot(x - sd.x, y - sd.y) > 10) { clearTimeout(sd.timer); sd = null; } return; }
   sdPlace(x, y);
+  // The middle of the picked-up cover decides, wherever on it the finger is
+  const cx = sd.left + sd.w / 2 + x - sd.x, cy = sd.top + sd.h / 2 + y - sd.y;
+  if (sd.board) { sdBoard(cx, cy); return; }
   const pager = document.getElementById('lib-pager');
   if (!pager) return;
-  if (sd.tiers) { // tier board: into the row under the finger, before or after the cover there
-    const at = document.elementFromPoint(x, y), tr = at && at.closest && at.closest('.lib-tier'); if (!tr) return;
-    const tile = at.closest('.lib-tile[data-id]'), t = tr.dataset.tier, now = sd.tiers[sd.id] || '';
-    if (tile && tile.dataset.id === sd.id) return;
-    if (!tile && t === now) return;
-    const next = sd.order.filter(id => id !== sd.id);
-    if (tile) { const r = tile.getBoundingClientRect(); next.splice(next.indexOf(tile.dataset.id) + (x > r.left + r.width / 2 ? 1 : 0), 0, sd.id); } else next.push(sd.id);
-    if (t === now && next.join() === sd.order.join()) return;
-    sd.order = next; if (t) sd.tiers[sd.id] = t; else delete sd.tiers[sd.id];
-    try { haptic(6); } catch {}
-    sdDraw(); return;
-  }
   // Turn the page when held near an edge
   const pr = pager.getBoundingClientRect();
   const edge = x < pr.left + 30 && st.page > 0 ? -1 : x > pr.right - 30 && st.page < pageCount - 1 ? 1 : 0;
   if (edge !== sd.edge) {
     sd.edge = edge; clearTimeout(sd.flipT);
-    if (edge) sd.flipT = setTimeout(() => { if (!sd || sd.edge !== edge) return; sd.edge = 0; goToPage(st.page + edge, true); setTimeout(() => { if (sd) sdMove(sd.lx, sd.ly); }, 380); }, 520);
+    if (edge) sd.flipT = setTimeout(() => { if (!sd || sd.edge !== edge) return; sd.edge = 0; goToPage(st.page + edge, true); sd.turning = true; setTimeout(() => { if (sd) { sd.turning = false; sdMove(sd.lx, sd.ly); } }, 420); }, 520);
   }
-  const el = document.elementFromPoint(x, y), over = el && el.closest && el.closest('#lib-pager .lib-tile[data-id]');
-  if (!over) return;
-  const from = sd.order.indexOf(sd.id), to = sd.order.indexOf(over.dataset.id);
-  if (to < 0 || from < 0 || to === from) return;
+  if (sd.turning) return;
+  const from = sd.order.indexOf(sd.id), here = sd.slots.filter(o => o.n === st.page);
+  if (!here.length) return;
+  const pg = here[0].page.getBoundingClientRect(), far = o => Math.hypot(o.x + pg.left - cx, o.y + pg.top - cy);
+  const best = here.reduce((a, b) => (far(b) < far(a) ? b : a)), to = sd.slots.indexOf(best), now = sd.slots[from];
+  // A little past halfway, so a finger resting between two places doesn't flip them
+  if (to === from || (now.n === st.page && far(best) + 10 > far(now))) return;
   sd.order.splice(from, 1); sd.order.splice(to, 0, sd.id);
   try { haptic(6); } catch {}
-  sdDraw();
+  const tiles = new Map([...pager.querySelectorAll('.lib-tile[data-id]')].map(t => [t.dataset.id, t])), ranked = pager.querySelector('.lib-rank-badge');
+  slide([...tiles.values()], () => sd.order.forEach((id, i) => {
+    const t = tiles.get(id), o = sd.slots[i], k = i - sd.slots.findIndex(p => p.page === o.page);
+    if (o.page.children[k] !== t) o.page.insertBefore(t, o.page.children[k] || null);
+    t.style.gridColumn = o.col; if (!o.col) t.style.gridColumnStart = o.start;
+    if (ranked) { const b = t.querySelector('.lib-rank-badge'); if (b) b.textContent = '#' + (i + 1); }
+  }));
+  if (ranked) { const b = sd.ghost.querySelector('.lib-rank-badge'); if (b) b.textContent = '#' + (to + 1); }
 }
-// Redraw the pages in the new order; the other games slide to their new places
-function sdDraw() {
-  const pager = document.getElementById('lib-pager');
-  if (!pager || !sd) return;
-  const before = {};
-  pager.querySelectorAll('.lib-tile[data-id]').forEach(t => { before[t.dataset.id] = t.getBoundingClientRect(); });
-  layoutPages();
-  const moving = !calm();
-  pager.querySelectorAll('.lib-tile[data-id]').forEach(t => {
-    if (t.dataset.id === sd.id) { t.classList.add('lib-tile-slot'); return; }
-    const b = before[t.dataset.id]; if (!b || !moving) return;
-    const a = t.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;
-    if (!dx && !dy) return;
-    t.style.transition = 'none'; t.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    requestAnimationFrame(() => requestAnimationFrame(() => { t.style.transition = 'transform 0.2s ease'; t.style.transform = ''; }));
+function sdBoard(cx, cy) {
+  const rows = [...sd.board.querySelectorAll('.lib-tier')];
+  const off = r => { const b = r.getBoundingClientRect(); return cy < b.top ? b.top - cy : cy > b.bottom ? cy - b.bottom : 0; };
+  const row = rows.reduce((a, b) => (off(b) < off(a) ? b : a)), into = row.lastElementChild, L = currentList(), box = into.getBoundingClientRect();
+  const others = [...into.children].filter(x => x !== sd.tile);
+  let next;
+  if (L && L.group) next = others.find(x => L.games.indexOf(x.dataset.id) > L.games.indexOf(sd.id)) || null; // a group keeps one order, only the tier is yours
+  else next = others.find(x => { const X = box.left + x.offsetLeft - into.offsetLeft, Y = box.top + x.offsetTop - into.offsetTop; return cy < Y || (cy < Y + x.offsetHeight + 6 && cx < X + x.offsetWidth / 2); }) || null;
+  if (sd.tile.parentElement === into && sd.tile.nextElementSibling === next) return;
+  try { haptic(6); } catch {}
+  slide([...sd.board.querySelectorAll('.lib-tile')], () => into.insertBefore(sd.tile, next));
+}
+// Move things in the page, and let each one glide from where it is now (even mid-glide) to its new place
+function slide(els, change) {
+  const old = els.map(x => x.getBoundingClientRect());
+  change();
+  if (calm()) return;
+  els.forEach(x => { x.style.transition = 'none'; x.style.transform = ''; });
+  const now = els.map(x => x.getBoundingClientRect());
+  els.forEach((x, i) => {
+    const dx = old[i].left - now[i].left, dy = old[i].top - now[i].top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) { x.style.transition = ''; return; }
+    x.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    x.getBoundingClientRect(); // start from there
+    x.style.transition = 'transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1)'; x.style.transform = '';
   });
 }
-async function sdEnd() {
+function sdEnd() {
   if (!sd) return;
-  const d = sd; sd = null;
+  const d = sd;
   clearTimeout(d.timer); clearTimeout(d.flipT);
-  if (!d.active) return;
+  if (!d.active) { sd = null; return; }
+  const changed = sdShape() !== d.start, L = currentList();
+  let tiers = L && L.tiers;
+  if (d.board) { tiers = {}; d.order = []; d.board.querySelectorAll('.lib-tile').forEach(x => { const t = x.closest('.lib-tier').dataset.tier; d.order.push(x.dataset.id); if (t) tiers[x.dataset.id] = t; }); }
   sdNoClick = Date.now();
   const pager = document.getElementById('lib-pager');
   if (pager) pager.classList.remove('lib-arranging');
-  const slot = pager && pager.querySelector('.lib-tile-slot');
   // The picked-up game settles into its new spot
-  if (d.ghost && slot && !calm()) {
-    const r = slot.getBoundingClientRect();
+  const settle = d.tile.isConnected && !calm();
+  if (settle) {
+    const was = d.tile.style.transform; d.tile.style.transition = 'none'; d.tile.style.transform = '';
+    const r = d.tile.getBoundingClientRect(); d.tile.style.transform = was;
     d.ghost.style.transition = 'transform 0.18s ease';
-    d.ghost.style.transform = 'translate(' + (r.left - d.left) + 'px,' + (r.top - d.top) + 'px) scale(1)';
+    d.ghost.style.transform = 'translate3d(' + (r.left - d.left) + 'px,' + (r.top - d.top) + 'px,0) scale(1)';
   }
-  const L = currentList(), changed = d.key(d) !== d.start;
-  const finish = () => { if (d.ghost) d.ghost.remove(); if (st.open && !st.gameId && !st.listView) render(); };
-  if (L && changed) {
-    const rest = L.games.filter(id => !d.order.includes(id)); // games no longer in the collection stay at the end
-    try { await saveList(Object.assign({}, L, { games: d.order.concat(rest), tiers: d.tiers || L.tiers })); try { haptic(10); } catch {} } catch {}
+  if (L && changed) { // on this phone at once; the account follows
+    const order = d.order.concat(L.games.filter(id => !d.order.includes(id))); // games no longer in the collection stay at the end
+    keepList(Object.assign({}, L, L.group ? { tiers } : { games: order, tiers }));
+    try { haptic(10); } catch {}
   }
-  setTimeout(finish, d.ghost && slot && !calm() ? 190 : 0);
+  setTimeout(() => { d.ghost.remove(); sd = null; if (st.open && !st.gameId && !st.listView) render(); }, settle ? 190 : 0);
+  d.active = 'done'; // still true for render(), but no more moves
 }
 
 let resizeT = 0;
@@ -2545,16 +2778,16 @@ function setup() {
   window.addEventListener('pointerup', e => { if (rd && e.pointerId === rd.pid) rdEnd(); });
   window.addEventListener('pointercancel', e => { if (rd && e.pointerId === rd.pid) rdEnd(); });
   el.addEventListener('pointerdown', sdDown);
-  el.addEventListener('pointermove', e => { if (sd && e.pointerId === sd.pid) sdMove(e.clientX, e.clientY); });
-  el.addEventListener('pointerup', e => { if (sd && e.pointerId === sd.pid) sdEnd(); });
-  el.addEventListener('pointercancel', e => { if (sd && e.pointerId === sd.pid) sdEnd(); });
-  el.addEventListener('touchmove', e => { if (rd && rd.active) { e.preventDefault(); const t = e.touches[0]; if (t) rdMove(t.clientX, t.clientY); } if (sd && sd.active) { e.preventDefault(); const t = e.touches[0]; if (t) sdMove(t.clientX, t.clientY); } }, { passive: false });
-  el.addEventListener('touchend', () => { if (sd) sdEnd(); if (rd) rdEnd(); });
+  el.addEventListener('pointermove', e => { if (sd && e.pointerId === sd.pid && sd.active !== 'done') sdMove(e.clientX, e.clientY); });
+  el.addEventListener('pointerup', e => { if (sd && e.pointerId === sd.pid && sd.active !== 'done') sdEnd(); });
+  el.addEventListener('pointercancel', e => { if (sd && e.pointerId === sd.pid && sd.active !== 'done') sdEnd(); });
+  el.addEventListener('touchmove', e => { if (rd && rd.active) { e.preventDefault(); const t = e.touches[0]; if (t) rdMove(t.clientX, t.clientY); } if (sd && sd.active) { e.preventDefault(); const t = e.touches[0]; if (t && sd.active !== 'done') sdMove(t.clientX, t.clientY); } }, { passive: false });
+  el.addEventListener('touchend', () => { if (sd && sd.active !== 'done') sdEnd(); if (rd) rdEnd(); });
   el.addEventListener('contextmenu', e => {
     if (sd || rd) { e.preventDefault(); return; }
     // Right-click (or a long press the browser reports this way) on a list chip opens Edit list
     const c = e.target.closest && e.target.closest('.lib-listchip[data-act="list"]');
-    if (c && c.dataset.v !== 'all' && getList(c.dataset.v)) { e.preventDefault(); openListEditor(c.dataset.v); }
+    if (c && c.dataset.v !== 'all' && findList(c.dataset.v)) { e.preventDefault(); openListEditor(c.dataset.v); }
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (st.open) fitCoverNames(el); });
   el.addEventListener('input', onInput);
@@ -2614,4 +2847,4 @@ window.skGameCover = (b, w) => {
   const font = Math.max(6.5, Math.min(11, (w - 6) / (longest * 0.64)));
   return '<span class="sk-gcover" aria-hidden="true" style="' + size + 'font-size:' + font.toFixed(1) + 'px;background:' + COVER_PATTERNS[coverPattern(g)] + ', ' + coverColor(g) + '"><span>' + esc(g.name || '?') + '</span></span>';
 };
-window.addEventListener('sk-plays-changed', () => { if (st.open && st.gameId && !st.edit) render(); });
+window.addEventListener('sk-plays-changed', () => { if (st.open && st.gameId && !st.edit) render(); else redrawShelf(); });
