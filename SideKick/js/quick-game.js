@@ -1,37 +1,41 @@
-// quick-game.js — "Play a quick game": Bank or Bust, a 5-minute game that
-// teaches SideKick on its real screens (no board game needed).
+// quick-game.js — "Play a quick game": two 5-minute games that teach SideKick
+// on its real screens (no board game needed): Hot Potato and Bank or Bust.
 //
-//  • The Home Tour button opens a chooser: Take the Tour (the old behaviour)
-//    or Play a quick game.
-//  • The guide walks the host through the REAL Host New Room wizard and lobby,
-//    and enforces this game's settings: Left / Clockwise passing (Step 2),
-//    Victory Points on (Step 3), at least 2 players: friends who join on their
-//    own phones by QR / room code, or Create Player for people who play on the
-//    host's phone (so one person can try it alone), then Start Game.
-//  • When the room is created the host writes rooms/<code>/quickGame. Every
-//    phone that sees it during play shows the Bank or Bust panel: on the turn
-//    screen (Roll / Bank) and read-only on the waiting screen.
-//  • Rules: roll as often as you like; a 1 busts the turn (0 points); Bank adds
-//    the turn's points to your score. Either way the turn only ends with Pass,
-//    so Pass stays locked until you bank or bust. Undo is off in this game.
-//  • After 3 rounds (3 × players passes) the host writes the scores as Victory
+//  • The Home Tour button opens a chooser: one of the two games (and, for a
+//    Creator, the Tour).
+//  • The guide walks the host through the REAL Host Room wizard and lobby and
+//    enforces the settings both games use: Left / Clockwise passing (Step 2),
+//    Victory Points on (Step 3), at least 2 players (friends on their own
+//    phones, or Create Player), then Start Game.
+//  • When the room is created the host writes rooms/<code>/quickGame. While it
+//    is played, the normal turn screen (js/turn-tracker.js, Simple view) asks
+//    window.quickGameView() what to draw: the picture where the avatar goes,
+//    one line of text, the score strip, and what sits in the Pass spot (null =
+//    the normal Pass card). There is no separate panel.
+//  • Bank or Bust: roll as often as you like; a 1 busts the turn (0 points);
+//    Bank keeps the turn's points. Then the Pass card appears. 3 rounds.
+//  • Hot Potato: say something that fits the category, then Pass. When the
+//    hidden timer (quickGame/endsAt) runs out, whoever has the turn is burned
+//    and everyone else gets a point. 3 rounds, started by the host.
+//  • Undo is off in both. After round 3 the host writes the scores as Victory
 //    Points and starts the real ceremony (Awards if on, else the VP ceremony).
 // Only rooms with a quickGame node are touched; every other room is unchanged.
 // Styles: css/quick-game.css.
-import { onValue, ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { onValue, ref, runTransaction, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
 import { buildOrderedPlayers } from './lobby-render.js';
-import { applyUIMode } from './ui-mode.js';
-import { runCeremonyAsHost } from './timers-ceremony.js';
+import { runCeremonyAsHost, turnTimeUpdates } from './timers-ceremony.js';
 import { runVPCeremonyAsHost } from './victory-points.js';
 import { getAudioContext, soundModeEnabled } from './sound.js?v=346'; // same ?v= as main.js, so mute is shared
-import { createStep, db, esc, featureAwardsEnabled, featureNudgeEnabled, featureVPEnabled, isCreator, isHost, localPlayers, myId, passDirection, roomCode, set_uiMode, uiMode } from './main.js';
+import { createStep, db, esc, featureAwardsEnabled, featureNudgeEnabled, featureVPEnabled, isCreator, isHost, localPlayers, myId, passDirection, roomCode, serverNow } from './main.js';
 
 const ROUNDS = 3;
 const GUIDE_STEPS = 7;
+const NAME = { hotPotato: 'Hot Potato', bankOrBust: 'Bank or Bust' };
 const PIPS = { 0: [0, 2, 4, 6, 8], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
 const S = {
+  game: 'bankOrBust', // the game picked in the chooser
   guide: 0,          // 0 = off, 1..7 = guide step
   guideTimer: 0,
   code: null, unsub: null,
@@ -40,17 +44,15 @@ const S = {
   rolling: false,
   ending: '',        // room code whose end was triggered
   resetting: '',
-  prevUi: null,      // UI mode to restore after the game
-  seen: {},          // first-time tips shown on this phone
-  tip: '',
   focusEl: null,
   // 3D throw (every phone plays it when quickGame.seq goes up by one)
   anim: null,        // { seq, face } while the die is in the air
   shown: null,       // turn state to keep showing until the die lands
   lastT: null,       // last turn state drawn while nothing was rolling
-  landPop: false,    // one render: pop the small die as the result arrives
-  rx: -20, ry: 25,   // the cube's running rotation
+  rx: 0, ry: 0,      // the cube's running rotation
   throwN: 0,
+  boomKey: '',       // Hot Potato: the boom this phone has already reacted to
+  tickAt: 0,
 };
 
 const toast = (m, err) => { try { window.showToast ? window.showToast(m, err) : alert(m); } catch {} };
@@ -82,15 +84,17 @@ function openChooser() {
     el = document.createElement('div');
     el.id = 'qg-choose';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'New to SideKick?');
+    el.setAttribute('aria-label', 'Play a quick game');
     el.innerHTML = '<div class="qg-choose-back" data-qg="close"></div>'
       + '<div class="qg-choose-card sk-has-x">'
       + '<button type="button" class="sk-x" data-qg="close" aria-label="Close">' + ICON_X + '</button>'
-      + '<div class="qg-choose-head"><h2>New to SideKick?</h2><div class="qg-sub" id="qg-choose-sub"></div></div>'
+      + '<div class="qg-choose-head"><h2>Play a quick game</h2><div class="qg-sub">Learn SideKick in 5 minutes. No board game needed.</div></div>'
+      + '<button type="button" class="qg-big qg-big-game" data-qg="hotPotato"><span class="qg-art">' + potatoSVG() + '</span>'
+      + '<span class="qg-big-text"><strong>Hot Potato</strong><span>Name things fast and pass. Don’t be holding it when time runs out.</span><em>Best with 3 or more</em></span></button>'
+      + '<button type="button" class="qg-big qg-big-game" data-qg="bankOrBust"><span class="qg-art">' + dieHTML(5) + '</span>'
+      + '<span class="qg-big-text"><strong>Bank or Bust</strong><span>Roll for points and stop before you roll a 1.</span><em>2 or more, or try it alone</em></span></button>'
       + '<button type="button" class="qg-big qg-big-tour" data-qg="tour"><span class="qg-big-ic">' + ICON_COMPASS + '</span>'
       + '<span class="qg-big-text"><strong>Take the Tour</strong><span>See what each part of SideKick does, step by step.</span></span></button>'
-      + '<button type="button" class="qg-big qg-big-play" data-qg="play">' + dieHTML(5)
-      + '<span class="qg-big-text"><strong>Play a quick game</strong><span>5 minutes, no board game needed. Host a real room, add players or have friends join, and play Bank or Bust.</span></span></button>'
       + '</div>';
     el.addEventListener('click', e => {
       const t = e.target.closest('[data-qg]');
@@ -98,13 +102,12 @@ function openChooser() {
       const act = t.dataset.qg;
       closeChooser();
       if (act === 'tour' && prevOpenInfo) prevOpenInfo();
-      if (act === 'play') startGuide();
+      if (NAME[act]) { S.game = act; startGuide(); }
     });
     document.body.appendChild(el);
   }
   // The Tour isn't finished: only a Creator sees it here (v581). Everyone else gets the quick game
   el.querySelector('[data-qg="tour"]').style.display = isCreator ? '' : 'none';
-  $('qg-choose-sub').textContent = isCreator ? 'Pick how you want to see it' : 'Learn it by playing';
   el.classList.add('show');
   try { haptic(8); } catch {}
 }
@@ -121,19 +124,19 @@ const GUIDE = [
   { kick: 'Step 1 · You', text: () => 'Type your name, pick a <b>color</b> and an <b>avatar</b>, then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
     focus: () => document.querySelector('.create-step[data-step="1"] .card'),
     done: () => createStep >= 2 },
-  { kick: 'Step 2 · Turn direction', text: () => 'Bank or Bust goes around the table one way. Choose <b>Left</b> (Clockwise), then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
+  { kick: 'Step 2 · Turn direction', text: () => NAME[S.game] + ' goes around the table one way. Choose <b>Left</b> (Clockwise), then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
     focus: () => passDirection === 'cw' ? $('create-next-btn-2') : $('tm-inline-cw'),
     done: () => createStep >= 3 && passDirection === 'cw' },
-  { kick: 'Step 3 · Features', text: () => 'Add <b>Victory Points</b>: that’s where your Bank or Bust score goes. Nudge and Awards are fun extras. Then tap <b>Create Room</b>.',
+  { kick: 'Step 3 · Features', text: () => 'Add <b>Victory Points</b>: that’s where your ' + NAME[S.game] + ' score goes. Nudge and Awards are fun extras. Then tap <b>Create Room</b>.',
     focus: () => featureVPEnabled ? $('create-final-btn') : document.querySelector('#screen-create [data-feature="vp"]'),
     done: () => screenOn('lobby') && !!roomCode && isHost },
-  { kick: 'Add players', text: () => 'Friends tap <b>Join Room</b> on their phones and scan the <b>QR code</b> or type <b>' + esc(roomCode || '') + '</b>. Alone? Tap <b>Create Player</b>: they play on your phone. ' + joinCountText(),
+  { kick: 'Add players', text: () => 'Friends tap <b>Join Room</b> on their phones and scan the <b>QR code</b> or type <b>' + esc(roomCode || '') + '</b>. ' + (S.game === 'hotPotato' ? 'Sharing one phone? Tap <b>Create Player</b> and hand it around. ' : 'Alone? Tap <b>Create Player</b>: they play on your phone. ') + joinCountText(),
     focus: () => document.querySelector('#screen-lobby .lv2-invite') || document.querySelector('#screen-lobby .active-room-code, #screen-lobby'),
     done: () => playerCount() >= 2 },
-  { kick: 'Who goes first?', text: () => 'Everyone’s in! Choose who goes first. <b>Random</b> is quickest, or try a <b>Duel</b>.',
+  { kick: 'Who goes first?', text: () => (S.game === 'hotPotato' && playerCount() < 3 ? 'Hot Potato is best with 3 or more, so add another if you can. Then choose' : 'Everyone’s in! Choose') + ' who goes first. <b>Random</b> is quickest, or try a <b>Duel</b>.',
     focus: () => $('lv2-row-first') || $('first-opt-card'),
     done: () => { const b = $('start-btn'); return !!b && !b.disabled; } },
-  { kick: 'Start', text: () => 'Tap <b>Start Game</b>. On your turn: <b>Roll</b>, <b>Bank</b>, then <b>Pass</b>.',
+  { kick: 'Start', text: () => 'Tap <b>Start Game</b>. ' + (S.game === 'hotPotato' ? 'On your turn: say it, then <b>Pass</b>.' : 'On your turn: <b>Roll</b>, <b>Bank</b>, then <b>Pass</b>.'),
     focus: () => $('start-btn'),
     done: () => screenOn('active') || screenOn('waiting') },
 ];
@@ -146,7 +149,6 @@ function joinCountText() {
 function startGuide() {
   if (roomCode) { toast('Leave your current room first.', true); return; }
   S.guide = 1;
-  S.seen = {};
   document.body.classList.add('qg-guiding');
   renderCoach();
   clearInterval(S.guideTimer);
@@ -176,7 +178,7 @@ function guideTick() {
     return;
   }
   // Keep text (player counts) and the focus ring fresh
-  if (S.guide === 5) { const t = $('qg-coach-text'); if (t) t.innerHTML = step.text(); }
+  if (S.guide === 5 || S.guide === 6) { const t = $('qg-coach-text'); if (t) t.innerHTML = step.text(); }
   setFocus(step && step.focus());
 }
 function renderCoach() {
@@ -190,14 +192,14 @@ function renderCoach() {
       + '<div class="qg-coach-text" id="qg-coach-text"></div><div class="qg-coach-warn" id="qg-coach-warn"></div>'
       + '<div class="qg-dots" id="qg-coach-dots"></div>';
     c.querySelector('.qg-coach-x').addEventListener('click', async () => {
-      const ok = window.showConfirm ? await window.showConfirm('Stop the Bank or Bust guide? Your room stays open.') : true;
+      const ok = window.showConfirm ? await window.showConfirm('Stop the ' + NAME[S.game] + ' guide? Your room stays open.') : true;
       if (ok) endGuide();
     });
     document.body.appendChild(c);
   }
   const step = GUIDE[S.guide - 1];
   if (!step) return;
-  $('qg-coach-kick').textContent = 'BANK OR BUST · ' + step.kick.toUpperCase();
+  $('qg-coach-kick').textContent = NAME[S.game].toUpperCase() + ' · ' + step.kick.toUpperCase();
   $('qg-coach-text').innerHTML = step.text();
   const warn = $('qg-coach-warn'); warn.classList.remove('show'); warn.textContent = '';
   let d = '';
@@ -225,7 +227,7 @@ function setFocus(el) {
 // Enforce this game's settings on the real wizard / lobby while guiding
 const origNext = window.createNextStep;
 window.createNextStep = function () {
-  if (S.guide === 3 && createStep === 2 && passDirection !== 'cw') { nag('Bank or Bust goes one way. Tap Left (Clockwise), then ' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '.'); return; }
+  if (S.guide === 3 && createStep === 2 && passDirection !== 'cw') { nag(NAME[S.game] + ' goes one way. Tap Left (Clockwise), then ' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '.'); return; }
   return origNext.apply(this, arguments);
 };
 const origFinal = window.onCreateFinalBtn;
@@ -238,14 +240,18 @@ window.onCreateFinalBtn = function () {
 };
 const origStart = window.startGame;
 window.startGame = function () {
-  if (S.guide && playerCount() < 2) { nag('Bank or Bust needs at least 2 players. Have a friend join, or tap Create Player.'); return; }
+  if (S.guide && playerCount() < 2) { nag(NAME[S.game] + ' needs at least 2 players. Have a friend join, or tap Create Player.'); return; }
   return origStart.apply(this, arguments);
 };
 
+// A game that hasn't started yet
+const freshNode = game => game === 'hotPotato'
+  ? { v: 1, game, rounds: ROUNDS, round: 0, phase: 'ready', createdAt: Date.now() }
+  : { v: 1, game: 'bankOrBust', rounds: ROUNDS, passes: 0, phase: 'roll', turnPts: 0, lastRoll: 0, seq: 0, createdAt: Date.now() };
 function ensureQuickGameNode() {
   if (!db || !roomCode || !isHost) return;
-  update(ref(db), { [`rooms/${roomCode}/quickGame`]: { v: 1, game: 'bankOrBust', rounds: ROUNDS, passes: 0, phase: 'roll', turnPts: 0, lastRoll: 0, seq: 0, createdAt: Date.now() } })
-    .catch(() => toast('Couldn’t set up Bank or Bust. Check your connection.', true));
+  update(ref(db), { [`rooms/${roomCode}/quickGame`]: freshNode(S.game) })
+    .catch(() => toast('Couldn’t set up ' + NAME[S.game] + '. Check your connection.', true));
 }
 
 // ═══════════════════════════════════════════
@@ -265,6 +271,7 @@ function watchRoom() {
 }
 setInterval(watchRoom, 700);
 
+const isPotato = () => !!(S.qg && S.qg.game === 'hotPotato');
 const qgOn = () => !!(S.qg && S.room && S.room.status === 'playing');
 function players() { return buildOrderedPlayers((S.room && S.room.players) || {}); }
 function activePlayer() { const ps = players(); return ps[(S.room && S.room.activePlayerIndex) || 0] || null; }
@@ -276,13 +283,13 @@ function turnState() {
   return { phase: 'roll', turnPts: 0, lastRoll: 0, banked: 0, seq: q.seq || 0 };
 }
 const nPlayers = () => (S.qg && S.qg.n) || players().filter(p => !p.knockedOut).length || 1;
-const roundNow = () => Math.min(ROUNDS, Math.floor(((S.qg && S.qg.passes) || 0) / nPlayers()) + 1);
+const roundNow = () => isPotato() ? Math.max(1, S.qg.round || 0) : Math.min(ROUNDS, Math.floor(((S.qg && S.qg.passes) || 0) / nPlayers()) + 1);
 
 function hostDuties() {
   if (!isHost || !S.room || !S.qg || !db || !roomCode) return;
   const st = S.room.status;
   // First look at a running game: remember how many players a round has
-  if (st === 'playing' && !S.qg.n) {
+  if (st === 'playing' && !isPotato() && !S.qg.n) {
     update(ref(db), { [qp('n')]: players().filter(p => !p.knockedOut).length }).catch(() => {});
   }
   // 3 rounds done: scores become Victory Points, then the real ceremony
@@ -291,10 +298,10 @@ function hostDuties() {
     endGame();
   }
   // Back in the lobby (Play Again): fresh game for next time
-  if (st === 'lobby' && (S.qg.over || S.qg.passes || S.qg.n) && S.resetting !== roomCode + ':' + (S.qg.passes || 0)) {
-    S.resetting = roomCode + ':' + (S.qg.passes || 0);
+  if (st === 'lobby' && (S.qg.over || S.qg.passes || S.qg.n || S.qg.round) && S.resetting !== roomCode + ':' + S.qg.createdAt) {
+    S.resetting = roomCode + ':' + S.qg.createdAt;
     S.ending = '';
-    update(ref(db), { [`rooms/${roomCode}/quickGame`]: { v: 1, game: 'bankOrBust', rounds: ROUNDS, passes: 0, phase: 'roll', turnPts: 0, lastRoll: 0, seq: 0, createdAt: Date.now() } }).catch(() => {});
+    update(ref(db), { [`rooms/${roomCode}/quickGame`]: freshNode(S.qg.game) }).catch(() => {});
   }
 }
 async function endGame() {
@@ -323,6 +330,7 @@ async function endGame() {
 // Pass stays locked until you bank or bust. The final pass of round 3 ends the game.
 // Returns true when the real pass may go ahead.
 async function qgPassGate() {
+  if (isPotato()) return S.qg.phase === 'play' && serverNow() < S.qg.endsAt; // too late: it is about to go off in your hands
   if (S.anim) { try { haptic(10); } catch {} return false; } // wait for the die to land
   const t = turnState();
   if (t.phase === 'roll') {
@@ -355,7 +363,7 @@ if (origSingle) window.passTurnSingle = async function () {
 };
 const origUndo = window.undoTurn;
 window.undoTurn = function () {
-  if (qgOn()) { toast('Undo is off in Bank or Bust.'); return; }
+  if (qgOn()) { toast('Undo is off in ' + NAME[S.qg.game] + '.'); return; }
   return origUndo && origUndo.apply(this, arguments);
 };
 
@@ -388,49 +396,75 @@ function bank() {
   }).catch(() => toast('Couldn’t bank. Check your connection.', true));
 }
 
-// ── The 3D throw ──
-// One overlay on top of the turn / waiting screen. Pure CSS 3D: six faces
-// on a cube that tumbles in from the bottom, bounces and lands on `face`.
+// ── The die ──
+// A solid CSS cube. It rests, slightly turned, where the avatar normally is. A throw
+// happens in a layer on top (#qg-throw), aimed at that exact spot and size: the die
+// tumbles in from the bottom, bounces, lands on `face` and stays there.
 const REDUCED = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
 const LAND = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 2: [90, 0] };   // [rotateX, rotateY] that shows each face
 const CUBE_FACES = [[1, 'rotateY(0deg)'], [6, 'rotateY(180deg)'], [3, 'rotateY(90deg)'], [4, 'rotateY(-90deg)'], [5, 'rotateX(90deg)'], [2, 'rotateX(-90deg)']];
 const T_LAND = REDUCED ? 120 : 1150;   // die settles
-const T_DONE = REDUCED ? 900 : 2050;   // overlay gone, panel shows the result
+const T_DONE = REDUCED ? 900 : 1950;   // the layer goes, the die stays, the result shows
 
+// Light from the upper left: how bright each side is once `face` has landed
+const TILT = [-20, -24];
+function shades(face) {
+  const rad = d => d * Math.PI / 180;
+  const rx = (v, d) => { const c = Math.cos(rad(d)), n = Math.sin(rad(d)); return [v[0], v[1] * c - v[2] * n, v[1] * n + v[2] * c]; };
+  const ry = (v, d) => { const c = Math.cos(rad(d)), n = Math.sin(rad(d)); return [v[0] * c + v[2] * n, v[1], -v[0] * n + v[2] * c]; };
+  const [tx, ty] = LAND[face], N = { 1: [0, 0, 1], 6: [0, 0, -1], 3: [1, 0, 0], 4: [-1, 0, 0], 5: [0, -1, 0], 2: [0, 1, 0] }, out = {};
+  for (const k in N) { const v = rx(ry(rx(ry(N[k], ty), tx), TILT[1]), TILT[0]); out[k] = Math.min(1, 0.72 + 0.4 * Math.max(0, v[0] * -0.25 + v[1] * -0.62 + v[2] * 0.82)); }
+  return out;
+}
+const pose = (x, y) => 'rotateX(' + TILT[0] + 'deg) rotateY(' + TILT[1] + 'deg) rotateX(' + x + 'deg) rotateY(' + y + 'deg)';
+function cubeHTML(face, blank) {
+  const sh = shades(face);
+  let h = '<div class="qg-cube' + (blank ? ' blank' : '') + '" style="transform:' + pose(LAND[face][0], LAND[face][1]) + '">';
+  // the inner sides close the gaps at the rounded corners
+  CUBE_FACES.forEach(([n, rot]) => { h += '<b data-n="' + n + '" style="transform:' + rot + ' translateZ(calc(var(--qg-half) * 0.968));filter:brightness(' + (sh[n] * 0.93).toFixed(2) + ')"></b>'; });
+  CUBE_FACES.forEach(([n, rot]) => {
+    h += '<div class="qg-cface' + (n === 1 ? ' one' : '') + '" data-n="' + n + '" style="transform:' + rot + ' translateZ(var(--qg-half));filter:brightness(' + sh[n].toFixed(2) + ')">';
+    for (let i = 0; i < 9; i++) h += '<i' + (PIPS[n].includes(i) ? ' class="on"' : '') + '></i>';
+    h += '</div>';
+  });
+  return h + '</div>';
+}
 function ensureThrow() {
   let el = $('qg-throw');
   if (el) return el;
   el = document.createElement('div');
   el.id = 'qg-throw';
   el.setAttribute('aria-hidden', 'true');
-  let faces = '';
-  CUBE_FACES.forEach(([n, rot]) => {
-    const on = PIPS[n];
-    let pips = '';
-    for (let i = 0; i < 9; i++) pips += '<i' + (on.includes(i) ? ' class="on"' : '') + '></i>';
-    faces += '<div class="qg-cface' + (n === 1 ? ' one' : '') + '" style="transform:' + rot + ' translateZ(var(--qg-half))">' + pips + '</div>';
-  });
-  el.innerHTML = '<div class="qg-throw-dim"></div><div class="qg-throw-flash"></div><div class="qg-throw-who"></div>'
-    + '<div class="qg-throw-stage"><div class="qg-throw-shadow"></div>'
-    + '<div class="qg-throw-fly"><div class="qg-throw-shake"><div class="qg-cube">' + faces + '</div></div></div>'
+  el.innerHTML = '<div class="qg-throw-dim"></div><div class="qg-throw-flash"></div>'
+    + '<div class="qg-throw-stage"><div class="qg-throw-shadow"></div><div class="qg-throw-ring"></div>'
+    + '<div class="qg-throw-fly"><div class="qg-throw-shake">' + cubeHTML(6) + '</div></div>'
     + '<div class="qg-throw-pop"></div></div>';
   document.body.appendChild(el);
   return el;
 }
 function restartAnim(node, cls) { if (!node) return; node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
 
-function startThrow(face, seq, a, actor) {
+function startThrow(face, seq) {
   S.shown = S.lastT;
   S.anim = { seq, face };
   S.throwN++;
   const el = ensureThrow();
   const cube = el.querySelector('.qg-cube');
   const pop = el.querySelector('.qg-throw-pop');
-  el.querySelector('.qg-throw-who').textContent = actor && a.id === myId ? '' : (a.name || 'Player').toUpperCase() + ' IS ROLLING';
-  pop.textContent = face === 1 ? 'BUST!' : String(face);
+  // Aim at the die on the turn screen
+  const spot = document.querySelector('.screen.active .tt .qg-spot');
+  const box = spot && spot.getBoundingClientRect();
+  if (box && box.width) {
+    el.style.setProperty('--qg-size', box.width + 'px');
+    const st = el.querySelector('.qg-throw-stage');
+    st.style.left = box.left + box.width / 2 + 'px';
+    st.style.top = box.top + box.height / 2 + 'px';
+  }
+  const sh = shades(face);
+  cube.querySelectorAll('[data-n]').forEach(f => { f.style.filter = 'brightness(' + (sh[f.dataset.n] * (f.tagName === 'B' ? 0.93 : 1)).toFixed(2) + ')'; });
+  pop.textContent = face === 1 ? 'BUST!' : '+' + face;
   pop.classList.toggle('bust', face === 1);
   el.classList.remove('landed', 'bust', 'from-right');
-  el.classList.toggle('watch', !actor); // land higher on the waiting screen, above its panel
   if (S.throwN % 2) el.classList.add('from-right');
   // Spin forward 2-3 full turns each way, ending on the result
   const [tx, ty] = LAND[face];
@@ -441,11 +475,12 @@ function startThrow(face, seq, a, actor) {
   el.classList.add('show');
   restartAnim(el.querySelector('.qg-throw-fly'), 'go');
   restartAnim(el.querySelector('.qg-throw-shadow'), 'go');
-  requestAnimationFrame(() => { cube.style.transform = 'rotateX(' + S.rx + 'deg) rotateY(' + S.ry + 'deg)'; });
+  requestAnimationFrame(() => { cube.style.transform = pose(S.rx, S.ry); });
   diceSound();
   clearTimeout(S.tLand); clearTimeout(S.tDone);
   S.tLand = setTimeout(() => {
     el.classList.add('landed');
+    if (!REDUCED) { restartAnim(el.querySelector('.qg-throw-ring'), 'go'); restartAnim(document.querySelector('.screen.active .tt-in'), 'qg-thud'); }
     if (face === 1) { el.classList.add('bust'); restartAnim(el.querySelector('.qg-throw-shake'), 'go'); restartAnim(el.querySelector('.qg-throw-flash'), 'go'); }
     try { haptic(face === 1 ? [40, 50, 40] : 25); } catch {}
   }, T_LAND);
@@ -456,9 +491,7 @@ function endThrow() {
   const el = $('qg-throw');
   if (el) el.classList.remove('show', 'landed', 'bust');
   S.anim = null; S.shown = null;
-  S.landPop = true;
   render();
-  S.landPop = false;
 }
 
 // Dice rattle while it tumbles, a soft thud when it lands (off when Sound is muted)
@@ -482,129 +515,190 @@ function diceSound() {
     };
     const t0 = ctx.currentTime;
     if (!REDUCED) for (let i = 0; i < 6; i++) burst(t0 + 0.1 + i * 0.13 + Math.random() * 0.05, 0.035, 2600 + Math.random() * 1600, 6, 0.22);
-    burst(t0 + T_LAND / 1000 - 0.02, 0.12, 420, 1.2, 0.5);
+    burst(t0 + T_LAND / 1000 - 0.02, 0.14, 300, 1.1, 0.7);
+    if (!REDUCED) { burst(t0 + 0.67, 0.08, 520, 1.2, 0.35); burst(t0 + 1.01, 0.05, 700, 1.4, 0.18); } // the two bounces
   } catch {}
 }
 
-// ── Panels ──
-function ensurePanels() {
-  const act = $('screen-active');
-  if (act && !$('qg-panel-active')) {
-    const p = document.createElement('div');
-    p.id = 'qg-panel-active'; p.className = 'qg-panel'; p.setAttribute('aria-live', 'polite');
-    p.addEventListener('click', e => {
-      const b = e.target.closest('[data-qg]');
-      if (!b) return;
-      e.stopPropagation();
-      if (b.dataset.qg === 'roll') roll();
-      if (b.dataset.qg === 'bank') bank();
-    });
-    // Taps on the panel never reach the pass buttons underneath
-    ['pointerup', 'pointerdown', 'touchend'].forEach(ev => p.addEventListener(ev, e => e.stopPropagation()));
-    act.appendChild(p);
-  }
-  const wrap = $('wait-content-wrap');
-  if (wrap && !$('qg-panel-wait')) {
-    const p = document.createElement('div');
-    p.id = 'qg-panel-wait'; p.className = 'qg-panel'; p.setAttribute('aria-live', 'polite');
-    wrap.appendChild(p);
-  }
+// ═══════════════════════════════════════════
+//  4. HOT POTATO
+// ═══════════════════════════════════════════
+const CATS = ['a pizza topping', 'something in a kitchen', 'an animal with four legs', 'something that is round', 'a board game', 'a kind of fruit', 'something you wear', 'a color', 'something cold', 'a country',
+  'something at the beach', 'a farm animal', 'an ice cream flavor', 'something with wheels', 'a sport', 'something in a backpack', 'a vegetable', 'something loud', 'a job', 'something that flies',
+  'a kind of drink', 'something in a bathroom', 'a musical instrument', 'something soft', 'a movie snack', 'a sea creature', 'something made of wood', 'a dessert', 'something in the sky', 'a body part',
+  'something you plug in', 'a bird', 'something green', 'a holiday or celebration', 'something at a birthday party', 'a tool', 'a breakfast food', 'something in a garden', 'a kind of weather', 'something with buttons',
+  'something you do on a rainy day', 'a sandwich filling', 'something at a zoo', 'a piece of furniture', 'something with a screen', 'something smaller than your hand', 'a school subject', 'something you take camping', 'a hobby', 'something that smells good',
+  'a fairy tale character', 'something you can climb', 'a kind of candy', 'something in a toy box', 'a way to travel', 'something you find in a forest', 'an insect', 'something that is always wet', 'a thing with a tail', 'something you share'];
+
+function potatoSVG(state) {
+  const boom = state === 'boom';
+  const burst = '<path class="qg-burst" d="M84 0l16 26 28-14 0 31 33 4-19 25 26 20-30 12 8 31-32-6-10 30-22-23-24 21-6-31-32 2 13-29-29-15 28-17-13-29 32 1 5-31 24 20z" fill="#ffd25e"/>';
+  const calm = '<circle cx="64" cy="88" r="7" fill="#2a1a10"/><circle cx="104" cy="88" r="7" fill="#2a1a10"/><path d="M68 110c8 10 24 10 32 0" fill="none" stroke="#2a1a10" stroke-width="6" stroke-linecap="round"/>'
+    + '<path d="M104 34c4-14 16-20 28-16" fill="none" stroke="#5b3a1e" stroke-width="7" stroke-linecap="round"/><path class="qg-spark" d="M134 4l4 9 10 1-7 7 3 10-10-5-9 6 2-11-8-7 11-1z" fill="#ffd25e"/>';
+  const burnt = '<path d="M58 84l12 12M70 84l-12 12M98 84l12 12M110 84l-12 12" stroke="#1c120c" stroke-width="6" stroke-linecap="round"/><ellipse cx="84" cy="118" rx="9" ry="11" fill="#1c120c"/>';
+  return '<svg aria-hidden="true" viewBox="0 0 168 168">' + (boom ? burst : '') + '<path d="M84 34c34-4 58 20 60 54 2 36-22 62-58 64-38 2-62-22-62-56 0-32 26-58 60-62z" fill="' + (boom ? '#5a4a42' : '#c98a4b') + '"/>'
+    + '<ellipse cx="52" cy="66" rx="7" ry="4" fill="#3c1e0a" fill-opacity="0.35"/><ellipse cx="122" cy="122" rx="8" ry="5" fill="#3c1e0a" fill-opacity="0.35"/>' + (boom ? burnt : calm) + '</svg>';
 }
-function learn(key, text) { if (!S.seen[key]) { S.seen[key] = true; S.tip = text; } }
+
+// The host starts every round. The timer is 20 seconds plus a random bit that grows
+// with the number of players; endsAt is in server time, so every phone agrees.
+let starting = false;
+async function startRound() {
+  const q = S.qg;
+  if (!isHost || starting || !qgOn() || !isPotato() || q.phase === 'play' || (q.round || 0) >= ROUNDS) return;
+  starting = true;
+  const used = q.used || {}, left = CATS.map((c, i) => i).filter(i => !used[i]);
+  const cat = left[Math.floor(Math.random() * left.length)];
+  const ps = players(), round = (q.round || 0) + 1, now = serverNow();
+  const u = {
+    [qp('round')]: round, [qp('phase')]: 'play', [qp('cat')]: CATS[cat], [qp('used/' + cat)]: true, [qp('burned')]: null,
+    [qp('endsAt')]: now + 20000 + Math.floor(Math.random() * (12000 + 3000 * Math.min(ps.length, 8))),
+  };
+  // Whoever was burned starts the next round (a last-moment pass may have moved the turn)
+  const at = q.burned ? ps.findIndex(p => p.id === q.burned && !p.knockedOut) : -1;
+  if (at >= 0) u[`rooms/${roomCode}/activePlayerIndex`] = at;
+  const first = at >= 0 ? ps[at] : activePlayer();
+  if (first) u[`rooms/${roomCode}/turnClock`] = { id: first.id, at: now };
+  try { await update(ref(db), u); } catch { toast('Couldn’t start the round. Check your connection.', true); }
+  starting = false;
+}
+// Time is up. The host's phone does this; another phone steps in if it doesn't.
+let exploding = '';
+async function explode() {
+  const key = roomCode + ':' + S.qg.createdAt + ':' + S.qg.round, a = activePlayer(), room = S.room, code = roomCode;
+  if (!a || exploding === key) return;
+  exploding = key;
+  const ids = players().map(p => p.id), round = S.qg.round;
+  try {
+    const res = await runTransaction(ref(db, `rooms/${code}/quickGame`), q => {
+      if (!q) return q;
+      if (q.phase !== 'play' || q.round !== round) return; // another phone was first
+      q.phase = 'boom'; q.burned = a.id; q.scores = q.scores || {};
+      ids.forEach(id => { if (id !== a.id) q.scores[id] = (q.scores[id] || 0) + 1; });
+      return q;
+    });
+    // count the turn that just ended, for Most / Least Time Taken
+    if (res && res.committed) await update(ref(db, `rooms/${code}`), turnTimeUpdates(room, a.id, null));
+  } catch { exploding = ''; }
+}
+setInterval(() => {
+  if (!qgOn() || !isPotato() || S.qg.phase !== 'play' || !S.qg.endsAt) return;
+  const now = serverNow();
+  if (now >= S.qg.endsAt + (isHost ? 0 : 2500)) { explode(); return; }
+  if (isActor() && now < S.qg.endsAt && Date.now() - S.tickAt > 780) { S.tickAt = Date.now(); tick(); }
+}, 120);
+function tick() {
+  try {
+    if (!soundModeEnabled()) return;
+    const ctx = getAudioContext(), o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+    o.type = 'square'; o.frequency.value = 1100;
+    g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.05);
+  } catch {}
+}
+function boomSound() {
+  try {
+    if (!soundModeEnabled()) return;
+    const ctx = getAudioContext(), t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.7), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(90, t + 0.6); g.gain.value = 0.9;
+    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t);
+  } catch {}
+}
+
+// ═══════════════════════════════════════════
+//  5. WHAT THE TURN SCREEN SHOWS
+// ═══════════════════════════════════════════
+const pts = n => n + (n === 1 ? ' point' : ' points');
+function scoresHTML(who) {
+  const sc = S.qg.scores || {}, ps = players();
+  return '<div class="tt-timer qg-strip' + (ps.length > 4 ? ' many' : '') + '">' + ps.map(p => '<span' + (p.id === who ? ' class="on"' : '') + '><i>' + esc(p.name) + '</i><b>' + (sc[p.id] || 0) + '</b></span>').join('') + '</div>';
+}
+const wideBtn = (act, text, cls) => '<button type="button" class="qg-act wide ' + (cls || '') + '" data-tt="quick" data-do="' + act + '">' + text + '</button>';
+
+// turn-tracker.js calls this each time it draws. act: null = the normal Pass card / Nudge
+window.quickGameView = function () {
+  if (!qgOn()) return null;
+  return isPotato() ? potatoView() : bankView();
+};
+window.quickGamePress = function (act) {
+  if (act === 'roll') roll();
+  if (act === 'bank') bank();
+  if (act === 'round') startRound();
+  if (act === 'finish' && isHost) update(ref(db), { [qp('over')]: true }).catch(() => toast('Couldn’t end the game. Check your connection.', true));
+};
+
+function bankView() {
+  const a = activePlayer();
+  if (!a) return null;
+  const actor = isActor(), me = actor && a.id === myId;
+  const none = { phase: 'roll', turnPts: 0, lastRoll: 0, banked: 0 };
+  // While the die is in the air the screen keeps what it showed before the roll
+  const t = S.anim ? (S.shown || none) : turnState();
+  let line, act = null;
+  if (t.phase === 'banked') line = (me || !actor ? '' : a.name + ': ') + pts(t.banked) + ' banked';
+  else if (t.phase === 'bust') line = 'Rolled a 1. No points this turn.';
+  else if (t.turnPts) line = pts(t.turnPts) + (me ? ' this turn' : ' so far');
+  else line = me ? 'Roll as often as you like. A 1 loses it all.' : actor ? 'Roll for ' + a.name + '. A 1 loses it all.' : 'About to roll…';
+  if (actor && t.phase === 'roll') {
+    act = t.turnPts
+      ? '<div class="tt-passes"><button type="button" class="qg-act" data-tt="quick" data-do="roll"><i>Risk it</i><b>Roll again</b></button>'
+        + '<button type="button" class="qg-act gold" data-tt="quick" data-do="bank"><i>Keep them</i><b>Bank ' + t.turnPts + '</b></button></div>'
+      : wideBtn('roll', 'Roll');
+  }
+  const face = t.lastRoll || 6;
+  return {
+    name: NAME.bankOrBust, head: 'Round ' + roundNow() + ' of ' + ROUNDS, line, act, scores: scoresHTML(a.id),
+    hero: '<div class="qg-spot' + (S.anim ? ' away' : '') + '" role="img" aria-label="' + (t.lastRoll ? 'Die showing ' + t.lastRoll : 'Die') + '"><span class="qg-rest"></span>' + cubeHTML(face, !t.lastRoll) + '</div>',
+  };
+}
+
+function potatoView() {
+  const q = S.qg, a = activePlayer();
+  if (!a) return null;
+  const hostName = (players().find(p => p.id === (S.room && S.room.host)) || {}).name || 'the host';
+  const wait = text => '<div class="tt-alone">' + text + '</div>';
+  const v = { name: NAME.hotPotato, head: 'Round ' + roundNow() + ' of ' + ROUNDS, act: null, scores: scoresHTML(a.id) };
+  if (q.phase === 'ready') return Object.assign(v, {
+    title: 'Hot Potato', scores: '', line: 'Say something that fits, then pass. No repeats! Don’t have the turn when time runs out.',
+    hero: '<div class="qg-potato">' + potatoSVG() + '</div>', act: isHost ? wideBtn('round', 'Start round 1', 'gold low') : wait('Waiting for ' + esc(hostName) + ' to start'),
+  });
+  if (q.phase === 'boom') {
+    const b = players().find(p => p.id === q.burned), last = (q.round || 0) >= ROUNDS;
+    return Object.assign(v, {
+      who: q.burned, scores: scoresHTML(q.burned), title: ((b && b.name) || 'Someone') + ' got burned!', line: 'Everyone else gets a point',
+      hero: '<div class="qg-potato boom">' + potatoSVG('boom') + '</div>',
+      act: isHost ? (last ? wideBtn('finish', 'See who won', 'gold low') : wideBtn('round', 'Start round ' + ((q.round || 0) + 1), 'gold low'))
+        : wait(last ? 'Waiting for ' + esc(hostName) : 'Waiting for ' + esc(hostName) + ' to start round ' + ((q.round || 0) + 1)),
+    });
+  }
+  return Object.assign(v, { line: 'Name ' + q.cat + (isActor() ? ', then pass' : ''), hero: '<div class="qg-potato live">' + potatoSVG() + '</div>' });
+}
 
 function render() {
   const on = qgOn();
   document.body.classList.toggle('qg-on', on);
-  syncUiMode(on);
-  const act = $('screen-active');
   if (!on) {
-    if (act) act.classList.remove('qg-locked', 'qg-can-pass');
     if (S.anim) { clearTimeout(S.tLand); clearTimeout(S.tDone); S.anim = null; S.shown = null; const el = $('qg-throw'); if (el) el.classList.remove('show', 'landed', 'bust'); }
     return;
   }
-  ensurePanels();
-  const a = activePlayer();
-  if (!a) return;
-  const actor = isActor();
-  const tLive = turnState();
-  // A new roll (seq up by exactly one while we were watching): throw the 3D die
-  const seq = tLive.seq || 0;
-  if (S.lastSeq !== -1 && seq === S.lastSeq + 1 && tLive.lastRoll && !S.anim) startThrow(tLive.lastRoll, seq, a, actor);
-  S.lastSeq = seq;
-  if (!S.anim) S.lastT = tLive;
-  // While the die is in the air the panel keeps the numbers from before the roll
-  const t = S.anim ? (S.shown || { phase: 'roll', turnPts: 0, lastRoll: 0, banked: 0, seq }) : tLive;
-  const r = roundNow();
-  const scores = S.qg.scores || {};
-  const mine = a.id === myId;
-  const name = a.name;
-  const me = actor && mine; // a created player's turn is on the host's phone, but it isn't "your" turn
-  // First-time tips (this phone only)
-  if (!S.anim) {
-    if (actor && !mine) learn('standin', a.name + ' is a created player, so their turn happens on your phone. Roll, Bank and Pass for them. A 1 busts the turn.');
-    if (me && t.phase === 'roll' && !t.turnPts) learn('turn', 'Your turn! Roll as many times as you dare. A 1 busts the turn.');
-    if (actor && t.phase === 'banked') learn('bank', 'Banked into Victory Points. Now tap Pass: in SideKick every turn ends with Pass, whatever game you play.');
-    if (actor && t.phase === 'bust') learn('bust', 'Bust! This turn scores 0, but you still tap Pass to end your turn.');
-    if (!actor) learn('wait', 'This is the waiting screen. Watch ' + a.name + '’s rolls here.' + (featureNudgeEnabled ? ' Too slow? Nudge them.' : ''));
+  if (isPotato()) {
+    // The boom, once, on every phone that was watching
+    const key = S.qg.createdAt + ':' + S.qg.round + ':' + S.qg.phase;
+    if (S.qg.phase === 'boom' && S.boomKey && S.boomKey !== key) { boomSound(); try { haptic([80, 40, 160]); } catch {} }
+    S.boomKey = key;
+  } else {
+    // A new roll (seq up by exactly one while we were watching): throw the 3D die
+    const t = turnState(), seq = t.seq || 0;
+    if (S.lastSeq !== -1 && seq === S.lastSeq + 1 && t.lastRoll && !S.anim) startThrow(t.lastRoll, seq);
+    S.lastSeq = seq;
+    if (!S.anim) S.lastT = t;
   }
-
-  let kicker = 'ROUND ' + r + ' OF ' + ROUNDS + ' · ' + (me ? 'YOUR TURN' : name.toUpperCase() + '’S TURN'), kCls = '';
-  let big = String(t.turnPts), msg = actor ? (t.turnPts ? 'Roll again, or Bank to keep ' + t.turnPts + '.' : 'Tap Roll to start ' + (me ? 'your' : esc(a.name) + '’s') + ' turn.') : esc(a.name) + ' is rolling…';
-  if (t.lastRoll && t.phase === 'roll' && t.lastRoll !== 1) msg = (me ? 'You rolled ' : esc(a.name) + ' rolled ') + t.lastRoll + '. ' + (actor ? 'Roll again or Bank?' : '');
-  if (t.phase === 'banked') { kicker = 'BANKED · ROUND ' + r + ' OF ' + ROUNDS; kCls = 'banked'; big = '+' + t.banked; msg = actor ? (me ? '' : esc(a.name) + ' banked ' + t.banked + '. ') + 'Now pass the turn.' : esc(a.name) + ' banked ' + t.banked + '. Waiting for Pass…'; }
-  if (t.phase === 'bust') { kicker = 'BUST! · ROUND ' + r + ' OF ' + ROUNDS; kCls = 'bust'; big = '0'; msg = actor ? 'Rolled a 1. Now pass the turn.' : esc(a.name) + ' rolled a 1. Bust!'; }
-  if (S.anim) msg = actor ? 'Rolling…' : esc(a.name) + ' is rolling…';
-  const dieCls = (t.phase === 'bust' ? 'bust' : (t.lastRoll ? '' : 'blank')) + (S.anim ? ' away' : '') + (S.landPop ? ' land' : '');
-  const scoreHTML = players().map(p => '<span class="' + (p.id === a.id ? 'on' : '') + '">' + esc(p.name) + ' <b>' + (scores[p.id] || 0) + '</b></span>').join('');
-  const head = '<div class="qg-row">' + dieHTML(t.lastRoll || 0, dieCls) + '<div class="qg-info"><span class="qg-kicker ' + kCls + '">' + kicker + '</span>'
-    + '<span class="qg-big-num">' + big + '</span><span class="qg-msg">' + msg + '</span></div></div>';
-  const tip = S.tip ? '<div class="qg-tip"><b>Tip · </b>' + esc(S.tip) + '</div>' : '';
-
-  const pa = $('qg-panel-active');
-  if (pa) {
-    let mid = '';
-    if (actor && t.phase === 'roll') {
-      mid = '<div class="qg-actions"><button type="button" class="qg-btn qg-roll" data-qg="roll"' + (S.anim ? ' disabled' : '') + '>Roll</button>'
-        + '<button type="button" class="qg-btn qg-bank" data-qg="bank"' + (t.turnPts && !S.anim ? '' : ' disabled') + '>' + (t.turnPts ? 'Bank +' + t.turnPts : 'Bank') + '</button></div>';
-    } else if (actor) {
-      mid = passDirection === 'both'
-        ? '<div class="qg-passnow">Pick who to pass to</div>'
-        : '<div class="qg-passnow">Tap Pass to end the turn</div>';
-    }
-    pa.innerHTML = head + mid + '<div class="qg-scores">' + scoreHTML + '</div>' + (actor ? tip : '');
-  }
-  if (window.drawTurnTracker) window.drawTurnTracker(); // puts the panels in the turn screen
-  const pw = $('qg-panel-wait');
-  if (pw) pw.innerHTML = head + '<div class="qg-scores">' + scoreHTML + '</div>' + (!actor ? tip : '');
-  if (act) {
-    act.classList.toggle('qg-locked', actor && (t.phase === 'roll' || !!S.anim));
-    act.classList.toggle('qg-can-pass', actor && t.phase !== 'roll' && !S.anim);
-    // Lift the Pass labels (Left / Right, or the single Pass button) above the panel
-    if (pa && pa.offsetHeight) act.style.setProperty('--qg-pad', Math.max(0, act.clientHeight - pa.offsetTop + 16) + 'px');
-  }
-}
-
-// The panel sits over the classic Pass Left / Pass Right layout, so the game
-// switches this phone to Classic and switches back afterwards (not saved).
-function syncUiMode(on) {
-  if (on && uiMode !== 'classic' && S.prevUi === null) {
-    S.prevUi = uiMode;
-    set_uiMode('classic');
-    try { applyUIMode(); } catch {}
-    showClassicButtons();
-  } else if (on && uiMode === 'classic') {
-    showClassicButtons();
-  } else if (!on && S.prevUi !== null) {
-    set_uiMode(S.prevUi);
-    S.prevUi = null;
-    try { applyUIMode(); } catch {}
-  }
-}
-function showClassicButtons() {
-  if (!screenOn('active')) return;
-  const both = passDirection === 'both' || !passDirection;
-  ['btn-left', 'btn-right', 'active-divider', 'active-center'].forEach(id => { const el = $(id); if (el) el.style.display = both ? '' : 'none'; });
-  const tap = $('pass-tap-btn'); if (tap) tap.style.display = both ? 'none' : '';
+  if (window.drawTurnTracker) window.drawTurnTracker();
+  // Many players: keep whoever has the turn in view in the score strip
+  const strip = document.querySelector('.screen.active .tt .qg-strip.many'), cur = strip && strip.querySelector('.on');
+  if (cur) strip.scrollLeft = cur.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
 }
 // Re-draw when the screen flips between turn and waiting
 let lastScreen = '';

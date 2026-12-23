@@ -24,7 +24,8 @@ try {
   if (q === 'original') localStorage.setItem('sk_turns_original', '1');
   if (q === 'new') localStorage.removeItem('sk_turns_original');
 } catch {}
-const ttOn = () => { try { if (localStorage.getItem('sk_turns_original') === '1') return false; } catch {} return USE_TURN_TRACKER; };
+// (the quick games in quick-game.js only exist on these screens)
+const ttOn = () => { if (document.body.classList.contains('qg-on')) return true; try { if (localStorage.getItem('sk_turns_original') === '1') return false; } catch {} return USE_TURN_TRACKER; };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -89,7 +90,7 @@ function frame(ctx) {
   if (el) return el;
   el = document.createElement('div');
   el.className = 'tt';
-  el.innerHTML = '<div class="tt-in"><header class="tt-top"></header><div class="tt-times"></div><div class="tt-mid"></div><div class="tt-play"></div><div class="tt-act"></div><nav class="tt-dock" aria-label="Game controls"></nav></div>';
+  el.innerHTML = '<div class="tt-in"><header class="tt-top"></header><div class="tt-times"></div><div class="tt-mid"></div><div class="tt-act"></div><nav class="tt-dock" aria-label="Game controls"></nav></div>';
   el.addEventListener('click', press);
   screen.appendChild(el);
   return el;
@@ -114,7 +115,8 @@ function press(e) {
     if (!b.classList.contains('ready')) return;
     b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
     Promise.resolve(window.sendNudge()).then(drawNudge, drawNudge);
-  } else if (a === 'exit') window.confirmLeaveRoom();
+  } else if (a === 'quick') window.quickGamePress(b.dataset.do);
+  else if (a === 'exit') window.confirmLeaveRoom();
   else if (a === 'sound') window.openSoundModeMenu(b);
   else if (a === 'host') window.openHostCrownMenu();
   else if (a === 'view') window.openUIModeMenu(b);
@@ -123,28 +125,31 @@ function press(e) {
 }
 
 // ── Pieces ──
-function topHTML() {
+function topHTML(q) {
   const round = featureRoundsEnabled ? (currentRound >= roundsTotal ? 'Final round' : 'Round ' + currentRound + ' of ' + roundsTotal) : '';
   const room = 'Room ' + esc(roomCode || '');
   const snd = { tone: 'Sound: tone', name: 'Sound: says the name', mute: 'Sound: off' }[soundMode] || 'Sound';
   return '<button type="button" class="tt-ico tt-exit" data-tt="exit" aria-label="Exit room">' + ic(I.exit, 2.4) + '</button>'
-    + '<div class="tt-where"><strong>' + (round || room) + '</strong>' + (round ? '<span>' + room + '</span>' : '') + '</div>'
+    + '<div class="tt-where"><strong>' + (q ? esc(q.head) : round || room) + '</strong>' + (q ? '<span>' + esc(q.name) + '</span>' : round ? '<span>' + room + '</span>' : '') + '</div>'
     + '<button type="button" class="tt-ico tt-sound" data-tt="sound" aria-label="' + snd + '">' + ic(I[soundMode] || I.tone) + '</button>';
 }
 const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 // The countdown is a big ring in the middle of Simple on your turn, and sits with the other timers everywhere else
 const ringShown = s => s.mine && s.mode === 'classic' && !s.practice;
 function timesHTML(s) {
+  if (s.quick) return s.quick.scores;
   const v = timerValues();
   const list = [['Turn', v.turn], ['Round', v.round], ['Game', v.game]];
   if (!ringShown(s)) list.push(['Left', v.countdown, v.countdown != null && v.countdown <= 10]);
   const on = list.filter(x => x[1] != null);
   return on.length ? '<div class="tt-timer n' + on.length + '">' + on.map(x => '<span' + (x[2] ? ' class="low"' : '') + '><i>' + x[0] + '</i><b>' + clock(x[1]) + '</b></span>').join('') + '</div>' : '';
 }
-const turnTitle = s => s.mine ? 'Your turn' : esc(who(s.active)) + '’s turn';
+const turnTitle = s => s.quick && s.quick.title ? esc(s.quick.title) : s.mine ? 'Your turn' : esc(who(s.active)) + '’s turn';
 const titleHTML = s => '<h1 class="tt-title' + (s.mine ? '' : len(who(s.active), 7, 12)) + '" aria-live="polite">' + turnTitle(s) + '</h1>';
 
 function simpleHTML(s) {
+  // Quick game: its picture where the avatar goes, and one line of text
+  if (s.quick) return '<div class="tt-simple">' + s.quick.hero + '<div class="tt-words">' + titleHTML(s) + '<p class="tt-sub">' + esc(s.quick.line) + '</p></div></div>' + (s.ctx === 'active' || s.quick.title ? '' : lineupHTML(s));
   const left = ringShown(s) ? timerValues().countdown : null;
   const R = 43, C = 2 * Math.PI * R;
   const hero = left != null
@@ -270,24 +275,23 @@ window.drawTurnTracker = function() {
   if (!ttOn()) return;
   const shown = id => $(id).classList.contains('active');
   const ctx = shown('screen-active') ? 'active' : shown('screen-waiting') ? 'waiting' : null;
-  const players = localPlayers || [], a = players.find(p => p.id === window._currentActivePlayerId); // set by main.js
+  const players = localPlayers || [], quick = document.body.classList.contains('qg-on') && window.quickGameView ? window.quickGameView() : null;
+  const a = (quick && quick.who && players.find(p => p.id === quick.who)) || players.find(p => p.id === window._currentActivePlayerId); // set by main.js
   if (!ctx || !a) return;
   // screen-active is also the host's phone playing for a created player: that is not "Your turn"
   const practice = document.body.classList.contains('qg-on');
-  const s = { ctx, active: a, mine: ctx === 'active' && a.id === myId, players, me: myId, dir: passDirection || 'both', mode: practice ? 'classic' : uiMode, practice };
+  const s = { ctx, active: a, mine: ctx === 'active' && a.id === myId, players, me: myId, dir: passDirection || 'both', mode: practice ? 'classic' : uiMode, practice, quick };
   last.s = s;
   const root = frame(s.ctx), c = rgb(a.color), L = lum(c);
   const view = s.mode === 'wheel' ? 'wheel' : s.mode === 'table' ? 'table' : 'classic';
   root.className = 'tt tt-' + view + (s.ctx === 'active' ? ' mine' : ' waits') + (s.ctx === 'active' && L > 0.3 ? ' lite' : '') + (s.practice ? ' practice' : '');
   root.setAttribute('style', vars(a) + ';--shade:' + mix(c, [5, 5, 12], L > 0.3 ? 0.2 : 0.62));
-  put(root, '.tt-top', topHTML());
+  put(root, '.tt-top', topHTML(s.quick));
   put(root, '.tt-times', timesHTML(s));
   put(root, '.tt-mid', view === 'wheel' ? circleHTML(s) : view === 'table' ? squareHTML(s) : simpleHTML(s));
   drawRing(root);
-  // Practice game: its Bank or Bust panel goes above the pass cards
-  const panel = $(s.ctx === 'active' ? 'qg-panel-active' : 'qg-panel-wait'), slot = root.querySelector('.tt-play');
-  if (panel && panel.parentElement !== slot) slot.appendChild(panel);
-  if (s.ctx === 'active') { put(root, '.tt-act', passHTML(s)); fitNames(); } else drawNudge();
+  if (s.quick && s.quick.act) put(root, '.tt-act', s.quick.act);
+  else if (s.ctx === 'active') { put(root, '.tt-act', passHTML(s)); fitNames(); } else drawNudge();
   put(root, '.tt-dock', dockHTML(s.ctx));
 };
 // The name on a Pass card is never cut off (v581): it starts at the size in the CSS and
@@ -322,7 +326,7 @@ export function drawTimes() {
 }
 export function drawNudge() {
   const s = last.s;
-  if (!s || s.ctx === 'active' || !ttOn()) return;
+  if (!s || s.ctx === 'active' || !ttOn() || (s.quick && s.quick.act)) return;
   let h = '';
   if (featureNudgeEnabled) {
     const n = who(s.active), lim = $('nudge-limit-msg'), full = lim && lim.style.display !== 'none';

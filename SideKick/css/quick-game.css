@@ -1,5 +1,5 @@
 /* quick-game.css — "Play a quick game" (js/quick-game.js): the Tour chooser,
-   the host guide coach, and the Bank or Bust panel on the real turn screens. */
+   the host guide coach, and what the two games add to the real turn screen. */
 
 /* ── Tour chooser ── */
 #qg-choose { position: fixed; inset: 0; z-index: 9700; display: none; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; }
@@ -13,7 +13,10 @@
 #qg-choose .qg-big { min-height: 120px; border-radius: 22px; display: flex; align-items: center; gap: 16px; padding: 16px; text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; transition: transform 0.12s; }
 #qg-choose .qg-big:active { transform: scale(0.97); }
 #qg-choose .qg-big-tour { border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.05); color: #f0eeff; }
-#qg-choose .qg-big-play { border: 0; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); box-shadow: 0 8px 22px rgba(0,0,0,0.35); }
+#qg-choose .qg-big-game { border: 1px solid rgba(var(--ink, 255,255,255),0.14); background: rgba(var(--ink, 255,255,255),0.06); color: inherit; }
+.qg-art { flex: none; width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; }
+.qg-art svg { width: 100%; height: 100%; }
+.qg-big-text em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--accent-soft); }
 .qg-big-ic { flex: none; width: 64px; height: 64px; border-radius: 20px; background: rgba(var(--accent-rgb),0.22); color: var(--accent-soft); display: flex; align-items: center; justify-content: center; }
 .qg-big-ic svg { width: 32px; height: 32px; }
 .qg-big-text { display: flex; flex-direction: column; gap: 4px; }
@@ -24,10 +27,6 @@
 .qg-die { flex: none; width: 64px; height: 64px; border-radius: 16px; background: #f7f3ea; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); padding: 10px; box-sizing: border-box; box-shadow: 0 6px 16px rgba(0,0,0,0.45); }
 .qg-die i { width: 11px; height: 11px; border-radius: 6px; place-self: center; background: transparent; }
 .qg-die i.on { background: #2a2438; }
-.qg-die.bust { background: #ffe3e3; }
-.qg-die.bust i.on { background: #e5484d; }
-.qg-die.blank i.on { background: rgba(42,36,56,0.18); }
-.qg-die.shake { animation: qg-shake 0.42s ease-out; }
 .qg-choose-card .qg-die { width: 64px; height: 64px; padding: 11px; box-shadow: none; }
 
 /* ── Guide coach (top of screen, over the real wizard / lobby) ── */
@@ -51,87 +50,90 @@
 /* Keep the wizard clear of the coach */
 body.qg-guiding #screen-create .screen-content-scaler, body.qg-guiding #screen-lobby { padding-top: 6.5rem !important; }
 
-/* ── Bank or Bust panel ── */
-.qg-panel { display: none; box-sizing: border-box; background: #121119; border: 1px solid rgba(255,255,255,0.16); border-radius: 18px; padding: 12px; flex-direction: column; gap: 10px; color: #f0eeff; box-shadow: 0 8px 28px rgba(0,0,0,0.5); font-family: Inter, system-ui, sans-serif; text-align: left; }
-body.qg-on .qg-panel { display: flex; }
-#qg-panel-active { position: absolute; left: 12px; right: 12px; bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); max-width: 28rem; margin: 0 auto; z-index: 35; }
-#qg-panel-wait { width: min(22rem, 92vw); margin: 1rem auto 0; background: #18171f; box-shadow: none; }
-.qg-row { display: flex; align-items: center; gap: 12px; }
-.qg-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.qg-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; color: var(--accent-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qg-kicker.bust { color: #ff8a8a; }
-.qg-kicker.banked { color: #4ade80; }
-.qg-big-num { font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.qg-msg { font-size: 12px; font-weight: 600; color: #c9c6e4; line-height: 1.3; }
-.qg-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-:where(.qg-panel) button { width: auto; margin: 0; padding: 0; text-transform: none; letter-spacing: 0; box-shadow: none; font-family: inherit; }
-.qg-panel .qg-btn { height: 48px; border-radius: 14px; font-size: 16px; font-weight: 900; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.12s, opacity 0.15s; }
-.qg-panel .qg-btn:active { transform: scale(0.96); }
-.qg-panel .qg-roll { border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.08); color: #fff; }
-.qg-panel .qg-bank { border: 0; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
-.qg-panel .qg-bank:disabled { opacity: 0.45; }
-.qg-passnow { height: 48px; border-radius: 14px; background: rgba(251,191,36,0.14); border: 1px solid rgba(251,191,36,0.5); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 900; color: #fcd34d; }
-.qg-passnow b { display: inline-block; animation: qg-pulse 1s ease-in-out infinite; }
-.qg-scores { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 700; color: #c9c6e4; }
-.qg-scores span.on { color: #fff; }
-.qg-scores b { color: #fff; font-variant-numeric: tabular-nums; }
-.qg-tip { font-size: 12px; font-weight: 600; line-height: 1.35; color: #d7f5e2; padding: 8px 10px; border-radius: 10px; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); }
-.qg-tip b { color: #4ade80; }
-/* Pass Left / Pass Right labels sit above the panel (--qg-pad is set by quick-game.js) */
-body.qg-on #screen-active .action-btn { padding-bottom: max(30vh, var(--qg-pad, 30vh)); }
-body.qg-on #screen-active .active-center { top: 24%; }
-/* Left / Clockwise: the single Pass button's content sits above the panel too */
-body.qg-on #screen-active #pass-tap-btn { padding-bottom: max(30vh, var(--qg-pad, 30vh)); gap: 0.4rem; }
-body.qg-on #screen-active #pass-tap-btn .pass-tap-its { font-size: 1.4rem; margin-bottom: 0; }
-body.qg-on #screen-active #pass-tap-btn .pass-tap-arrow { font-size: 6rem; }
-/* Pass buttons: locked until you bank or bust, then they pulse */
-body.qg-on #screen-active.qg-locked .action-btn,
-body.qg-on #screen-active.qg-locked #pass-tap-btn { opacity: 0.32; }
-body.qg-on #screen-active.qg-can-pass .btn-arrow,
-body.qg-on #screen-active.qg-can-pass .pass-tap-arrow { animation: qg-pulse 1s ease-in-out infinite; }
-/* Undo is off during Bank or Bust (banked points can't be taken back) */
+/* ── On the turn screen (drawn by js/turn-tracker.js) ── */
+.tt-words { text-align: center; max-width: 100%; }
+.tt-words .tt-title { justify-self: center; margin: 0 auto; }
+.tt-sub { margin: 6px auto 0; max-width: 21em; font-size: clamp(15px, 4.7cqw, 19px); font-weight: 700; line-height: 1.35; color: var(--ink2); text-wrap: balance; }
+.tt.waits .tt-sub { color: #fff; }
+/* the score strip looks like the timers; with many players it scrolls sideways */
+.qg-strip > span { white-space: nowrap; }
+.qg-strip .on b, .qg-strip .on i { color: var(--gold); opacity: 1; }
+.qg-strip i { max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; }
+.qg-strip.many { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
+.qg-strip.many::-webkit-scrollbar { display: none; }
+.qg-strip.many > span { flex: none; padding: 0 10px; }
+/* Roll and Bank sit where the Pass cards go, at the same size */
+.tt .qg-act { flex: 1; min-width: 0; height: clamp(112px, 25dvh, 206px); box-sizing: border-box; padding: 0 10px; border-radius: 26px; border: 2.5px solid #fff; background: rgba(12,10,20,0.84); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: transform 0.12s; }
+.tt .qg-act:active { transform: scale(0.96); }
+.tt .qg-act.wide { width: 100%; font-size: 34px; font-weight: 900; letter-spacing: -0.03em; }
+.tt .qg-act.low { height: 72px; font-size: 22px; letter-spacing: -0.02em; }
+.tt .qg-act.gold { border-color: #ffd25e; background: #ffd25e; color: #2c1a00; }
+.qg-act i { font-style: normal; font-size: 15px; font-weight: 700; opacity: 0.88; }
+.qg-act b { font-size: clamp(22px, 7.4vw, 30px); font-weight: 900; letter-spacing: -0.03em; white-space: nowrap; }
+/* Undo is off during a quick game */
 body.qg-on .undo-turn-btn { display: none !important; }
+/* the die and the potato, where the avatar normally is */
+.qg-spot { --qg-size: clamp(64px, min(35cqw, 36cqh), 138px); --qg-half: calc(var(--qg-size) / 2); position: relative; flex: none; width: var(--qg-size); height: var(--qg-size); margin: 6px 0 12px; perspective: 700px; }
+.tt.waits .qg-spot { --qg-size: clamp(60px, min(32cqw, 29cqh), 128px); }
+.qg-spot.away { visibility: hidden; }
+.qg-rest, .qg-throw-shadow { position: absolute; left: -12%; top: calc(var(--qg-size) * 1.02); width: 124%; height: calc(var(--qg-size) * 0.24); border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,0.62), rgba(0,0,0,0) 70%); opacity: 0.8; }
+.qg-potato { flex: none; width: clamp(72px, min(44cqw, 42cqh), 168px); aspect-ratio: 1; }
+.tt.waits .qg-potato { width: clamp(68px, min(40cqw, 34cqh), 150px); }
+.qg-potato svg { width: 100%; height: 100%; overflow: visible; }
+.qg-potato.live { animation: qg-jiggle 0.78s ease-in-out infinite; }
+.qg-potato.live .qg-spark { animation: qg-spark 0.39s ease-in-out infinite alternate; transform-origin: 134px 18px; }
+.qg-potato.boom { animation: qg-boom 0.55s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@media (max-height: 620px) { .tt-sub { font-size: 14px; margin-top: 2px; } .qg-spot { margin: 0 0 8px; } .tt .qg-act.low { height: 58px; } }
+@media (orientation: landscape) and (max-height: 520px) { .tt .qg-act:not(.low) { height: 104px; } }
 
 @keyframes qg-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes qg-shake { 0% { transform: rotate(0); } 30% { transform: rotate(-16deg) scale(0.9); } 60% { transform: rotate(12deg) scale(1.06); } 100% { transform: rotate(0); } }
-@keyframes qg-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16); } }
 @keyframes qg-ring { 0%, 100% { box-shadow: 0 0 0 3px #fbbf24, 0 0 0 8px rgba(251,191,36,0.25); } 50% { box-shadow: 0 0 0 3px #fbbf24, 0 0 0 14px rgba(251,191,36,0.08); } }
 @keyframes qg-nag { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-@media (max-height: 640px) { #qg-panel-active { bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)); padding: 10px; gap: 8px; } .qg-die { width: 52px; height: 52px; padding: 8px; } .qg-die i { width: 9px; height: 9px; } }
+@keyframes qg-jiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) scale(1.04); } }
+@keyframes qg-spark { from { transform: scale(0.8) rotate(-12deg); } to { transform: scale(1.25) rotate(14deg); } }
+@keyframes qg-boom { from { transform: scale(0.35) rotate(-20deg); } to { transform: none; } }
 
-/* ── 3D dice throw (every phone, same moment) ── */
-#qg-throw { --qg-size: min(124px, 32vw); --qg-half: calc(var(--qg-size) / 2); position: fixed; inset: 0; z-index: 8000; pointer-events: none; visibility: hidden; }
+/* ── The solid die ── */
+.qg-cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.qg-cube > b { position: absolute; inset: 1.6%; border-radius: 7%; background: #efe9dc; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.qg-cface { position: absolute; inset: 0; border-radius: 13%; background: radial-gradient(circle at 30% 25%, #ffffff 0%, #f7f3ea 45%, #e8e2d4 100%); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05), inset -4px -6px 12px rgba(0,0,0,0.07); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); padding: 14%; box-sizing: border-box; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.qg-cface i { width: 66%; height: 66%; border-radius: 50%; place-self: center; }
+.qg-cface i.on { background: radial-gradient(circle at 35% 30%, #4a4160, #1d1828); box-shadow: inset 0 1px 2px rgba(0,0,0,0.4); }
+.qg-cface.one i.on { width: 96%; height: 96%; background: radial-gradient(circle at 35% 30%, #ff6b6b, #c62828); }
+/* not rolled yet this turn */
+.qg-cube.blank i.on { opacity: 0.22; }
+
+/* ── The throw (every phone, same moment). JS puts the stage on the die's spot ── */
+#qg-throw { --qg-size: 128px; --qg-half: calc(var(--qg-size) / 2); position: fixed; inset: 0; z-index: 8000; pointer-events: none; visibility: hidden; overflow: hidden; }
 #qg-throw.show { visibility: visible; }
-.qg-throw-dim { position: absolute; inset: 0; background: rgba(5,5,8,0.55); opacity: 0; transition: opacity 0.25s; }
-#qg-throw.show .qg-throw-dim { opacity: 1; }
-.qg-throw-flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 42%, rgba(229,72,77,0.55), rgba(229,72,77,0) 60%); }
+.qg-throw-dim { position: absolute; inset: 0; background: rgba(5,5,8,0.5); opacity: 0; transition: opacity 0.25s; }
+#qg-throw.show:not(.landed) .qg-throw-dim { opacity: 1; }
+.qg-throw-flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 36%, rgba(229,72,77,0.6), rgba(229,72,77,0) 65%); }
 .qg-throw-flash.go { animation: qg-flash 0.7s ease-out; }
-.qg-throw-who { position: absolute; left: 0; right: 0; top: calc(4.5rem + env(safe-area-inset-top, 0px)); text-align: center; font: 800 13px/1 Inter, system-ui, sans-serif; letter-spacing: 0.12em; color: rgba(255,255,255,0.85); }
-.qg-throw-stage { position: absolute; left: 50%; top: 42%; width: 0; height: 0; }
-#qg-throw.watch .qg-throw-stage { top: 30%; }
-.qg-throw-shadow { position: absolute; left: calc(var(--qg-size) / -2); top: calc(var(--qg-half) + 16px); width: var(--qg-size); height: 26px; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,0.7), rgba(0,0,0,0) 70%); opacity: 0; }
+.qg-throw-stage { position: absolute; left: 50%; top: 36%; width: 0; height: 0; }
+.qg-throw-shadow { left: calc(var(--qg-size) * -0.62); top: calc(var(--qg-size) * 0.52); width: calc(var(--qg-size) * 1.24); }
 .qg-throw-shadow.go { animation: qg-shadow 1.15s ease-out both; }
+.qg-throw-ring { position: absolute; left: calc(var(--qg-size) * -0.8); top: calc(var(--qg-size) * 0.38); width: calc(var(--qg-size) * 1.6); height: calc(var(--qg-size) * 0.5); box-sizing: border-box; border-radius: 50%; border: 4px solid rgba(255,255,255,0.65); opacity: 0; }
+.qg-throw-ring.go { animation: qg-dust 0.5s ease-out; }
 .qg-throw-fly { position: absolute; left: calc(var(--qg-size) / -2); top: calc(var(--qg-size) / -2); width: var(--qg-size); height: var(--qg-size); perspective: 700px; }
 .qg-throw-fly.go { animation: qg-fly-left 1.15s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
 #qg-throw.from-right .qg-throw-fly.go { animation-name: qg-fly-right; }
 .qg-throw-shake { width: 100%; height: 100%; }
 .qg-throw-shake.go { animation: qg-dshake 0.45s ease-out; }
-.qg-cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 1.1s cubic-bezier(0.2, 0.75, 0.25, 1); transform: rotateX(-20deg) rotateY(25deg); }
-.qg-cface { position: absolute; inset: 0; border-radius: 22%; background: radial-gradient(circle at 30% 25%, #ffffff 0%, #f7f3ea 45%, #e2dccd 100%); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.06), inset -6px -8px 14px rgba(0,0,0,0.08); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); padding: 16%; box-sizing: border-box; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.qg-cface i { width: 62%; height: 62%; border-radius: 50%; place-self: center; }
-.qg-cface i.on { background: radial-gradient(circle at 35% 30%, #4a4160, #1d1828); box-shadow: inset 0 1px 2px rgba(0,0,0,0.4); }
-.qg-cface.one i.on { background: radial-gradient(circle at 35% 30%, #ff6b6b, #c62828); }
-.qg-throw-pop { position: absolute; left: -120px; width: 240px; top: calc(var(--qg-half) + 34px); text-align: center; font: 900 48px/1 Inter, system-ui, sans-serif; letter-spacing: -0.02em; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,0.6); opacity: 0; }
-.qg-throw-pop.bust { color: #ff6b6b; font-size: 40px; }
+#qg-throw .qg-cube { transition: transform 1.1s cubic-bezier(0.2, 0.75, 0.25, 1); }
+.qg-throw-pop { position: absolute; left: -140px; width: 280px; top: calc(var(--qg-size) * -0.72 - 46px); text-align: center; font: 900 48px/1 Inter, sans-serif; letter-spacing: -0.03em; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,0.6); opacity: 0; }
+/* a number pops beside the die, BUST! above it */
+.qg-throw-pop:not(.bust) { left: calc(var(--qg-size) * 0.64); top: -46px; width: auto; }
+.qg-throw-pop.bust { font-size: 44px; text-shadow: 0 0 4px #7a0f14, 0 3px 14px rgba(90,0,5,0.9); }
 #qg-throw.landed .qg-throw-pop { animation: qg-pop 0.35s ease-out forwards; }
-/* The small die in the panel steps aside while the big one is in the air, then pops back */
-.qg-die.away { opacity: 0.25; transition: opacity 0.2s; }
-.qg-die.land { animation: qg-land 0.35s ease-out; }
-@keyframes qg-fly-left { 0% { transform: translate(-150px, 330px) scale(0.42); } 38% { transform: translate(30px, -70px) scale(1.08); } 58% { transform: translate(-6px, 14px) scale(0.96); } 74% { transform: translate(4px, -14px) scale(1.03); } 88% { transform: translate(0, 4px) scale(0.99); } 100% { transform: none; } }
-@keyframes qg-fly-right { 0% { transform: translate(150px, 330px) scale(0.42); } 38% { transform: translate(-30px, -70px) scale(1.08); } 58% { transform: translate(6px, 14px) scale(0.96); } 74% { transform: translate(-4px, -14px) scale(1.03); } 88% { transform: translate(0, 4px) scale(0.99); } 100% { transform: none; } }
-@keyframes qg-shadow { 0% { transform: scale(0.3); opacity: 0; } 38% { transform: scale(0.6); opacity: 0.25; } 58% { transform: scale(1.05); opacity: 0.55; } 74% { transform: scale(0.85); opacity: 0.4; } 100% { transform: scale(1); opacity: 0.55; } }
+/* the whole screen feels it land */
+.tt-in.qg-thud { animation: qg-thud 0.34s ease-out; }
+@keyframes qg-thud { 0% { transform: none; } 22% { transform: translateY(9px); } 55% { transform: translateY(-3px); } 100% { transform: none; } }
+@keyframes qg-dust { 0% { transform: scale(0.55); opacity: 0.9; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes qg-fly-left { 0% { transform: translate(-150px, 420px) scale(0.42); } 38% { transform: translate(34px, -90px) scale(1.24); } 58% { transform: translate(-6px, 12px) scale(0.95); } 74% { transform: translate(4px, -30px) scale(1.07); } 88% { transform: translate(0, 4px) scale(0.98); } 95% { transform: translate(0, -5px) scale(1.01); } 100% { transform: none; } }
+@keyframes qg-fly-right { 0% { transform: translate(150px, 420px) scale(0.42); } 38% { transform: translate(-34px, -90px) scale(1.24); } 58% { transform: translate(6px, 12px) scale(0.95); } 74% { transform: translate(-4px, -30px) scale(1.07); } 88% { transform: translate(0, 4px) scale(0.98); } 95% { transform: translate(0, -5px) scale(1.01); } 100% { transform: none; } }
+@keyframes qg-shadow { 0% { transform: scale(0.3); opacity: 0; } 38% { transform: scale(0.55); opacity: 0.25; } 58% { transform: scale(1.08); opacity: 0.85; } 74% { transform: scale(0.8); opacity: 0.45; } 100% { transform: scale(1); opacity: 0.8; } }
 @keyframes qg-pop { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes qg-dshake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-12px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(4px); } }
 @keyframes qg-flash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes qg-land { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .qg-throw-fly.go, .qg-throw-shadow.go, .qg-throw-shake.go, .qg-throw-flash.go { animation: none; } .qg-throw-shadow { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .qg-throw-fly.go, .qg-throw-shadow.go, .qg-throw-shake.go, .qg-throw-flash.go, .qg-potato, .qg-potato .qg-spark { animation: none !important; } }

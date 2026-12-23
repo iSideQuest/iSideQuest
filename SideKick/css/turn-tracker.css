@@ -22,7 +22,7 @@ body.tt-on #screen-waiting > *:not(.tt) { display: none !important; }
 
 /* timers */
 .tt-times { flex: none; display: flex; justify-content: center; }
-.tt-times:empty, .tt-play:empty, .tt-act:empty { display: none; }
+.tt-times:empty, .tt-act:empty { display: none; }
 .tt-timer { box-sizing: border-box; max-width: 100%; height: 36px; padding: 0 4px; border-radius: 18px; display: flex; align-items: center; background: var(--pill); border: 1px solid rgba(255,255,255,0.2); color: #fff; }
 .tt-timer > span { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 13px; line-height: 1; }
 .tt-timer > span + span { border-left: 1px solid rgba(255,255,255,0.3); }
@@ -167,23 +167,12 @@ circle.tt-slice { fill: none; stroke-width: 27; stroke: var(--pc); }
 .tt-dock svg { width: 21px; height: 21px; }
 .tt-dock span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* practice game (quick-game.js): its panel sits above the pass cards */
-.tt .qg-panel { position: static !important; width: 100% !important; max-width: none; margin: 0 !important; background: rgba(12,10,20,0.9) !important; }
-.tt-play { flex: none; }
-body:not(.qg-on) .tt-play { display: none; }
-.tt.practice .tt-pass { height: clamp(84px, 14dvh, 120px); }
-.tt.practice .tt-pass .tt-face { --s: 42px; }
-.tt.practice .tt-pass:not(.wide) .tt-arrow { width: 34px; height: 34px; }
-.tt.practice .tt-line { display: none; }
-body.qg-on #screen-active.qg-locked .tt-pass { opacity: 0.4; }
-body.qg-on #screen-active.qg-can-pass .tt-arrow { animation: qg-pulse 1s ease-in-out infinite; }
-
 /* short phones, and phones on their side */
 @media (max-height: 620px) { .tt-in { gap: 8px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); } .tt .tt-dock button { height: 48px; } .tt .tt-nudge { height: 58px; } .tt .tt-nudge.ready { height: 54px; } }
 @media (orientation: landscape) and (max-height: 520px) {
   .tt { position: fixed; }
   .tt-in { max-width: 56rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px; }
-  .tt-top, .tt-times, .tt-act, .tt-dock, .tt-play { grid-column: 2; }
+  .tt-top, .tt-times, .tt-act, .tt-dock { grid-column: 2; }
   .tt-mid { grid-column: 1; grid-row: 1 / -1; }
   .tt-act { grid-row: 3; align-self: center; }
   .tt-times { grid-row: 2; } .tt-top { grid-row: 1; } .tt-dock { grid-row: 4; }
