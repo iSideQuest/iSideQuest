@@ -1,0 +1,62 @@
+/* fit-screen.css — screens fit the phone they are on (js/fit-screen.js), v615 */
+
+/* iPhone: Safari must not make text bigger by itself. (Android keeps its own text size setting.) */
+@supports (-webkit-touch-callout: none) { html { -webkit-text-size-adjust: 100%; } }
+/* Exactly the part of the page you can see. On iPhone the old -webkit-fill-available could be taller */
+@supports (height: 100dvh) { .screen { min-height: 0; } }
+
+/* ── Made smaller: laid out at 100% / --fit, then scaled back into its space ── */
+.fit-z { flex: none !important; width: calc(100% / var(--fit)) !important; transform: scale(var(--fit)) !important; transform-origin: center; }
+/* margin 0: an auto margin would push a box wider than its space to the right */
+#create-cards-area.fit-z, #join-cards-area.fit-z { margin: 0 !important; height: calc(100% / var(--fit)) !important; transform-origin: top center; }
+#scaler-profile.fit-z, #scaler-lobby.fit-z { height: calc(100% / var(--fit)) !important; }
+#tools-overlay, #rng-overlay, #mg-nudge-settings-overlay { overflow: hidden; }
+.skc-card.fit-z { flex-shrink: 0; max-height: calc((100dvh - max(1.75rem, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px) + 1rem)) / var(--fit)) !important; }
+
+/* ── Host Room / Join Room steps ── */
+#screen-create, #screen-join { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)) !important; }
+body.sk-setup-v2 #create-cards-area, body.sk-setup-v2 #join-cards-area { max-width: calc(23.75rem / var(--fit, 1)) !important; min-height: 0; scrollbar-width: none; }
+#screen-create:not(.hs-tabs):has(#create-cards-area.fit-tight), #screen-join:has(#join-cards-area.fit-tight) { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)) !important; }
+body.sk-setup-v2 #screen-create:not(.hs-tabs) #create-cards-area.fit-tight, body.sk-setup-v2 #join-cards-area.fit-tight { padding-top: 0.5rem !important; }
+body.sk-setup-v2 .fit-z > .create-step, body.sk-setup-v2 .fit-z > .join-step { max-width: none !important; }
+.fit-tight > .sv2-head { margin-bottom: 0; }
+.fit-tight .sv2-tag { display: none; }
+.fit-tight .sv2-title { font-size: 1.75rem !important; }
+body.sk-setup-v2 .fit-tight .create-step > .card, body.sk-setup-v2 .fit-tight .join-step > .card { padding: 0.75rem !important; gap: 0.5rem; }
+body.sk-setup-v2 .step-collapse-name { white-space: nowrap; flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
+/* Too small a phone even for that: it scrolls, and the main button stays */
+.fit-more .create-step > .card > .btn-primary, .fit-more .join-step > .card > .btn-primary { position: sticky; bottom: 0; z-index: 2; }
+
+/* ── Player Lobby: this instead of main.js's own shrinking, which left a gap under the panel ── */
+#scaler-lobby:not(.fit-z), #scaler-waiting-lobby:not(.fit-z) { transform: none !important; }
+#scaler-lobby > :has(> .lv2-seats) { min-height: 14.5rem !important; } /* seats stay big enough to tap */
+@media (max-height: 480px) { #scaler-lobby > :has(> .lv2-seats) { min-height: 9rem !important; } }
+.lv2-title { padding-bottom: 0.15em; margin-bottom: -0.15em !important; } /* the tail of the y */
+
+#scaler-waiting-lobby { max-height: calc(100% / var(--fit, 1)); min-height: 0; }
+#scaler-waiting-lobby > * { flex-shrink: 0; }
+
+/* ── Profile ── */
+#scaler-profile:not(.fit-z) { transform: none !important; }
+#scaler-profile { overflow: hidden auto; scrollbar-width: none; }
+#screen-profile { padding-left: 4vw; padding-right: 4vw; }
+#scaler-profile > * { flex-shrink: 0; }
+#scaler-profile > [style*="92vw"] { width: min(100%, calc(23.75rem / var(--fit, 1))) !important; }
+#screen-profile .profile-menu { flex: 1 1 0; min-height: 15.5rem; }
+
+/* ── Pop-ups: between the notch and the home bar ── */
+.manage-overlay, #counters-overlay { padding: max(0.875rem, calc(env(safe-area-inset-top, 0px) + 0.5rem)) 0.875rem max(0.875rem, calc(env(safe-area-inset-bottom, 0px) + 0.5rem)); box-sizing: border-box; }
+.manage-overlay > .manage-card, #counters-overlay > .cs-card { max-height: calc(100% / var(--fit, 1)) !important; box-sizing: border-box; }
+.hmx-card > .hmx-list { flex: none; } /* the Skip list was squashed instead of scrolling */
+
+/* ── There is more below ── */
+.sk-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent); mask-image: linear-gradient(#000 calc(100% - 40px), transparent); }
+
+/* The words in the middle of Manage Players' wheel stay inside the circle, as in the lobby */
+#mg-wheel-center .lobby-center-half { font-size: 0.62rem; line-height: 1.15; gap: 0; padding: 0.1rem 0; }
+#mg-wheel-center .lobby-center-half > span:first-child { font-size: 0.75rem !important; line-height: 1 !important; }
+#mg-wheel-center .lobby-center-half > span:last-child { font-size: 0.6rem !important; line-height: 1.1 !important; }
+
+body.theme-retro .fit-tight .sv2-title { font-size: 1.05rem !important; }
+/* Typing a name under Host Room's tabs: the title steps aside, so Next stays above the keyboard */
+body.kb-open #screen-create.hs-tabs .sv2-head { display: none; }
