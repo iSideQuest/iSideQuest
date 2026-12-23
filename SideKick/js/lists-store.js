@@ -13,7 +13,7 @@ import { getStoreServices } from './collection-store.js?v=353';
 export const TOP10_MAX = 10;
 const READY_MADE = ['shame', 'challenge', 'bag', 'loan'];
 export const TIERS = ['S', 'A', 'B', 'C', 'D', 'F'];
-export const listsState = { lists: [], loaded: false };
+export const listsState = { lists: [], loaded: false, order: [] };
 
 const DEFAULTS = () => [
   { id: 'fav', name: 'Favorites', kind: 'fav', ranked: false, public: false, games: [], createdAt: 1 },
@@ -62,15 +62,37 @@ function loadLocal() {
   try { return JSON.parse(localStorage.getItem(localKey()) || '[]'); } catch { return []; }
 }
 
+// The order the lists appear in (v603): their ids, group tier lists ('gt:…') too, saved at privatePhotos/<uid>/_listOrder
+// (owner-only, no rule change) and on this device. A list that isn't in it yet goes at the end.
+const orderKey = () => 'sk_list_order_' + uid();
+const cleanOrder = v => [...new Set((Array.isArray(v) ? v : Object.values(v && typeof v === 'object' ? v : {})).filter(x => typeof x === 'string' && x))].slice(0, 200);
+export function inOrder(lists) {
+  const at = new Map(listsState.order.map((id, i) => [id, i])), end = listsState.order.length;
+  return lists.map((l, i) => [l, at.has(l.id) ? at.get(l.id) : end + i]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+}
+export async function saveListOrder(ids) {
+  // Lists that aren't on screen (a free account's Top 10, a group list still loading) keep their place after the one before them
+  const next = cleanOrder(ids), was = listsState.order;
+  was.forEach((id, i) => { if (!next.includes(id)) next.splice(i ? next.indexOf(was[i - 1]) + 1 : 0, 0, id); });
+  listsState.order = next;
+  try { localStorage.setItem(orderKey(), JSON.stringify(next)); } catch {}
+  const u = user(), s = svc(), db = s.getDb && s.getDb();
+  if (u && db && s.set) { try { await s.set(s.ref(db, 'privatePhotos/' + u.uid + '/_listOrder'), next); } catch {} }
+}
+
 export async function loadLists() {
   let lists = loadLocal();
+  try { listsState.order = cleanOrder(JSON.parse(localStorage.getItem(orderKey()) || '[]')); } catch { listsState.order = []; }
   const u = user(), db = svc().getDb && svc().getDb();
   if (u && db && svc().get) {
     try {
-      const [pub, priv] = await Promise.all([
+      const [pub, priv, order] = await Promise.all([
         svc().get(svc().ref(db, 'users/' + u.uid + '/lists')),
         svc().get(svc().ref(db, 'privatePhotos/' + u.uid + '/_lists')),
+        svc().get(svc().ref(db, 'privatePhotos/' + u.uid + '/_listOrder')).catch(() => null),
       ]);
+      const saved = order && order.val ? order.val() : null;
+      if (saved) { listsState.order = cleanOrder(saved); try { localStorage.setItem(orderKey(), JSON.stringify(listsState.order)); } catch {} }
       const remote = [];
       const add = (snap, isPublic) => { const v = snap && snap.val ? snap.val() : null; if (v) Object.keys(v).forEach(k => remote.push(Object.assign({}, v[k], { id: k, public: isPublic }))); };
       add(pub, true); add(priv, false);

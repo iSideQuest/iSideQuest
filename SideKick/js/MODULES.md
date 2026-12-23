@@ -234,3 +234,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - `#edit-profile-overlay` > `.set-screen.skc-card.ep-screen`: header, `.set-body.ep-body` (scrolls), `.ep-foot` (Save, never scrolls away). css/sheets.css. While the phone's keyboard is up (`.kb-fit`, keyboard-space.js) the picture shrinks beside the name.
 - `closeEditProfileOverlay` asks before dropping unsaved changes. `saveEditProfile` closes it without asking.
 - Any `.skc-card` pop-up with a field: its `.skc-primary` button sticks to the bottom while the keyboard is up.
+
+## v603: lists row, list order, Showcase
+- Display Shelf: `.lib-listhead` (New list, See all) above the chips; `fadeChips()` fades a side with more chips. See all shows from 3 lists up. The covers keep their height because the space under them is trimmed (`.lib-on-shelf`).
+- Your lists (`st.allLists`, `allListsHTML`): hold and drag uses the same `rd*` code as Edit list (`#lib-all-lists`). The order is `listsState.order` (ids, `gt:` too), saved at `privatePhotos/<uid>/_listOrder`; always show lists through `inOrder()` / `myLists()`.
+- Showcase (`st.show`, `drawShowcase`): the current list, in its current sort, with no other controls. Look: `sk_showcase_look` on this phone. A game opened from it comes back to the same place (`st.showTop`).
