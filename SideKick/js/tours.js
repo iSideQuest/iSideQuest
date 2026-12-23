@@ -799,7 +799,7 @@ function renderVoicePresets() {
     // v545: cards in the Homepage look (css/setup-v2.css)
     const esc = window.escapeHtml;
     const hidden = window.HIDDEN_FEATURES || [];
-    const FEAT = { awards: 'Awards', nudge: 'Nudge', vp: 'Victory Points', rounds: 'Rounds', timers: 'Timers', undo: 'Undo Pass', playerSkip: 'Player Skip' };
+    const FEAT = { awards: 'Awards', nudge: 'Nudge', vp: 'Victory Points', rounds: 'Rounds', timers: 'Timers', undo: 'Undo Pass', playerSkip: 'Player Skip', counters: 'Counters' };
     const DIR = { cw: 'Left', ccw: 'Right', both: 'Both ways' };
     const isImg = (a) => typeof a === 'string' && /(\.(png|jpe?g|svg|webp|gif)(\?|$))|^data:image|^https?:/i.test(a);
     const pen = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>';
@@ -914,7 +914,7 @@ window.openVoicePresetEdit = function(id) {
     _editingPresetDir = '';
   }
   if (preset && preset.features) {
-    _editingPresetFeatures = { nudge: !!preset.features.nudge, awards: !!preset.features.awards, timers: !!preset.features.timers, vp: !!preset.features.vp, rounds: !!preset.features.rounds, undo: !!preset.features.undo, playerSkip: !!preset.features.playerSkip };
+    _editingPresetFeatures = { nudge: !!preset.features.nudge, awards: !!preset.features.awards, timers: !!preset.features.timers, vp: !!preset.features.vp, rounds: !!preset.features.rounds, undo: !!preset.features.undo, playerSkip: !!preset.features.playerSkip, counters: window.skCleanCounters(preset.features.counters) };
   } else if (preset) {
     _editingPresetFeatures = { nudge: false, awards: false, timers: false, vp: false, rounds: false, undo: false, playerSkip: false };
   } else {
@@ -1019,7 +1019,8 @@ window.saveCurrentVoicePreset = async function() {
       vp: !!_editingPresetFeatures.vp,
       rounds: !!_editingPresetFeatures.rounds,
       undo: !!_editingPresetFeatures.undo,
-      playerSkip: !!_editingPresetFeatures.playerSkip
+      playerSkip: !!_editingPresetFeatures.playerSkip,
+      counters: _editingPresetFeatures.counters || false
     },
     createdAt: Date.now()
   };
@@ -1066,6 +1067,7 @@ async function createRoomFromPreset(preset) {
     window.featureUndoEnabled = true;       // built in since v524
     window.featurePlayerSkipEnabled = true;
   }
+  window.skUseCounters(preset.features && preset.features.counters);
   // Use existing create-room flow but skip wizard — directly create lobby
   // Reuse the same logic as showCreateRoom's final step: generate code and set room
   window.isHost = true;
@@ -1107,6 +1109,7 @@ async function createRoomFromPreset(preset) {
     lastActivity: Date.now(),
     features: features,
     currentRound: 0,
+    counters: window.skCountersForRoom(),
     buzzCurrentRound: 0, buzzPhase: '', buzzScores: {}, buzzTapOrder: {},
     players: { [window.myId]: { name: window.myName, order: 0, joinedAt: Date.now(), color: window.myColor, avatar: roomAvatar, authUid: currentUser ? currentUser.uid : null } }
   });

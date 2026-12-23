@@ -7,6 +7,7 @@ import { hideAllAwardOverlays, renderTimers, runCeremonyAsHost, set_timerRound, 
 import { isCustomKbEnabled } from './keyboard.js';
 import { speakText, startFireworksForCanvas, stopFireworks } from './effects.js';
 import { buildOrderedPlayers } from './lobby-render.js';
+import { counterPoints } from './counters.js';
 import { ceremonyAborted, currentRound, db, esc, featureAwardsEnabled, featureTimersEnabled, featureVPEnabled, isHost, localPlayers, myId, roomCode, roundsTotal, set_ceremonyAborted, t, timerCfg, vpHighestWins } from './main.js';
 
 // ── VICTORY POINTS ENTRY ──────────────────────
@@ -71,7 +72,8 @@ export function showVPEntryOverlay(room) {
   if (submitBtn) submitBtn.setAttribute('onclick', 'submitVP()');
   // Reset title
   const titleEl = overlay.querySelector('.vp-overlay-title');
-  if (titleEl) titleEl.textContent = 'Enter Your Points';
+  const counted = counterPoints(myId); // from the Points counter, if the game had one
+  if (titleEl) titleEl.textContent = counted == null ? 'Enter Your Points' : 'Check Your Points';
 
   const vpReady  = room.vpReady  || {};
   const vpScores = room.vpScores || {};
@@ -91,6 +93,7 @@ export function showVPEntryOverlay(room) {
       vpDialReset();
       vpDialInit();
       vpDialReady = true;
+      if (counted != null) { vpDialValue = counted; vpDialUpdateDisplay(); }
     }
   }
 
@@ -137,6 +140,8 @@ export function showVPEntryOverlay(room) {
       siList.innerHTML = '';
       pending.forEach((p) => {
         siList.appendChild(standinRow(p, 'vp-score-', 'submitVPForStandin'));
+        const n = counterPoints(p.id);
+        if (n != null) siList.lastElementChild.querySelector('input').value = Math.max(0, n);
       });
       siList.querySelectorAll('input').forEach((inp) => {
         if (stash[inp.dataset.pid] != null) inp.value = stash[inp.dataset.pid];

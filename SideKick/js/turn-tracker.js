@@ -17,6 +17,7 @@ import { soundMode } from './sound.js?v=346';
 import { autoSquareLayout, squareSeats } from './square-table.js';
 import { tableLayoutWithSeatsFor, tableTurnOrder } from './lobby-table.js';
 import { timerValues } from './timers-ceremony.js';
+import { counterAct, counterBar, counterChips, counterDock, counterFace, counterHero, counterPanel, counterPanelOpen, counterPick, counterPicked, counterRing, counterTag, counterView, fillCounters, keepCounters } from './counters.js';
 
 const USE_TURN_TRACKER = true;
 try {
@@ -28,8 +29,8 @@ try {
 const ttOn = () => { if (document.body.classList.contains('qg-on')) return true; try { if (localStorage.getItem('sk_turns_original') === '1') return false; } catch {} return USE_TURN_TRACKER; };
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ic = (p, w) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const ic = (p, w) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
 const I = {
   exit: '<path d="M6 6l12 12M18 6L6 18"/>',
   tone: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/>',
@@ -43,11 +44,12 @@ const I = {
   undo: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/>',
   left: '<path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/>',
   right: '<path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/>',
+  all: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.6-4 3-6 6.500-6s5.900 2 6.500 6M15.500 5.300a3.500 3.500 0 010 6.400M17.800 14c2.100.7 3.300 2.500 3.700 5.500"/>',
   chev: '<path d="M9 5l7 7-7 7"/>',
   hand: '<path d="M8.5 13V5.2a1.7 1.7 0 013.4 0V11"/><path d="M11.9 11V9.7a1.6 1.6 0 013.2 0v1.8M15.1 11.5v-.8a1.5 1.5 0 013 0V15c0 3.6-2.2 6-5.6 6-2.6 0-4-1-5.3-3l-2.6-4c-.6-1 .6-2.2 1.7-1.5l2.2 2"/>'
 };
 const VIEW = { classic: 'Simple', wheel: 'Circle', table: 'Square' };
-const who = p => (p && p.name) || 'Player';
+export const who = p => (p && p.name) || 'Player';
 // Font size step for a name, so long ones still fit
 const len = (s, a, b) => s.length > b ? ' xlong' : s.length > a ? ' long' : '';
 
@@ -65,7 +67,7 @@ function vars(p) {
   const c = rgb(p && p.color);
   return '--pc:' + mix(c, c, 0) + ';--pd:' + mix(c, NIGHT, 0.62) + ';--pb:' + (lum(c) < 0.06 ? mix(c, [255, 255, 255], 0.38) : mix(c, c, 0)) + ';--pi:' + (lum(c) > 0.3 ? '#14121c' : '#fff');
 }
-const face = (p, cls) => '<span class="tt-face ' + (cls || '') + '" style="' + vars(p) + '">' + avatarHTML(p.avatar || '👤', 64) + (p.knockedOut ? '<i class="tt-x" aria-hidden="true"></i>' : '') + '</span>';
+export const face = (p, cls) => '<span class="tt-face ' + (cls || '') + '" style="' + vars(p) + '">' + avatarHTML(p.avatar || '👤', 64) + (p.knockedOut ? '<i class="tt-x" aria-hidden="true"></i>' : '') + '</span>';
 
 // ── Who is next (players who were skipped are left out, like passTurn in main.js) ──
 function neighbours(players, active) {
@@ -90,7 +92,7 @@ function frame(ctx) {
   if (el) return el;
   el = document.createElement('div');
   el.className = 'tt';
-  el.innerHTML = '<div class="tt-in"><header class="tt-top"></header><div class="tt-times"></div><div class="tt-mid"></div><div class="tt-act"></div><nav class="tt-dock" aria-label="Game controls"></nav></div>';
+  el.innerHTML = '<div class="tt-in"><header class="tt-top"></header><div class="tt-times"></div><div class="tt-chips"></div><div class="tt-mid"></div><div class="tt-cnt"></div><div class="tt-act"></div><nav class="tt-dock" aria-label="Game controls"></nav></div>';
   el.addEventListener('click', press);
   screen.appendChild(el);
   return el;
@@ -110,6 +112,7 @@ function press(e) {
     // when the host plays for several people on this phone
     if (Date.now() - passing < 700) return;
     passing = Date.now();
+    keepCounters(); // a change that was not settled yet counts (js/counters.js)
     if (b.dataset.dir === 'one') window.passTurnSingle(); else window.passTurn(b.dataset.dir);
   } else if (a === 'nudge') {
     if (!b.classList.contains('ready')) return;
@@ -135,7 +138,7 @@ function topHTML(q) {
 }
 const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 // The countdown is a big ring in the middle of Simple on your turn, and sits with the other timers everywhere else
-const ringShown = s => s.mine && s.mode === 'classic' && !s.practice;
+const ringShown = s => s.mine && s.mode === 'classic' && !s.practice && !(s.cn && (s.cn.hero || s.cn.table || counterPanelOpen()));
 function timesHTML(s) {
   if (s.quick) return s.quick.scores;
   const v = timerValues();
@@ -150,11 +153,12 @@ const titleHTML = s => '<h1 class="tt-title' + (s.mine ? '' : len(who(s.active),
 function simpleHTML(s) {
   // Quick game: its picture where the avatar goes, and one line of text
   if (s.quick) return '<div class="tt-simple">' + s.quick.hero + '<div class="tt-words">' + titleHTML(s) + '<p class="tt-sub">' + esc(s.quick.line) + '</p></div></div>' + (s.ctx === 'active' || s.quick.title ? '' : lineupHTML(s));
+  if (s.cn && s.cn.hero) return counterHero(turnTitle(s));
   const left = ringShown(s) ? timerValues().countdown : null;
   const R = 43, C = 2 * Math.PI * R;
   const hero = left != null
     ? '<div class="tt-ring"><svg aria-hidden="true" viewBox="0 0 100 100"><circle class="b" cx="50" cy="50" r="' + R + '"/><circle class="f" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg><span><strong></strong><em>left</em></span></div>'
-    : face(s.active, 'tt-hero');
+    : s.cn && s.cn.single && !s.mine && s.ctx !== 'active' ? counterFace(s.active) : face(s.active, 'tt-hero');
   return '<div class="tt-simple">' + hero + titleHTML(s) + '</div>' + (s.mine ? '' : lineupHTML(s));
 }
 function drawRing(root) {
@@ -178,7 +182,7 @@ function lineupHTML(s) {
   for (let k = 0; k < n; k++) { const p = inn[((i + step * k) % n + n) % n]; q.push(p); if (p.id === s.me) break; }
   const away = q.length - 1;
   const show = q.length > 4 ? [q[0], q[1], null, q[q.length - 1]] : q;
-  const item = p => p ? '<span class="tt-q' + (p.id === s.active.id ? ' on' : '') + '">' + face(p) + '<b>' + esc(who(p)) + '</b></span>'
+  const item = p => p ? '<span class="tt-q' + (p.id === s.active.id ? ' on' : '') + '">' + face(p) + '<b>' + esc(who(p)) + '</b>' + (s.cn ? counterTag(p) : '') + '</span>'
     : '<span class="tt-q"><span class="tt-face tt-more">+' + (q.length - 3) + '</span><b>more</b></span>';
   return '<div class="tt-line"><strong>' + (away === 1 ? 'You’re up next' : 'You’re up in ' + away + ' turns') + '</strong><div class="tt-qs">' + show.map(item).join('<i class="tt-go">' + ic(I.chev, 2.6) + '</i>') + '</div></div>';
 }
@@ -200,7 +204,8 @@ function circleHTML(s) {
     const path = n === 1 ? '<circle class="tt-slice on" cx="50" cy="50" r="35.5" style="' + vars(p) + '"/>'
       : '<path class="tt-slice' + (act ? ' on' : '') + (p.knockedOut ? ' out' : '') + '" style="' + vars(p) + '" d="M' + pt(49, a - seg / 2 + g) + 'A49 49 0 ' + big + ' 1 ' + pt(49, a + seg / 2 - g) + 'L' + pt(22, a + seg / 2 - g * 2.2) + 'A22 22 0 ' + big + ' 0 ' + pt(22, a - seg / 2 + g * 2.2) + 'Z"/>';
     if (act) on = path; else svg += path; // the bright one last, so its edge is on top
-    toks += '<span class="tt-tok' + (act ? ' on' : '') + (p.knockedOut ? ' out' : '') + '" style="left:' + (50 + mid * Math.cos(rad(a))).toFixed(2) + '%;top:' + (50 + mid * Math.sin(rad(a))).toFixed(2) + '%">' + face(p) + '<b class="' + len(who(p), 8, 11) + '">' + esc(who(p)) + '</b></span>';
+    const T = s.cn ? 'button' : 'span'; // with counters on, a player can be tapped
+    toks += '<' + T + (s.cn ? ' type="button"' + counterPick(p) : '') + ' class="tt-tok' + (act ? ' on' : '') + (p.knockedOut ? ' out' : '') + (s.cn ? counterPicked(p) : '') + '" style="left:' + (50 + mid * Math.cos(rad(a))).toFixed(2) + '%;top:' + (50 + mid * Math.sin(rad(a))).toFixed(2) + '%">' + (s.cn ? '<span class="cn-tok">' + face(p) + counterRing(p) + (n > 6 ? counterTag(p) : '') + '</span>' : face(p)) + '<b class="' + len(who(p), s.cn && n < 7 ? 6 : 8, s.cn && n < 7 ? 8 : 11) + '">' + (s.cn && n < 7 ? '<u>' + esc(who(p)) + '</u>' + counterTag(p) : esc(who(p))) + '</b></' + T + '>';
   });
   svg += on;
   if (n > 1 && oneWay(s.dir)) list.forEach((p, i) => {
@@ -236,7 +241,8 @@ function squareHTML(s) {
     if (!p) { h += '<span class="tt-seat empty' + end + '" style="' + pos + '" aria-hidden="true"></span>'; return; }
     const act = p.id === s.active.id, sub = act ? 'Playing' : p.knockedOut ? 'Skipped' : next && next.id === p.id ? 'Next' : '';
     const long = Math.max(...who(p).split(/\s+/).map(w => w.length)) > 9 ? ' tight' : '';
-    h += '<span class="tt-seat' + end + (act ? ' on' + (lum(rgb(p.color)) > 0.3 ? ' lt' : '') : '') + (p.knockedOut ? ' out' : '') + long + '" style="' + pos + ';' + vars(p) + '">' + face(p) + '<span class="tt-seat-t"><b class="' + len(who(p), 7, 9) + '">' + esc(who(p)) + '</b>' + (sub ? '<i>' + sub + '</i>' : '') + '</span></span>';
+    const T = s.cn ? 'button' : 'span';
+    h += '<' + T + (s.cn ? ' type="button"' + counterPick(p) : '') + ' class="tt-seat' + (s.cn ? counterPicked(p) : '') + end + (act ? ' on' + (lum(rgb(p.color)) > 0.3 ? ' lt' : '') : '') + (p.knockedOut ? ' out' : '') + long + '" style="' + pos + ';' + vars(p) + '">' + face(p) + '<span class="tt-seat-t"><b class="' + len(who(p), 7, 9) + '">' + esc(who(p)) + '</b>' + (s.cn ? '<span class="cn-seatsub">' + counterTag(p) + (sub && !act ? '<i>' + sub + '</i>' : '') + '</span>' : sub ? '<i>' + sub + '</i>' : '') + '</span></' + T + '>';
   });
   return '<div class="tt-square r' + rows + '">' + titleHTML(s) + '<div class="tt-seats" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + h + '</div></div>';
 }
@@ -264,6 +270,8 @@ function dockHTML(ctx) {
   if (host && host.classList.contains('visible')) h += it('host', 'Host Menu', I.host);
   if (!document.body.classList.contains('qg-on')) h += it('view', VIEW[uiMode] || 'View', I[uiMode] || I.classic);
   if (skip && skip.style.display !== 'none' && !(last.s && last.s.quick && last.s.quick.noSkip)) h += it('skip', skip.textContent || 'Skip', I.skip);
+  const all = last.s && last.s.cn && counterDock();
+  if (all) h += '<button type="button" class="tt-d-all" data-cn="table" aria-pressed="' + all.on + '">' + ic(I[all.on ? 'classic' : 'all'], 2.1) + '<span>' + all.label + '</span></button>';
   if (undo && undo.classList.contains('visible') && !document.body.classList.contains('qg-on')) h += it('undo', 'Undo', I.undo);
   return h;
 }
@@ -282,18 +290,27 @@ window.drawTurnTracker = function() {
   // screen-active is also the host's phone playing for a created player: that is not "Your turn"
   const practice = document.body.classList.contains('qg-on');
   const s = { ctx, active: a, mine: ctx === 'active' && a.id === myId, players, me: myId, dir: passDirection || 'both', mode: practice ? 'classic' : uiMode, practice, quick };
+  s.cn = counterView(s);
+  if (s.cn && s.cn.table) s.mode = 'wheel'; // Everyone: the dial, for as long as it is open
   last.s = s;
   const root = frame(s.ctx), c = rgb(a.color), L = lum(c);
   const view = s.mode === 'wheel' ? 'wheel' : s.mode === 'table' ? 'table' : 'classic';
-  root.className = 'tt tt-' + view + (s.ctx === 'active' ? ' mine' : ' waits') + (s.ctx === 'active' && L > 0.3 ? ' lite' : '') + (s.practice ? ' practice' : '');
+  root.className = 'tt tt-' + view + (s.ctx === 'active' ? ' mine' : ' waits') + (s.ctx === 'active' && L > 0.3 && !(s.cn && s.cn.tank) ? ' lite' : '') + (s.practice ? ' practice' : '');
+  root.classList.toggle('has-chips', !!(s.cn && !s.cn.single));
+  root.classList.toggle('has-bar', !!(s.cn && s.cn.bar));
   root.setAttribute('style', vars(a) + ';--shade:' + mix(c, [5, 5, 12], L > 0.3 ? 0.2 : 0.62));
   put(root, '.tt-top', topHTML(s.quick));
   put(root, '.tt-times', timesHTML(s));
-  put(root, '.tt-mid', view === 'wheel' ? circleHTML(s) : view === 'table' ? squareHTML(s) : simpleHTML(s));
+  put(root, '.tt-chips', s.cn ? counterChips() : '');
+  put(root, '.tt-cnt', s.cn ? counterBar() : '');
+  put(root, '.tt-mid', s.cn && counterPanelOpen() ? counterPanel() : view === 'wheel' ? circleHTML(s) : view === 'table' ? squareHTML(s) : simpleHTML(s));
   drawRing(root);
+  const cnAct = s.cn ? counterAct() : '';
   if (s.quick && s.quick.act) put(root, '.tt-act', s.quick.act);
+  else if (cnAct) put(root, '.tt-act', cnAct);
   else if (s.ctx === 'active') { put(root, '.tt-act', passHTML(s)); fitNames(); } else drawNudge();
   put(root, '.tt-dock', dockHTML(s.ctx));
+  fillCounters(root);
 };
 // The name on a Pass card is never cut off (v581): it starts at the size in the CSS and
 // shrinks until it fits. When that would get small, it may use two lines instead.
@@ -327,7 +344,7 @@ export function drawTimes() {
 }
 export function drawNudge() {
   const s = last.s;
-  if (!s || s.ctx === 'active' || !ttOn() || (s.quick && s.quick.act)) return;
+  if (!s || s.ctx === 'active' || !ttOn() || (s.quick && s.quick.act) || (s.cn && counterAct())) return;
   let h = '';
   if (featureNudgeEnabled) {
     const n = who(s.active), lim = $('nudge-limit-msg'), full = lim && lim.style.display !== 'none';

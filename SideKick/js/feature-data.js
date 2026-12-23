@@ -4,6 +4,7 @@ export const FEATURE_DEFS_GRID = [
   { key: 'awards',  icon: '🏆', name: 'Awards',         hasSettings: false, var: 'featureAwardsEnabled' },
   { key: 'nudge',   icon: '👉', name: 'Nudge',          hasSettings: true,  settingKey: 'nudge',   var: 'featureNudgeEnabled' },
   { key: 'vp',      icon: '🏅', name: 'Victory Points',  hasSettings: false, var: 'featureVPEnabled' },
+  { key: 'counters', icon: '❤️', name: 'Counters',      hasSettings: true,  settingKey: 'counters', var: 'featureCountersEnabled' },
   { key: 'rounds',  icon: '🔢', name: 'Rounds',         hasSettings: true,  settingKey: 'rounds',  var: 'featureRoundsEnabled' , creatorOnly: true },
   { key: 'undo',    icon: '↩', name: 'Undo Pass',      hasSettings: false, var: 'featureUndoEnabled' },
   { key: 'timers',  icon: '⏱️', name: 'Timers',         hasSettings: true,  settingKey: 'timers',  var: 'featureTimersEnabled' },
@@ -29,6 +30,10 @@ export const FEATURE_INFO = {
   vp: {
     title: 'Victory Points',
     body: `When the host ends the game, every player is prompted to enter their final Victory Point total.\n\nOnce all players have submitted their scores, the host starts the Achievement Awards. The player with the most Victory Points receives a special announcement during the ceremony!\n\nPerfect for any game that tracks points — like Wingspan, Ticket to Ride, or Catan.`
+  },
+  counters: {
+    title: 'Counters',
+    body: `Track health, points, coins or something of your own on the turn screen.\n\nPick up to three. Tap − or + to change your number, or hold to go fast. The old number stays on the screen until you tap Keep, so you can always go back if you miscounted. Passing your turn keeps it too.\n\nEveryone sees each other's numbers. You choose if players change only their own or anyone's, and if each player has a number or the whole table shares one.\n\nWith Victory Points on, a Points counter is filled in as your final score.`
   },
   rounds: {
     title: 'Rounds',

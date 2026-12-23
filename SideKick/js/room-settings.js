@@ -5,6 +5,7 @@ import { ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase
 import { haptic } from './haptics.js';
 import { renderTimers, set_timerRound, timerRound, triggerEndGame } from './timers-ceremony.js';
 import { ndDialInit, rdDialInit } from './victory-points.js';
+import { counterSummary, counterUpdates, loadCounters } from './counters.js';
 import { currentRound, db, featureAwardsEnabled, featureNudgeEnabled, featurePlayerSkipEnabled, featureRoundsEnabled, featureTimersEnabled, featureUndoEnabled, featureVPEnabled, isCreator, nudgeDelaySeconds, nudgeMode, passDirection, roomCode, roundsTotal, set_currentRound, set_featureAwardsEnabled, set_featureNudgeEnabled, set_featurePlayerSkipEnabled, set_featureRoundsEnabled, set_featureTimersEnabled, set_featureUndoEnabled, set_featureVPEnabled, set_nudgeDelaySeconds, set_nudgeMode, set_passDirection, set_roundsTotal, set_suppressNextTurnSound, set_vpHighestWins, suppressNextTurnSound, t, timerCfg, vpHighestWins } from './main.js';
 
 // ── HOST GAME MENU ──────────────────────────────
@@ -87,6 +88,7 @@ window.openMidGameSettings = function() {
 
   // Track countdown state for detecting newly enabled
   mgCountdownWasActive = timerCfg.countdown;
+  loadCounters(); // the counters this game has now
 
   // Highlight current direction
   mgHighlightDirection(passDirection);
@@ -112,7 +114,8 @@ const MG_KEY_MAP = {
 const MG_VAR_MAP = {
   nudge: 'featureNudgeEnabled', awards: 'featureAwardsEnabled', vp: 'featureVPEnabled',
   timers: 'featureTimersEnabled', rounds: 'featureRoundsEnabled',
-  undo: 'featureUndoEnabled', playerSkip: 'featurePlayerSkipEnabled'
+  undo: 'featureUndoEnabled', playerSkip: 'featurePlayerSkipEnabled',
+  counters: 'featureCountersEnabled'
 };
 
 function isMGFeatureEnabled(key) {
@@ -124,6 +127,7 @@ function isMGFeatureEnabled(key) {
     case 'rounds': return featureRoundsEnabled;
     case 'undo':   return featureUndoEnabled;
     case 'playerSkip': return featurePlayerSkipEnabled;
+    case 'counters': return window.featureCountersEnabled;
   }
   return !!window[MG_VAR_MAP[key]];
 }
@@ -178,6 +182,8 @@ function renderMGFeatureGrid() {
       } else if (def.key === 'rounds') {
         const total = parseInt(document.getElementById('mg-rounds-total')?.value) || 3;
         detail = total + ' rounds';
+      } else if (def.key === 'counters') {
+        detail = counterSummary();
       }
       card.innerHTML = '<div class="fc-left" onclick="event.stopPropagation(); toggleMGFeature(\'' + def.key + '\')"><span class="fc-name">' + def.name + '</span></div><div class="fc-divider"></div><div class="fc-right" onclick="event.stopPropagation(); openMGFeatureSettings(\'' + def.settingKey + '\')"><span class="fc-edit-label">Edit</span><span class="fc-settings">' + detail + '</span></div>';
     } else if (enabled) {
@@ -254,6 +260,7 @@ window.closeRoundsOverlay = function() {
 };
 
 window.openMGFeatureSettings = function(key) {
+  if (key === 'counters') { openCounterSetup({ game: true }); return; }
   if (key === 'nudge')   { openNudgeOverlay(); return; }
   if (key === 'rounds')  { openRoundsOverlay(); return; }
   if (key === 'timers')  { openFeatureSettings('timers'); return; }
@@ -297,7 +304,7 @@ window.saveMidGameSettings = async function() {
   };
 
   try {
-    const updates = { [`rooms/${roomCode}/features`]: newFeatures };
+    const updates = { [`rooms/${roomCode}/features`]: newFeatures, ...counterUpdates() };
     if (countdownNewlyEnabled) {
       updates[`rooms/${roomCode}/timerCountdown`] = newFeatures.timerCountdownSecs;
     }
@@ -441,6 +448,8 @@ export function renderFeatureGrid() {
       } else if (def.key === 'rounds') {
         const total = parseInt(document.getElementById('rounds-total')?.value) || 3;
         detail = total + ' rounds';
+      } else if (def.key === 'counters') {
+        detail = counterSummary();
       } else if (def.key === 'timers') {
         detail = '⚙ Settings';
       }
@@ -468,12 +477,17 @@ export function updateFeaturesSummary() {
   if (featureTimersEnabled)        active.push(t('featTimers'));
   if (featureVPEnabled)            active.push(t('featVP'));
   if (featureRoundsEnabled)        active.push(t('featRounds'));
+  if (window.featureCountersEnabled) active.push(t('featCounters'));
   el.textContent = active.length ? active.join(' · ') : t('allFeaturesOff');
   // Also update the Step 3 grid if it exists
   if (document.getElementById('features-available-grid')) renderFeatureGrid();
 }
 
+// The Counters pop-up (counters.js) closed: show what was picked
+window.addEventListener('sk-counters-set', () => { renderFeatureGrid(); updateCreateCollapseSummary(); renderMGFeatureGrid(); });
+
 window.openFeatureSettings = function(key) {
+  if (key === 'counters') { openCounterSetup(); return; }
   document.getElementById(key + '-settings-overlay').classList.add('show');
   if (key === 'nudge') {
     ndDialInit('nd-dial-outer','nd-dial-knob','nd-dial-value','nudge-delay', parseInt(document.getElementById('nudge-delay').value) || 30);

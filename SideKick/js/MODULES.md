@@ -21,6 +21,7 @@ When something breaks, find the feature below and open only that file.
 | `nudge.js` | Nudge countdown and sending |
 | `game-over.js` | Draws the Game Over screen (v563): winner, pick-the-winner, scores, buttons. Logic stays in play-log.js (`onGameOver`) and timers-ceremony.js (`showGameOver`, `roomClosed`) |
 | `turn-tracker.js` | The turn screens (v566): Simple, Circle and Square, your turn and waiting. Drawn on top of the original `#screen-active` / `#screen-waiting`, which main.js still fills in. Back to the original: `USE_TURN_TRACKER = false`, or open the app once with `?turns=original` on one phone. Styles in `css/turn-tracker.css` |
+| `counters.js` (+ `css/counters.css`) | Counters (v610): health, points, coins or your own on the turn screens, the settings pop-up (Step 3, Room Settings, presets), the ghost with Back / Keep. Pieces are drawn for turn-tracker.js |
 | `rivalries.js` | Rivalries (v561): 1 on 1, teams or group scores shared by everyone in them, seasons and cups. Second tab of Friends. Needs the `rivalries` and `userRivalries` database rules |
 | `display-case.js` | Display Case (v560): awards and milestones as trophies, levels, arrange, share, the card after a game. Replaces the My Awards pop-up |
 | `timers-ceremony.js` | Turn/round/game timers, end game, awards ceremony, winner reveal, game over |
@@ -245,3 +246,13 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Lists page: `listsPageHTML`, cards in `#lib-all-lists`. Dragging a card uses `rd*` with `rd.cards` (fixed places in the grid, `rdPlaceCard`).
 - ⋯ (`st.more`, `moreHTML`): Sort and Showcase on the shelf; Edit list, Sort and Share on a list.
 - Find a Game keeps the one-tap filters (Brian prefers them to pick-from-a-sheet buttons).
+
+## v610: Counters
+- Room data: `rooms/<code>/counters` = `cfg` (list, may, look) and `v/<counter>/<player id or table>`. A number that isn't there is still at its start number, so Start Game only clears `v`. No database rules needed. `clean()` checks everything read from a room or preset.
+- Host side: `draft` in counters.js is what Step 3 / Room Settings show; `window.featureCountersEnabled` reads and writes it. `countersForRoom()` goes into the room when it is made or set up again, `counterUpdates()` for Room Settings in a game (other counters keep their numbers), `loadCounters()` fills the draft. Presets carry `features.counters` (the settings, or false).
+- Turn screens: `counterView(s)` (null = none; quick games never) decides the look: one counter = Life ring or Tank on your turn in Simple, a − / + bar everywhere else; two or three = chips (`.tt-chips`) with a panel in the middle. Circle and Square show every number, and a tapped player gets the −5 −1 +1 +5 pad in the place of Pass / Nudge (`counterAct`). "Everyone" in the bottom bar opens the dial from Simple.
+- Ghost: changes stay in `delta` on the phone until `keepCounters()`: Keep, passing, closing a chip, the turn moving to another player on this phone, or the game ending. They are added in a transaction, so two phones changing one number both count.
+- Parts that change with every tap have `data-slot` and are filled by `fillCounters()`; the − and + buttons are never redrawn, so holding works.
+- Points fill in the Victory Points screen (`counterPoints`), only when each player has their own.
+- main.js is not changed. `wire()` in counters.js wraps createRoom, startNewGame, saveRoomChanges and togglePresetFeature on window, and `watchRoom()` follows the room by itself, like quick-game.js.
+- Fixed: "Back to Lobby" after changing settings from the lobby now saves them (`returnToLobby` in `wire()` calls `saveRoomChanges`); it used to drop them, for every feature.

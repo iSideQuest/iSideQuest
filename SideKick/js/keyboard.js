@@ -14,7 +14,7 @@ const NUM = { 'join-code': { edit: true }, 'ed-upc': { edit: true, max: 14 }, 'r
   'rng-min': { neg: true }, 'rng-max': { neg: true }, 'cd-min': {}, 'cd-sec': {},
   'picker-pick-count': {}, 'picker-team-count': {}, 'timer-countdown-min': {}, 'timer-countdown-sec': {},
   'ce-min': {}, 'ce-max': {}, 'lg-h': { max: 2 }, 'lg-m': { max: 2 }, 'pl-h': { max: 2 }, 'pl-m': { max: 2 } };
-const NUM_PREFIXES = [['st-amt-', { neg: true }], ['vp-score-', { edit: true }], ['vp-round-score-', { edit: true }]];
+const NUM_PREFIXES = [['st-amt-', { neg: true }], ['vp-score-', { edit: true }], ['vp-round-score-', { edit: true }], ['cs-start-', { max: 3 }]];
 function fieldKind(el) {
   if (!el || el.tagName !== 'INPUT') return null;
   if (NUM[el.id]) return NUM[el.id];

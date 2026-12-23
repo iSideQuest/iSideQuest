@@ -9,7 +9,7 @@ import { currentUser } from './main.js';
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DIR = { cw: 'Left', ccw: 'Right', both: 'Both ways' };
-const FEAT = { awards: 'Awards', nudge: 'Nudge', vp: 'VP', rounds: 'Rounds', timers: 'Timers' };
+const FEAT = { awards: 'Awards', nudge: 'Nudge', vp: 'VP', rounds: 'Rounds', timers: 'Timers', counters: 'Counters' };
 const BOLT = '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>';
 const isImg = a => typeof a === 'string' && /(\.(png|jpe?g|svg|webp|gif)(\?|$))|^data:image|^https?:/i.test(a);
 const signedIn = () => !!(currentUser && !currentUser.isAnonymous);

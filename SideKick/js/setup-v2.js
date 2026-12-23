@@ -168,6 +168,7 @@ const FEATURE_ICONS = {
   nudge: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   vp: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   rounds: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/><path d="M12 8v4l2.5 2"/>',
+  counters: '<path d="M12 20.5S3.500 15 3.500 9A4.700 4.700 0 0 1 12 6.500 4.700 4.700 0 0 1 20.500 9c0 6-8.500 11.500-8.500 11.500z"/>',
   timers: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   playerSkip: '<path d="M5 5l9 7-9 7V5z"/><path d="M18 5v14"/>'
