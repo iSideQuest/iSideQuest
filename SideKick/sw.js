@@ -1,7 +1,7 @@
 ﻿// SideKick Service Worker
 
 // âš ï¸ Bump this on every release so the new version takes effect for all users.
-const CACHE_NAME = 'sidekick-v610';
+const CACHE_NAME = 'sidekick-v612';
 
 // Files to cache on install â€” the core app shell (relative paths)
 const PRECACHE = [
@@ -68,12 +68,15 @@ const PRECACHE = [
   './js/game-tags.js',
   './js/account-levels.js',
   './js/host-presets.js',
+  './js/presets.js',
+  './js/people.js',
   './js/game-over.js',
   './js/guest-keep.js',
   './js/turn-tracker.js',
   './js/counters.js',
   './css/library.css',
   './css/counters.css',
+  './css/presets.css',
   './css/play-log.css',
   './css/game-pick.css',
   './css/lobby-v2.css',

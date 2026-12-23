@@ -18,6 +18,7 @@ let _tutorialStartCode = null;
 let _origSelectFirst = null;
 const TUTORIAL_STEPS = 10;
 let tourMode = null; // 'guided' | 'indepth' | 'manual' | null
+window.skInTour = () => !!tourMode;
 let manualSteps = null;
 let manualTitle = '';
 // Click guard: during gated steps, only task-relevant controls respond.
@@ -661,7 +662,7 @@ const INDEPTH_STEPS = [
   { sel: '#lang-btn', title: 'Language', text: 'SideKick currently supports 8 different languages. Select this to choose which language you would like.' },
   { sel: '#account-btn', title: 'Account', text: 'By creating and logging into a profile, you gain access to a lot more features and personalization!' },
   { sel: '#screen-home [onclick="showCreateRoom()"]', title: 'Host New Room', text: 'Host New Room is how you start using SideKick for your game' },
-  { sel: '#log-game-btn', title: 'Log a Game', text: 'Played without a room? Log the game here to keep your records, win rate and rivalries up to date. You need to be logged into your profile. Your saved preset rooms are now inside Host Room.' },
+  { sel: '#log-game-btn', title: 'Log a Game', text: 'Played without a room? Log the game here to keep your records, win rate and rivalries up to date. You need to be logged into your profile. Your game presets are inside Host Room, and in Presets on your Profile.' },
   { sel: '#screen-home [onclick="showJoinRoom()"]', title: 'Join Room', text: 'If your friend is already hosting a room, you can join their room to start playing.' },
   { sel: '#theme-toggle-btn', title: 'Light & Dark', text: 'SideKick allows you to toggle between light or dark mode.' },
   { sel: '#screen-home [onclick="openSidekickInfo()"]', title: 'Tour', text: 'Here is how you learn about SideKick and all it has to offer!' },
@@ -774,7 +775,10 @@ window.finishTutorial = async function() {
   showScreen('home');
   openSidekickInfo({ quiet: true });
 };
+// v612: presets.js has the list and the editor now (this file loads late, so the hand-over is here).
+// The old ones below only open if that file is missing.
 window.openVoicePresetsOverlay = function() {
+  if (window.openPresets) { window.openPresets('games'); return; }
   renderVoicePresets();
   document.getElementById('voice-presets-overlay').classList.add('show');
   // Covers come from My Collection: draw again once it is loaded
@@ -868,6 +872,7 @@ window.clearPresetGame = function() { _editingPresetGame = null; renderPresetGam
 // My Collection → game page → "Create preset room": a new preset with the game filled in
 window.openPresetForGame = function(game) {
   if (!window.requireHostAccount()) return;
+  if (window.skEditPreset) { window.skEditPreset('', { name: String(game.name || '').slice(0, 60), cid: game.cid || null, dbId: game.dbId || null }); return; }
   if (presetLimitMet()) return;
   window.openVoicePresetEdit();
   _editingPresetGame = { name: String(game.name || '').slice(0, 60), cid: game.cid || null, dbId: game.dbId || null };
@@ -884,6 +889,7 @@ function presetLimitMet() {
   return true;
 }
 window.openVoicePresetEdit = function(id) {
+  if (window.skEditPreset) { if (window.requireHostAccount()) window.skEditPreset(id || ''); return; }
   if (!id && presetLimitMet()) return;
   _editingVoicePresetId = id || null;
   const preset = id ? window.getVoicePresets().find(p=>p.id===id) : null;
@@ -1037,19 +1043,21 @@ window.deleteVoicePresetConfirm = async function(id) {
     window.dispatchEvent(new CustomEvent('sk-presets-changed'));
   }
 };
-window.createRoomFromPresetId = async function(id) {
+// v612: seats (optional) puts a group's created players in the room from the start: a function that
+// gives { me: <host's order>, players: { <id>: <player record> }, room: { tableMode, tableLayout } }. Returns true once the room is there.
+window.createRoomFromPresetId = async function(id, seats) {
   const preset = window.getVoicePresets().find(p=>p.id===id);
-  if (preset) await createRoomFromPreset(preset);
+  return preset ? createRoomFromPreset(preset, seats) : false;
 };
 
-async function createRoomFromPreset(preset) {
-  if (!window.requireHostAccount()) return;
-  // Apply preset profile to current session (do NOT persist to user profile)
-  if (preset.profile) {
-    if (preset.profile.name) window.myName = preset.profile.name;
-    if (preset.profile.color) window.myColor = preset.profile.color;
-    if (preset.profile.avatar) set_roomAvatarSelection(preset.profile.avatar);
-  }
+async function createRoomFromPreset(preset, seats) {
+  if (!window.requireHostAccount()) return false;
+  // v612: a preset is how a game is played; who hosts it is the account's own profile. Presets
+  // from before that also hold a name, color and avatar: used only for what the profile lacks.
+  const old = preset.profile || {};
+  const me = { name: window.getSavedName() || old.name || 'Host', color: (window.getSavedColor && window.getSavedColor()) || old.color || '', avatar: getSavedAvatar() || old.avatar || '👤' };
+  window.myColor = me.color;
+  set_roomAvatarSelection(me.avatar);
   // Apply turn mode if preset has it
   if (preset.turn && preset.turn.turnMode) {
     window.turnMode = preset.turn.turnMode;
@@ -1072,7 +1080,7 @@ async function createRoomFromPreset(preset) {
   // Reuse the same logic as showCreateRoom's final step: generate code and set room
   window.isHost = true;
   window.myId = window.uid();
-  window.myName = preset.profile ? preset.profile.name : window.getSavedName();
+  window.myName = me.name;
   const claimed = await window.claimRoomCode();
   window.roomCode = claimed.code;
   let roomRef = claimed.roomRef;
@@ -1099,7 +1107,7 @@ async function createRoomFromPreset(preset) {
   const gameNote = document.getElementById('create-game-note');
   if (gameNote) gameNote.remove();
   const bg = preset.boardGame && preset.boardGame.name ? preset.boardGame : null;
-  const roomAvatar = (preset.profile && preset.profile.avatar) || getSavedAvatar() || '👤';
+  const table = seats ? seats() : { me: 0, players: {} };
   await window.set(roomRef, {
     boardGame: bg ? { name: bg.name, cid: bg.cid || null, dbId: bg.dbId || null, fromPreset: true } : null,
     host: window.myId,
@@ -1108,10 +1116,11 @@ async function createRoomFromPreset(preset) {
     activePlayerIndex: 0,
     lastActivity: Date.now(),
     features: features,
+    ...(table.room || {}),
     currentRound: 0,
     counters: window.skCountersForRoom(),
     buzzCurrentRound: 0, buzzPhase: '', buzzScores: {}, buzzTapOrder: {},
-    players: { [window.myId]: { name: window.myName, order: 0, joinedAt: Date.now(), color: window.myColor, avatar: roomAvatar, authUid: currentUser ? currentUser.uid : null } }
+    players: { ...table.players, [window.myId]: { name: window.myName, order: table.me, joinedAt: Date.now(), color: window.myColor, avatar: me.avatar, authUid: currentUser ? currentUser.uid : null } }
   });
   window.haptic(20);
   document.getElementById('display-code').textContent = window.roomCode;
@@ -1122,6 +1131,7 @@ async function createRoomFromPreset(preset) {
   window.showScreen('lobby');
   window.generateLobbyQR();
   window.listenLobby();
-  // No toast � user is taken directly to the lobby
+  // No toast: the player is taken directly to the lobby
+  return true;
 }
 

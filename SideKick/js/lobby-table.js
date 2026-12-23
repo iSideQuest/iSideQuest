@@ -874,6 +874,33 @@ function nextTableSeatToAdd(grid, mode) {
   return null;
 }
 
+// v612: a Square table for a saved group (host-presets.js). ids: player ids in turn order, null where an
+// invited friend will sit. Turn order follows the seats, so they are filled round the table; the host
+// (hostId) gets a bottom seat, as in any other room. at: each id's seat, for seatFriend.
+export function tableForSeats(ids, hostId) {
+  let g = defaultTableGrid(), m = 'off';
+  while (tableSeatKeys(g, m).length < ids.length) {
+    const add = nextTableSeatToAdd(g, m);
+    if (!add) break;
+    if (add.cell != null) g = g.map((on, i) => on || i === add.cell); else m = add.mode;
+  }
+  const keys = tableSeatKeys(g, m), round = TABLE_PERIMETER_KEYS.filter(k => keys.includes(k));
+  const bottom = round.findIndex(k => /^grid:[4-7]$/.test(k)), turn = Math.max(0, bottom) - Math.max(0, ids.indexOf(hostId));
+  const at = ids.map((_, i) => round[(((i + turn) % round.length) + round.length) % round.length]);
+  const slots = keys.map(k => ids[at.indexOf(k)] || '');
+  return { at, layout: { template: 'grid', grid: g, endSeatMode: m, hostPlayerId: hostId, slots } };
+}
+export const squareRoom = () => roomTableMode === 'square';
+// A friend who joined moves to the seat kept for them, if it is still there and free
+export function seatFriend(id, key) {
+  const layout = window._tableLayout;
+  if (!isHost || !squareRoom() || !layout || layout.template !== 'grid') return;
+  const to = tableSeatKeys(normalizeTableGrid(layout.grid), tableLayoutEndSeatMode(layout)).indexOf(key), from = (layout.slots || []).indexOf(id);
+  if (to < 0 || from < 0 || from === to || layout.slots[to]) return;
+  layout.slots[to] = id; layout.slots[from] = null;
+  persistTableLayout(layout);
+}
+
 // Display-only copy of a grid layout with enough seats for every player.
 // Used by the in-game Table view so nobody is ever missing from the table,
 // even before the host's seating has synced or in a Circle room where a

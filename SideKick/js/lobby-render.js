@@ -10,7 +10,7 @@ import { db, esc, firstPlayerOption, hideFirstOptHint, isHost, isLightColor, loc
 // ── HELPERS ──────────────────────────────────────
 export function buildOrderedPlayers(players) {
   return Object.entries(players)
-    .map(([id, p]) => ({ id, name: p.name, order: p.order ?? 999, joinedAt: p.joinedAt ?? 0, knockedOut: p.knockedOut ?? false, color: p.color ?? null, avatar: p.avatar || '👤', standin: !!p.standin }))
+    .map(([id, p]) => ({ id, name: p.name, order: p.order ?? 999, joinedAt: p.joinedAt ?? 0, authUid: p.authUid || null, knockedOut: p.knockedOut ?? false, color: p.color ?? null, avatar: p.avatar || '👤', standin: !!p.standin }))
     .sort((a, b) => a.order - b.order || a.joinedAt - b.joinedAt);
 }
 

@@ -152,7 +152,7 @@ function drawSetup(top) {
   if (on.length) {
     const each = on.some(k => c.list[k].who === 'each');
     h += '<section class="cs-set">' + (each ? '<div class="cs-lab">Who can change a player’s numbers</div>' + seg('may', '', [['own', 'Own only'], ['any', 'Anyone']], c.may) : '')
-      + (on.length === 1 ? '<div class="cs-lab">Look on your turn</div>' + seg('look', '', [['ring', LOOK_RING + 'Ring'], ['tank', LOOK_TANK + 'Tank']], c.look) : '<p class="cs-note">With two or three, they sit in a row at the top of the turn screen.</p>') + '</section>';
+      + (on.length === 1 ? '<div class="cs-lab">Look</div>' + seg('look', '', [['ring', LOOK_RING + 'Ring'], ['tank', LOOK_TANK + 'Tank']], c.look) : '<p class="cs-note">With two or three, they sit in a row at the top of the turn screen.</p>') + '</section>';
   } else h += '<p class="cs-note">Nothing picked: Counters stay off.</p>';
   h += '</div><button type="button" class="skc-primary" data-cs="close">Done</button>';
   card.innerHTML = h;
@@ -297,7 +297,8 @@ export function counterView(s) {
     hero: single && simple && s.ctx === 'active' && !ui.sel.length,
     tank: false
   };
-  shown.tank = shown.hero && cfg().look === 'tank';
+  // The Tank fills the screen on your turn in every view (v611); while you wait, it fills your bar
+  shown.tank = single && s.ctx === 'active' && cfg().look === 'tank';
   shown.bar = single && !shown.hero && !shown.pad;
   shown.inline = shown.bar && (s.ctx === 'active' || !featureNudgeEnabled); // no Nudge button to borrow the place of
   if (now('health' in cfg().list ? 'health' : shown.k, focus) > 0) delete ui.out[focus];
@@ -372,9 +373,17 @@ function picture(k) {
 // One counter, everywhere but on the Life ring: − number + above Pass or Nudge
 export function counterBar() {
   if (!shown || !shown.bar) return '';
-  return '<div class="cn-bar" style="' + barVars() + '">' + step(-1, 'cn-step') + '<div class="cn-barmid" data-slot="bar"></div>' + step(1, 'cn-step') + '</div>';
+  const tank = cfg().look === 'tank' && !shown.tank;
+  return '<div class="cn-bar' + (tank ? ' tank' : '') + '" style="' + barVars() + '">' + (tank ? '<div class="cn-fill" aria-hidden="true"><i></i><span>' + WAVE.replace('W', 'cn-w2') + WAVE.replace('W', 'cn-w1') + '</span></div>' : '') + step(-1, 'cn-step') + '<div class="cn-barmid" data-slot="bar"></div>' + step(1, 'cn-step') + '</div>';
 }
-function barVars() { const m = /^#[0-9a-f]{6}$/i.test((player(shown.focus) || {}).color || '') ? player(shown.focus).color : '#7c5cbf'; return '--mine:' + m; }
+// Liquid close to the player's own color, but darker for light colors: the numbers on it are white
+const glow = c => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); return m && parseInt(m[1], 16) * 0.3 + parseInt(m[2], 16) * 0.6 + parseInt(m[3], 16) * 0.1 > 135 ? '66%' : '94%'; };
+function barVars() {
+  let m = (player(shown.focus) || {}).color || '';
+  if (!/^#[0-9a-f]{6}$/i.test(m)) m = '#7c5cbf';
+  const dark = parseInt(m.slice(1, 3), 16) + parseInt(m.slice(3, 5), 16) + parseInt(m.slice(5, 7), 16) < 130;
+  return '--cn-mix:' + glow(m) + ';--mine:' + (dark ? '#6b6b78' : m); // black would not show as a level
+}
 // What takes the place of Pass / Nudge: the pad for the picked players, or Back and Keep. '' = nothing
 export function counterAct() {
   if (!shown) return '';
@@ -396,6 +405,9 @@ function padHead() {
   return '<strong>' + (table ? 'Whole table' : one ? esc(who(player(one))) : 'Everyone') + '</strong>' + tabs + '<span class="cn-val">' + n + '</span>';
 }
 
+// How full: of the start number, or for counters that start at nothing, slowly filling up
+const level = (k, n, full) => (n <= 0 ? 0 : cap(k) ? n / full : 1 - 1 / (1 + n / 15));
+
 // After the frame is drawn: the parts that change with every tap. The − and + buttons are not
 // among them, so holding one down keeps working
 function put(root, name, html) { const el = root.querySelector('[data-slot="' + name + '"]'); if (el && el._html !== html) { el._html = html; el.innerHTML = html; } }
@@ -415,8 +427,10 @@ export function fillCounters(root) {
   if (shown.tank) {
     if (!tank) { tank = document.createElement('div'); tank.className = 'cn-tank'; tank.setAttribute('aria-hidden', 'true'); tank.innerHTML = '<div class="cn-was"><span></span></div><div class="cn-liquid">' + WAVE.replace('W', 'cn-w2') + WAVE.replace('W', 'cn-w1') + '</div>'; root.prepend(tank); }
     const mid = root.querySelector('.tt-mid').getBoundingClientRect(), box = root.getBoundingClientRect(), start = cap(k);
-    const top = mid.top - box.top + mid.height * 0.2, bottom = mid.bottom - box.top, full = Math.max(start, from, to);
-    const y = n => Math.round(bottom - (bottom - top) * (start ? Math.max(0, n) / full : Math.max(0, 1 - 1 / (1 + Math.max(0, n) / 15)))) + 'px';
+    const bar = root.querySelector('.tt-cnt').getBoundingClientRect(); // Circle and Square: down to the bar
+    const top = mid.top - box.top + mid.height * (shown.hero ? 0.2 : 0), bottom = Math.max(mid.bottom, bar.height ? bar.bottom : 0) - box.top, full = Math.max(start, from, to);
+    const y = n => Math.round(bottom - (bottom - top) * level(k, n, full)) + 'px';
+    tank.style.setProperty('--cn-mix', glow(p.color));
     const liquid = tank.querySelector('.cn-liquid'), line = tank.querySelector('.cn-was');
     liquid.style.top = y(to);
     liquid.classList.toggle('low', !!start && to <= start / 4);
@@ -424,9 +438,18 @@ export function fillCounters(root) {
     line.hidden = from === to;
     line.classList.toggle('up', parseInt(line.style.top, 10) > top + (bottom - top) * 0.7);
     line.firstChild.textContent = 'Was ' + minus(from);
+    line.classList.toggle('bare', !shown.hero); // the old number is in the bar there
     put(root, 'big', iconOf(k, cfg()) + '<b class="' + digits(to) + '">' + minus(to) + '</b>' + diff(from, to));
   }
   if (shown.bar) {
+    const small = root.querySelector('.cn-fill');
+    if (small) {
+      const full = Math.max(cap(k), from, to), at = n => (100 - 100 * level(k, n, full)).toFixed(1) + '%';
+      small.style.setProperty('--at', at(to));
+      small.style.setProperty('--was', at(from));
+      small.classList.toggle('ghost', from > to);
+      small.classList.toggle('low', !!cap(k) && to <= cap(k) / 4);
+    }
     const n = shown.inline && from !== to ? confirmHTML(k, pid).replace('Back to ', '')
       : face(player(pid)) + (from !== to ? '<s>' + minus(from) + '</s>' + arrow : iconOf(k, cfg())) + '<b class="' + digits(to) + '" aria-live="polite">' + minus(to) + '</b>';
     put(root, 'bar', n);

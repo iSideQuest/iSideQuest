@@ -49,7 +49,7 @@
 .cn-tanked .tt-in { position: relative; z-index: 1; }
 .cn-liquid { position: absolute; left: 0; right: 0; bottom: 0; background: currentColor; transition: top 0.45s cubic-bezier(0.3,1.5,0.6,1), color 0.3s; }
 /* mixed darker: a light player color would hide the white number */
-.cn-liquid { color: color-mix(in oklab, var(--pb) 74%, #14101f); }
+.cn-liquid { color: color-mix(in oklab, var(--pb) var(--cn-mix, 74%), #14101f); }
 .cn-liquid.low { color: #a8222b; }
 .cn-tank svg { position: absolute; left: 0; width: 200%; min-width: 780px; max-width: none; height: 30px; }
 .cn-w1 { top: -14px; animation: cn-wave 5s linear infinite; }
@@ -59,6 +59,7 @@
 .cn-was[hidden] { display: none; }
 .cn-was.up span { top: auto; bottom: 7px; }
 .cn-was span { position: absolute; left: 14px; top: 7px; height: 30px; padding: 0 12px; border-radius: 15px; background: #0c0a14; border: 1px solid rgba(255,255,255,0.4); display: flex; align-items: center; font-size: 15px; font-weight: 800; white-space: nowrap; }
+.cn-was.bare span { display: none; }
 .cn-tankmid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .cn-tankhead { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .cn-tankhead .tt-face { --s: clamp(36px, 12cqh, 54px); box-shadow: 0 0 0 3px #fff; }
@@ -136,6 +137,16 @@
 /* little room: their face beside the title instead of above it */
 @container (max-height: 340px) { .has-bar .tt-simple { flex-direction: row; gap: 14px; } .has-bar .tt-simple .tt-title { font-size: clamp(22px, 9cqw, 34px); } .has-bar .cn-theirs { --h: clamp(70px, 34cqh, 110px); } }
 
+/* the Tank while you wait: your bar is the tank */
+.cn-bar.tank { position: relative; overflow: hidden; isolation: isolate; height: 84px; border-radius: 28px; background: color-mix(in srgb, var(--mine) 16%, #0c0a14); border: 2px solid rgba(255,255,255,0.4); }
+.cn-fill { position: absolute; inset: 0; z-index: -1; --at: 0%; --was: 0%; }
+.cn-fill > span { position: absolute; left: 0; right: 0; top: var(--at); bottom: 0; color: color-mix(in oklab, var(--mine) var(--cn-mix, 74%), #14101f); background: currentColor; transition: top 0.45s cubic-bezier(0.3,1.5,0.6,1), color 0.3s; }
+.cn-fill.low > span { color: #a8222b; }
+.cn-fill > i { display: none; position: absolute; left: 0; right: 0; top: var(--was); bottom: 0; border-top: 2px dashed rgba(255,255,255,0.75); background: rgba(255,255,255,0.07); }
+.cn-fill.ghost > i { display: block; }
+.cn-fill svg { position: absolute; left: 0; width: 200%; min-width: 780px; max-width: none; height: 14px; }
+.cn-fill .cn-w1 { top: -6px; } .cn-fill .cn-w2 { top: -10px; }
+
 /* everyone's numbers */
 .cn-tag { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 14px; font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cn-tag .cn-art { width: 0.86em; height: 0.86em; }
@@ -183,7 +194,7 @@
 
 /* the lit chip above already says which counter it is */
 @media (max-width: 385px) { .cn-phead:has(.cn-keep) strong { display: none; } .cn-phead [data-slot]:has(.cn-keep) { flex: 1; } .tt .cn-phead .cn-back, .tt .cn-phead .cn-keep { flex: 1; } }
-@media (max-height: 620px) { .cn-hearts .cn-num { font-size: 34px; } .cn-hearts { gap: 6px; } .cn-ask.wide { height: 58px; padding: 4px 0; } .cn-bar { height: 62px; } .tt .cn-bar .cn-step { width: 48px; height: 48px; } .cn-barmid { height: 46px; } .cn-pad { gap: 7px; padding: 8px 12px 10px; } .cn-foot { height: 42px; } .tt .cn-chip { height: 44px; } }
+@media (max-height: 620px) { .cn-bar.tank { height: 66px; } .cn-hearts .cn-num { font-size: 34px; } .cn-hearts { gap: 6px; } .cn-ask.wide { height: 58px; padding: 4px 0; } .cn-bar { height: 62px; } .tt .cn-bar .cn-step { width: 48px; height: 48px; } .cn-barmid { height: 46px; } .cn-pad { gap: 7px; padding: 8px 12px 10px; } .cn-foot { height: 42px; } .tt .cn-chip { height: 44px; } }
 @media (orientation: landscape) and (max-height: 520px) {
   .has-chips .tt-chips { grid-column: 1; grid-row: 1; }
   .has-chips .tt-mid { grid-row: 2 / -1; }

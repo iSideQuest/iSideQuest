@@ -56,6 +56,7 @@
 <link rel="stylesheet" href="css/game-over.css">
 <link rel="stylesheet" href="css/turn-tracker.css">
 <link rel="stylesheet" href="css/counters.css">
+<link rel="stylesheet" href="css/presets.css">
 <link rel="stylesheet" href="css/rpg.css">
 <link rel="stylesheet" href="css/log-game.css">
 <link rel="stylesheet" href="css/my-stats.css">
@@ -1299,6 +1300,8 @@
       <button type="button" class="profile-menu-item pm-row" onclick="openThemesOverlay()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></svg></span><span class="profile-menu-title" data-i18n="themes">Themes</span></button>
       <button type="button" class="profile-menu-item pm-row" id="pm-collection-btn" onclick="openLibrary()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><path d="M16.5 5l3 14.5"/></svg></span><span class="profile-menu-title">My Collection</span></button>
       <button type="button" class="profile-menu-item pm-row" onclick="openToolsOverlay(true)"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="profile-menu-title">Tools</span></button>
+      <!-- v612: saved players, game presets and groups (presets.js) -->
+      <button type="button" class="profile-menu-item pm-row" id="pm-presets-btn" onclick="openPresets()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span><span class="profile-menu-title">Presets</span></button>
       <button type="button" class="profile-menu-item pm-row" onclick="openAccountSettingsOverlay()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span class="profile-menu-title">Settings</span></button>
       <!-- v571: Check For Updates removed (the app checks on open, every 5 min and on return, then asks to reload); Roleplaying is a normal tile here -->
       <button type="button" class="profile-menu-item pm-row pm-rpg-row" onclick="openRoleplaying()"><span class="pm-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 2.5L7.2 10.6h9.6zM7.2 10.6L12 21.5l4.8-10.9"/></svg></span><span class="profile-menu-title">Roleplaying</span></button>
@@ -1898,6 +1901,7 @@
 <script type="module" src="./js/my-stats.js"></script>
 <script type="module" src="./js/tier.js"></script>
 <script type="module" src="./js/account-levels.js"></script>
+<script type="module" src="./js/presets.js"></script>
 <script type="module" src="./js/host-presets.js"></script>
 <script type="module" src="./js/review.js"></script>
 <script type="module" src="./js/demo-tour.js"></script>
@@ -2410,7 +2414,7 @@ if ('serviceWorker' in navigator) {
 <div class="tools-overlay skc-layer" id="standin-player-overlay">
   <div class="sk-has-x skc-card" role="dialog" aria-label="Create Player">
     <button type="button" class="sk-x" onclick="closeStandinOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="skc-head"><h2 id="standin-title" data-i18n="createPlayer">Create Player</h2><div class="skc-sub">Plays from your phone</div></div>
+    <div class="skc-head"><h2 id="standin-title" data-i18n="createPlayer">Create Player</h2><div class="skc-sub" id="standin-sub">Plays from your phone</div></div>
     <div class="skc-preview" aria-hidden="true"><span class="skc-face skc-empty" id="standin-preview"></span></div>
     <span class="skc-label">Name</span>
     <input type="text" id="standin-name" class="skc-field" placeholder="Type Player Or Team Name" maxlength="20" data-i18n-ph="playerNamePh" autocomplete="off">
@@ -2424,8 +2428,11 @@ if ('serviceWorker' in navigator) {
         <span class="skc-pick-text"><strong>Avatar</strong><span id="standin-avatar-label">Choose</span></span>
       </button>
     </div>
+    <!-- v612: saved players (presets.js shows these two when they apply) -->
+    <button type="button" class="ps-switch-row" id="standin-keep" role="switch" aria-checked="true" onclick="flipStandinKeep()" hidden><span class="ps-switch-text"><strong>Save for next time</strong><span id="standin-keep-note">Only you can see your saved players</span></span><span class="ps-switch" aria-hidden="true"></span></button>
     <div id="standin-error" class="skc-error" style="display:none;"></div>
     <button type="button" class="skc-primary" id="standin-save-btn" onclick="createStandinPlayer()" data-i18n="createAction">Create</button>
+    <button type="button" class="ps-delete" id="standin-delete" onclick="deleteSavedStandin()" hidden>Delete saved player</button>
   </div>
 </div>
 <div class="tools-overlay" id="demo-profile-overlay" style="z-index:9480;">
