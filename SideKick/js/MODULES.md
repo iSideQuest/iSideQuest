@@ -365,3 +365,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 ## v626: a screen you leave stays as it was while it goes
 - Leaving Join Room, Room Settings or a lobby resets it at once, and pages.js then moved the emptied screen: a flash of step 1. `pages.js` now copies the screen at each tap on a button (`last`, about 0.2 ms, not for taps on the turn screens) and `picture()` moves that copy. Kept for 6 s, because closing a room waits for the internet.
 - Resets that go by class (`.create-step`) reach the copy too, so it is put back before it is seen. fit-screen.js leaves `.page-ghost` alone.
+
+## v627: Host Room moves from step to step
+- `step-move.js` now does Join Room and Host Room (`PLACES`): Create Player → Turn Direction → Game Features, and Edit back. The card folds into its line, the next one rises from under it, the title changes over in place, the bar fills.
+- Signed in, the three choices on top (New Room, Preset Games, Preset Groups) go at step 2. They used to vanish in one frame and everything jumped up; now they fade up while the rest travels. `#screen-create.hs-leaving` keeps `#host-start` drawn until then (css/presets.css).
+- Next without a choice made still only shows the warning.

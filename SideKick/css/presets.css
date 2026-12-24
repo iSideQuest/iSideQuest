@@ -148,8 +148,10 @@ body.light-mode:not(.in-game) :is(.ps-sets button, .ps-tap)[aria-pressed="true"]
 /* Host Room: "Choose How To Host". Three big buttons (.hs-choose) that shrink into the tabs at the top;
    under them the three steps (New Room) or a list (.hs-on) */
 #host-start { display: none; }
-#screen-create.hs-tabs { --hs-top: 172px; padding-top: 0 !important; }
-#screen-create.hs-tabs #host-start { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--hs-top) + env(safe-area-inset-top, 0px)); box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); display: flex; flex-direction: column; }
+#screen-create.hs-leaving #host-start { pointer-events: none; } /* on their way out: js/step-move.js */
+#screen-create.hs-tabs, #screen-create.hs-leaving { --hs-top: 172px; }
+#screen-create.hs-tabs { padding-top: 0 !important; }
+#screen-create.hs-tabs #host-start, #screen-create.hs-leaving #host-start { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--hs-top) + env(safe-area-inset-top, 0px)); box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); display: flex; flex-direction: column; }
 #screen-create.hs-tabs > .screen-content-scaler { margin-top: calc(var(--hs-top) + env(safe-area-inset-top, 0px)); height: calc(100% - var(--hs-top) - env(safe-area-inset-top, 0px)) !important; animation: hs-rise 0.4s 0.16s ease-out backwards; }
 body.sk-setup-v2 #screen-create.hs-tabs #create-cards-area { padding-top: 1rem !important; }
 #screen-create.hs-on { padding: 0 !important; }

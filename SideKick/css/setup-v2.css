@@ -33,7 +33,7 @@ body.sk-setup-v2 #create-cards-area, body.sk-setup-v2 #join-cards-area { padding
 .sv2-title .sv2-acc { color: var(--sv2-acc); }
 .sv2-tag { margin: 0.125rem 0 0; text-wrap: balance; font-size: 0.875rem; font-weight: 500; color: var(--muted, #a3a1bd); }
 .sv2-bar { width: 100%; display: flex; gap: 6px; margin-top: 0.75rem; }
-.sv2-bar > span { flex: 1; height: 6px; border-radius: 3px; background: var(--sv2-line); }
+.sv2-bar > span { transition: background-color 0.4s; flex: 1; height: 6px; border-radius: 3px; background: var(--sv2-line); }
 .sv2-bar > span.done { background: var(--accent, #7c5cbf); }
 .sv2-bar > span.cur { background: color-mix(in srgb, var(--accent-light, #a58be8) 75%, transparent); }
 
