@@ -26,9 +26,10 @@ function length(from, to) {
 function put(id, html) { const el = $(id); if (el && el._go !== html) { el._go = html; el.innerHTML = html; } }
 
 // players: in turn order. ask: the host still has to pick the winner.
-export function drawGameOver(room, players, ask) {
+// scored: ids of who won on Victory Points when no game was picked, so there is no result (v616)
+export function drawGameOver(room, players, ask, scored = []) {
   const r = room.result, game = room.boardGame && room.boardGame.name, vp = room.vpScores || {};
-  const won = r && r.outcome === 'win' ? players.filter(p => (r.winners || []).includes(p.id)) : [];
+  const won = r && r.outcome === 'win' ? players.filter(p => (r.winners || []).includes(p.id)) : r ? [] : players.filter(p => scored.includes(p.id));
   // A winner who has already left the room is only in the result
   const gone = r && r.outcome === 'win' ? (r.winners || []).filter(id => !players.some(p => p.id === id)).map(id => (r.players || {})[id]).filter(Boolean) : [];
   const winners = won.concat(gone);
@@ -55,8 +56,8 @@ export function drawGameOver(room, players, ask) {
 
   // Final scores, when Victory Points was on
   const low = !!(room.features && room.features.vpHighestWins === false);
-  const scored = Object.keys(vp).length ? players.slice().sort((a, b) => ((Number(vp[b.id]) || 0) - (Number(vp[a.id]) || 0)) * (low ? -1 : 1)) : [];
-  put('go-scores', scored.map(p => '<div' + (winners.some(w => w.id === p.id) ? ' class="top"' : '') + '>' + face(p, 36) + '<span>' + esc(p.name || 'Player') + '</span><b>' + (Number(vp[p.id]) || 0) + '</b></div>').join(''));
+  const board = Object.keys(vp).length ? players.slice().sort((a, b) => ((Number(vp[b.id]) || 0) - (Number(vp[a.id]) || 0)) * (low ? -1 : 1)) : [];
+  put('go-scores', board.map(p => '<div' + (winners.some(w => w.id === p.id) ? ' class="top"' : '') + '>' + face(p, 36) + '<span>' + esc(p.name || 'Player') + '</span><b>' + (Number(vp[p.id]) || 0) + '</b></div>').join(''));
 
   // No account: a card that offers one (guest-keep.js)
   let keep = $('go-keep');

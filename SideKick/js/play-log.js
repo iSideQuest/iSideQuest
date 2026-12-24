@@ -372,8 +372,9 @@ window.openPresetGamePicker = async function(current, onPick) {
 window.openRoomGamePicker = async function() {
   if (!isHost || !db || !roomCode) return;
   try { await loadCollection(); } catch {}
-  let count = 0;
-  try { const s = await get(ref(db, 'rooms/' + roomCode + '/players')); count = Object.keys(s.val() || {}).length; } catch {}
+  let count = 0, owners = [];
+  try { const s = await get(ref(db, 'rooms/' + roomCode + '/players')), ps = Object.values(s.val() || {}); count = ps.length; owners = ps.filter(p => p && p.authUid); } catch {}
+  const mine = !!(currentUser && !currentUser.isAnonymous); // v616: without an account there is no collection to speak of
   const all = (collectionState.games || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const fits = g => count && (g.minPlayers || 1) <= count && count <= (g.maxPlayers || 99);
   const listHTML = q => {
@@ -383,14 +384,14 @@ window.openRoomGamePicker = async function() {
     let h = ordered.slice(0, 60).map(g => '<button class="pl-pick-row" data-pl="pick" data-v="' + esc(g.id) + '">' + miniCover(g)
       + '<span class="pl-pick-text"><strong>' + esc(g.name) + '</strong><span>' + esc(gameMeta(g)) + '</span></span>'
       + (fits(g) ? '<span class="pl-fit">Fits ' + count + '</span>' : '') + '</button>').join('');
-    if (q.trim() && !all.some(g => norm(g.name) === nq)) h += '<button class="pl-pick-row pl-pick-other" data-pl="other"><span class="pl-mini pl-mini-plus" aria-hidden="true">+</span><span class="pl-pick-text"><strong>Use “' + esc(q.trim()) + '”</strong><span>A game that isn’t in your collection</span></span></button>';
-    if (!h) h = '<p class="lib-note pl-empty">' + (all.length ? 'No game by that name. Type the full name to use it anyway.' : 'Your collection is empty. Type the game’s name to use it.') + '</p>';
+    if (q.trim() && !all.some(g => norm(g.name) === nq)) h += '<button class="pl-pick-row pl-pick-other" data-pl="other"><span class="pl-mini pl-mini-plus" aria-hidden="true">+</span><span class="pl-pick-text"><strong>Use “' + esc(q.trim()) + '”</strong><span>' + (mine ? 'A game that isn’t in your collection' : 'Tap to play this game') + '</span></span></button>';
+    if (!h) h = '<p class="lib-note pl-empty">' + (all.length ? 'No game by that name. Type the full name to use it anyway.' : !mine ? 'Type the game’s name' + (owners.length ? ', or let everyone vote on the games they brought.' : '.') : 'Your collection is empty. Type the game’s name to use it.') + '</p>';
     return h;
   };
   const el = openSheet('<button class="sk-x" data-pl="close" aria-label="Close">' + X_ICON + '</button>'
-    + '<h2 class="pl-title">What are we playing?</h2><p class="pl-hint">' + (count ? count + (count === 1 ? ' player' : ' players') + ' in the room · games that fit come first' : 'Pick from your collection') + '</p>'
-    + (window.startGameNightPick ? '<button class="pl-vote-row" data-pl="vote"><span class="pl-vote-icon" aria-hidden="true">\uD83D\uDDF3\uFE0F</span><span class="pl-pick-text"><strong>Let everyone vote</strong><span>Game Night Pick: only games at the table</span></span></button>' : '')
-    + '<label class="pl-search"><span class="pl-sr">Search your games</span><input id="pl-search" type="search" placeholder="Search or type a game" autocomplete="off"></label>'
+    + '<h2 class="pl-title">What are we playing?</h2><p class="pl-hint">' + (count ? count + (count === 1 ? ' player' : ' players') + ' in the room' + (all.length ? ' · games that fit come first' : '') : 'Pick from your collection') + '</p>'
+    + (window.startGameNightPick && (mine || owners.length) ? '<button class="pl-vote-row" data-pl="vote"><span class="pl-vote-icon" aria-hidden="true">\uD83D\uDDF3\uFE0F</span><span class="pl-pick-text"><strong>Let everyone vote</strong><span>Game Night Pick: only games at the table</span></span></button>' : '')
+    + '<label class="pl-search"><span class="pl-sr">' + (mine ? 'Search your games' : 'Name of the game') + '</span><input id="pl-search" type="search" placeholder="' + (mine ? 'Search or type a game' : 'Type the game’s name') + '" autocomplete="off"></label>'
     + '<div class="pl-pick-list" id="pl-pick-list">' + listHTML('') + '</div>'
     + (roomGame ? '<button class="pl-secondary" data-pl="clear">Don’t log this game</button>' : ''),
   async (act, v) => {
@@ -485,13 +486,15 @@ export function onGameOver(room) {
   const game = room.boardGame && room.boardGame.name;
   if (room.result) savePlayCopy(room.result);
   // With Victory Points on, the scores already say who won
-  const vpw = !room.result && game ? vpWinners(room, players) : null;
+  const vpw = !room.result ? vpWinners(room, players) : null;
   const ask = !!(isHost && game && !room.result && !(vpw && vpw.length));
-  drawGameOver(room, players, ask);
+  // v616: no game picked means nothing to record, but the scores still name the winner
+  const scored = !game && vpw && Object.values(room.vpScores).some(s => Number(s)) ? vpw : [];
+  drawGameOver(room, players, ask, scored);
   if (room.result) { box.onclick = null; box._ask = null; if (plays.list.some(p => p && p.id === room.result.id)) box.innerHTML = savedNote(); else if (notKept.has(room.result.id)) showNotKeptNote(); else if (!box.querySelector('.pl-saved')) box.innerHTML = ''; return; } // v578: only once it's really kept
   if (!ask) {
     box.innerHTML = '';
-    if (isHost && vpw && vpw.length && askedFor !== room.startedAt) { askedFor = room.startedAt; writeResult(room, 'win', vpw); }
+    if (isHost && game && vpw && vpw.length && askedFor !== room.startedAt) { askedFor = room.startedAt; writeResult(room, 'win', vpw); }
     return;
   }
   // Host picks the winner. Leave the buttons alone on later updates, so a tap isn't lost

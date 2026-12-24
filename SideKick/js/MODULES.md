@@ -293,3 +293,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - How: the box is laid out at 100% / `--fit` and scaled down by `--fit`. Don't use CSS `zoom`: Safari leaves rem sizes alone inside it. A FIT box needs a limited height (height or max-height), or it can't tell that it is too tall.
 - While the phone's keyboard is up, keyboard-space.js is in charge and FIT steps back.
 - Never `min-height: -webkit-fill-available` on a `.screen`. Pop-ups that can fill the page keep `env(safe-area-inset-*)` free.
+
+## v616: the lobby's Game row only when it matters
+- The game is only for play history, so `#lv2-row-game` shows when anyone at the table has an account (`authUid` in the room's players, or this phone is signed in), or a game or vote is already set (`gameRowOn`, lobby-v2.js). It slides in when someone with an account joins, with one line saying why (`#lv2-game-why`) if the host has none. No row: Start says "Start Game". Vote is hidden when nobody could bring games.
+- The game picker (play-log.js) doesn't mention a collection to a host without an account. A signed-out phone can't read other players' collections (database rules), so choosing from their games goes through the vote.
+- Game Over with no game picked names the winner from Victory Points (`scored` in drawGameOver). Still nothing is recorded without a game. All scores 0 = no winner.
+- Game Night Pick: a host with no games starts as "Brought nothing tonight", not "whole collection (0)".
+- The lobby title no longer gets cut on phones under 375 px.

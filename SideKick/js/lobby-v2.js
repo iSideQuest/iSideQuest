@@ -24,7 +24,7 @@ import { avatarHTML } from './avatars-profile.js';
 import { duelWinnerId } from './duel.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { normalizeTableGrid, resizeTableSlots, swapTableSeats, tableLayoutEndSeatSides, tableTurnOrder } from './lobby-table.js';
-import { db, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, tapArmed, tapFirstId } from './main.js';
+import { currentUser, db, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, tapArmed, tapFirstId } from './main.js';
 import { dialOn, lobbyDialHTML, spinDial } from './turn-dial.js';
 import { lobbySquareHTML, sqOn } from './square-table.js';
 
@@ -183,6 +183,7 @@ export function renderLobbyV2(r) {
 function afterRender() {
   if (!built || !isHost) return;
   const ps = players();
+  drawGameRow(); // before the seats: they take the room this row leaves
   // code
   const code = document.getElementById('lv2-code-text'); if (code && roomCode) code.textContent = roomCode;
   // table toggles
@@ -444,6 +445,33 @@ async function swapOrder(a, b) {
 }
 
 // ── Ready-to-start card: Game and 1st player rows ──
+// v616: the game is only for play history, so the row shows when somebody at the table has an
+// account (not just the host), or a game or vote is already there. authUid = their account.
+const signedIn = () => !!(currentUser && !currentUser.isAnonymous);
+const withAccount = () => Object.values((room && room.players) || {}).filter(p => p && p.authUid);
+function gameRowOn() { return signedIn() || withAccount().length > 0 || !!(room && ((room.boardGame && room.boardGame.name) || room.pick)); }
+function whyGame() { // host without an account: why this row is here
+  const list = withAccount().map(p => p.name || 'Player');
+  if (signedIn() || !list.length || room.pick || room.gameSkipped || (room.boardGame && room.boardGame.name)) return '';
+  return 'Pick a game so it can go in ' + (list.length > 2 ? list.length + ' players’' : list.join(' & ') + '’s') + ' play history';
+}
+function drawGameRow() {
+  const row = document.getElementById('lv2-row-game');
+  if (!row || !room) return;
+  const on = gameRowOn(), code = String(roomCode);
+  // Slides in only when someone with an account joins, not when the lobby opens
+  row.classList.toggle('lv2-step-in', on && (row.classList.contains('lv2-step-in') || (row.hidden && row.dataset.room === code)));
+  row.dataset.room = code;
+  row.hidden = !on;
+  // A vote needs games, and those come from accounts
+  const vote = row.querySelector('[data-lv2-act="game-vote"]');
+  if (vote) vote.hidden = !signedIn() && !withAccount().length && !room.pick;
+  let why = document.getElementById('lv2-game-why');
+  if (!why) { why = document.createElement('div'); why.id = 'lv2-game-why'; why.className = 'lv2-step-why'; row.appendChild(why); }
+  const text = on ? whyGame() : '';
+  if (why.textContent !== text) why.textContent = text;
+  why.hidden = !text;
+}
 function firstDone() {
   if (firstPlayerOption === 'random') return 'Random';
   if (firstPlayerOption === 'spot1' && tapFirstId) { const p = players().find(x => x.id === tapFirstId); return p ? p.name : 'Tapped'; }
@@ -494,7 +522,7 @@ function drawChecklist(ps) {
   const start = document.getElementById('start-btn');
   if (start) start.textContent = start.disabled
     ? (ps.length < 2 ? 'Waiting for players' : short ? 'Add seats first' : tapWait ? 'Tap a seat to pick 1st' : duelWait ? 'Duel running…' : 'Choose who goes 1st')
-    : (game ? 'Start Game ▶' : 'Start without a game ▶');
+    : (game || !gameRowOn() ? 'Start Game ▶' : 'Start without a game ▶');
 }
 async function onCardClick(e) {
   const t = e.target.closest('[data-lv2-act]');

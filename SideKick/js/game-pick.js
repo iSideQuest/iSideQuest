@@ -127,7 +127,7 @@ window.startGameNightPick = async function() {
   try { await loadCollection(); } catch {}
   await loadBag();
   const bring = {};
-  bring[myId] = bagEntry() || { state: 'all', games: packMany(atHome(), myId) };
+  bring[myId] = bagEntry() || (atHome().length ? { state: 'all', games: packMany(atHome(), myId) } : { state: 'none' }); // v616: a host with no games brings none
   players().forEach(p => { if (p.standin) bring[p.id] = { state: 'none' }; });
   st.open = true;
   await write('', { v: 1, id: Date.now(), status: 'bring', bring });
