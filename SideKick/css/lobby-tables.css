@@ -1,0 +1,114 @@
+/* lobby-tables.css — Circle and Square in the Player Lobby (v624). See js/lobby-tables.js. The table itself: css/turn-table.css.
+   body.lobby-tables: the host's lobby. .lt-wait on #screen-waiting-lobby: a guest's. Neither is there with the earlier lobby on. */
+.lt { --gold: #ffd25e; font-family: Inter, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+
+/* a glow in the color of whoever goes first, as on the turn screen */
+body.lobby-tables #screen-lobby, .lt-wait.screen { background-image: radial-gradient(120% 62% at 50% 44%, color-mix(in srgb, var(--lt, var(--accent, #7c5cbf)) 20%, transparent) 0%, transparent 78%); }
+body.lobby-tables #screen-lobby.lt-set, .lt-wait.lt-set.screen { background-image: radial-gradient(120% 62% at 50% 44%, color-mix(in srgb, var(--lt) 36%, transparent) 0%, transparent 78%); }
+body.light-mode:not(.in-game).lobby-tables #screen-lobby, body.light-mode:not(.in-game) .lt-wait.screen { background-image: none; }
+@media (min-width: 520px) { /* the page can be narrower than the screen: the glow ends before its sides */
+  body.lobby-tables:not(.light-mode) #screen-lobby, body:not(.light-mode) .lt-wait.screen { background-image: radial-gradient(60% 55% at 50% 46%, color-mix(in srgb, var(--lt, var(--accent, #7c5cbf)) 26%, transparent) 0%, transparent 80%) !important; }
+}
+
+/* the table */
+#lv2-seats { box-sizing: border-box; }
+body.lobby-tables #lv2-seats { height: calc(100% - 14px); min-width: 0; overflow: visible; }
+body.lobby-tables #scaler-lobby > :has(> .lv2-seats) { overflow: visible !important; }
+body.light-mode:not(.in-game) .lt .tb-top { fill: #241d3d; }
+.lt .tb-seat { width: var(--w); }
+.lt .tb-seat.lv2-seat { position: absolute !important; width: var(--w) !important; min-height: 0; gap: 4px; color: #fff !important; font-family: inherit; touch-action: none; }
+.lt .tb-seat.lv2-seat.on { gap: 7px; }
+.lt .tb-seat.lv2-seat, .lt .tb-seat.lv2-seat:hover, .lt .tb-seat.lv2-seat:active { transform: translate(-50%, -50%) !important; }
+.lt .lv2-seat-dot, .lv2-drag-ghost.tb-seat .lv2-seat-dot { width: var(--ts) !important; height: var(--ts) !important; border: 0; border-radius: 50%; box-shadow: none !important; }
+.lt .lv2-seat-dot img { width: 82% !important; height: 82% !important; border-radius: 50%; }
+.lt .tt-face img { pointer-events: none; -webkit-touch-callout: none; }
+.lt .tt-face { transition: box-shadow 0.12s; }
+.lt .tb-seat.on .tt-face { box-shadow: 0 0 0 4px #fff, 0 0 36px var(--pb); }
+.lt-num { position: absolute; right: -7px; top: -5px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 5px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: #3a3450; color: #fff; font: 900 13px/1 Inter, system-ui, sans-serif; font-style: normal; }
+.lt-num.one { background: var(--gold); color: #2c1a00; }
+.lt .tb-mid p { flex-direction: row; align-items: center; justify-content: center; gap: 5px; margin-top: 7px; font-size: 14px; white-space: nowrap; }
+.lt .tb-mid p svg { flex: none; width: 15px; height: 15px; }
+
+/* places without a player (host, Square) */
+.lt .lt-spot.lv2-ghost { position: absolute !important; min-height: 0; width: var(--ts) !important; height: var(--ts) !important; border: 2px dashed rgba(255,255,255,0.38) !important; border-radius: 50% !important; background: none !important; color: #cfcbe2 !important; font-family: inherit; font-size: 22px !important; font-weight: 600 !important; line-height: 1; touch-action: manipulation; }
+.lt .lt-spot.lv2-ghost, .lt .lt-spot.lv2-ghost:hover, .lt .lt-spot.lv2-ghost:active { transform: translate(-50%, -50%) !important; }
+.lt .lt-spot.lv2-empty { border: 2px solid rgba(255,255,255,0.5) !important; background: rgba(255,255,255,0.08) !important; color: #fff !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: -0.02em !important; }
+
+/* Tap seat, Random and moving somebody */
+.lt .ask .tb-seat .tt-face { box-shadow: 0 0 0 3px rgba(255,210,94,0.8); }
+.lt .tb-seat.lv2-roll { z-index: 2; }
+.lt .tb-seat.lv2-roll .lv2-seat-dot { transform: translateY(-3px) scale(1.1); }
+.lt .tb-seat.lv2-roll .tt-face { box-shadow: 0 0 0 4px #fff, 0 0 36px var(--pb); }
+.lt .tb-seat.lv2-drop .tt-face { box-shadow: 0 0 0 4px var(--gold); }
+.lt .lt-spot.lv2-drop { border: 3px solid var(--gold) !important; background: rgba(255,210,94,0.16) !important; }
+.lt .moving .tb-line, .lt .moving .tb-head, .lt .moving .lt-num { visibility: hidden; }
+.lt .moving .tb-seat.on .tt-face { box-shadow: 0 0 0 2px var(--pb); }
+.lt .moving .tb-seat.lv2-roll .tt-face { box-shadow: 0 0 0 4px #fff, 0 0 36px var(--pb); }
+.lt .moving .tb-seat.lv2-drop .tt-face { box-shadow: 0 0 0 4px var(--gold); }
+.lt .moving .tb-seat.on:not(.self) b { background: none; color: #fff; }
+.lt .moving .tb-seat.on.self b { background: rgba(255,255,255,0.17); color: #fff; }
+.lv2-drag-ghost.tb-seat { width: var(--w) !important; font-family: Inter, system-ui, sans-serif; color: #fff !important; }
+.lv2-drag-ghost.tb-seat .tt-face { box-shadow: 0 16px 30px rgba(0,0,0,0.55), 0 0 0 3px #fff !important; }
+.lv2-drag-ghost.tb-seat .lt-num { display: none; }
+.lv2-drag-ghost.tb-seat b { padding: 2px 6px; border-radius: 13px; background: rgba(13,11,24,0.8) !important; color: #fff !important; }
+
+/* the words in the middle of the table say this now; the bubble covered the Start button */
+body.lobby-tables #first-opt-hint { display: none !important; }
+
+/* what's around it, host: the same rounder, flatter shapes as the turn screen */
+body.lobby-tables .lv2-invite { padding: 0; border: 0; background: none; }
+body.lobby-tables .lv2-inv { min-height: 64px; border-radius: 16px !important; border-color: rgba(var(--ink, 255,255,255),0.1) !important; background: rgba(var(--ink, 255,255,255),0.07) !important; }
+body.lobby-tables .lv2-seg { border-radius: 16px; border-color: transparent; background: rgba(var(--ink, 255,255,255),0.07); }
+body.lobby-tables .lv2-seg .lv2-seg-btn { border-radius: 13px !important; }
+body.lobby-tables:not([class*="theme-"]) .lv2-seg .lv2-seg-btn.on, body.lobby-tables:not([class*="theme-"]) .lv2-seg .first-opt-btn.selected { border-color: transparent !important; }
+body.lobby-tables .lv2-card { border-radius: 28px 28px 0 0; border-color: transparent; }
+body.lobby-tables:not([class*="theme-"]) .lv2-card #start-btn { min-height: 54px; border-radius: 27px !important; box-shadow: none !important; background: var(--accent, #7c5cbf) !important; }
+
+/* a guest, waiting: laid out like the turn screen, so the table stays where it is when the game starts */
+.lt-wait.screen { padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.lt-wait > .sk-back { width: 46px !important; height: 46px !important; border-radius: 23px !important; border-color: transparent !important; background: rgba(var(--ink, 255,255,255),0.09) !important; }
+.lt-wait #scaler-waiting-lobby { height: 100%; }
+.lt-wait #scaler-waiting-lobby > div { flex: 1; min-height: 0; width: 100%; max-width: 30rem; display: flex; flex-direction: column; gap: 12px; }
+.lt-wait #scaler-waiting-lobby > div > :not(.lt-top, .lt-notes, .lt-mid, .lt-gap, .lt-up, .lt-dock) { display: none !important; }
+.lt-top { flex: none; height: 46px; padding: 0 54px; display: flex; flex-direction: column; justify-content: center; line-height: 1.25; color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; }
+.lt-top strong { font-size: 17px; font-weight: 900; letter-spacing: -0.01em; }
+.lt-top > span { font-size: 15px; font-weight: 700; color: color-mix(in srgb, var(--text, #f0eeff) 78%, transparent); }
+.lt-top #wl-code { all: unset; font-weight: 900; letter-spacing: 0.06em; color: var(--text, #f0eeff); }
+.lt-notes { flex: none; margin-top: -6px; }
+.lt-notes:not(:has(> :not([style*="none"]))) { display: none; }
+.lt-notes .pl-wl-game { margin: 0; }
+.lt-mid { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.lt-gap { flex: none; height: 60px; }
+.lt-up { flex: none; background: rgba(var(--ink, 255,255,255),0.08); color: var(--text, #fff); }
+.lt-up p { color: color-mix(in srgb, var(--text, #fff) 80%, transparent) !important; font-size: 14px !important; }
+.lt-dock { flex: none; display: flex; justify-content: center; }
+.lt-dock #wl-view-toggle { width: 120px !important; height: 56px; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 20px !important; background: none !important; box-shadow: none !important; color: var(--text, #fff) !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px !important; font-weight: 800; text-transform: none; letter-spacing: normal; }
+.lt-dock svg { width: 21px; height: 21px; }
+@media (max-height: 740px) { .lt-gap { height: 54px; } }
+@media (max-height: 620px) { .lt-gap { display: none; } .lt-wait #scaler-waiting-lobby > div { gap: 8px; } .lt-dock #wl-view-toggle { height: 48px; } }
+/* a phone on its side: the table on the left, the rest beside it */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.lobby-tables #screen-lobby { max-width: none !important; }
+  body.lobby-tables #scaler-lobby { display: grid !important; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.12fr); column-gap: 14px; height: 100%; }
+  body.lobby-tables #scaler-lobby > :has(> .lv2-seats) { grid-column: 1; grid-row: 1 / 3; height: 100%; }
+  body.lobby-tables #scaler-lobby > :first-child { grid-column: 2; grid-row: 1; }
+  body.lobby-tables #scaler-lobby > :last-child { grid-column: 2; grid-row: 2; }
+  body.lobby-tables .lv2-head { padding: 0 0 4px; }
+  body.lobby-tables .lv2-title { font-size: 1.6rem; }
+  body.lobby-tables .lv2-card { width: 100%; margin: 0; padding: 10px; border-radius: 20px 20px 0 0; gap: 6px; }
+  body.lobby-tables .lv2-inv { font-size: 0.66rem !important; min-height: 54px; }
+  body.lobby-tables .lv2-inv-big { font-size: 0.95rem; gap: 4px; letter-spacing: 0.06em; }
+  body.lobby-tables .lv2-inv-sub { font-size: 0.58rem; white-space: nowrap; }
+  body.lobby-tables .lv2-invite { gap: 6px; margin-bottom: 6px; }
+  body.lobby-tables .lv2-step { grid-template-columns: 46px minmax(0, 1fr); gap: 4px; }
+  body.lobby-tables .lv2-step-name { font-size: 0.7rem; }
+  body.lobby-tables .lv2-seg-lg .lv2-seg-btn { height: 36px; padding: 0 !important; font-size: 0.64rem !important; letter-spacing: -0.02em !important; }
+  body.lobby-tables .lv2-card #start-btn { min-height: 44px !important; padding: 0 8px !important; font-size: 0.9rem !important; }
+  .lt-wait #scaler-waiting-lobby > div { max-width: none; display: grid; grid-template: auto auto 1fr auto / minmax(0, 1.4fr) minmax(0, 1fr); align-content: center; }
+  .lt-mid { grid-column: 1; grid-row: 1 / -1; }
+  .lt-top, .lt-notes, .lt-up, .lt-dock { grid-column: 2; }
+  .lt-up { align-self: center; }
+  .lt-top { padding: 0; }
+}
+body.theme-retro .lt .tt-face, body.theme-retro .lt .lv2-seat-dot, body.theme-retro .lt .lt-spot { border-radius: 50% !important; }
+@media (prefers-reduced-motion: reduce) { .lt .lv2-seat-dot, .lt .tt-face { transition: none !important; } }

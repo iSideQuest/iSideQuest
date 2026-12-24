@@ -345,3 +345,13 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - **All three views:** Nudge has its own place, with "You're up in N turns" (`.tt-up`, `upHTML`) between it and the bottom bar. Simple's line-up moved there from `.tt-mid`. The Pass arrow points the way the turn goes; one button = arrow, name and face centered.
 - **Pass wakes up** (`turnArrived`, `PASS_WAIT` 1500 ms): only with Nudge on, and only when the turn came from another phone. Meanwhile taps on Pass, the table and the counters do nothing (`.pass-wait`); the top and the bottom bar work. Not for the first turn, a created player after you on the same phone, or the quick games.
 - `start-game.js`: with the new tables each face flies from the lobby to its seat (the whole-dial and seat-card moves only happen with `USE_TABLES = false`).
+
+## v624: the Player Lobby uses the game's tables (canvas "SideKick: Circle and Square, redesigned", page Player lobby)
+- New `lobby-tables.js` + `css/lobby-tables.css`. Seats, line, table and the words in the middle come from `turn-table.js` (`circle`, `square`, `line`, `board`, `middle`), so lobby and game can't drift apart. Change the look there.
+- **The earlier lobby is still here:** `USE_LOBBY_TABLES = false` in lobby-tables.js, or `?lobby=original` once on one phone (`?lobby=new` undoes it). That is the wheel (turn-dial.js), the seat cards (square-table.js) and the guest's "JOINED ROOM" screen. Its styles are all scoped to `body.lobby-tables`, `.lt` and `.lt-wait`.
+- Host: `afterRender` (lobby-v2.js) calls `drawLobbyTable`. Seats keep `.lv2-seat` / `.lv2-ghost` / `data-pid` / `data-slot` / `data-cell` / `data-end`, so tap, drag and Random are the same code. An unchanged table is not drawn again; nothing is drawn while a player is dragged or Random runs.
+- Square for the host is `square(..., open = true)`: all 10 places, "+" or "Empty". A player can be dropped on a "+" now (`moveSeat`): the seat goes along, no empty one stays behind.
+- Guest: `buildGuest` moves the existing pieces (`#wl-code`, `#wl-game`, the Game Night Pick button, "Waiting for host", `#wl-view-toggle`) into the turn screen's layout once. The table is in the same spot before and after Start Game. If the turn screen's gaps change, change `.lt-wait` too.
+- Dragging with a mouse never worked on seats with a picture (the browser dragged the picture): `dragstart` is stopped now, in both looks.
+- The "Tap a player..." bubble covered Start; hidden, the middle of the table says it.
+- turn-table.js: 7+ players with little height get a wide oval; people at the ends of a short Square stay inside it.

@@ -4,7 +4,7 @@
 // The turn screen opens out from the seat of whoever goes first, over the lobby, and the players move:
 //   Square lobby → Square: the seat cards and the table strip become the turn screen's
 //   Circle lobby → Circle: the whole dial (only with USE_TABLES = false in turn-tracker.js; since v623 each face flies to its seat)
-//   anything else (Simple, or a view that isn't the lobby's shape): each face flies to wherever that
+//   the lobby's tables since v624, and anything else (Simple, or a view that isn't the lobby's shape): each face flies to wherever that
 //   player is on the turn screen: the big face, the line-up, a seat, the dial, a Pass card
 // Only from a lobby you are looking at. A phone that joins late, reopens the app or has "reduce motion"
 // on gets the turn screen as before. The turn passing meanwhile ends the movement at once.
@@ -13,7 +13,8 @@ import { settle } from './pages.js';
 
 let trip = null; // { to, under, over, root, look, id, held, hidden, flood, late }
 let still = null; // the turn screen it ended on: its usual fade-in must not play again while it stays open
-const FACE = '.sqt-face, .tdial-dot';
+const FACE = '.sqt-face, .tdial-dot, .tt-face'; // .tt-face: the lobby's tables since v624, where the face itself has data-p
+const faceOf = x => (x.matches(FACE) ? x : x.querySelector(FACE));
 const seen = el => !!el && el.offsetWidth > 0;
 const faceIn = (root, id) => { const q = ' .tt-face[data-p="' + CSS.escape(id) + '"]'; return root.querySelector('.tt-mid' + q) || root.querySelector('.tt-up' + q) || root.querySelector('.tt-act' + q); };
 
@@ -74,10 +75,10 @@ function start(t) {
     const cards = players.filter(x => x.classList.contains('sqt-card'));
     if (cards.length) add('wood', [...under.querySelectorAll('.sqt-table')].find(seen), () => root.querySelector('.tt-wood'));
     cards.forEach(x => { const id = x.dataset.p; add('card:' + id, x, () => { const f = faceIn(root, id); return f && f.closest('.tt-seat'); }, FACE + ', .sqt-txt', '.tt-face'); }); // one name at a time: the new card's
-    players.forEach(x => { const id = x.dataset.p; add('face:' + id, x.querySelector(FACE), () => faceIn(root, id)); });
+    players.forEach(x => { const id = x.dataset.p; add('face:' + id, faceOf(x), () => faceIn(root, id)); });
   }
   // Where the color opens from: the seat of whoever goes first
-  const one = players.find(x => x.dataset.p === t.id), at = one && (one.querySelector(FACE) || one).getBoundingClientRect(), o = over.getBoundingClientRect();
+  const one = players.find(x => x.dataset.p === t.id), at = one && (faceOf(one) || one).getBoundingClientRect(), o = over.getBoundingClientRect();
   const x = at ? at.left + at.width / 2 - o.left : o.width / 2, y = at ? at.top + at.height / 2 - o.top : o.height / 2;
   const far = Math.hypot(Math.max(x, o.width - x), Math.max(y, o.height - y)), spot = ' at ' + x.toFixed(1) + 'px ' + y.toFixed(1) + 'px)';
   t.flood = over.animate([{ clipPath: 'circle(' + (at ? at.width / 3 : 0).toFixed(1) + 'px' + spot }, { clipPath: 'circle(' + Math.ceil(far) + 'px' + spot }], { duration: MOVE, easing: 'cubic-bezier(0.35, 0.1, 0.3, 1)' });

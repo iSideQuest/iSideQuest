@@ -9,6 +9,7 @@ import { applyHostDefaultUIMode } from './ui-mode.js';
 import { duelWinnerId } from './duel.js';
 import { dialOn, lobbyDialHTML } from './turn-dial.js';
 import { autoSquareLayout, lobbySquareHTML, sqOn } from './square-table.js';
+import { drawGuestLobby, lobbyTablesOn } from './lobby-tables.js';
 import { db, esc, firstPlayerOption, hideFirstOptHint, isHost, isLightColor, localPlayers, myId, passDirection, roomCode, roomTapFirstId, set_tapArmed, set_tapFirstId, tapArmed, tapFirstId, updateStartButton } from './main.js';
 
 // ── LOBBY VIEW TOGGLE (circle pie vs square table) ──
@@ -189,6 +190,7 @@ export function renderLobbyView(players) {
 }
 export function renderWaitingLobbyView(players) {
   try {
+    if (lobbyTablesOn() && drawGuestLobby(players || [], lobbyViewMode, guestTurnInfo())) return; // v624: the same table as in the game
     const wheel = document.getElementById('wl-wheel-svg');
     const table = document.getElementById('wl-table-svg');
     const wrap = document.getElementById('wl-wheel-wrap');

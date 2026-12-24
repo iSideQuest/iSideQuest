@@ -26,7 +26,8 @@ import { buildOrderedPlayers } from './lobby-render.js';
 import { normalizeTableGrid, resizeTableSlots, swapTableSeats, tableLayoutEndSeatSides, tableTurnOrder } from './lobby-table.js';
 import { currentUser, db, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, tapArmed, tapFirstId } from './main.js';
 import { dialOn, lobbyDialHTML, spinDial } from './turn-dial.js';
-import { lobbySquareHTML, sqOn } from './square-table.js';
+import { lobbySquareHTML, sqOn, squareSeats } from './square-table.js';
+import { drawLobbyTable, lobbyTablesOn, lobbyTitle } from './lobby-tables.js';
 
 const USE_NEW_LOBBY = true;
 export const lobbyV2On = () => { try { if (localStorage.getItem('sk_lobby_classic') === '1') return false; } catch {} return USE_NEW_LOBBY; };
@@ -57,6 +58,7 @@ function build() {
   if (!top || !middle || !bottom) return;
   built = true;
   document.body.classList.add('lobby-v2');
+  if (lobbyTablesOn()) document.body.classList.add('lobby-tables'); // v624
 
   // Header row + table toggles row
   const head = document.createElement('div');
@@ -122,6 +124,7 @@ function build() {
   if (seatsEl) {
     seatsEl.addEventListener('click', onSeatClick);
     seatsEl.addEventListener('pointerdown', onSeatDown);
+    seatsEl.addEventListener('dragstart', e => e.preventDefault()); // v624: with a mouse the browser dragged the picture instead of the player
     document.addEventListener('pointermove', onSeatMove, { passive: false });
     document.addEventListener('pointerup', onSeatUp);
     document.addEventListener('pointercancel', onSeatUp);
@@ -167,7 +170,7 @@ function drawToggles() {
   // v551/v553: Circle and Square each have one look now, so the Table | Seats
   // buttons are hidden and the Circle | Square pair is centred
   const tg = document.getElementById('lv2-toggles');
-  if (tg) tg.classList.toggle('tdial-noLook', (shape === 'circle' && dialOn()) || (shape === 'square' && sqOn()));
+  if (tg) tg.classList.toggle('tdial-noLook', lobbyTablesOn() || (shape === 'circle' && dialOn()) || (shape === 'square' && sqOn()));
   // Circle's classic look is the Wheel
   const t = document.querySelector('#lv2-toggles [data-lv2-look="classic"]');
   if (t) t.setAttribute('aria-label', shape === 'circle' ? 'Table (wheel)' : 'Table');
@@ -194,7 +197,13 @@ function afterRender() {
   const center = document.getElementById('lobby-wheel-center'), kicks = document.getElementById('lobby-wheel-kicks');
   const wrap = document.getElementById('lobby-wheel-wrap'), seats = document.getElementById('lv2-seats');
   const tray = document.getElementById('lobby-table-unseated');
-  if (shape === 'circle' && dialOn()) {
+  if (lobbyTablesOn() && seats) {
+    // v624: the same table as in the game (js/lobby-tables.js). The looks below are the earlier ones
+    if (wrap) wrap.style.display = 'none';
+    if (tray) tray.style.display = 'none';
+    seats.style.display = '';
+    if (!spinning && !(drag && drag.moved)) drawLobbyTable(seats, { host: true, square: shape === 'square' && !!window._tableLayout && window._tableLayout.template === 'grid', players: ps });
+  } else if (shape === 'circle' && dialOn()) {
     // v551: the Turn dial (js/turn-dial.js) in place of the Wheel / Seats looks
     if (wrap) wrap.style.display = 'none';
     if (tray) tray.style.display = 'none';
@@ -313,6 +322,7 @@ function randomFirst() {
   const pick = ps[Math.floor(Math.random() * ps.length)].id;
   const finish = () => {
     spinning = false;
+    lobbyTitle(document.getElementById('lv2-seats'));
     document.querySelectorAll('.lv2-roll').forEach(el => el.classList.remove('lv2-roll'));
     // Choose "Tap seat" (the classic button does its own bookkeeping), then tap the picked seat
     if (firstPlayerOption !== 'spot1') { const b = document.getElementById('first-opt-spot1'); if (b) b.click(); }
@@ -337,16 +347,16 @@ function seatEl(pid) {
 function rollSeats(ps, pick, done) {
   // Turn order on the Square table follows the seats
   let order = ps.map(p => p.id);
-  try { const o = tableTurnOrder(window._tableLayout); if (Array.isArray(o) && o.length) order = o.filter(id => ps.some(p => p.id === id)); } catch {}
-  const els = order.map(seatEl);
-  if (reduceMotion() || !els.some(Boolean)) { done(); return; }
+  if (shapeNow() === 'square') try { const o = tableTurnOrder(window._tableLayout); if (Array.isArray(o) && o.length) order = o.filter(id => ps.some(p => p.id === id)); } catch {}
+  if (reduceMotion() || !order.some(seatEl)) { done(); return; }
   const target = order.indexOf(pick);
   const steps = order.length * 2 + (target < 0 ? 0 : target) + 1;
   let k = 0;
   const tick = () => {
-    els.forEach(el => el && el.classList.remove('lv2-roll'));
-    const el = els[k % els.length];
+    const id = order[k % order.length], el = seatEl(id), p = ps.find(x => x.id === id); // looked up each time: the table can be drawn again meanwhile
+    document.querySelectorAll('.lv2-roll').forEach(x => x.classList.remove('lv2-roll'));
     if (el) el.classList.add('lv2-roll');
+    if (lobbyTablesOn() && p) lobbyTitle(document.getElementById('lv2-seats'), p.name || 'Player');
     try { if (window.haptic) window.haptic(4); } catch {}
     k++;
     if (k >= steps) { setTimeout(done, 450); return; }
@@ -373,10 +383,12 @@ function onSeatMove(e) {
     const g = drag.el.cloneNode(true);
     g.classList.add('lv2-drag-ghost');
     g.style.cssText = 'position:fixed;left:' + (r.left + r.width / 2) + 'px;top:' + (r.top + r.height / 2) + 'px;transform:translate(-50%,-50%) scale(1.12);z-index:9999;pointer-events:none;'
+      + (g.classList.contains('tb-seat') ? '--ts:' + drag.el.style.getPropertyValue('--ts') + ';--w:' + drag.el.style.getPropertyValue('--w') + ';' : '')
       + (g.classList.contains('sqt-card') ? 'width:' + r.width + 'px;height:' + r.height + 'px;' : '');
     document.body.appendChild(g);
     drag.ghost = g; drag.ox = r.left + r.width / 2 - e.clientX; drag.oy = r.top + r.height / 2 - e.clientY;
     drag.el.classList.add('lv2-dragging');
+    if (lobbyTablesOn()) { const p = players().find(x => x.id === drag.pid); lobbyTitle(document.getElementById('lv2-seats'), 'Move ' + ((p && p.name) || 'player')); }
   }
   drag.ghost.style.left = (e.clientX + drag.ox) + 'px';
   drag.ghost.style.top = (e.clientY + drag.oy) + 'px';
@@ -395,7 +407,7 @@ function dropTarget(e, d) {
   if (inside) return inside;
   // The seat (or empty seat) whose circle is nearest the finger, within reach
   let best = null, bestDist = 52;
-  document.querySelectorAll('#lv2-seats .lv2-seat, #lv2-seats .lv2-empty').forEach(el => {
+  document.querySelectorAll('#lv2-seats .lv2-seat, #lv2-seats .lv2-empty' + (lobbyTablesOn() ? ', #lv2-seats .lt-spot' : '')).forEach(el => {
     if (el === d.el) return;
     const dot = el.querySelector('.lv2-seat-dot') || el;
     const r = dot.getBoundingClientRect();
@@ -410,10 +422,12 @@ async function onSeatUp(e) {
   if (d.ghost) d.ghost.remove();
   d.el.classList.remove('lv2-dragging');
   document.querySelectorAll('.lv2-drop').forEach(el => el.classList.remove('lv2-drop'));
-  if (!d.moved || e.type === 'pointercancel') return;
+  if (!d.moved) return;
+  lobbyTitle(document.getElementById('lv2-seats'));
+  if (e.type === 'pointercancel') { afterRender(); return; }
   justDragged = true; setTimeout(() => { justDragged = false; }, 400);
   const t = dropTarget(e, d);
-  if (!t) return;
+  if (!t) { afterRender(); return; }
   if (t.classList.contains('lv2-seat')) {
     if (!swapTableSeats(d.pid, t.dataset.pid)) await swapOrder(d.pid, t.dataset.pid);
   } else if (t.classList.contains('lv2-empty') && d.slot != null) {
@@ -426,9 +440,21 @@ async function onSeatUp(e) {
       window._tableLayout = layout;
       if (window.persistTableLayout) window.persistTableLayout(layout);
     }
-  }
+  } else if (t.classList.contains('lt-spot') && d.slot != null) moveSeat(d.slot, t.dataset);
   try { if (window.haptic) window.haptic(10); } catch {}
   afterRender();
+}
+// v624: dropped on a "+". The seat goes along with its player, so no empty one is left behind
+function moveSeat(slot, to) {
+  const layout = window._tableLayout, from = squareSeats(layout, players()).find(s => s.slot === slot);
+  if (!from) return;
+  const flip = s => { if (s.cell) { const [r, c] = s.cell.split(',').map(Number); window.toggleGridCell(r, c); } else if (s.end === 'left') window.toggleLeftEndSeat(); else window.toggleRightEndSeat(); };
+  const pid = layout.slots[slot], same = s => (to.cell ? s.row + ',' + s.col === to.cell : s.end === to.end), seat = f => squareSeats(window._tableLayout, players()).find(f);
+  flip(to);
+  const a = seat(s => s.on && s.p && s.p.id === pid), b = seat(s => s.on && same(s));
+  if (!a || !b || b.p) return;
+  window._tableLayout.slots[a.slot] = null; window._tableLayout.slots[b.slot] = pid;
+  flip(a.kind === 'grid' ? { cell: a.row + ',' + a.col } : { end: a.end }); // saves the table too
 }
 async function swapOrder(a, b) {
   if (!db || !roomCode) return;
