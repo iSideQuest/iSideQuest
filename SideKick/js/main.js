@@ -863,6 +863,14 @@ async function syncPassword() {
       return;
     }
 
+    // Opened from a SideKick QR code (set in index.html, v622): let this phone in and
+    // remember it, as if the code had been typed. A new access code asks again next time.
+    if (window._skFromQR) {
+      try { localStorage.setItem(PW_STORAGE_KEY, pw); localStorage.removeItem('sk_from_qr'); } catch {}
+      document.getElementById('password-gate').classList.add('hidden');
+      return;
+    }
+
     // Re-validate the stored password
     const stored = localStorage.getItem(PW_STORAGE_KEY);
     if (stored !== pw) {

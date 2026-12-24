@@ -330,3 +330,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - A page that closes is emptied at once, so its content goes into a stand-in (`.page-ghost`, inert, no taps) that fades out. A screen that is left stays as `.page-under` meanwhile.
 - Pages inside a page call `page(el, key, depth)` in their render: Friends, Rivalries, Presets, Roleplaying, Log a Game, My Collection, Display Case. Same depth = no movement (tabs, wizard steps).
 - No step: pop-ups, passing a turn, ceremonies and Game Over opening, the guided tour (`#tutorial-coach`), reduce motion, and whenever something travels by itself (`flying()`, `.trip-over`, `.lib-leaving`). `cover-flight.js` `take()` puts a page that is still coming in into place first (`beforeTake`).
+
+## v622: a QR code skips the access code
+- Opened with `?join=1234` (room QR), `?rpg=ABC123` (campaign QR) or `?qr=1` (the "open SideKick" QR, for posters and cards), the access code screen never shows. The small script after `#password-gate` in index.html sets `window._skFromQR`; `syncPassword` (main.js) then saves the current code on that phone, so reloads and later visits are open too. `sk_from_qr` in localStorage covers a reload before that save.
+- Opening the plain address still asks. Changing the code in Firebase asks everyone again, QR players included, the next time they open SideKick; scanning a QR lets them back in.
+- It keeps strangers from wandering in, nothing more: anyone who knows the link format can type it.

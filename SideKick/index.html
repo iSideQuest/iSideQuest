@@ -1917,7 +1917,21 @@
   if (!gate) return;
   var stored = null;
   try { stored = localStorage.getItem('sk_password'); } catch {}
-  if (stored) gate.classList.add('hidden');
+  // v622: opened from a SideKick QR code: no access code. ?join=1234 is a room, ?rpg=ABC123 a
+  // campaign, ?qr=1 the "open SideKick" code. main.js (syncPassword) then remembers this phone.
+  try {
+    var q = new URLSearchParams(location.search);
+    if (/^\d{4}$/.test(q.get('join') || '') || /^[A-Za-z0-9]{6}$/.test(q.get('rpg') || '') || q.get('qr') === '1') {
+      window._skFromQR = true;
+      try { localStorage.setItem('sk_from_qr', '1'); } catch {}
+      if (q.has('qr')) {
+        // Out of the address, so a copied link doesn't carry it
+        q.delete('qr');
+        history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+      }
+    } else if (localStorage.getItem('sk_from_qr')) window._skFromQR = true; // scanned, but reloaded before it was remembered
+  } catch {}
+  if (stored || window._skFromQR) gate.classList.add('hidden');
 })();
 
 </script>
