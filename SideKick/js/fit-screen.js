@@ -32,7 +32,7 @@ function biggest(el, min, max) {
   size(el, lo); return lo;
 }
 function fit(el, min) {
-  if (!el.clientHeight || seen.get(el) === mark(el)) return;
+  if (!el.clientHeight || el.hasAttribute('data-moving') || seen.get(el) === mark(el)) return; // data-moving: step-move.js
   const at = el.scrollTop;
   el.classList.remove('fit-tight', 'fit-more');
   if (!biggest(el, EASY, 1)) {

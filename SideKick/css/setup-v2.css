@@ -309,3 +309,8 @@ body.sk-setup-v2 .sv2-game .sv2-game-x { width: 2.75rem; height: 2.75rem; flex: 
 .sv2-chips .game { max-width: 100%; box-sizing: border-box; gap: 0.3125rem; background: var(--sv2-tint); border-color: var(--sv2-tline); }
 .sv2-chips .game svg { flex: none; color: var(--sv2-acc); }
 .sv2-chips .game b { min-width: 0; font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Join Room, step 1 to 2 (js/step-move.js, v625) ── */
+/* fit-screen.js makes this screen fit. The older scaling (main.js) came a moment later and moved everything a second time */
+body.sk-setup-v2 #screen-join > .screen-content-scaler { transform: none !important; height: 100% !important; min-height: 0; }
+.step-ghost { position: fixed !important; z-index: 1; margin: 0 !important; max-width: none !important; display: block !important; pointer-events: none; }

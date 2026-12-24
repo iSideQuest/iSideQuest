@@ -355,3 +355,9 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Dragging with a mouse never worked on seats with a picture (the browser dragged the picture): `dragstart` is stopped now, in both looks.
 - The "Tap a player..." bubble covered Start; hidden, the middle of the table says it.
 - turn-table.js: 7+ players with little height get a wide oval; people at the ends of a short Square stay inside it.
+
+## v625: Manage Players uses the game's tables; Join Room moves from step 1 to 2
+- **Manage Players** (`manage-players.js`): `drawManageTable` puts lobby-tables.js's table (`manage: true`) in `#mg-lt`: whose turn it is, the gold line to the next player (skipped players are passed by), ✕ on everybody but the host. "Table" is called Square; it opens on the shape the room plays on. The wheel and the old table are still drawn, hidden; they show again with the earlier lobby (`USE_LOBBY_TABLES = false`, `?lobby=original`).
+- Dragging: `bindSeatDrag(box, redraw)` in lobby-v2.js serves the lobby and this table. `swapOrder` keeps the turn (and Undo) with the same player when the game is on; before, swapping whoever had the turn gave it to the other one.
+- **`step-move.js`** (Join Room): wraps `joinNextStep` / `expandJoinStep`, measures before and after, and lets the title, the player's card and the room code card travel (0.52 s, pages.js's easing). The real screen switches at once; copies are `.step-ghost`. While it runs `#join-cards-area[data-moving]` is left alone by fit-screen.js. Plain switch: reduce motion, guided tour.
+- The older scaling of `#scaler-join` (main.js) is off (css/setup-v2.css): fit-screen.js fits this screen, and the second one came 0.2 s later and moved everything again.

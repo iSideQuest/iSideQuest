@@ -3,16 +3,53 @@
 import { get, onValue, ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
 import { avatarHTML } from './avatars-profile.js';
-import { ensureGridTableLayout, renderLobbyTable } from './lobby-table.js';
+import { ensureGridTableLayout, renderLobbyTable, squareRoom } from './lobby-table.js';
 import { buildOrderedPlayers, renderLobbyWheel } from './lobby-render.js';
 import { makeDraggable } from './drag-reorder.js';
+import { drawLobbyTable, lobbyTablesOn } from './lobby-tables.js';
+import { bindSeatDrag, onSeatClick, seatMoving } from './lobby-v2.js';
 import { db, esc, featurePlayerSkipEnabled, isHost, isLightColor, myId, myName, passDirection, roomCode } from './main.js';
 
 // ── HOST MANAGE PLAYERS PANEL ──────────────────
 let manageUnsub = null;
 let manageViewMode = 'circle';
 export let manageTableActive = false;
+
+// v625: the same Circle and Square as on the turn screen (js/lobby-tables.js), in place of the wheel and the
+// table below. Those are still drawn, out of sight: the table also seats who has no seat yet. They come back
+// together with the earlier lobby (USE_LOBBY_TABLES in lobby-tables.js, or ?lobby=original on one phone).
+let mgPlayers = [], mgTurn = 0, mgTurnUnsub = null, mgChosen = false;
+function manageBox() {
+  let box = document.getElementById('mg-lt');
+  if (box) return box;
+  const wheel = document.getElementById('mg-wheel-wrap');
+  if (!wheel) return null;
+  box = document.createElement('div');
+  box.id = 'mg-lt';
+  wheel.before(box);
+  document.getElementById('manage-overlay').classList.add('lt-manage');
+  const sub = document.querySelector('#manage-overlay .skc-sub'), square = document.getElementById('mg-view-table');
+  if (sub) sub.textContent = 'Drag to swap seats, tap ✕ to remove';
+  if (square) square.textContent = 'Square';
+  bindSeatDrag(box, () => drawManageTable());
+  box.addEventListener('click', e => {
+    const x = e.target.closest('.lt-x'), p = x && mgPlayers.find(q => q.id === x.dataset.kick);
+    if (p) kickPlayer(p.id, p.name || 'Player'); else onSeatClick(e);
+  });
+  window.addEventListener('resize', () => drawManageTable());
+  return box;
+}
+function drawManageTable(players) {
+  if (players) mgPlayers = players;
+  const box = lobbyTablesOn() && manageBox(), over = document.getElementById('manage-overlay');
+  if (!box || !over.classList.contains('show') || seatMoving()) return;
+  const square = manageViewMode === 'table' && !!window._tableLayout && window._tableLayout.template === 'grid', w = box.clientWidth;
+  const tall = square ? 516 * w / 362 : mgPlayers.length > 6 ? w * 1.27 : w;
+  const active = mgPlayers[mgTurn];
+  drawLobbyTable(box, { host: true, manage: true, square, players: mgPlayers, first: active ? active.id : null, high: mgPlayers.length > 7 ? tall : Math.min(tall, Math.max(270, window.innerHeight * 0.56)) /* the card scrolls */ });
+}
 window.toggleManageView = function(mode) {
+  mgChosen = true;
   manageViewMode = mode === 'table' ? 'table' : 'circle';
   manageTableActive = (manageViewMode === 'table');
   if (manageTableActive) {
@@ -41,12 +78,18 @@ window.toggleManageView = function(mode) {
     } else {
       renderLobbyWheel(_mgPlayers, { wrap: 'mg-wheel-wrap', svg: 'mg-wheel-svg', center: 'mg-wheel-center', kicks: 'mg-wheel-kicks' }, { kick: kickPlayer, allowTap: false, minSegs: 1, crowns: false, knockedX: true });
     }
+    drawManageTable(_mgPlayers);
     renderManageSkipList(_mgPlayers);
   }).catch(() => {});
 };
 window.openManagePanel = function() {
   if (!db || !roomCode) return;
   document.getElementById('manage-overlay').classList.add('show');
+  if (lobbyTablesOn()) {
+    if (!mgChosen) manageViewMode = squareRoom() ? 'table' : 'circle'; // the shape this room plays on
+    if (mgTurnUnsub) mgTurnUnsub();
+    mgTurnUnsub = onValue(ref(db, `rooms/${roomCode}/activePlayerIndex`), s => { mgTurn = s.val() || 0; drawManageTable(); });
+  }
   const wheelWrap = document.getElementById('mg-wheel-wrap');
   const tableWrap = document.getElementById('mg-table-wrap');
   const circleBtn = document.getElementById('mg-view-circle');
@@ -70,6 +113,7 @@ window.openManagePanel = function() {
     } else {
       renderLobbyWheel(_mgPlayers, { wrap: 'mg-wheel-wrap', svg: 'mg-wheel-svg', center: 'mg-wheel-center', kicks: 'mg-wheel-kicks' }, { kick: kickPlayer, allowTap: false, minSegs: 1, crowns: false, knockedX: true });
     }
+    drawManageTable(_mgPlayers);
     renderManageSkipList(_mgPlayers);
   });
 };
@@ -77,6 +121,7 @@ window.openManagePanel = function() {
 window.closeManagePanel = function() {
   document.getElementById('manage-overlay').classList.remove('show');
   if (manageUnsub) { manageUnsub(); manageUnsub = null; }
+  if (mgTurnUnsub) { mgTurnUnsub(); mgTurnUnsub = null; }
   if (isHost) openHostCrownMenu();
 };
 

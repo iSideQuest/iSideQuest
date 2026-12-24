@@ -123,11 +123,7 @@ function build() {
   const seatsEl = document.getElementById('lv2-seats');
   if (seatsEl) {
     seatsEl.addEventListener('click', onSeatClick);
-    seatsEl.addEventListener('pointerdown', onSeatDown);
-    seatsEl.addEventListener('dragstart', e => e.preventDefault()); // v624: with a mouse the browser dragged the picture instead of the player
-    document.addEventListener('pointermove', onSeatMove, { passive: false });
-    document.addEventListener('pointerup', onSeatUp);
-    document.addEventListener('pointercancel', onSeatUp);
+    bindSeatDrag(seatsEl, afterRender);
   }
 }
 
@@ -292,16 +288,18 @@ function hintText() {
   if (tapArmed && firstPlayerOption === 'spot1') return 'Tap who goes 1st';
   return 'Drag a seat onto<br>another to swap';
 }
-async function onSeatClick(e) {
+export async function onSeatClick(e) {
   if (justDragged) { justDragged = false; return; }
   const ghost = e.target.closest('.lv2-ghost');
+  const redraw = e.currentTarget._redraw || afterRender, inGame = e.currentTarget.id !== 'lv2-seats';
   if (ghost && isHost) {
     if (ghost.dataset.cell) { const [r, c] = ghost.dataset.cell.split(',').map(Number); window.toggleGridCell && window.toggleGridCell(r, c); }
     else if (ghost.dataset.end === 'left') window.toggleLeftEndSeat && window.toggleLeftEndSeat();
     else if (ghost.dataset.end === 'right') window.toggleRightEndSeat && window.toggleRightEndSeat();
-    afterRender();
+    redraw();
     return;
   }
+  if (inGame) return;
   const seat = e.target.closest('.lv2-seat');
   if (seat && tapArmed && firstPlayerOption === 'spot1') { window.lobbyTableTapSeat && window.lobbyTableTapSeat(seat.dataset.pid); afterRender(); }
 }
@@ -367,11 +365,24 @@ function rollSeats(ps, pick, done) {
 }
 
 // ── Drag and drop (Seats look) ────────────────
+// box: the lobby's #lv2-seats, or Manage Players' table during a game (v625). redraw: draws that one again
+let dragBound = false;
+export function bindSeatDrag(box, redraw) {
+  box._redraw = redraw;
+  box.addEventListener('pointerdown', onSeatDown);
+  box.addEventListener('dragstart', e => e.preventDefault()); // v624: with a mouse the browser dragged the picture instead of the player
+  if (dragBound) return;
+  dragBound = true;
+  document.addEventListener('pointermove', onSeatMove, { passive: false });
+  document.addEventListener('pointerup', onSeatUp);
+  document.addEventListener('pointercancel', onSeatUp);
+}
+export const seatMoving = () => !!(drag && drag.moved);
 function onSeatDown(e) {
-  const seat = e.target.closest('.lv2-seat');
-  if (!seat || !isHost || (tapArmed && firstPlayerOption === 'spot1')) return;
+  const seat = e.target.closest('.lv2-seat'), box = e.currentTarget;
+  if (!seat || !isHost || e.target.closest('.lt-x') || (box.id === 'lv2-seats' && tapArmed && firstPlayerOption === 'spot1')) return;
   if (e.button != null && e.button !== 0) return;
-  drag = { pid: seat.dataset.pid, slot: seat.dataset.slot != null ? Number(seat.dataset.slot) : null, el: seat, x: e.clientX, y: e.clientY, pointerId: e.pointerId, moved: false, ghost: null };
+  drag = { box, pid: seat.dataset.pid, slot: seat.dataset.slot != null ? Number(seat.dataset.slot) : null, el: seat, x: e.clientX, y: e.clientY, pointerId: e.pointerId, moved: false, ghost: null };
 }
 function onSeatMove(e) {
   if (!drag || (drag.pointerId != null && e.pointerId !== drag.pointerId)) return;
@@ -388,7 +399,7 @@ function onSeatMove(e) {
     document.body.appendChild(g);
     drag.ghost = g; drag.ox = r.left + r.width / 2 - e.clientX; drag.oy = r.top + r.height / 2 - e.clientY;
     drag.el.classList.add('lv2-dragging');
-    if (lobbyTablesOn()) { const p = players().find(x => x.id === drag.pid); lobbyTitle(document.getElementById('lv2-seats'), 'Move ' + ((p && p.name) || 'player')); }
+    if (lobbyTablesOn()) { const p = players().find(x => x.id === drag.pid); lobbyTitle(drag.box, 'Move ' + ((p && p.name) || 'player')); }
   }
   drag.ghost.style.left = (e.clientX + drag.ox) + 'px';
   drag.ghost.style.top = (e.clientY + drag.oy) + 'px';
@@ -399,7 +410,7 @@ function onSeatMove(e) {
 function dropTarget(e, d) {
   // v553: a finger over a Square table card counts as that card
   let inside = null;
-  document.querySelectorAll('#lv2-seats .sqt-card').forEach(el => {
+  d.box.querySelectorAll('.sqt-card').forEach(el => {
     if (el === d.el || inside) return;
     const r = el.getBoundingClientRect();
     if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) inside = el;
@@ -407,7 +418,7 @@ function dropTarget(e, d) {
   if (inside) return inside;
   // The seat (or empty seat) whose circle is nearest the finger, within reach
   let best = null, bestDist = 52;
-  document.querySelectorAll('#lv2-seats .lv2-seat, #lv2-seats .lv2-empty' + (lobbyTablesOn() ? ', #lv2-seats .lt-spot' : '')).forEach(el => {
+  d.box.querySelectorAll('.lv2-seat, .lv2-empty' + (lobbyTablesOn() ? ', .lt-spot' : '')).forEach(el => {
     if (el === d.el) return;
     const dot = el.querySelector('.lv2-seat-dot') || el;
     const r = dot.getBoundingClientRect();
@@ -423,13 +434,19 @@ async function onSeatUp(e) {
   d.el.classList.remove('lv2-dragging');
   document.querySelectorAll('.lv2-drop').forEach(el => el.classList.remove('lv2-drop'));
   if (!d.moved) return;
-  lobbyTitle(document.getElementById('lv2-seats'));
-  if (e.type === 'pointercancel') { afterRender(); return; }
+  const redraw = d.box._redraw || afterRender;
+  lobbyTitle(d.box);
+  if (e.type === 'pointercancel') { redraw(); return; }
   justDragged = true; setTimeout(() => { justDragged = false; }, 400);
   const t = dropTarget(e, d);
-  if (!t) { afterRender(); return; }
+  if (!t) { redraw(); return; }
   if (t.classList.contains('lv2-seat')) {
-    if (!swapTableSeats(d.pid, t.dataset.pid)) await swapOrder(d.pid, t.dataset.pid);
+    if (!swapTableSeats(d.pid, t.dataset.pid)) {
+      // Square shown in a Circle room (Manage Players): the seats on screen change along with the order
+      const layout = window._tableLayout, a = d.slot, b = t.dataset.slot != null ? Number(t.dataset.slot) : null;
+      if (a != null && b != null && layout && Array.isArray(layout.slots)) { layout.slots[a] = t.dataset.pid; layout.slots[b] = d.pid; if (window.persistTableLayout) window.persistTableLayout(layout); }
+      await swapOrder(d.pid, t.dataset.pid);
+    }
   } else if (t.classList.contains('lv2-empty') && d.slot != null) {
     // Square table: move into an empty seat
     const layout = window._tableLayout;
@@ -442,7 +459,7 @@ async function onSeatUp(e) {
     }
   } else if (t.classList.contains('lt-spot') && d.slot != null) moveSeat(d.slot, t.dataset);
   try { if (window.haptic) window.haptic(10); } catch {}
-  afterRender();
+  redraw();
 }
 // v624: dropped on a "+". The seat goes along with its player, so no empty one is left behind
 function moveSeat(slot, to) {
@@ -459,13 +476,19 @@ function moveSeat(slot, to) {
 async function swapOrder(a, b) {
   if (!db || !roomCode) return;
   try {
-    const snap = await get(ref(db, 'rooms/' + roomCode + '/players'));
-    const ps = buildOrderedPlayers(snap.val() || {});
+    const snap = await get(ref(db, 'rooms/' + roomCode)), r = snap.val() || {};
+    const ps = buildOrderedPlayers(r.players || {});
     const ia = ps.findIndex(p => p.id === a), ib = ps.findIndex(p => p.id === b);
     if (ia < 0 || ib < 0) return;
     const u = {};
     u['rooms/' + roomCode + '/players/' + a + '/order'] = ib;
     u['rooms/' + roomCode + '/players/' + b + '/order'] = ia;
+    // v625: during a game the turn stays with the player who has it, and Undo with whoever was before
+    const moved = i => (i === ia ? ib : i === ib ? ia : i);
+    if (r.status && r.status !== 'lobby') {
+      if (r.activePlayerIndex != null) u['rooms/' + roomCode + '/activePlayerIndex'] = moved(r.activePlayerIndex);
+      if (r.previousPlayerIndex != null) u['rooms/' + roomCode + '/previousPlayerIndex'] = moved(r.previousPlayerIndex);
+    }
     await update(ref(db), u);
   } catch (err) { console.error('[SK] lobby swap', err); }
 }

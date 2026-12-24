@@ -55,6 +55,15 @@ body.light-mode:not(.in-game) .lt .tb-top { fill: #241d3d; }
 /* the words in the middle of the table say this now; the bubble covered the Start button */
 body.lobby-tables #first-opt-hint { display: none !important; }
 
+/* Manage Players, during a game */
+.lt-manage #mg-wheel-wrap, .lt-manage #mg-table-wrap { display: none !important; }
+#mg-lt { flex: none; width: 100%; display: flex; justify-content: center; padding: 4px 0; }
+.lt .lt-x { position: absolute; right: -9px; top: -7px; width: 26px !important; height: 26px !important; min-height: 0; margin: 0 !important; padding: 0 !important; border: 2px solid #14121c !important; border-radius: 50% !important; background: #fff !important; color: #c2212f !important; box-shadow: none !important; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.lt .lt-x::before { content: ''; position: absolute; inset: -9px -9px -5px -5px; border-radius: 50%; } /* easier to hit */
+.lt .many .lt-x { width: 22px !important; height: 22px !important; right: -8px; top: -5px; }
+.lt .lt-x svg { width: 14px; height: 14px; }
+.lt .moving .lt-x, .lv2-drag-ghost .lt-x { visibility: hidden; }
+
 /* what's around it, host: the same rounder, flatter shapes as the turn screen */
 body.lobby-tables .lv2-invite { padding: 0; border: 0; background: none; }
 body.lobby-tables .lv2-inv { min-height: 64px; border-radius: 16px !important; border-color: rgba(var(--ink, 255,255,255),0.1) !important; background: rgba(var(--ink, 255,255,255),0.07) !important; }
