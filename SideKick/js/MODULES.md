@@ -21,6 +21,7 @@ When something breaks, find the feature below and open only that file.
 | `nudge.js` | Nudge countdown and sending |
 | `game-over.js` | Draws the Game Over screen (v563): winner, pick-the-winner, scores, buttons. Logic stays in play-log.js (`onGameOver`) and timers-ceremony.js (`showGameOver`, `roomClosed`) |
 | `turn-tracker.js` | The turn screens (v566): Simple, Circle and Square, your turn and waiting. Drawn on top of the original `#screen-active` / `#screen-waiting`, which main.js still fills in. Back to the original: `USE_TURN_TRACKER = false`, or open the app once with `?turns=original` on one phone. Styles in `css/turn-tracker.css` |
+| `turn-table.js` (+ `css/turn-table.css`) | Circle and Square on the turn screens (v623): one table seen from your own seat, the gold line to the next player, names that always fit. Called by `turn-tracker.js` (`drawTable`). Back to the ones from v566: `USE_TABLES = false` in turn-tracker.js |
 | `counters.js` (+ `css/counters.css`) | Counters (v610): health, points, coins or your own on the turn screens, the settings pop-up (Step 3, Room Settings, presets), the ghost with Back / Keep. Pieces are drawn for turn-tracker.js |
 | `rivalries.js` | Rivalries (v561): 1 on 1, teams or group scores shared by everyone in them, seasons and cups. Second tab of Friends. Needs the `rivalries` and `userRivalries` database rules |
 | `display-case.js` | Display Case (v560): awards and milestones as trophies, levels, arrange, share, the card after a game. Replaces the My Awards pop-up |
@@ -335,3 +336,12 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Opened with `?join=1234` (room QR), `?rpg=ABC123` (campaign QR) or `?qr=1` (the "open SideKick" QR, for posters and cards), the access code screen never shows. The small script after `#password-gate` in index.html sets `window._skFromQR`; `syncPassword` (main.js) then saves the current code on that phone, so reloads and later visits are open too. `sk_from_qr` in localStorage covers a reload before that save.
 - Opening the plain address still asks. Changing the code in Firebase asks everyone again, QR players included, the next time they open SideKick; scanning a QR lets them back in.
 - It keeps strangers from wandering in, nothing more: anyone who knows the link format can type it.
+
+## v623: Circle and Square, redesigned (Brian's pick from the canvas "SideKick: Circle and Square, redesigned", Round 2)
+- New `turn-table.js` works out where everyone sits from the room that `.tt-mid` has, and is drawn last. A `ResizeObserver` draws it again when that changes. `.tb` on `.tt` = one of the two tables is on. The v566 versions (`circleHTML`, `squareHTML`) stay behind `USE_TABLES`.
+- Square is turned per phone: the side you sit on (`squareSeats`) is at the bottom. End = tall table, long side = wide. Each side is spread evenly; empty seats keep their gap. More than 10 players = Circle. If the turn order isn't the seating order there is no line; the next player gets a gold ring. A created player's turn is shown from the host's seat.
+- Names: `fitText` measures in the font that is on. Never "…": two lines, then smaller, 12 px at the least.
+- Clocks: `[data-t]` spans, filled by `fillTimes` each second, so no button is replaced under a finger. Turn and countdown in the middle of the table, round and game at the top.
+- **All three views:** Nudge has its own place, with "You're up in N turns" (`.tt-up`, `upHTML`) between it and the bottom bar. Simple's line-up moved there from `.tt-mid`. The Pass arrow points the way the turn goes; one button = arrow, name and face centered.
+- **Pass wakes up** (`turnArrived`, `PASS_WAIT` 1500 ms): only with Nudge on, and only when the turn came from another phone. Meanwhile taps on Pass, the table and the counters do nothing (`.pass-wait`); the top and the bottom bar work. Not for the first turn, a created player after you on the same phone, or the quick games.
+- `start-game.js`: with the new tables each face flies from the lobby to its seat (the whole-dial and seat-card moves only happen with `USE_TABLES = false`).

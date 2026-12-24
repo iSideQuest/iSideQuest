@@ -1,0 +1,116 @@
+/* turn-table.css — Circle and Square on the turn screens (v623). See js/turn-table.js.
+   .tb is on .tt when one of them is shown. The first part (Nudge, Pass that wakes up) is for Simple too. */
+
+/* Nudge: its own place above "You're up in 4 turns", away from the bottom bar */
+.tt-up { flex: none; }
+.tt-up:empty { display: none; }
+.tt.waits .tt-act { display: flex; justify-content: center; }
+.tt.waits .tt-act:empty { display: none; }
+.tt.waits .tt-act > :not(.tt-nudge) { flex: 1; min-width: 0; }
+.tt .tt-nudge, .tt .tt-nudge.ready { width: auto; min-width: min(224px, 100%); max-width: 100%; height: 60px; margin: 0; padding: 0 26px; border-radius: 30px; }
+.tt .tt-nudge.ready { background: #ffd25e; box-shadow: none; }
+.tt .tt-nudge.ready:active { transform: translateY(3px); box-shadow: none; background: #f5c344; }
+
+/* Pass, for the first 1.5 s of your turn: it fills up, then it works */
+.tt .tt-pass { position: relative; overflow: hidden; }
+.tt .tt-pass > * { position: relative; }
+.pass-wait .tt-mid, .pass-wait .tt-act, .pass-wait .tt-cnt, .pass-wait .tt-chips { pointer-events: none; }
+.pass-wait .tt-pass::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: rgba(255,255,255,0.2); transform-origin: 0 50%; animation: tb-wake 1.5s linear both; }
+.pass-wait .tt-pass.left::before { transform-origin: 100% 50%; }
+@keyframes tb-wake { from { transform: scaleX(0); } }
+/* one button: arrow, name and face together in the middle */
+.tt .tt-pass.wide { justify-content: center; }
+.tt .tt-pass.wide .tt-to { flex: 0 1 auto; }
+.tt .tt-pass.wide.left .tt-to { text-align: right; }
+
+/* the screen */
+.tt.tb.mine { background: var(--ground); }
+.tt.tb.mine:not(.lite) { --pill: rgba(13,11,24,0.2); }
+.tb .tt-ico { border-color: transparent; }
+.tb.waits { --pill: rgba(255,255,255,0.09); }
+.tb .tt-where i { font-style: normal; }
+.tb .tt-where span { opacity: 1; }
+.tb .tt-mid { align-items: center; justify-content: center; }
+.tb .tt-dock { padding: 0; border: 0; background: none; color: var(--ink2); }
+.tb .tt-dock button { color: inherit; }
+.tb.cn-tanked .tt-dock { color: #fff; }
+
+/* the table */
+.tb-table { position: relative; flex: none; }
+.tb-table > svg { position: absolute; inset: 0; overflow: visible; }
+.tb-top { fill: rgba(13,11,24,0.62); stroke: rgba(255,255,255,0.12); stroke-width: 1.5; }
+.mine .tb-top { fill: var(--table); }
+.cn-tanked .tb-top { fill: rgba(13,11,24,0.6); }
+.tb-edge { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 4; }
+.tb-line { fill: none; stroke: var(--gold); stroke-width: 5; stroke-linecap: round; }
+.tb-head { fill: var(--gold); stroke: var(--gold); stroke-width: 3; stroke-linejoin: round; }
+.tb-seat, .tt button.tb-seat, .tt button.tb-seat:hover, .tt button.tb-seat:active { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; }
+.tb-seat .tt-face { --s: var(--ts); background: var(--pc); box-shadow: 0 0 0 2px var(--pb); }
+.tb-seat b { box-sizing: border-box; max-width: 100%; font-weight: 800; line-height: 1.18; letter-spacing: -0.01em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.tb-seat.self b { padding: 2px 6px; border-radius: 13px; background: rgba(255,255,255,0.17); }
+.tb-seat.on { gap: 7px; z-index: 1; }
+.tb-seat.on b { padding: 2px 6px; border-radius: 13px; background: #fff; color: #14121c; }
+.tb-seat.on .tt-face { box-shadow: 0 0 0 4px #fff, 0 0 36px var(--pb); }
+.tb-seat.next .tt-face { box-shadow: 0 0 0 4px var(--gold); }
+.tb-seat.out .tt-face, .tb-seat.out b { opacity: 0.55; }
+.tb-mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: #fff; pointer-events: none; }
+.tb-mid h1 { margin: 0; color: #fff; font-weight: 900; letter-spacing: -0.045em; line-height: 1.04; text-wrap: balance; overflow-wrap: anywhere; }
+.tb-mid p { margin: 6px 0 0; display: flex; flex-direction: column; gap: 2px; font-size: 20px; font-weight: 700; line-height: 1.15; color: #cfcbe2; font-variant-numeric: tabular-nums; }
+.tb-mid p span:empty { display: none; }
+.tb-mid p span + span { font-size: 0.86em; }
+.tb-mid .low { color: var(--gold); }
+
+/* counters on the table */
+.tb-table { --cn-track: rgba(255,255,255,0.18); --cn-ghost: rgba(255,255,255,0.72); }
+.tb-table .cn-under { display: none !important; }
+.tb-seat.on .cn-tok .tt-face { box-shadow: none; }
+.tb-seat .cn-tok { margin-bottom: 4px; }
+.tb-seat .cn-tok > .cn-tag { top: -24%; padding: 2px 6px; border-radius: 10px; font-size: 14px; }
+.tb-seat.on .cn-tok > .cn-tag { font-size: 16px; }
+
+/* Pass: white, whatever your color is */
+.tb .tt-act { --ph: 92px; }
+.tb .tt-pass { height: var(--ph); border: 0; border-radius: 28px; background: #fff; color: #14121c; box-shadow: 0 10px 28px rgba(8,6,20,0.28); }
+.tb .tt-pass:not(.wide) { flex-direction: row; justify-content: center; gap: 9px; padding: 0 12px; }
+.tb .tt-pass .tt-face { --s: 48px; background: var(--pc); box-shadow: 0 0 0 2px rgba(20,18,28,0.12); }
+.tb .tt-pass.wide .tt-face { --s: calc(var(--ph) * 0.7) !important; }
+.tb .tt-pass .tt-to i { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #4b465c; }
+.tb .tt-pass.left .tt-to i { flex-direction: row-reverse; justify-content: flex-start; }
+.tb .tt-pass:not(.wide) .tt-to { flex: 0 1 auto; text-align: left; }
+.tb .tt-pass.left .tt-to { text-align: right; }
+.tb .tt-pass .tt-to b { font-size: 21px; }
+.tb .tt-pass.wide .tt-to b { font-size: 31px; }
+.tb .tt-arrow, .tb .tt-pass.wide .tt-arrow { width: 32px; height: 32px; background: none; color: #14121c; }
+.tb .tt-pass:not(.wide) .tt-arrow { width: 20px; height: 20px; }
+.tb .tt-arrow svg, .tb .tt-pass.wide .tt-arrow svg { width: 100%; height: 100%; }
+.tt-mini { display: none; width: 20px; height: 20px; color: #14121c; }
+.tt-mini svg { width: 100%; height: 100%; }
+.tight .tt-mini { display: block; }
+.tb .tight .tt-arrow { display: none; }
+.tb.pass-wait .tt-pass { background: #c9c2de; }
+.tb.pass-wait .tt-pass::before { background: #fff; }
+
+/* when you are up */
+
+.tb-up { margin-top: 4px; min-height: 80px; box-sizing: border-box; padding: 10px 16px; border-radius: 26px; background: rgba(255,255,255,0.07); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.tb-up strong { font-size: 23px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.15; }
+.tb-up p { margin: 3px 0 0; font-size: 14px; font-weight: 600; color: #d6d3e6; }
+/* the table stays put when the turn comes to you: Pass takes the room of both */
+@media (min-height: 741px) and (orientation: portrait) { .tb.mine:not(.has-bar) .tt-act { min-height: 152px; display: flex; flex-direction: column; justify-content: flex-end; } }
+@media (max-height: 740px) { .tb-up { min-height: 60px; border-radius: 22px; } .tb-up strong { font-size: 20px; } .tb .tt-act { --ph: 72px; } .tt .tt-nudge, .tt .tt-nudge.ready { height: 54px; } }
+@media (max-height: 620px) { .tb-up { min-height: 48px; padding: 4px 14px; } .tb-up strong { font-size: 18px; } .tb-up p { margin: 0; font-size: 13px; } .tb .tt-act { --ph: 60px; } .tt .tt-nudge, .tt .tt-nudge.ready { height: 50px; } }
+/* Simple: the faces of the line-up go when there is little room (it was inside the middle before) */
+@media (max-height: 640px) { .tt-qs { display: none; } .tt-line { padding: 10px 16px; text-align: center; } }
+@media (max-height: 760px) { .has-bar .tt-qs { display: none; } .has-bar .tt-line { padding: 10px 16px; text-align: center; } }
+.trip-over .tt-up { animation: lib-rise 0.38s 0.11s cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .tt .tt-in { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+  .tt .tt-up { grid-column: 2; grid-row: 4; }
+  .tt .tt-dock { grid-row: 5; }
+  .tt.has-bar .tt-mid { grid-row: 1 / 4; }
+  .tt.has-bar .tt-cnt { grid-row: 4 / 6; align-self: end; }
+  .tb .tt-act { --ph: 84px; }
+  .tb .tt-pass { height: var(--ph) !important; }
+}
+body.theme-retro .tb-seat .tt-face { border-radius: 50% !important; }
+@media (prefers-reduced-motion: reduce) { .pass-wait .tt-pass::before { animation: none; background: none; } .pass-wait .tt-pass { opacity: 0.6; } }

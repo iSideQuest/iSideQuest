@@ -3,7 +3,7 @@
 //
 // The turn screen opens out from the seat of whoever goes first, over the lobby, and the players move:
 //   Square lobby → Square: the seat cards and the table strip become the turn screen's
-//   Circle lobby → Circle: the whole dial
+//   Circle lobby → Circle: the whole dial (only with USE_TABLES = false in turn-tracker.js; since v623 each face flies to its seat)
 //   anything else (Simple, or a view that isn't the lobby's shape): each face flies to wherever that
 //   player is on the turn screen: the big face, the line-up, a seat, the dial, a Pass card
 // Only from a lobby you are looking at. A phone that joins late, reopens the app or has "reduce motion"
@@ -15,7 +15,7 @@ let trip = null; // { to, under, over, root, look, id, held, hidden, flood, late
 let still = null; // the turn screen it ended on: its usual fade-in must not play again while it stays open
 const FACE = '.sqt-face, .tdial-dot';
 const seen = el => !!el && el.offsetWidth > 0;
-const faceIn = (root, id) => { const q = ' .tt-face[data-p="' + CSS.escape(id) + '"]'; return root.querySelector('.tt-mid' + q) || root.querySelector('.tt-act' + q); };
+const faceIn = (root, id) => { const q = ' .tt-face[data-p="' + CSS.escape(id) + '"]'; return root.querySelector('.tt-mid' + q) || root.querySelector('.tt-up' + q) || root.querySelector('.tt-act' + q); };
 
 function finish() {
   const t = trip;
