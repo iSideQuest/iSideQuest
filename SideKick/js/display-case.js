@@ -14,6 +14,7 @@
 import { ref, set } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { collectionState, collectionIsCurrent, ensureCollection } from './collection-store.js?v=353';
 import { allPlays, loadPlays, myPlayStats, playCover } from './play-log.js';
+import { mover } from './cover-flight.js';
 import { haptic } from './haptics.js';
 import { currentUser, db } from './main.js';
 
@@ -261,7 +262,7 @@ function infoView() {
   const t = byId(st.id), n = st.counts[t.id] || 0, lv = levelOf(t, n), rows = historyRows(t);
   const extra = { 'most-time': 'Total turn time', 'least-time': 'Total turn time' }[t.id] || '';
   return '<div class="dc-screen dc-info">' + head('', 'info-back', 'Back', ICON.back)
-    + '<div class="dc-scroll"><div class="dc-hero">' + trophySVG(t.art, LEVELS[lv]) + '<h2>' + esc(t.name) + '</h2><p>' + esc(t.how) + '</p></div>'
+    + '<div class="dc-scroll"><div class="dc-hero"><span class="dc-stand">' + trophySVG(t.art, LEVELS[lv]) + '</span><h2>' + esc(t.name) + '</h2><p>' + esc(t.how) + '</p></div>'
     + '<section class="dc-card"><div class="dc-levels">' + t.steps.map((s, i) => '<span class="' + (lv > i ? '' : 'todo') + '">' + trophySVG(t.art, LEVELS[i + 1]) + '<span>' + plural(s, ...unitOf(t)) + '</span></span>').join('') + '</div><p class="dc-next">' + esc(nextLine(t, n)) + '</p></section>'
     + (rows ? '<section class="dc-card"><div class="dc-card-head"><h3>' + (t.id === 'played' ? 'Latest games' : 'Latest wins') + '</h3><span>' + extra + '</span></div>' + rows + '</section>' : '')
     + '</div><footer class="dc-foot"><button type="button" class="dc-main" data-act="move">Move to another spot</button></footer></div>';
@@ -270,7 +271,7 @@ function allView() {
   const item = t => {
     const n = st.counts[t.id] || 0, lv = levelOf(t, n), next = t.steps[Math.min(lv, 3)];
     const line = t.milestone ? t.said(n) + (lv < 4 ? ' · ' + LEVELS[lv + 1] + ' at ' + next : ' · crystal') : t.how;
-    return '<button type="button" class="dc-item" data-act="open" data-id="' + t.id + '">' + trophySVG(t.art, LEVELS[lv]) + '<span class="dc-item-text"><strong>' + esc(t.name) + '</strong><span>' + esc(line) + '</span>'
+    return '<button type="button" class="dc-item" data-act="open" data-id="' + t.id + '"><span class="dc-stand">' + trophySVG(t.art, LEVELS[lv]) + '</span><span class="dc-item-text"><strong>' + esc(t.name) + '</strong><span>' + esc(line) + '</span>'
       + (t.milestone && lv < 4 ? '<span class="dc-bar"><span style="width:' + Math.max(3, Math.min(100, Math.round(n / next * 100))) + '%"></span></span>' : '') + '</span>' + (t.milestone ? '' : '<b>' + (n ? n + '×' : '') + '</b>') + ICON.chevron + '</button>';
   };
   return '<div class="dc-screen">' + head('All trophies', 'all-back', 'Back to the Display Case', ICON.back)
@@ -293,9 +294,30 @@ function momentView() {
     + '<div class="dc-moment-mid"><span class="dc-moment-top">' + (m.level === 1 ? 'You won a new trophy' : 'Your trophy turned ' + LEVELS[m.level]) + '</span><span class="dc-drop">' + trophySVG(t.art, LEVELS[m.level]) + '</span><h2>' + esc(t.name) + '</h2><p>' + esc(line) + '</p></div>'
     + '<footer class="dc-foot"><button type="button" class="dc-main" data-act="moment-next">Put it in my display case</button></footer></div>';
 }
+// ── The trophy you tap travels: its place ↔ its page (v618, cover-flight.js) ──
+const move = mover(root);
+let drawn = '', tops = {}; // the screen that is drawn, and how far the case and the list were scrolled
+const screenKey = () => (st.moments.length ? 'moment' : st.view === 'info' ? 'info:' + st.id : st.view);
+const placeOf = (key, id) => (key === 'info:' + id ? '.dc-hero .dc-stand' : (key === 'all' ? '.dc-item[data-act="open"]' : '.dc-spot[data-act="spot"]') + '[data-id="' + id + '"] .dc-stand');
 function render(keep) {
   if (!st.open) return;
-  const el = root(), old = el.querySelector('.dc-scroll'), y = keep && old ? old.scrollTop : 0;
+  const el = root(), key = screenKey(), was = drawn, sc = el.querySelector('.dc-scroll'), top = sc ? sc.scrollTop : 0;
+  const into = key.startsWith('info:'), out = was.startsWith('info:'), same = key === was;
+  if (was === 'case' || was === 'all') tops[was] = top;
+  // Leaving a trophy, or the list, puts you back where you were
+  const y = keep && same ? top : out || (key === 'case' && was === 'all') ? tops[key] || 0 : 0;
+  drawn = key;
+  if (!same) {
+    const id = (into ? key : was).slice(5), on = el.firstElementChild;
+    if (into !== out && was && was !== 'moment' && key !== 'moment' && on
+      && move.go([{ key: 'trophy', from: on.querySelector(placeOf(was, id)), to: placeOf(key, id) }], into ? 'trip-in' : 'trip-back', () => draw(y))) return;
+    move.stop();
+  }
+  draw(y);
+  if (same) move.again();
+}
+function draw(y) {
+  const el = root();
   el.innerHTML = (st.moments.length ? momentView : { case: caseView, info: infoView, all: allView }[st.view])();
   const sc = el.querySelector('.dc-scroll');
   if (sc && y) sc.scrollTop = y;
@@ -306,6 +328,7 @@ function focusOn(sel) { const b = root().querySelector(sel); if (b) b.focus({ pr
 export async function openDisplayCase() {
   const uid = myUid();
   lastFocus = document.activeElement;
+  drawn = ''; tops = {};
   Object.assign(st, { open: true, view: 'case', from: 'case', id: null, arrange: false, sel: null });
   st.moments = takePending();
   st.counts = countsNow();
@@ -321,6 +344,8 @@ export async function openDisplayCase() {
 }
 export function closeDisplayCase() {
   endDrag();
+  move.stop();
+  drawn = '';
   st.open = false;
   st.moments = [];
   root().classList.remove('show');
@@ -368,6 +393,7 @@ function onDown(e) {
   dragged = false;
   const s = st.arrange && e.target.closest('.dc-spot');
   if (!s || drag || (e.button != null && e.button > 0)) return;
+  move.stop(); // it was still on its way to this shelf
   drag = { id: s.getAttribute('data-id'), el: s, art: s.querySelector('.dc-stand'), x: e.clientX, y: e.clientY, pid: e.pointerId, on: false, over: null };
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);

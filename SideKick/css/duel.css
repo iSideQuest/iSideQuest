@@ -2,6 +2,14 @@
    it reuses the fr-* pieces from css/friends.css and adds the duel parts here. */
 #duel-screen { position: fixed; inset: 0; z-index: 9600; display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; }
 #duel-screen.show { display: block; animation: lib-in 0.22s ease-out; }
+/* The duel you tap travels: list, setup, its header (v618, js/cover-flight.js). The rest rises in after it */
+#duel-screen.trip-back > .fr-screen { animation: lib-fade 0.35s calc(0.1s - var(--past, 0ms)) ease-out backwards; }
+#duel-screen.trip-in .fr-head .fr-icon { animation: lib-fade 0.35s calc(0.12s - var(--past, 0ms)) ease-out backwards; }
+#duel-screen.trip-in .dl-title > span { animation: lib-fade 0.3s calc(0.34s - var(--past, 0ms)) ease-out backwards; } /* once the name has gone past */
+#duel-screen.trip-in .fr-scroll > :not(.dl-fly-ic, .dl-fly-name), #duel-screen.trip-in .dl-foot { animation: lib-rise 0.5s calc(0.14s - var(--past, 0ms)) cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
+#duel-screen.trip-in .fr-scroll > .dl-opt, #duel-screen.trip-in .fr-scroll > .fr-section { animation-delay: calc(0.2s - var(--past, 0ms)); }
+#duel-screen.trip-in .dl-foot { animation-delay: calc(0.24s - var(--past, 0ms)); }
+#duel-screen.dl-still .dl-q { animation: none; } /* the same screen drawn again */
 
 /* Undo app-wide button styles here (low priority), same as the Friends screen */
 :where(#duel-screen) button { width: auto; padding: 0; margin: 0; border-radius: 0; font-size: inherit; font-weight: inherit; font-family: inherit; line-height: normal; box-shadow: none; text-transform: none; letter-spacing: normal; -webkit-tap-highlight-color: transparent; transition: transform 0.12s, background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s; }
@@ -12,11 +20,20 @@
 .dl-head-ic { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 24px; }
 .dl-ic { width: 48px; height: 48px; flex: none; border-radius: 16px; background: color-mix(in srgb, var(--accent, #7c5cbf) 22%, transparent); display: inline-flex; align-items: center; justify-content: center; font-size: 26px; line-height: 1; }
 .dl-ic-big { width: 72px; height: 72px; border-radius: 24px; font-size: 40px; }
+.dl-ic-hero { width: 112px; height: 112px; border-radius: 37px; font-size: 61px; }
+.dl-ic-head { width: 42px; height: 42px; border-radius: 14px; font-size: 23px; }
+/* A name's box fits its letters, so it keeps its shape as it travels */
+.fr-row-tap[data-t] .fr-row-text strong, .dl-title h1 { align-self: flex-start; max-width: 100%; line-height: 1.25; }
+.dl-title h1 { font-size: 22px; }
 .dl-len { flex: none; font-size: 12px; font-weight: 700; color: var(--muted, #9c9ab8); white-space: nowrap; }
 .dl-wide { width: 100%; }
 .dl-you { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 8px; margin-left: 4px; vertical-align: 2px; background: rgba(var(--ink, 255,255,255),0.08); color: var(--muted, #c9c6e4); }
 
-/* Start sheet options */
+/* Before it starts */
+.dl-setup { align-items: center; text-align: center; padding-top: 6px; }
+.dl-setup > * { flex-shrink: 0; }
+.dl-setup h1 { margin: 0; font-size: clamp(28px, 8.7vw, 34px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; }
+.dl-setup p { margin: -10px 0 4px; max-width: 330px; font-size: 16px; line-height: 1.5; color: var(--muted, #9c9ab8); text-wrap: balance; }
 .dl-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .dl-opt > span { font-size: 13px; font-weight: 800; color: var(--muted, #9c9ab8); }
 .dl-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }

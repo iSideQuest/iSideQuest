@@ -81,7 +81,7 @@ function backFromLayer(layer) {
   if (id === 'app-dialog-overlay') { const c = document.getElementById('app-dialog-cancel'); if (c && visible(c)) c.click(); return true; }
   if (id === 'library' || id === 'friends-screen' || id === 'trophy-case' || id === 'rivalries-screen' || id === 'rpg-screen' || id === 'lg-screen' || id === 'presets-screen' || id === 'add-players' || id === 'ms-screen') { pressEscape(); return true; }
   if (id === 'duel-screen') {
-    const b = layer.querySelector('[data-act="sheet-close"]') || layer.querySelector('.fr-head [data-act]');
+    const b = layer.querySelector(':scope > .fr-screen .fr-head [data-act]'); // not the one on a screen that is still fading out
     if (b) b.click();
     return true; // no Back button while a game is running: stay put
   }

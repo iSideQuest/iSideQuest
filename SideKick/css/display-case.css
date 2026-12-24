@@ -1,6 +1,12 @@
 /* Display Case (js/display-case.js). Same house style as Friends and the Library. */
 #trophy-case { position: fixed; inset: 0; z-index: 9720; display: none; background: var(--bg, #0a0a0f); color: var(--text, #f0eeff); font-family: Inter, system-ui, sans-serif; text-align: left; --dc-soft: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); }
 #trophy-case.show { display: block; animation: lib-in 0.22s ease-out; }
+/* A trophy travels between its place and its page (v618, js/cover-flight.js). The light comes up, then the rest rises in */
+#trophy-case.trip-in > .dc-screen { animation: lib-fade 0.4s calc(0.05s - var(--past, 0ms)) ease-out backwards; }
+#trophy-case.trip-back > .dc-screen { animation: lib-fade 0.35s calc(0.1s - var(--past, 0ms)) ease-out backwards; }
+#trophy-case.trip-in .dc-hero > :not(.dc-stand) { animation: lib-rise 0.5s calc(0.14s - var(--past, 0ms)) cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
+#trophy-case.trip-in .dc-info .dc-card, #trophy-case.trip-in .dc-info .dc-foot { animation: lib-rise 0.5s calc(0.2s - var(--past, 0ms)) cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
+#trophy-case.trip-in .dc-info .dc-card ~ .dc-card { animation-delay: calc(0.26s - var(--past, 0ms)); }
 
 /* Undo app-wide button styles here (low priority) */
 :where(#trophy-case, #dc-card) button, :where(#dc-card) { width: auto; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; line-height: normal; box-shadow: none; text-transform: none; letter-spacing: normal; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -56,7 +62,7 @@
 /* Never pull this up beside the Back button: .dc-scroll cuts off anything above its top edge */
 .dc-info .dc-head { padding-bottom: 0; }
 .dc-hero { margin-top: 8px; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }
-.dc-hero .dc-art { width: min(44vw, 22vh, 170px); }
+.dc-hero .dc-stand { width: min(44vw, 22vh, 170px); }
 .dc-hero h2 { margin-top: 14px; font-size: 34px; font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
 #trophy-case .dc-hero p { margin-top: 7px; font-size: 14.5px; font-weight: 600; color: var(--dc-soft, #b9b7cf); }
 .dc-card { border-radius: 22px; background: rgba(var(--ink, 255,255,255),0.05); border: 1px solid rgba(var(--ink, 255,255,255),0.12); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
@@ -85,6 +91,7 @@
 #trophy-case .dc-item { width: 100%; min-height: 72px; padding: 8px 0; display: flex; align-items: center; gap: 14px; text-align: left; }
 #trophy-case .dc-item + .dc-item { border-top: 1px solid rgba(var(--ink, 255,255,255),0.08); }
 .dc-item .dc-art { flex: none; width: 46px; }
+.dc-item .dc-stand { flex: none; width: 46px; }
 .dc-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dc-item-text strong { font-size: 15px; font-weight: 900; }
 .dc-item-text > span { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--dc-soft, #b9b7cf); }

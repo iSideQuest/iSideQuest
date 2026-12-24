@@ -10,6 +10,7 @@
 //    hidden until everyone is done; then the host writes the winner.
 // Styles: css/duel.css plus the shared fr-* pieces in css/friends.css.
 import { onValue, ref, remove, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { mover } from './cover-flight.js';
 import { haptic } from './haptics.js';
 import { renderLobbyList } from './lobby-render.js';
 import { avatarHTML } from './avatars-profile.js';
@@ -348,7 +349,7 @@ function optFor(type) {
 const S = {
   open: false,
   view: 'pick',   // 'pick' (host chooses) | 'duel' (open or finished)
-  sheet: null,    // duel type whose start sheet is open (host)
+  sheet: null,    // duel type being set up (host)
   sheetOpt: 0,
   d: null,        // latest duel data from Firebase
   playing: null,  // { pid, name, stop() } while a game runs on this phone
@@ -356,8 +357,12 @@ const S = {
   pick: null,     // Lowest Unique: selected number
   finalized: '',  // duel id the host already finalized
   revealed: '',   // duel id whose results reveal already played
+  shown: '',      // the screen that is drawn (screenKey)
+  listTop: 0,     // how far the list of duels was scrolled
+  making: false,  // a duel is on its way to Firebase
 };
 const root = () => document.getElementById('duel-screen');
+const move = mover(root);
 
 function showScreen() {
   const el = root();
@@ -369,7 +374,8 @@ function showScreen() {
 }
 function hideScreen() {
   stopPlaying();
-  S.open = false; S.sheet = null; S.pick = null;
+  move.stop();
+  S.open = false; S.sheet = null; S.pick = null; S.shown = '';
   const el = root();
   if (el) { el.classList.remove('show'); el.setAttribute('aria-hidden', 'true'); el.innerHTML = ''; }
 }
@@ -395,7 +401,7 @@ function listenDuel() {
     const newDuel = !S.d || S.d.id !== d.id;
     if (newDuel) { stopPlaying(); S.local = {}; S.pick = null; }
     S.d = d;
-    S.view = 'duel';
+    S.view = 'duel'; S.sheet = null;
     if (d.status === 'finished') {
       stopPlaying();
       duelWinnerId = d.winnerId || null;
@@ -515,7 +521,7 @@ function maybeFinalize(force) {
 }
 
 async function createDuel(type, opt) {
-  if (!db || !roomCode) return;
+  if (!db || !roomCode || S.making) return;
   if ((localPlayers || []).length < 2) { showErrorToast('There needs to be 2 or more players in order to duel.'); return; }
   const roster = {};
   localPlayers.forEach(p => { roster[p.id] = { name: p.name || 'Player', avatar: p.avatar || '👤', color: p.color || null, standin: !!p.standin }; });
@@ -523,17 +529,18 @@ async function createDuel(type, opt) {
   duelWinnerId = null;
   set_tapFirstId(null);
   set_roomTapFirstId(null);
-  S.local = {}; S.pick = null; S.sheet = null;
+  S.local = {}; S.pick = null;
   const data = { v: 2, id: String(now), type, opt: opt || 0, seed: Math.floor(Math.random() * 2147483646) + 1, status: 'open', roster, createdAt: now };
   const qs = DUELS[type] && DUELS[type].questions;
   if (qs) data.q = pickQuestion(type, qs.length);
+  S.making = true;
   try {
     await update(ref(db), {
       [`rooms/${roomCode}/tapFirstId`]: null,
       [duelPath()]: data,
       [`rooms/${roomCode}/lastActivity`]: now,
     });
-  } catch { showErrorToast('Couldn’t start the duel. Check your connection.'); return; }
+  } catch { showErrorToast('Couldn’t start the duel. Check your connection.'); return; } finally { S.making = false; }
   try { localStorage.setItem('sk_duel_last', type); } catch {}
   renderLobbyList(localPlayers);
   updateStartButton();
@@ -544,7 +551,7 @@ async function createDuel(type, opt) {
 window.openDuelSetup = function() {
   if (!isHost) return;
   if ((localPlayers || []).length < 2) { showErrorToast('There needs to be 2 or more players in order to duel.'); return; }
-  S.view = 'pick'; S.sheet = null;
+  S.view = 'pick'; S.sheet = null; S.listTop = 0;
   showScreen();
   render();
 };
@@ -593,8 +600,9 @@ function onClick(e) {
   }
   if (act === 'create') { const type = S.sheet; haptic(15); createDuel(type, DUELS[type].opt ? S.sheetOpt : 0); return; }
   if (act === 'change') {
-    // Host backs out of the current duel to pick another
+    // Host backs out of the current duel: Back goes to how it was set up, New duel (results) to the list
     S.view = 'pick'; S.sheet = null; stopPlaying();
+    if (d && d.status === 'open' && DUELS[d.type]) { S.sheet = d.type; S.sheetOpt = d.opt || optFor(d.type); }
     if (db && roomCode) remove(ref(db, duelPath())).catch(() => {});
     render(); return;
   }
@@ -634,6 +642,7 @@ function startPlaying(pid, name) {
   if (def.inline) { S.unique = pid; S.pick = null; render(); return; }
   writeEntry(pid, { state: 'playing', name: name || 'Player' });
   haptic(15);
+  move.stop(); // nothing else moves during a game
   S.playing = { pid, name, stop: () => {} };
   render(); // draws the stage
   const stage = document.getElementById('dl-stage');
@@ -839,24 +848,54 @@ function avatar(p, size) {
   const ring = (p && p.color) || 'var(--accent, #7c5cbf)';
   return '<span class="fr-avatar" style="--ring:' + esc(ring) + ';--sz:' + size + 'px">' + avatarHTML((p && p.avatar) || '👤', Math.round(size * 0.62)) + '</span>';
 }
-function header(title, sub, back) {
+// type: the duel, whose icon and name sit here once it has started (they travel here from the setup page)
+function header(title, sub, back, type) {
   return '<header class="fr-head">'
-    + (back ? '<button class="fr-icon" data-act="' + back + '" aria-label="Back">' + ICON.back + '</button>' : '<span class="dl-head-ic">⚔️</span>')
-    + '<div class="fr-title"><h1>' + esc(title) + '</h1><span>' + esc(sub) + '</span></div></header>';
+    + (back ? '<button class="fr-icon" data-act="' + back + '" aria-label="Back">' + ICON.back + '</button>' : type ? '' : '<span class="dl-head-ic">⚔️</span>')
+    + (type ? '<span class="dl-ic dl-ic-head dl-fly-ic">' + DUELS[type].icon + '</span>' : '')
+    + '<div class="fr-title' + (type ? ' dl-title' : '') + '"><h1' + (type ? ' class="dl-fly-name"' : '') + '>' + esc(title) + '</h1><span>' + esc(sub) + '</span></div></header>';
 }
 
+// ── The duel you tap travels: list ↔ setup ↔ its header (v618, cover-flight.js) ──
+const screenKey = () => (S.view === 'pick' || !S.d ? (S.sheet ? 'setup:' + S.sheet : 'pick') : (S.d.status === 'finished' ? 'results:' : 'duel:' + S.d.type + ':') + S.d.id);
+const rowOf = type => '.fr-row-tap[data-t="' + type + '"] ';
+const HERE = { ic: '.dl-fly-ic', name: '.dl-fly-name' };
+const spotsOn = key => { const [view, type] = key.split(':'); return view === 'pick' ? null : view === 'setup' || view === 'duel' ? { view, type } : undefined; };
+function travel(elRoot, key) {
+  const was = spotsOn(S.shown), next = spotsOn(key);
+  if (was === undefined || next === undefined || !(was || next) || (was && next && (was.type !== next.type || was.view === next.view))) return false;
+  const type = (next || was).type, at = (s, part) => (s ? HERE[part] : rowOf(type) + (part === 'ic' ? '.dl-ic' : 'strong'));
+  const on = elRoot.firstElementChild;
+  if (!on) return false;
+  const inward = !was || (next && next.view === 'duel');
+  return move.go(['ic', 'name'].map(part => ({ key: part, from: on.querySelector(at(was, part)), to: at(next, part) })), inward ? 'trip-in' : 'trip-back', () => { S.shown = key; draw(elRoot); });
+}
 function render() {
   const elRoot = root();
   if (!elRoot || !S.open) return;
+  const key = screenKey(), same = key === S.shown && !!elRoot.firstElementChild;
+  if (S.shown === 'pick') { const sc = elRoot.querySelector('.fr-scroll'); if (sc) S.listTop = sc.scrollTop; }
+  if (!same) {
+    if (travel(elRoot, key)) return;
+    move.stop();
+  }
+  S.shown = key;
+  elRoot.classList.toggle('dl-still', same);
+  draw(elRoot);
+  if (same) move.again();
+}
+function draw(elRoot) {
   let h = '<div class="fr-screen">';
   if (S.view === 'pick' || !S.d) h += renderPick();
   else if (S.d.status === 'finished') h += renderResults(S.d);
   else h += renderOpen(S.d);
   h += '</div>';
   elRoot.innerHTML = h;
+  if (S.shown === 'pick' && S.listTop) elRoot.querySelector('.fr-scroll').scrollTop = S.listTop;
 }
 
 function renderPick() {
+  if (S.sheet) return renderSetup(S.sheet, S.sheetOpt);
   let h = header('Duel', 'Winner goes first', 'close');
   h += '<div class="fr-scroll">';
   h += '<div class="fr-banner"><strong>Everyone plays on their own phone</strong><span>Each player taps Start when ready. Results show once everyone is done.</span></div>';
@@ -869,19 +908,20 @@ function renderPick() {
       + '<span class="dl-len">' + esc(def.len(o)) + '</span><span class="fr-chev">' + ICON.chevron + '</span></div>';
   });
   h += '</div></section></div>';
-  if (S.sheet) {
-    const def = DUELS[S.sheet], o = S.sheetOpt;
-    h += '<div class="fr-sheet-back" data-act="sheet-close"></div><div class="fr-sheet" role="dialog" aria-label="' + esc(def.name) + '">'
-      + '<div class="fr-grab"></div><span class="dl-ic dl-ic-big">' + def.icon + '</span><h2>' + esc(def.name) + '</h2><p>' + esc(def.rules(o)) + '</p>';
-    if (def.opt) {
-      h += '<div class="dl-opt"><span>' + esc(def.opt.label) + '</span><div class="dl-chips">'
-        + def.opt.values.map(v => '<button class="dl-chip' + (v === o ? ' on' : '') + '" data-act="opt" data-v="' + v + '">' + esc(def.opt.fmt(v)) + '</button>').join('')
-        + '</div></div>';
-    }
-    h += '<button class="fr-primary dl-wide" data-act="create">⚔️ Start duel</button>'
-      + '<button class="fr-link" data-act="sheet-close">Cancel</button></div>';
-  }
   return h;
+}
+
+// One duel, before it starts: what it is, its option, Start
+function renderSetup(type, o) {
+  const def = DUELS[type];
+  let h = '<header class="fr-head"><button class="fr-icon" data-act="sheet-close" aria-label="Back to all duels">' + ICON.back + '</button></header>'
+    + '<div class="fr-scroll dl-setup"><span class="dl-ic dl-ic-hero dl-fly-ic">' + def.icon + '</span><h1 class="dl-fly-name">' + esc(def.name) + '</h1><p>' + esc(def.rules(o)) + '</p>';
+  if (def.opt) {
+    h += '<div class="dl-opt"><span>' + esc(def.opt.label) + '</span><div class="dl-chips">'
+      + def.opt.values.map(v => '<button class="dl-chip' + (v === o ? ' on' : '') + '" data-act="opt" data-v="' + v + '" aria-pressed="' + (v === o) + '">' + esc(def.opt.fmt(v)) + '</button>').join('')
+      + '</div></div>';
+  }
+  return h + '</div><div class="dl-foot"><button class="fr-primary dl-wide" data-act="create">⚔️ Start duel</button></div>';
 }
 
 function statusPill(d, pid) {
@@ -898,7 +938,7 @@ function renderOpen(d) {
   const doneCount = ids.filter(id => isDone(d, id)).length;
   const playing = S.playing;
   const forName = playing && playing.pid !== myId ? playing.name : '';
-  let h = header(def.name, forName ? 'Playing for ' + forName + ' · hand them the phone' : def.blurb(d.opt), isHost && !playing ? 'change' : null);
+  let h = header(def.name, forName ? 'Playing for ' + forName + ' · hand them the phone' : def.blurb(d.opt), isHost && !playing ? 'change' : null, d.type in DUELS ? d.type : 'blind');
   h += '<div class="fr-scroll">';
 
   if (playing) {
@@ -919,7 +959,7 @@ function renderOpen(d) {
       + '<div class="dl-nums">' + Array.from({ length: 10 }, (_, i) => i + 1).map(n => '<button class="dl-num' + (S.pick === n ? ' on' : '') + '" data-act="num" data-v="' + n + '">' + n + '</button>').join('') + '</div>'
       + '<button class="fr-primary dl-wide" data-act="lock" data-pid="' + esc(uniquePid) + '"' + (S.pick ? '' : ' disabled') + '>Lock in</button></div>';
   } else if (inMine && !(myEntry && myEntry.state === 'done')) {
-    h += '<div class="fr-card fr-pad dl-ready"><span class="dl-ic dl-ic-big">' + def.icon + '</span><h2>' + esc(def.name) + '</h2><p>' + esc(def.rules(d.opt)) + '</p>'
+    h += '<div class="fr-card fr-pad dl-ready"><p>' + esc(def.rules(d.opt)) + '</p>'
       + '<button class="fr-primary dl-wide" data-act="go">' + ICON.play + ' Start when ready</button></div>';
   } else if (myEntry && myEntry.state === 'done') {
     h += '<div class="fr-banner dl-locked"><strong>' + ICON.check + ' Locked in</strong><span>' + esc(def.mine(myEntry, d.opt, d)) + ' · results show when everyone is done.</span></div>';

@@ -14,7 +14,7 @@ import { SPECIALS, isSpecial, loanLine, loanOf, specialHTML, specialIds } from '
 import { GROUP_FRIENDS_MAX, GROUP_GAMES_MAX, addToGroup, createGroup, endGroup, friendList, groupList, groupLists, groupStats, hasGame, isGroupId, isNew, markSeen, saveMyTiers, watchGroups, whyNot } from './group-tiers.js';
 import { listPicture } from './list-picture.js';
 import { getSavedName } from './account.js';
-import { MOVE, calm as stillMotion, fly, take } from './cover-flight.js';
+import { MOVE, calm as stillMotion, fly, lift, take } from './cover-flight.js';
 
 // ── Cover design ──
 const COVER_COLORS = [
@@ -682,22 +682,6 @@ function comeIn(el, how) {
   el.classList.add(how); moveAt = Date.now();
   // lib-still: without it the usual slide-in would play once these are gone
   moveT = setTimeout(() => { el.classList.add('lib-still'); el.classList.remove('lib-rise', 'lib-fade'); el.style.removeProperty('--past'); moveAt = 0; }, MOVE * 1.8);
-}
-// The screen being left, taken out so that it can fade over the new one
-function lift(el) {
-  const old = el.firstElementChild;
-  if (!old) return null;
-  const at = [old, ...old.querySelectorAll('*')].filter(x => x.scrollLeft || x.scrollTop).map(x => [x, x.scrollLeft, x.scrollTop]);
-  old.remove();
-  [old, ...old.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id'));
-  return () => {
-    const veil = document.createElement('div');
-    veil.className = 'lib-leaving'; veil.setAttribute('aria-hidden', 'true'); veil.inert = true;
-    veil.addEventListener('scroll', e => e.stopImmediatePropagation(), true); // putting the pages back must not turn the new shelf's page
-    veil.appendChild(old); el.appendChild(veil);
-    at.forEach(([x, l, t]) => { x.scrollLeft = l; x.scrollTop = t; });
-    setTimeout(() => veil.remove(), MOVE * 0.4);
-  };
 }
 // Draws the next screen when it is one of these two trips. False: nothing special, draw as usual
 function travel(el, key) {
