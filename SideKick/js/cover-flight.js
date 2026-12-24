@@ -35,9 +35,11 @@ function copy(el, skip) {
 const box = r => ({ x: r.left, y: r.top, w: r.width, h: r.height });
 let now = null; // what is moving: { parts: [{ key, top }], end }
 
+export const beforeTake = []; // pages.js: a page that is still coming in must be in its place first
 // key: which one it is, when more than one thing moves (a duel's icon and its name)
 export function take(el, key, skip) {
   if (!el || calm() || !el.offsetWidth) return null;
+  beforeTake.forEach(f => f());
   const moving = now && now.parts.find(p => p.key === key);
   return { key, at: box((moving ? moving.top : el).getBoundingClientRect()), w: el.offsetWidth, h: el.offsetHeight, node: copy(el, skip) };
 }

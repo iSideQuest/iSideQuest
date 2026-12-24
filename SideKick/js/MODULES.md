@@ -324,3 +324,9 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 ## v620: no blink at the end of Start Game
 - `start-game.js`: when `.trip-over` came off, `.screen.active`'s own `screenFadeIn` started over (the turn screen went to opacity 0 and back in 0.2 s). The screen now keeps `animation: none` until another screen opens.
 - `cover-flight.js`: a copy keeps `--gold`, `--pill` and `--ink2` from its screen. In Circle the active slice had no gold outline while it moved, and it popped in at the end.
+
+## v621: Step in, from page to page
+- New `pages.js` (0.6 s, Brian's pick C). It watches which page is on top, a `.screen` or a full page in `LAYERS`, and moves when that changes: deeper = in, up = back. Nothing calls it when a page opens or closes. **A new full page: add its id to `LAYERS`** (or `QUIET` if it has its own entrance).
+- A page that closes is emptied at once, so its content goes into a stand-in (`.page-ghost`, inert, no taps) that fades out. A screen that is left stays as `.page-under` meanwhile.
+- Pages inside a page call `page(el, key, depth)` in their render: Friends, Rivalries, Presets, Roleplaying, Log a Game, My Collection, Display Case. Same depth = no movement (tabs, wizard steps).
+- No step: pop-ups, passing a turn, ceremonies and Game Over opening, the guided tour (`#tutorial-coach`), reduce motion, and whenever something travels by itself (`flying()`, `.trip-over`, `.lib-leaving`). `cover-flight.js` `take()` puts a page that is still coming in into place first (`beforeTake`).

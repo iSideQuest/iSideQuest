@@ -19,6 +19,7 @@ import { _standinAvatar, _standinColor, set__standinAvatar, set__standinColor, u
 import { db, isCreator, isHost, localPlayers, roomCode, uid } from './main.js';
 import { MOST_IN_GROUP, deleteGroup, deletePlayer, friendUids, groups, inRoom, lastPlayed, loadPeople, peopleOf, person, playerNamed, rememberPlayed, roomPlayer, saveGroup, savePlayer, savedPlayers, signedIn } from './people.js';
 import { atLimit, showLimit } from './tier.js';
+import { page } from './pages.js';
 
 export const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ic = (p, s = 20, w = 2.4) => '<svg aria-hidden="true" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
@@ -189,6 +190,7 @@ function render(up) {
   const el = root(), v = top(), old = el.querySelector('.ps-scroll'), y = !up && old ? old.scrollTop : 0, strip = el.querySelector('.ps-strip'), sx = strip ? strip.scrollLeft : 0;
   const f = document.activeElement, was = f && el.contains(f) ? (f.id ? '#' + f.id : f.dataset.ps ? '[data-ps="' + f.dataset.ps + '"]' + (f.dataset.id ? '[data-id="' + CSS.escape(f.dataset.id) + '"]' : '') : '') : '';
   el.innerHTML = '<div class="ps-screen">' + (v.v === 'game' ? gameView(v) : v.v === 'group' ? groupView(v) : homeView()) + '</div>';
+  page(el, st.stack.length + ':' + v.v, st.stack.length);
   const s = el.querySelector('.ps-scroll'); if (s && y) s.scrollTop = y;
   const n = el.querySelector('.ps-strip'); if (n && sx) n.scrollLeft = sx;
   const b = was && el.querySelector(was); if (b) b.focus({ preventScroll: true });

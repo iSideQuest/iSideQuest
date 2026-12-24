@@ -11,6 +11,7 @@ import { collectionState, loadCollection, ensureCollection } from './collection-
 import { avatarHTML } from './avatars-profile.js';
 import { haptic } from './haptics.js';
 import { currentUser, isHost, roomCode } from './main.js';
+import { page } from './pages.js';
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ICON = {
@@ -393,6 +394,7 @@ function render() {
   const sameView = el.getAttribute('data-view') === viewKey;
   el.innerHTML = st.view === 'add' ? renderAdd() : st.view === 'profile' ? (st.exp ? renderExpanded() : renderProfile()) : st.view === 'invite' ? renderInvite() : renderList();
   el.setAttribute('data-view', viewKey);
+  page(el, viewKey + ':' + (st.profile || ''), { add: 1, profile: 1, exp: 2 }[viewKey] || 0);
   if (!sameView) el.querySelectorAll('.fr-slide').forEach(n => n.classList.add('fr-in'));
   else el.querySelectorAll('.fr-slide').forEach(n => n.classList.remove('fr-slide'));
   const sc2 = el.querySelector('.fr-scroll');

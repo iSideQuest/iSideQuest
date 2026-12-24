@@ -15,6 +15,10 @@ body.lib-open { overflow: hidden; }
 #library.lib-rise .lib-game-scroll > :not(.lib-game-top) { animation: lib-rise var(--move) calc(0.2s - var(--past)) cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
 #library.lib-rise .lib-play-btn { animation-delay: calc(0.15s - var(--past)) !important; }
 #library.lib-fade > .lib-screen:first-child, #library.lib-fade > .lib-show:first-child { animation: lib-fade 0.35s calc(0.1s - var(--past)) ease-out backwards; }
+/* From page to page (v621, js/pages.js) */
+.page-ghost, .screen.page-under { pointer-events: none !important; }
+.page-ghost, .page-ghost * { animation: none !important; transition: none !important; }
+.screen.page-under { display: flex !important; position: fixed !important; inset: 0; z-index: 0; animation: none !important; }
 .lib-leaving { position: absolute; inset: 0; z-index: 1; pointer-events: none; animation: lib-out 0.18s ease-out forwards; }
 .lib-leaving * { animation: none !important; }
 #library.lib-away-now { pointer-events: none; animation: lib-out 0.18s ease-out forwards; }

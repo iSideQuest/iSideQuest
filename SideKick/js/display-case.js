@@ -17,6 +17,7 @@ import { allPlays, loadPlays, myPlayStats, playCover } from './play-log.js';
 import { mover } from './cover-flight.js';
 import { haptic } from './haptics.js';
 import { currentUser, db } from './main.js';
+import { page } from './pages.js';
 
 const USE_DISPLAY_CASE = true;
 
@@ -319,6 +320,7 @@ function render(keep) {
 function draw(y) {
   const el = root();
   el.innerHTML = (st.moments.length ? momentView : { case: caseView, info: infoView, all: allView }[st.view])();
+  if (!st.moments.length) page(el, st.view, { case: 0, all: 1, info: 2 }[st.view]);
   const sc = el.querySelector('.dc-scroll');
   if (sc && y) sc.scrollTop = y;
 }

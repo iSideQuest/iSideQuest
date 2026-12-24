@@ -15,6 +15,7 @@ import { getSavedName, getSavedAvatar, getSavedColor } from './account.js';
 import { avatarHTML } from './avatars-profile.js';
 import { haptic } from './haptics.js';
 import { currentUser } from './main.js';
+import { page } from './pages.js';
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
@@ -268,6 +269,7 @@ function render(keep) {
   const ob = el.querySelector('.lg-sheet-body'), sy = keep && ob ? ob.scrollTop : 0;
   const v = top();
   el.innerHTML = '<div class="fr-screen lg-main">' + (v === 'form' ? formView() : v === 'rival' ? rivalView() : v === 'done' ? doneView() : pickView()) + '</div>' + (st.sheet ? friendsSheet() : '');
+  page(el, v, st.stack.length);
   if (st.sheet) st.sheet.fresh = false;
   const sc = el.querySelector('.lg-main .fr-scroll'); if (sc && y) sc.scrollTop = y;
   const nb = el.querySelector('.lg-sheet-body'); if (nb && sy) nb.scrollTop = sy;

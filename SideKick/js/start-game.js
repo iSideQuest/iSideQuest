@@ -9,6 +9,7 @@
 // Only from a lobby you are looking at. A phone that joins late, reopens the app or has "reduce motion"
 // on gets the turn screen as before. The turn passing meanwhile ends the movement at once.
 import { MOVE, calm, flyAll, land, take } from './cover-flight.js';
+import { settle } from './pages.js';
 
 let trip = null; // { to, under, over, root, look, id, held, hidden, flood, late }
 let still = null; // the turn screen it ended on: its usual fade-in must not play again while it stays open
@@ -36,6 +37,7 @@ export function leaveLobby(id) {
   if (trip || (id !== 'active' && id !== 'waiting') || calm() || document.hidden) return;
   const under = document.querySelector('#screen-lobby.active, #screen-waiting-lobby.active');
   if (!under) return;
+  settle();
   const over = document.getElementById('screen-' + id);
   under.classList.add('trip-under');
   over.classList.add('trip-over');

@@ -15,6 +15,7 @@ import { GROUP_FRIENDS_MAX, GROUP_GAMES_MAX, addToGroup, createGroup, endGroup, 
 import { listPicture } from './list-picture.js';
 import { getSavedName } from './account.js';
 import { MOVE, calm as stillMotion, fly, lift, take } from './cover-flight.js';
+import { page } from './pages.js';
 
 // ── Cover design ──
 const COVER_COLORS = [
@@ -726,8 +727,10 @@ function render() {
     const list = picksTop ? sheet.querySelector('.lib-pick-list') : null; if (list) list.scrollTop = picksTop;
   }
 }
+const pageDepth = () => (st.crop && photoDraft() ? 4 : st.edit || st.add ? 3 : st.gameId ? 2 : st.listView || (st.view === 'shelf' && !st.home && currentList()) ? 1 : 0);
 function draw(el) {
   stopStackCamera();
+  page(el, screenKey().split(':')[0], pageDepth());
   if (st.crop && photoDraft()) { el.innerHTML = renderCrop(); afterCrop(); return; }
   if (st.edit) { el.innerHTML = renderEditor() + renderEditSheet() + renderTagSheet(); afterEditor(); afterTagSheet(); return; }
   if (st.add) { el.innerHTML = renderAdd(); afterAdd(); return; }

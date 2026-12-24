@@ -22,6 +22,7 @@ import { trophySVG, gameIsQuiet } from './display-case.js';
 import { haptic } from './haptics.js';
 import { currentUser, db } from './main.js';
 import { collectionState, ensureCollection } from './collection-store.js?v=353';
+import { page } from './pages.js';
 
 const MAX_RIVALRIES = 20, MAX_PEOPLE = 10, NAME_MAX = 30, GAME_MAX = 80;
 // v576: a rivalry can be about one game. Names match without case, spaces or punctuation ("Ticket to Ride" = "ticket-to-ride").
@@ -561,6 +562,7 @@ function render(keep) {
   }
   const el = root(), old = el.querySelector('.fr-scroll'), y = keep && old ? old.scrollTop : 0;
   el.innerHTML = st.won ? wonView() : { list: listView, detail: detailView, new: newView }[st.view]();
+  page(el, st.won ? 'won' : st.view + ':' + (st.id || ''), st.won ? 2 : st.view === 'list' ? 0 : 1);
   const sc = el.querySelector('.fr-scroll');
   if (sc && y) sc.scrollTop = y;
 }

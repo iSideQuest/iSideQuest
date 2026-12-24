@@ -28,6 +28,7 @@ import { gameIsQuiet } from './display-case.js';
 import { getSavedName, getSavedAvatar } from './account.js';
 import { avatarHTML } from './avatars-profile.js';
 import { haptic } from './haptics.js';
+import { page } from './pages.js';
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icon = (p, s = 20, w = 2.2) => '<svg aria-hidden="true" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
@@ -636,6 +637,7 @@ function render(keep) {
   if (t.v === 'live' && t.id) newHandoutCheck(t.id);
   const views = { home: homeView, wizard: wizardView, sheet: sheetView, campNew: campNewView, camp: campView, gm: gmView, live: liveView, recapNew: recapNewView, recap: recapView };
   el.innerHTML = '<div class="rp-screen">' + (views[t.v] || homeView)(t) + '</div>' + sheetHTML();
+  page(el, st.stack.length + ':' + t.v, st.stack.length);
   const sc = el.querySelector('.rp-scroll');
   if (sc && y) sc.scrollTop = y;
   const nb = el.querySelector('.rp-sheet-body');
