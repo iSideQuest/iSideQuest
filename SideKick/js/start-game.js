@@ -11,6 +11,7 @@
 import { MOVE, calm, flyAll, land, take } from './cover-flight.js';
 
 let trip = null; // { to, under, over, root, look, id, held, hidden, flood, late }
+let still = null; // the turn screen it ended on: its usual fade-in must not play again while it stays open
 const FACE = '.sqt-face, .tdial-dot';
 const seen = el => !!el && el.offsetWidth > 0;
 const faceIn = (root, id) => { const q = ' .tt-face[data-p="' + CSS.escape(id) + '"]'; return root.querySelector('.tt-mid' + q) || root.querySelector('.tt-act' + q); };
@@ -22,6 +23,8 @@ function finish() {
   clearTimeout(t.late);
   if (t.flood) { land(); t.flood.cancel(); }
   t.under.classList.remove('trip-under');
+  // Without this, taking the class off starts the screen's own fade-in (.screen.active): a blink at the end (v620)
+  still = t.over; still.style.animation = 'none';
   t.over.classList.remove('trip-over');
   t.hidden.forEach(x => { x.style.visibility = ''; });
 }
@@ -29,6 +32,7 @@ function finish() {
 // Called by showScreen (main.js) before it changes the screen
 export function leaveLobby(id) {
   if (trip && trip.to !== id) finish();
+  if (still && still.id !== 'screen-' + id) { still.style.animation = ''; still = null; }
   if (trip || (id !== 'active' && id !== 'waiting') || calm() || document.hidden) return;
   const under = document.querySelector('#screen-lobby.active, #screen-waiting-lobby.active');
   if (!under) return;

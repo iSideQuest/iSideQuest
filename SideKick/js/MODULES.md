@@ -320,3 +320,7 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Ends at once when the turn moves on, the view changes or the screen changes. Plain switch for: joining late, reopening, reduce motion, Speed Round, the original turn screens.
 - `data-p` = player id on lobby seats and dial players (host and guest) and on every `.tt-face`. `data-pid` is still only on the host's, for drag and tap.
 - `cover-flight.js`: `skip` leaves a part out of a copy (the face on a card flies by itself, so it stays round); `flyAll` measures everything before it changes anything.
+
+## v620: no blink at the end of Start Game
+- `start-game.js`: when `.trip-over` came off, `.screen.active`'s own `screenFadeIn` started over (the turn screen went to opacity 0 and back in 0.2 s). The screen now keeps `animation: none` until another screen opens.
+- `cover-flight.js`: a copy keeps `--gold`, `--pill` and `--ink2` from its screen. In Circle the active slice had no gold outline while it moved, and it popped in at the end.

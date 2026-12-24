@@ -25,6 +25,9 @@ function copy(el, skip) {
     d.id = id + n;
     node.querySelectorAll('[fill="url(#' + id + ')"], [stroke="url(#' + id + ')"]').forEach(x => ['fill', 'stroke'].forEach(k => { if (x.getAttribute(k) === 'url(#' + id + ')') x.setAttribute(k, 'url(#' + d.id + ')'); }));
   });
+  // Colors that its screen names for everything on it (turn-tracker.css); drawings inside the copy still ask for them
+  const own = getComputedStyle(el);
+  ['--gold', '--pill', '--ink2'].forEach(k => { const v = own.getPropertyValue(k); if (v) node.style.setProperty(k, v); });
   if (skip) node.querySelectorAll(skip).forEach(x => { x.style.visibility = 'hidden'; });
   Object.assign(node.style, { position: 'absolute', left: '0', top: '0', right: 'auto', bottom: 'auto', margin: '0', width: el.offsetWidth + 'px', height: el.offsetHeight + 'px', visibility: 'visible', opacity: '1', transformOrigin: '0 0' });
   return node;
