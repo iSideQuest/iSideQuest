@@ -10,6 +10,7 @@
 //   A new full page        → add its id to LAYERS
 //   Pages inside a page    → page(el, key, depth) in its render(): a friend's profile inside Friends
 //   Same depth             → no movement: tabs, steps
+//   A screen that is left is shown as it was when you tapped, see picture()
 // Not for: pop-ups with a dimmed page behind them, passing a turn, the ceremonies (QUIET), the guided tour
 // (it points at things while they would be moving), "reduce motion". And where something you tapped travels
 // (cover-flight.js, start-game.js, duel.js, display-case.js), that is the movement.
@@ -79,6 +80,50 @@ function ghost(el, nodes) {
   now.clean.push(() => g.remove());
   return g;
 }
+
+// What a screen looked like when you tapped (v626). Leaving one often empties it for the next time (Join Room,
+// Room Settings, the lobby) in the same moment, or while the room is being closed. That used to show: now this
+// picture of it goes away instead. In a game only a tap outside the screen counts (a pop-up), so passing costs nothing.
+const FRESH = 6000; // ms: closing a room waits for the internet
+let last = null; // { el, copy, spots, at }
+document.addEventListener('click', e => {
+  last = null;
+  const el = top, t = e.target;
+  if (!el || !isScreen(el) || nameOf(el) === 'home' || !el.classList.contains('active') || calm() || !t.closest || !t.closest('button, a, [onclick], [role="button"], [data-act]')) return;
+  if (isGame(el) && el.contains(t)) return;
+  const copy = el.cloneNode(true), a = all(el), b = all(copy), spots = [];
+  a.forEach((x, i) => {
+    if (x.scrollTop || x.scrollLeft) spots.push([i, x.scrollLeft, x.scrollTop]);
+    if (x.tagName === 'CANVAS' && x.width && x.height) try { b[i].getContext('2d').drawImage(x, 0, 0); } catch {}
+  });
+  copy.querySelectorAll('.step-ghost').forEach(x => x.remove());
+  const mine = last = { el, copy, spots, at: performance.now() };
+  setTimeout(() => { if (last === mine) last = null; }, FRESH);
+}, true);
+function picture(el) {
+  const p = last;
+  last = null;
+  if (!p || p.el !== el) return null;
+  p.copy.classList.remove('active');
+  p.copy.classList.add('page-ghost', 'page-under');
+  p.copy.inert = true; p.copy.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(p.copy);
+  const scroll = () => { const a = all(p.copy); p.spots.forEach(([i, l, t]) => { if (a[i]) { a[i].scrollLeft = l; a[i].scrollTop = t; } }); };
+  scroll();
+  // Emptying goes by class (every .create-step in the page), so it can reach the picture too: put it back before it is seen
+  const kept = p.copy.cloneNode(true);
+  let times = 0;
+  const guard = new MutationObserver(() => {
+    if (++times > 3) return guard.disconnect();
+    p.copy.replaceChildren(...kept.cloneNode(true).childNodes);
+    scroll();
+    guard.takeRecords();
+  });
+  guard.observe(p.copy, { subtree: true, childList: true, characterData: true, attributes: true });
+  // (the movement itself is an animation: no attribute changes)
+  now.clean.push(() => { guard.disconnect(); p.copy.remove(); });
+  return p.copy;
+}
 const removedFrom = (recs, el) => {
   const r = recs.filter(x => x.type === 'childList' && x.target === el && [...x.removedNodes].some(n => n.nodeType === 1 && !n.isConnected)).pop();
   return r ? [...r.removedNodes].filter(n => !n.isConnected && !(n.nodeType === 1 && n.classList.contains('lib-leaving'))) : null;
@@ -98,7 +143,7 @@ function move(from, to, goingIn, recs) {
   const end = begin(null);
   let old = from;
   if (isScreen(from)) {
-    if (!from.classList.contains('active')) { from.classList.add('page-under'); rescroll(from, from); now.clean.push(() => from.classList.remove('page-under')); }
+    if (from.classList.contains('active')) { /* a full page opens over it */ } else if ((old = picture(from))) { /* as it was */ } else { old = from; from.classList.add('page-under'); rescroll(from, from); now.clean.push(() => from.classList.remove('page-under')); }
   } else if (!open(from)) old = ghost(from, removedFrom(recs, from));
   skipOwn(to);
   run(old, goingIn ? OUT : backwards(IN));

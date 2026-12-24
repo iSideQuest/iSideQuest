@@ -361,3 +361,7 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Dragging: `bindSeatDrag(box, redraw)` in lobby-v2.js serves the lobby and this table. `swapOrder` keeps the turn (and Undo) with the same player when the game is on; before, swapping whoever had the turn gave it to the other one.
 - **`step-move.js`** (Join Room): wraps `joinNextStep` / `expandJoinStep`, measures before and after, and lets the title, the player's card and the room code card travel (0.52 s, pages.js's easing). The real screen switches at once; copies are `.step-ghost`. While it runs `#join-cards-area[data-moving]` is left alone by fit-screen.js. Plain switch: reduce motion, guided tour.
 - The older scaling of `#scaler-join` (main.js) is off (css/setup-v2.css): fit-screen.js fits this screen, and the second one came 0.2 s later and moved everything again.
+
+## v626: a screen you leave stays as it was while it goes
+- Leaving Join Room, Room Settings or a lobby resets it at once, and pages.js then moved the emptied screen: a flash of step 1. `pages.js` now copies the screen at each tap on a button (`last`, about 0.2 ms, not for taps on the turn screens) and `picture()` moves that copy. Kept for 6 s, because closing a room waits for the internet.
+- Resets that go by class (`.create-step`) reach the copy too, so it is put back before it is seen. fit-screen.js leaves `.page-ghost` alone.
