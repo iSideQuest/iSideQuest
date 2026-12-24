@@ -300,3 +300,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Game Over with no game picked names the winner from Victory Points (`scored` in drawGameOver). Still nothing is recorded without a game. All scores 0 = no winner.
 - Game Night Pick: a host with no games starts as "Brought nothing tonight", not "whole collection (0)".
 - The lobby title no longer gets cut on phones under 375 px.
+
+## v617: covers travel (step 1 of the screen movement mockup)
+- `cover-flight.js`: `take(el)` before the screen changes, `fly(from, el)` after the next one is drawn. Two copies on `<body>` (`.sk-fly`, taps go through) move with transform only; the real cover stays hidden until they land. 0.5 s = `MOVE` there, `--move` in library.css, `--e` in presets.css: change them together. Reduce motion: `take` returns null and every screen changes as it did before.
+- Shelf, Find a Game, Showcase, Edit list <-> game page: `travel` in library.js, called by `render()`. The screen being left is lifted out and fades over the new one (`.lib-leaving`, ids removed so nothing finds it). `.lib-rise` / `.lib-fade` bring in the rest; `--past` lets a redraw carry on instead of starting over. A cover that isn't on screen doesn't fly.
+- Play this tonight: the cover goes to "for <game>" under Choose How To Host, then to the tab's own line (`.hs-for`) or New Room's "Tonight" note (`coverHere`, host-presets.js). `--more` makes room for it above the buttons.
+- Back from Choose How To Host after Play this tonight returns to the game's page (`skBackToGame`), not Home. Opened from Home it still goes Home.
+- `node --check` on a .js file here misses clashes between imports and other names: check a copy named .mjs, or load the app.

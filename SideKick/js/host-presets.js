@@ -14,6 +14,7 @@
 // Most-used groups and presets come first (counted on this phone). Styles: css/presets.css (.hs-*).
 import { get, onValue, ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { collectionState, ensureCollection } from './collection-store.js?v=353';
+import { fly, take } from './cover-flight.js';
 import { haptic } from './haptics.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { seatFriend, squareRoom, tableForSeats } from './lobby-table.js';
@@ -76,14 +77,19 @@ function draw(top) {
   const f = document.activeElement, at = f && body.contains(f) && f.dataset.hs ? f.dataset.hs + '|' + (f.dataset.id || '') : '';
   box.classList.toggle('hs-choose', !st.tab);
   box.querySelectorAll('.hs-pick').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === st.tab)));
-  box.querySelector('.hs-ask span').textContent = st.tonight ? 'for ' + st.tonight.name : '';
-  body.innerHTML = st.tab === 'games' ? gamesTab() : st.tab === 'groups' ? groupsTab() : '';
+  box.classList.toggle('hs-tonight', !!st.tonight);
+  const ask = box.querySelector('.hs-ask span'), what = st.tonight ? forTonight() : '';
+  if (ask._what !== what) { ask._what = what; ask.innerHTML = what; } // a cover may be on its way to it: leave it alone
+  body.innerHTML = (what && st.tab && st.tab !== 'new' ? '<p class="hs-for">' + what + '</p>' : '') + (st.tab === 'games' ? gamesTab() : st.tab === 'groups' ? groupsTab() : '');
   const s = body.querySelector('.ps-scroll');
   if (s && top) s.parentElement.classList.add('hs-rise'); else if (s) { s.parentElement.classList.remove('hs-rise'); s.scrollTop = y; }
   if (!over.querySelector('#hs-search') || !st.group) over.innerHTML = st.group ? gameSheet() : st.game ? whoSheet() : '';
   else over.querySelector('.hs-found').innerHTML = found();
   if (at) { const n = [...body.querySelectorAll('[data-hs]')].find(q => q.dataset.hs + '|' + (q.dataset.id || '') === at); if (n) n.focus({ preventScroll: true }); }
 }
+// Play this tonight: the game, with its cover. The cover travels with you: game page, the choice, the tab (v617)
+const forTonight = () => (window.skGameCover ? window.skGameCover(st.tonight, 28) : '') + '<span>for ' + esc(st.tonight.name) + '</span>';
+const coverHere = () => $('host-start') && st.tonight && st.open ? (!st.tab ? $('host-start').querySelector('.hs-ask .sk-gcover') : st.tab === 'new' ? document.querySelector('#create-game-note .sk-gcover') : $('host-start').querySelector('.hs-for .sk-gcover')) : null;
 const features = p => shownFeatures().filter(f => p.features && p.features[f.key]).map(f => (f.key === 'counters' && counterText(p.features.counters)) || f.name).join(', ');
 const add = (act, t) => '<footer class="ps-foot"><button type="button" class="ps-add" data-hs="' + act + '">' + ic(PLUS, 21, 2.8) + t + '</button></footer>';
 const empty = (art, title, text, act, label) => '<div class="ps-scroll"><section class="ps-card hs-empty">' + art + '<h2>' + title + '</h2><p>' + text + '</p><button type="button" class="ps-main ps-save" data-hs="' + act + '">' + label + '</button></section></div>';
@@ -164,10 +170,12 @@ function onClick(e) {
 }
 function pickTab(id) {
   if (id === st.tab) return;
+  const from = take(coverHere());
   st.tab = id;
   // Back cleared "Tonight" on the steps (library.js); it still holds here
   if (id === 'new' && st.tonight) { window._skPendingRoomGame = { ...st.tonight, at: Date.now() }; if (window.skHostGameNote) window.skHostGameNote(st.tonight.name); }
   draw(true);
+  fly(from, coverHere());
 }
 const focusSheet = () => { const x = $('host-start').querySelector('.ps-sheet .ps-round'); if (x) x.focus({ preventScroll: true }); };
 function askWho(id) {
@@ -299,6 +307,14 @@ window.skHostTonight = function (game) {
   if (!st.open) return;
   st.tonight = game; draw();
 };
+// ...and its cover comes along from the game page. Without the choices (tour, quick game) it goes to the note on step 1
+let enterT = 0;
+window.skCoverToHost = function (from) {
+  if (!from) return;
+  const box = $('host-start');
+  if (st.open && box) { box.classList.add('hs-enter'); clearTimeout(enterT); enterT = setTimeout(() => box.classList.remove('hs-enter'), 1000); }
+  fly(from, coverHere() || document.querySelector('#create-game-note .sk-gcover'));
+};
 
 function wire() {
   const { showCreateRoom, createRoom } = window;
@@ -325,14 +341,25 @@ function wire() {
     try { await seatGroup(peopleOf(g)); } catch { if (window.showToast) window.showToast('Could not add ' + g.name + '. Add them from Create Player.', true); }
   };
   // Back: closes a sheet; a held group goes to Preset Groups; a tab goes to the three choices. From there: Home
+  let backFrom = null; // taken on window, before library.js clears the note its cover is on
+  window.addEventListener('click', e => { backFrom = st.open && e.target.closest && e.target.closest('#screen-create > .sk-back') ? take(coverHere()) : null; }, true);
   document.addEventListener('click', e => {
-    if (!st.open || (!st.tab && !holding) || !e.target.closest || !e.target.closest('#screen-create > .sk-back')) return;
+    if (!st.open || !e.target.closest || !e.target.closest('#screen-create > .sk-back')) return;
+    if (!st.tab && !holding) { // the choices: Home, or the game page that "Play this tonight" was tapped on (v617)
+      const g = st.tonight, from = backFrom;
+      if (!g || !g.cid || !window.skBackToGame || !window.skBackToGame(g.cid, from)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (window.skClearHostGame) window.skClearHostGame();
+      window.goHome(); // under the game page
+      return;
+    }
     e.preventDefault(); e.stopImmediatePropagation();
     if (st.group || st.game) { shut(); return; }
-    const was = holding;
+    const was = holding, from = was ? null : backFrom;
     holding = ''; st.tab = was ? 'groups' : '';
     window.expandCreateStep(1);
     note(); draw(true);
+    fly(from, coverHere());
   }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.open && (st.group || st.game) && !document.querySelector('#presets-screen.show')) { e.preventDefault(); e.stopImmediatePropagation(); shut(); } }, true);
   new MutationObserver(() => { if (st.open && st.tab === 'new') draw(); }).observe(step1(), { attributes: true, attributeFilter: ['class'] });

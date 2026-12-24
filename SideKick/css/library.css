@@ -3,6 +3,24 @@
 #library.show { display: block; animation: lib-in 0.22s ease-out; }
 body.lib-open { overflow: hidden; }
 @keyframes lib-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+/* Shelf ↔ game page (v617, js/cover-flight.js): the cover travels, the rest follows. --past: how long ago it started, when redrawn meanwhile */
+.sk-fly { position: fixed; inset: 0; z-index: 9550; overflow: hidden; pointer-events: none; font-family: Inter, system-ui, sans-serif; }
+.sk-fly > * { will-change: transform; }
+#library { --move: 0.5s; --past: 0ms; }
+#library.lib-landing .lib-game-top > .lib-cover { visibility: hidden; }
+#library.lib-rise .lib-slide, #library.lib-fade .lib-slide { animation: none; }
+#library.lib-plain { animation: none; } /* back from Host Room: no entrance of its own */
+#library.lib-rise .lib-head { animation: lib-fade 0.35s calc(0.12s - var(--past)) ease-out backwards; }
+#library.lib-rise .lib-game-info { animation: lib-rise var(--move) calc(0.12s - var(--past)) cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
+#library.lib-rise .lib-game-scroll > :not(.lib-game-top) { animation: lib-rise var(--move) calc(0.2s - var(--past)) cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
+#library.lib-rise .lib-play-btn { animation-delay: calc(0.15s - var(--past)) !important; }
+#library.lib-fade > .lib-screen:first-child, #library.lib-fade > .lib-show:first-child { animation: lib-fade 0.35s calc(0.1s - var(--past)) ease-out backwards; }
+.lib-leaving { position: absolute; inset: 0; z-index: 1; pointer-events: none; animation: lib-out 0.18s ease-out forwards; }
+.lib-leaving * { animation: none !important; }
+#library.lib-away-now { pointer-events: none; animation: lib-out 0.18s ease-out forwards; }
+@keyframes lib-rise { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+@keyframes lib-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lib-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes lib-slide { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes lib-land { 0% { transform: translateY(-40px) scale(1.08) rotate(-4deg); opacity: 0; } 60% { transform: translateY(6px) scale(1) rotate(1deg); opacity: 1; } 100% { transform: none; } }
 @keyframes lib-pop { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }

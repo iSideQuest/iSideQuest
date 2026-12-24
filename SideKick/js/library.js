@@ -3,7 +3,7 @@
 // pages you swipe between; covers are generated from the game's details
 // unless the owner picks their own photo. Uses the existing collection
 // store, game database search, barcode scanner and editor; see MODULES.md.
-import { collectionState, loadCollection, saveCollectionRecord, deleteCollectionRecord } from './collection-store.js?v=353';
+import { collectionState, collectionIsCurrent, loadCollection, saveCollectionRecord, deleteCollectionRecord } from './collection-store.js?v=353';
 import { loadGameDatabase, learnBarcode, shareHandAddedGame, findGameByName, findGameByBarcode, barcodeInfo, sendReport, markCommunityAdd } from './collection-discovery.js?v=353';
 import { statusLabel, REPORT_REASONS } from './barcode-trust.js';
 import { haptic } from './haptics.js';
@@ -14,6 +14,7 @@ import { SPECIALS, isSpecial, loanLine, loanOf, specialHTML, specialIds } from '
 import { GROUP_FRIENDS_MAX, GROUP_GAMES_MAX, addToGroup, createGroup, endGroup, friendList, groupList, groupLists, groupStats, hasGame, isGroupId, isNew, markSeen, saveMyTiers, watchGroups, whyNot } from './group-tiers.js';
 import { listPicture } from './list-picture.js';
 import { getSavedName } from './account.js';
+import { MOVE, calm as stillMotion, fly, take } from './cover-flight.js';
 
 // ── Cover design ──
 const COVER_COLORS = [
@@ -667,10 +668,63 @@ function screenKey() {
     : st.gameId ? 'game:' + st.gameId : st.listView ? 'list' : st.show ? 'show' : st.view === 'shelf' && st.home ? 'lists' : 'main';
 }
 const SCROLLERS = '.lib-edit, .lib-add, .lib-game-scroll, .lib-list-scroll, .lib-board';
+// ── Shelf ↔ game page: the cover you tap grows into the page's cover, and goes back to its place (v617, cover-flight.js) ──
+const BIG = '.lib-game-top > .lib-cover';
+let tapped = null, moveAt = 0, moveT = 0;
+// The cover shown with a game's button: on a tile, or beside its name on a list
+const coverOf = b => b && (b.querySelector('.lib-art') || b.querySelector('.lib-cover') || (b.closest('li') || b).querySelector('.lib-mini'));
+// The page's own cover stays hidden until the moving one lands on it, also when the page is redrawn meanwhile
+const holdBig = el => () => { el.classList.add('lib-landing'); return () => el.classList.remove('lib-landing'); };
+// What comes in with the cover: 'lib-rise' the game page, 'lib-fade' the shelf
+function comeIn(el, how) {
+  clearTimeout(moveT);
+  el.classList.remove('lib-rise', 'lib-fade'); el.style.removeProperty('--past');
+  el.classList.add(how); moveAt = Date.now();
+  // lib-still: without it the usual slide-in would play once these are gone
+  moveT = setTimeout(() => { el.classList.add('lib-still'); el.classList.remove('lib-rise', 'lib-fade'); el.style.removeProperty('--past'); moveAt = 0; }, MOVE * 1.8);
+}
+// The screen being left, taken out so that it can fade over the new one
+function lift(el) {
+  const old = el.firstElementChild;
+  if (!old) return null;
+  const at = [old, ...old.querySelectorAll('*')].filter(x => x.scrollLeft || x.scrollTop).map(x => [x, x.scrollLeft, x.scrollTop]);
+  old.remove();
+  [old, ...old.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id'));
+  return () => {
+    const veil = document.createElement('div');
+    veil.className = 'lib-leaving'; veil.setAttribute('aria-hidden', 'true'); veil.inert = true;
+    veil.addEventListener('scroll', e => e.stopImmediatePropagation(), true); // putting the pages back must not turn the new shelf's page
+    veil.appendChild(old); el.appendChild(veil);
+    at.forEach(([x, l, t]) => { x.scrollLeft = l; x.scrollTop = t; });
+    setTimeout(() => veil.remove(), MOVE * 0.4);
+  };
+}
+// Draws the next screen when it is one of these two trips. False: nothing special, draw as usual
+function travel(el, key) {
+  const btn = tapped; tapped = null;
+  const into = /^game:/.test(key), out = /^game:/.test(shownKey);
+  if (stillMotion() || into === out || /^(edit|add|crop)/.test(into ? shownKey : key) || !el.firstElementChild) return false;
+  const src = into ? btn && el.contains(btn) && coverOf(btn) : el.querySelector(BIG), from = take(src);
+  if (!from) return false;
+  const id = shownKey.slice(5);
+  src.style.visibility = 'hidden';
+  const fade = lift(el);
+  comeIn(el, into ? 'lib-rise' : 'lib-fade');
+  el.classList.remove('lib-still');
+  shownKey = key;
+  draw(el);
+  if (into) fly(from, el.querySelector(BIG), holdBig(el));
+  else fly(from, coverOf([...el.querySelectorAll('[data-act="game"]')].find(b => b.dataset.id === id && onScreen(b))));
+  if (fade) fade();
+  return true;
+}
+const onScreen = b => { const r = b.getBoundingClientRect(); return r.left > -r.width / 2 && r.right < innerWidth + r.width / 2 && r.bottom > 0 && r.top < innerHeight; };
 function render() {
   const el = root();
   if (!el || (rd && rd.active) || (sd && sd.active)) return; // never redraw under a finger that is moving a game
   const key = screenKey(), same = key === shownKey && !!el.firstElementChild;
+  if (!same && travel(el, key)) return;
+  if (same && moveAt) el.style.setProperty('--past', Math.min(MOVE * 2, Date.now() - moveAt) + 'ms'); // redrawn while it comes in: carry on, don't start over
   const old = same && el.querySelector(SCROLLERS), top = old ? old.scrollTop : 0;
   const sheetOf = () => { const all = el.querySelectorAll('.lib-sheet'); return all[all.length - 1] || null; };
   const sheetName = x => x && (x.getAttribute('aria-label') || x.getAttribute('aria-labelledby'));
@@ -1483,9 +1537,7 @@ export async function openLibrary() {
   try { st.showLook = localStorage.getItem(SHOW_KEY) === 'shelves' ? 'shelves' : 'wall'; } catch {}
   st.sortOpen = false; st.saveSheet = false; st.report = null; st.newList = null; st.listView = null; st.pickFor = null; st.tierFor = null; st.lend = null; st.gd = null; closeShare(); st.gtView = 'mine'; st.gameMenu = false; st.tagSheet = null;
   try { st.sorts = JSON.parse(localStorage.getItem(SORT_KEY) || '{}') || {}; } catch { st.sorts = {}; }
-  el.classList.add('show');
-  el.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('lib-open');
+  showRoot(el);
   el.innerHTML = '<div class="lib-screen"><div class="lib-loading">Loading your games…</div></div>';
   try { await loadCollection(); } catch {}
   await migrateLootShelf();
@@ -1501,12 +1553,26 @@ function redrawShelf() {
   if (st.list !== 'all' && !findList(st.list)) { if (isGroupId(st.list) && st.listView) st.listView = null; if (isGroupId(st.list)) toLists(); }
   if (st.view === 'shelf' || st.listView) render();
 }
-export function closeLibrary() {
+let awayT = 0;
+function showRoot(el) {
+  clearTimeout(awayT);
+  el.classList.remove('lib-away-now', 'lib-landing', 'lib-plain');
+  el.classList.add('show');
+  el.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('lib-open');
+}
+// fade: the screen under it is ready, so let this one go gently (Play this tonight)
+export function closeLibrary(fade) {
   watchGroups(false);
   stopStackCamera();
   const el = root();
   st.open = false;
-  if (el) { el.classList.remove('show'); el.setAttribute('aria-hidden', 'true'); el.innerHTML = ''; }
+  if (el) {
+    const gone = () => { el.classList.remove('show', 'lib-away-now'); el.innerHTML = ''; };
+    el.setAttribute('aria-hidden', 'true');
+    clearTimeout(awayT);
+    if (fade === true && !stillMotion()) { el.classList.add('lib-away-now'); awayT = setTimeout(gone, MOVE * 0.4); } else gone();
+  }
   document.body.classList.remove('lib-open');
   if (returnFocus && returnFocus.focus) try { returnFocus.focus(); } catch {}
 }
@@ -2396,7 +2462,7 @@ async function onClick(e) {
       try { haptic(15); } catch {}
       break;
     }
-    case 'game': st.gameId = t.getAttribute('data-id'); st.saveSheet = false; st.report = null; st.gameMenu = false; st.playsAll = false; try { haptic(5); } catch {} break;
+    case 'game': tapped = t; st.gameId = t.getAttribute('data-id'); st.saveSheet = false; st.report = null; st.gameMenu = false; st.playsAll = false; try { haptic(5); } catch {} break;
     case 'log-play': { const g = games().find(x => x.id === st.gameId); if (window.openLogGame) window.openLogGame({ game: g }); else openLogPlay(g); return; }
     case 'plays-all': st.playsAll = !st.playsAll; break;
     case 'game-menu': st.gameMenu = true; break;
@@ -2525,12 +2591,15 @@ async function onClick(e) {
       if (!g || !window.showCreateRoom) return;
       const pending = { name: String(g.name || '').slice(0, 60), cid: g.id, dbId: g.dbId || null };
       try { haptic(15); } catch {}
-      closeLibrary();
+      const big = root().querySelector(BIG), from = take(big);
+      if (from) big.style.visibility = 'hidden';
+      closeLibrary(true);
       window.showCreateRoom();
       pending.at = Date.now();
       window._skPendingRoomGame = pending; // play-log.js saves it on the new room
       showHostGameNote(pending.name);
       if (window.skHostTonight) window.skHostTonight(pending); // host-presets.js: the three choices, for this game
+      if (window.skCoverToHost) window.skCoverToHost(from);
       return;
     }
     case 'add-pick': {
@@ -2899,7 +2968,7 @@ function showHostGameNote(name) {
     note.className = 'create-game-note';
     logo.insertAdjacentElement('afterend', note);
   }
-  note.innerHTML = '<span>Tonight: <strong>' + esc(name) + '</strong></span><button type="button" class="create-game-note-x" aria-label="Don’t set a game">' + ICON.close + '</button>';
+  note.innerHTML = window.skGameCover({ name }, 26) + '<span>Tonight: <strong>' + esc(name) + '</strong></span><button type="button" class="create-game-note-x" aria-label="Don’t set a game">' + ICON.close + '</button>';
   note.querySelector('button').addEventListener('click', clearPendingRoomGame);
 }
 window.skHostGameNote = showHostGameNote; // host-presets.js: a game picked for a group
@@ -2916,7 +2985,20 @@ window.addEventListener('sk-tier-changed', e => {
   if (st.list !== 'all' && !myLists().some(l => l.id === st.list)) toLists();
   if (!st.add && !st.edit) render(); // never throw away something being typed
 });
-window.closeLibrary = closeLibrary;
+window.closeLibrary = () => closeLibrary();
+// Back from "Choose How To Host" after Play this tonight: the game's page again, as it was left. False: the game is gone
+window.skBackToGame = (id, from) => {
+  const el = root();
+  if (!el || !collectionIsCurrent() || !games().some(g => g.id === id)) return false;
+  st.open = true; st.gameId = id; st.add = null; st.edit = null; st.crop = null;
+  el.innerHTML = ''; shownKey = 'game:' + id;
+  showRoot(el); el.classList.add('lib-plain'); el.classList.remove('lib-still');
+  if (from) comeIn(el, 'lib-rise');
+  draw(el);
+  if (from) fly(from, el.querySelector(BIG), holdBig(el));
+  watchGroups(true, redrawShelf);
+  return true;
+};
 
 // Play history (play-log.js): small covers in its lists, and refresh the game page when a play is saved.
 setMiniCover(g => usesPhoto(g)
