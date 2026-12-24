@@ -313,3 +313,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Duel: the bottom sheet is now a page (`renderSetup`): list <-> setup <-> the started duel, with the icon and name (`.dl-fly-ic`, `.dl-fly-name`) travelling. The started duel shows its icon in the header on every phone, so the ready card no longer repeats icon and name. Host's Back from a started duel goes to its setup page (it still removes the duel for everyone); New duel on Results goes to the list. The list keeps its scroll place. `S.making` stops a double tap from starting two duels. `move.stop()` when a game starts: nothing else moves then.
 - Display Case: `.dc-stand` wraps the trophy on its shelf, in the list and on its page; those travel. Back, and Move to another spot, return you to where the case or list was scrolled.
 - back-nav.js: phone Back in Duel presses the Back of the screen on top, never one that is still fading out (`:scope > .fr-screen`).
+
+## v619: Start Game, on every phone (step 3, the last of the screen movement mockup)
+- New `start-game.js`. `showScreen` (main.js) calls `leaveLobby(id)` before it changes the screen; `drawTurnTracker` calls `gameDrawn(root, activeId)` after each draw. The first draw starts the movement, later ones keep the real faces hidden until the copies land.
+- The turn screen (`.trip-over`) opens with a clip-path circle from the 1st player's seat, over the lobby (`.trip-under`, hidden in light mode because in-game is dark). Square to Square: cards, faces and the table strip. Circle to Circle: the whole dial. Everything else: each face flies to where that player is (big face, line-up, seat, dial, Pass card).
+- Ends at once when the turn moves on, the view changes or the screen changes. Plain switch for: joining late, reopening, reduce motion, Speed Round, the original turn screens.
+- `data-p` = player id on lobby seats and dial players (host and guest) and on every `.tt-face`. `data-pid` is still only on the host's, for drag and tap.
+- `cover-flight.js`: `skip` leaves a part out of a copy (the face on a card flies by itself, so it stays round); `flyAll` measures everything before it changes anything.

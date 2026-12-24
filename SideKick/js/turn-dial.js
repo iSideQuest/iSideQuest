@@ -101,7 +101,7 @@ function dialHTML(o) {
     const attrs = tag === 'button'
       ? ' type="button" data-pid="' + esc(p.id) + '" aria-label="' + esc((p.name || 'Player') + (num ? ', turn ' + num : '') + (crown ? ', goes first' : '')) + '"'
       : ' aria-hidden="true"';
-    toks += '<' + tag + attrs + ' class="tdial-tok ' + (o.tokenClass || '') + (on ? ' on' : '') + (self ? ' self' : '') + (crown ? ' first' : '') + (p.knockedOut ? ' out' : '') + (p.id === o.nextId ? ' next' : '') + '" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;--pc:' + esc(p.color || '#7c5cbf') + ';--nw:' + nameW + 'cqw">'
+    toks += '<' + tag + attrs + ' data-p="' + esc(p.id) + '" class="tdial-tok ' + (o.tokenClass || '') + (on ? ' on' : '') + (self ? ' self' : '') + (crown ? ' first' : '') + (p.knockedOut ? ' out' : '') + (p.id === o.nextId ? ' next' : '') + '" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;--pc:' + esc(p.color || '#7c5cbf') + ';--nw:' + nameW + 'cqw">'
       + '<span class="tdial-dot lv2-seat-dot" style="background:' + esc(p.color || '#7c5cbf') + '">' + avatarHTML(p.avatar || '👤', 64)
       + (num ? '<span class="tdial-num">' + num + '</span>' : '')
       + (crown ? '<span class="tdial-crown">' + CROWN + '</span>' : '')

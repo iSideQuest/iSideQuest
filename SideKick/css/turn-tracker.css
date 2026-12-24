@@ -167,6 +167,15 @@ circle.tt-slice { fill: none; stroke-width: 27; stroke: var(--pc); }
 .tt-dock svg { width: 21px; height: 21px; }
 .tt-dock span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Start Game (v619, js/start-game.js): the lobby stays underneath while the turn screen opens out
+   from the 1st player's seat. The players' faces and cards travel; the rest comes in after them.
+   Everything they land on is still by 0.5 s (MOVE in js/cover-flight.js). */
+.screen.trip-under { display: flex; position: fixed; inset: 0; z-index: 0; pointer-events: none; animation: lib-out 0.3s ease-out forwards; }
+body.light-mode .screen.trip-under { visibility: hidden; } /* in-game is always dark: no dark lobby in between */
+.screen.trip-over { position: relative; z-index: 1; animation: none; }
+.trip-over .tt-top, .trip-over .tt-times, .trip-over .tt-chips, .trip-over .tt-cnt, .trip-over .tt-dock, .trip-over .tt-mid { animation: lib-fade 0.3s 0.14s ease-out backwards; }
+.trip-over .tt-title, .trip-over .tt-act, .trip-over .tt-line { animation: lib-rise 0.38s 0.11s cubic-bezier(0.3, 0.9, 0.3, 1) backwards; }
+
 /* short phones, and phones on their side */
 @media (max-height: 620px) { .tt-in { gap: 8px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); } .tt .tt-dock button { height: 48px; } .tt .tt-nudge { height: 58px; } .tt .tt-nudge.ready { height: 54px; } }
 @media (orientation: landscape) and (max-height: 520px) {

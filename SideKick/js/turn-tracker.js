@@ -17,6 +17,7 @@ import { soundMode } from './sound.js?v=346';
 import { autoSquareLayout, squareSeats } from './square-table.js';
 import { tableLayoutWithSeatsFor, tableTurnOrder } from './lobby-table.js';
 import { timerValues } from './timers-ceremony.js';
+import { gameDrawn } from './start-game.js';
 import { counterAct, counterBar, counterChips, counterDock, counterFace, counterHero, counterPanel, counterPanelOpen, counterPick, counterPicked, counterRing, counterTag, counterView, fillCounters, keepCounters } from './counters.js';
 
 const USE_TURN_TRACKER = true;
@@ -67,7 +68,7 @@ function vars(p) {
   const c = rgb(p && p.color);
   return '--pc:' + mix(c, c, 0) + ';--pd:' + mix(c, NIGHT, 0.62) + ';--pb:' + (lum(c) < 0.06 ? mix(c, [255, 255, 255], 0.38) : mix(c, c, 0)) + ';--pi:' + (lum(c) > 0.3 ? '#14121c' : '#fff');
 }
-export const face = (p, cls) => '<span class="tt-face ' + (cls || '') + '" style="' + vars(p) + '">' + avatarHTML(p.avatar || '👤', 64) + (p.knockedOut ? '<i class="tt-x" aria-hidden="true"></i>' : '') + '</span>';
+export const face = (p, cls) => '<span class="tt-face ' + (cls || '') + '" data-p="' + esc(p.id) + '" style="' + vars(p) + '">' + avatarHTML(p.avatar || '👤', 64) + (p.knockedOut ? '<i class="tt-x" aria-hidden="true"></i>' : '') + '</span>';
 
 // ── Who is next (players who were skipped are left out, like passTurn in main.js) ──
 function neighbours(players, active) {
@@ -281,7 +282,7 @@ function dockHTML(ctx) {
 // calls each time) and when the view or sound changes. Timers and nudges use the two below.
 window.drawTurnTracker = function() {
   document.body.classList.toggle('tt-on', ttOn());
-  if (!ttOn()) return;
+  if (!ttOn()) { gameDrawn(null); return; }
   const shown = id => $(id).classList.contains('active');
   const ctx = shown('screen-active') ? 'active' : shown('screen-waiting') ? 'waiting' : null;
   const players = localPlayers || [], quick = document.body.classList.contains('qg-on') && window.quickGameView ? window.quickGameView() : null;
@@ -311,6 +312,7 @@ window.drawTurnTracker = function() {
   else if (s.ctx === 'active') { put(root, '.tt-act', passHTML(s)); fitNames(); } else drawNudge();
   put(root, '.tt-dock', dockHTML(s.ctx));
   fillCounters(root);
+  gameDrawn(root, a.id); // the game just started: the lobby's players move here
 };
 // The name on a Pass card is never cut off (v581): it starts at the size in the CSS and
 // shrinks until it fits. When that would get small, it may use two lines instead.

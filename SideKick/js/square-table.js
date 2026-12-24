@@ -99,8 +99,8 @@ function tableHTML(layout, players, o) {
       + (p.knockedOut ? '<span class="tdial-x" aria-hidden="true"></span>' : '') + '</span>'
       + '<span class="sqt-txt"><span class="sqt-name">' + esc(name) + '</span>' + (act ? '<span class="sqt-tag">Playing</span>' : nxt ? '<span class="sqt-tag">Next</span>' : '') + '</span>';
     const label = esc((p.name || 'Player') + (num ? ', turn ' + num : '') + (first ? ', goes first' : ''));
-    if (o.host) h += '<button type="button" class="' + cls + '" data-pid="' + esc(p.id) + '" data-slot="' + s.slot + '" style="' + pos + ';--pc:' + esc(p.color || '#7c5cbf') + '" aria-label="' + label + '">' + inner + '</button>';
-    else h += '<div class="' + cls + '" style="' + pos + ';--pc:' + esc(p.color || '#7c5cbf') + '">' + inner + '</div>';
+    if (o.host) h += '<button type="button" class="' + cls + '" data-p="' + esc(p.id) + '" data-pid="' + esc(p.id) + '" data-slot="' + s.slot + '" style="' + pos + ';--pc:' + esc(p.color || '#7c5cbf') + '" aria-label="' + label + '">' + inner + '</button>';
+    else h += '<div class="' + cls + '" data-p="' + esc(p.id) + '" style="' + pos + ';--pc:' + esc(p.color || '#7c5cbf') + '">' + inner + '</div>';
   });
   return '<div class="sqt' + (o.game ? ' sqt-game-grid' : '') + '" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + h + '</div>';
 }

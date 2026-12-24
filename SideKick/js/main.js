@@ -44,6 +44,7 @@ import { _friendReqUnsub, _hostInviteTimers, _inviteStatus, _roomInviteUnsub, cl
 import { buildOrderedPlayers, renderLobbyList } from './lobby-render.js';
 import { cleanupListeners, renderWaitingLobbyList } from './scrollbars.js';
 import { handleVPCeremonyState, rdDialInit, showRoundVPEntryOverlay, showVPEntryOverlay } from './victory-points.js';
+import { leaveLobby } from './start-game.js';
 import './drag-reorder.js';
 import './dialog.js';
 // Utility: escape HTML
@@ -418,6 +419,7 @@ export async function claimRoomCode() {
   return { code, roomRef: ref(db, `rooms/${code}`) };
 }
 export function showScreen(id) {
+  try { leaveLobby(id); } catch (e) { console.error('[SK] start game', e); } // Start Game: the lobby becomes the turn screen (start-game.js)
   window._lobbyPhase = (id === 'lobby');
   document.body.classList.toggle('in-game', ['active','waiting','buzz'].includes(id));
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
