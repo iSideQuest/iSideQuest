@@ -9,7 +9,8 @@
 // tier-legendary (Legendary and Creator) / tier-creator, so CSS hides what a level can't use
 // (css/tier.css). 'sk-tier-changed' fires when the level changes.
 import { onValue, ref, get, set } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
-import { currentUser, db } from './main.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { auth, currentUser, db } from './main.js';
 import { isCreatorUser } from './creators.js';
 
 export const LEVELS = ['sidekick', 'legendary'];
@@ -42,9 +43,18 @@ export const FREE_ONE = {
 export const atLimit = (kind, count) => tier() === 'sidekick' && !!FREE_ONE[kind] && count >= (FREE_ONE[kind][2] || 1);
 export function showLimit(kind) { const m = FREE_ONE[kind]; if (m && window.showAlert) window.showAlert(m[1], { title: m[0], ok: 'Got it', icon: 'info' }); }
 
+// v630: until sign-in has answered, everyone looks like a guest. The body keeps the level this phone had last
+// time (sk_level, put on <body> by the small script at the top of index.html), so nothing pops in at the start
+let settled = false, tellSettled;
+const settledOnce = new Promise(r => { tellSettled = r; });
+// For a button that shows before sign-in has answered: wait for it, 5 s at the most
+export const signInSettled = () => Promise.race([settledOnce, new Promise(r => setTimeout(r, 5000))]);
+
 function apply() {
   const t = tier(), b = document.body;
   if (!b) return;
+  if (!settled && t === 'guest') { st.last = st.last || t; return; }
+  try { localStorage.setItem('sk_level', t); } catch {}
   ['guest', 'sidekick', 'legendary', 'creator'].forEach(k => b.classList.toggle('tier-' + k, k === t || (k === 'legendary' && t === 'creator')));
   // Signed out, friends.js puts Purple back; not here, because every phone is a 'guest' until sign-in
   // finishes, and a Legendary theme was lost on every start that way (fixed in v585)
@@ -74,6 +84,11 @@ function follow() {
 // Started on a timer, not at load: main.js may still be loading when this file runs
 setInterval(follow, 1200);
 setTimeout(follow, 0);
+// and as soon as someone is signed in or out (the app's own listener hears it first and sets currentUser)
+(function listen() {
+  if (!auth) { setTimeout(listen, 50); return; }
+  onAuthStateChanged(auth, () => setTimeout(() => { settled = true; follow(); tellSettled(); }, 0));
+})();
 
 // Someone else's level (for "was a Legendary player in this game?"). Cached for 5 minutes.
 export async function tierOf(uid) {

@@ -72,6 +72,16 @@
 <script type="module" src="js/theme-preview.js"></script>
 </head>
 <body>
+<!-- v630: start with the account level this phone had last time, so Log a Game doesn't pop in late. js/tier.js keeps it right -->
+<script>
+(function () {
+  var l = 'guest';
+  try { l = localStorage.getItem('sk_level') || l; } catch (e) {}
+  if (['guest', 'sidekick', 'legendary', 'creator'].indexOf(l) < 0) l = 'guest';
+  document.body.classList.add('tier-' + l);
+  if (l === 'creator') document.body.classList.add('tier-legendary');
+})();
+</script>
 
 
 <!-- PASSWORD GATE -->

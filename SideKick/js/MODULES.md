@@ -383,3 +383,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Exit on the turn screens (`I.exit`, turn-tracker.js) and the `leave` icon in every Leave pop-up (dialog.js) are the same drawing: an arrow to the left, into a bracket. Change both together.
 - "What do these do?": a full page with a back arrow (was a pop-up on a pop-up with an X). `feature-help.js` draws the list and each feature in `#features-help-overlay`; it is in `LAYERS` (pages.js) and calls `page()`, so it steps in and out like Settings and Friends. `#info-overlay` is gone; `showFeatureInfo(key)` still works from anywhere.
 - `FEATURE_INFO[key]` is now `{ lead, points: [[title, text]] }` instead of `{ title, body }`. Names and short lines come from i18n, the same as on the feature cards.
+
+## v630: Log a Game is there from the start
+- `sk_level` (localStorage) is the last known `tier()`. A small script right after `<body>` puts its `tier-*` class on before anything is drawn; tier.js leaves it alone until sign-in has answered, then corrects and saves it. It is only for looks: `tier()` still says 'guest' until sign-in answers, and the database rules decide what is allowed.
+- tier.js now also listens to `onAuthStateChanged`, so a level shows at once instead of at the next 1.2 s check.
+- A button that can be tapped before sign-in has answered: `await signInSettled()` (tier.js) first, as `openLogGame` does.

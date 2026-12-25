@@ -16,6 +16,7 @@ import { avatarHTML } from './avatars-profile.js';
 import { haptic } from './haptics.js';
 import { currentUser } from './main.js';
 import { page } from './pages.js';
+import { signInSettled } from './tier.js';
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
@@ -287,6 +288,7 @@ function close() {
 }
 // opts.game: a collection game to start with (from a game page)
 window.openLogGame = async function(opts) {
+  if (!myUid()) await signInSettled(); // tapped in the first moment after opening SideKick (v630)
   if (!myUid()) {
     toast('Sign in to keep a record of your games');
     if (window.openAccountOverlay) window.openAccountOverlay();
