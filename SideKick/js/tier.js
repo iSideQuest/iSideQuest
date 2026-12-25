@@ -87,7 +87,7 @@ setTimeout(follow, 0);
 // and as soon as someone is signed in or out (the app's own listener hears it first and sets currentUser)
 (function listen() {
   if (!auth) { setTimeout(listen, 50); return; }
-  onAuthStateChanged(auth, () => setTimeout(() => { settled = true; follow(); tellSettled(); }, 0));
+  onAuthStateChanged(auth, () => setTimeout(() => { const first = !settled; settled = window._skSignInKnown = true; follow(); if (first) window.dispatchEvent(new Event('sk-signin-known')); tellSettled(); }, 0));
 })();
 
 // Someone else's level (for "was a Legendary player in this game?"). Cached for 5 minutes.
@@ -114,6 +114,7 @@ export function setTierFor(uid, level) { delete cache[uid]; return set(ref(db, '
 export function setDefaultTier(level) { return set(ref(db, 'tiers/default'), good(level)); }
 export const defaultTier = () => st.def;
 
+window.skSignInSettled = signInSettled;
 window.skTier = tier;
 window.skCollectionLimit = collectionLimit;
 window.skAtLimit = atLimit;

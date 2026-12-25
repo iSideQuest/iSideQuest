@@ -184,6 +184,9 @@
 <!-- ═══════════════════════════════════════════ -->
 <div id="screen-home" class="screen active" style="position:relative;">
   <button class="btn-secondary btn-sm home-top-btn home-account-btn" id="account-btn" onclick="openAccountOverlay()">Login</button>
+  <script>/* v634: "Hey Brian!" from last time, until sign-in answers (avatars-profile.js) */
+  try { if ((localStorage.getItem('sk_level') || 'guest') !== 'guest' && localStorage.getItem('sk_hey')) document.getElementById('account-btn').textContent = localStorage.getItem('sk_hey'); } catch (e) {}
+  </script>
   <div id="lang-btn-wrap" style="position:fixed; top:0.875rem; left:0.875rem; z-index:20;">
     <button id="lang-btn" class="home-top-btn home-lang-btn" onclick="toggleLangMenu()" title="Change language" aria-label="Change language">EN</button>
     <div id="lang-menu" style="display:none;position:absolute;top:2.75rem;left:0;background:var(--surface);border:1px solid var(--border);border-radius:0.75rem;padding:0.4rem;box-shadow:0 0.375rem 1.25rem rgba(0,0,0,0.25);flex-direction:column;gap:0.2rem;min-width:10rem;max-height:70vh;overflow-y:auto;">
@@ -585,7 +588,7 @@
 <!--  SCREEN: PLAYER WAITING ROOM (non-host)     -->
 <!-- ═══════════════════════════════════════════ -->
 <div id="screen-waiting-lobby" class="screen">
-  <button type="button" class="sk-back" onclick="confirmLeaveRoom()" aria-label="Leave room"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button type="button" class="sk-back" onclick="confirmLeaveRoom()" aria-label="Leave room"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/></svg></button>
   <div class="screen-content-scaler" id="scaler-waiting-lobby">
   <div style="text-align:center;">
     <div class="room-code-label" style="color:var(--muted);" data-i18n="joinedRoom">Joined room</div>

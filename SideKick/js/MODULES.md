@@ -398,3 +398,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - `.tt` gets `.tb` during a quick game too (turn-tracker.js), so background, Pass, corner buttons and dock come from turn-table.css. `s.tables` stays false: there is no table, the die or potato is in its place.
 - `.tt.tb .qg-act` (quick-game.css): Roll, Roll again, Bank and the host's buttons have the height of Pass (`--ph`).
 - Waiting: "You're up in 2 turns" is under Nudge (`upHTML`), as in a real game. Not while a message is up (`quick.title`).
+
+## v633: no mail address in the code
+- The access code's Creator bypass uses `isCreatorUser` / `isCreatorByEmail` (creators.js). The Contact page's address is only in `data/contact.json`.
+
+## v634: the account button is right from the start; exit icon in the guests' lobby
+- `sk_hey` (localStorage) is the last "Hey Brian!". Used until sign-in answers (`_skSignInKnown`, event `sk-signin-known`, both from tier.js), and only when `sk_level` isn't guest. Tapping it early waits for sign-in.
+- Three places draw the exit icon: turn-tracker.js (`I.exit`), dialog.js (`leave`) and `#screen-waiting-lobby` in index.html.

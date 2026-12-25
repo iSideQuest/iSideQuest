@@ -884,11 +884,10 @@ async function syncPassword() {
 }
 
 // On auth state change, also check creator bypass
-onAuthStateChanged(auth, user => {
-  if (user && (CREATOR_UIDS.includes(user.uid) || user.email === 'isidequestcontact@gmail.com')) {
-    localStorage.setItem(PW_STORAGE_KEY, _sidekickPassword || 'bypass');
-    document.getElementById('password-gate').classList.add('hidden');
-  }
+onAuthStateChanged(auth, async user => {
+  if (!isCreatorUser(user) && !(await isCreatorByEmail(user))) return; // creators.js: no address in the code (v633)
+  localStorage.setItem(PW_STORAGE_KEY, _sidekickPassword || 'bypass');
+  document.getElementById('password-gate').classList.add('hidden');
 });
 
 // Initial check + periodic re-validation every 5 minutes

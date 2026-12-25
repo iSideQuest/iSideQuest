@@ -466,6 +466,12 @@ window.openProfileScreen = function() {
   showScreen('profile');
 };
 
+// What the button said last time, only until sign-in has answered (tier.js) and only if someone was signed in
+function heyBefore() {
+  if (window._skSignInKnown) return '';
+  try { return (localStorage.getItem('sk_level') || 'guest') === 'guest' ? '' : localStorage.getItem('sk_hey') || ''; } catch { return ''; }
+}
+window.addEventListener('sk-signin-known', () => updateAccountButtonUI());
 // Reflects sign-in state on the home screen's account button
 export function updateAccountButtonUI() {
   const btn = document.getElementById('account-btn');
@@ -475,6 +481,10 @@ export function updateAccountButtonUI() {
     const initial = (currentUser.email || '?').charAt(0).toUpperCase();
     btn.textContent = t('hey') + ' ' + (name || initial) + '!';
     btn.onclick = () => openProfileScreen();
+    try { localStorage.setItem('sk_hey', btn.textContent); } catch {}
+  } else if (heyBefore()) { // sign-in hasn't answered yet: as it was last time (v634)
+    btn.textContent = heyBefore();
+    btn.onclick = async () => { if (window.skSignInSettled) await window.skSignInSettled(); if (currentUser) openProfileScreen(); else openAccountOverlay('login'); };
   } else {
     btn.textContent = t('login');
     btn.onclick = () => openAccountOverlay('login');
