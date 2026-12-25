@@ -34,13 +34,19 @@ function biggest(el, min, max) {
 function fit(el, min) {
   if (!el.clientHeight || el.hasAttribute('data-moving') || el.closest('.page-ghost') || seen.get(el) === mark(el)) return; // data-moving: step-move.js, page-ghost: a picture of a page (pages.js)
   const at = el.scrollTop;
-  el.classList.remove('fit-tight', 'fit-more');
+  el.classList.remove('fit-tight', 'fit-more', 'fit-free');
   if (!biggest(el, EASY, 1)) {
     el.classList.add('fit-tight');
     if (!biggest(el, min, 1)) { size(el, min); el.classList.add('fit-more'); }
   }
+  if (!el.classList.contains('fit-more')) el.classList.add('fit-free'); // nothing to scroll: css/fit-screen.css doesn't cut off the cards' glow
   el.scrollTop = at;
   seen.set(el, mark(el));
+}
+// For step-move.js: right now, not in the next frame
+export function refit(el) {
+  const f = FIT.find(([s]) => el.matches(s));
+  if (f && !document.body.classList.contains('kb-open')) fit(el, f[1]);
 }
 const more = el => el.classList.toggle('sk-more', el.scrollHeight - el.clientHeight - el.scrollTop > 6);
 
@@ -51,7 +57,7 @@ function run() {
   const typing = document.body.classList.contains('kb-open');
   for (const [sel, min] of FIT) document.querySelectorAll(sel).forEach(el => {
     if (!typing) return fit(el, min);
-    if (seen.delete(el)) { size(el, 1); el.classList.remove('fit-tight', 'fit-more'); }
+    if (seen.delete(el)) { size(el, 1); el.classList.remove('fit-tight', 'fit-more', 'fit-free'); }
   });
   document.querySelectorAll(LISTS).forEach(more);
 }

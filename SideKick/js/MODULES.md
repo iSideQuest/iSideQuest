@@ -370,3 +370,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - `step-move.js` now does Join Room and Host Room (`PLACES`): Create Player → Turn Direction → Game Features, and Edit back. The card folds into its line, the next one rises from under it, the title changes over in place, the bar fills.
 - Signed in, the three choices on top (New Room, Preset Games, Preset Groups) go at step 2. They used to vanish in one frame and everything jumped up; now they fade up while the rest travels. `#screen-create.hs-leaving` keeps `#host-start` drawn until then (css/presets.css).
 - Next without a choice made still only shows the warning.
+
+## v628: no jerk between the steps
+- Host Room was sized by two systems. main.js's older one (`#scaler-create`) came about 0.15 s into the movement, after real taps, and moved everything the other way. It is off here (css/setup-v2.css), as it already was for Join Room; fit-screen.js does the sizing.
+- `refit(area)` (fit-screen.js) sizes the new step before step-move.js measures it. Before, it was sized again when the movement was over.
+- `.fit-free` (fit-screen.js): nothing to scroll, so the cards' glow isn't cut off at the sides. While a card folds, its glow has a copy of its own (`.step-glow`).
+- `button:hover` makes a button 3% bigger only with a mouse (css/styles.css). Phones keep :hover on the last tap. A step's line never changes size.
+- To test movement, use real taps (touch), not `createNextStep()`: only taps showed the first one.

@@ -83,6 +83,10 @@ body.sk-setup-v2 .create-step .btn-primary, body.sk-setup-v2 .join-step .btn-pri
 .sv2-create::before, .sv2-add::before { --sv2-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
 .sv2-save::before { --sv2-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 
+/* A step's line is as wide as the cards: it doesn't grow under a mouse or shrink under a finger (js/step-move.js measures it) */
+body.sk-setup-v2 .step-collapse-btn:hover:not(:disabled), body.sk-setup-v2 .step-collapse-btn:active { transform: none; }
+body.sk-setup-v2 .step-collapse-btn:active { filter: brightness(1.3); }
+
 /* ── Finished steps: one line ─────────────────────────────────────────── */
 body.sk-setup-v2 .step-collapse-btn {
   box-sizing: border-box; width: 100% !important; min-height: 3.75rem; margin: 0 !important; padding: 0.625rem 0.75rem 0.625rem 0.875rem !important;
@@ -312,5 +316,8 @@ body.sk-setup-v2 .sv2-game .sv2-game-x { width: 2.75rem; height: 2.75rem; flex: 
 
 /* ── Join Room, step 1 to 2 (js/step-move.js, v625) ── */
 /* fit-screen.js makes this screen fit. The older scaling (main.js) came a moment later and moved everything a second time */
-body.sk-setup-v2 #screen-join > .screen-content-scaler { transform: none !important; height: 100% !important; min-height: 0; }
+body.sk-setup-v2 #screen-join > .screen-content-scaler, body.sk-setup-v2 #screen-create > .screen-content-scaler { transform: none !important; min-height: 0; }
+body.sk-setup-v2 #screen-join > .screen-content-scaler, body.sk-setup-v2 #screen-create:not(.hs-tabs) > .screen-content-scaler { height: 100% !important; }
+.step-glow > .card { height: 100% !important; box-sizing: border-box; background: none !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
+.step-glow > .card::before, .step-lit::after { display: none !important; }
 .step-ghost { position: fixed !important; z-index: 1; margin: 0 !important; max-width: none !important; display: block !important; pointer-events: none; }

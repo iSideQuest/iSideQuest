@@ -392,7 +392,8 @@
     cursor: pointer;
     transition: transform 0.15s cubic-bezier(0.4,0,0.2,1), background 0.2s cubic-bezier(0.4,0,0.2,1), box-shadow 0.2s cubic-bezier(0.4,0,0.2,1), color 0.2s cubic-bezier(0.4,0,0.2,1), border-color 0.2s cubic-bezier(0.4,0,0.2,1);
   }
-  button:hover:not(:disabled) { transform: scale(1.03); }
+  /* Only with a mouse: phones keep :hover on what was tapped last, so a button stayed 3% too big */
+  @media (hover: hover) { button:hover:not(:disabled) { transform: scale(1.03); } }
   button:active { transform: scale(0.97); }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
 

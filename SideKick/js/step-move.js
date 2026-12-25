@@ -1,4 +1,4 @@
-// step-move.js — Join Room and Host Room: from one step to the next (and back, with Edit) in one movement (v625, v627).
+// step-move.js — Join Room and Host Room: from one step to the next (and back, with Edit) in one movement (v625, v627, v628).
 //
 // main.js switches the steps in one go. In Join Room the header gets smaller at the same moment (keyboard-space.css
 // holds the room for the number pad), in Host Room the choices at the top go (host-presets.js), so everything used
@@ -10,6 +10,7 @@
 // Only looks: the screen itself has switched already, so a tap or the number pad works right away.
 // Plain switch for "reduce motion", in the guided tour, and when a step is set by something else than these buttons.
 import { calm } from './cover-flight.js';
+import { refit } from './fit-screen.js';
 
 const TIME = 520, EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'; // pages.js moves like this too
 const PLACES = {
@@ -31,6 +32,7 @@ function settle() {
   clearTimeout(n.late);
   n.anims.forEach(a => a.cancel());
   n.extra.forEach(x => x.remove());
+  document.querySelectorAll('.step-lit').forEach(x => x.classList.remove('step-lit'));
   byId(n.p.screen).classList.remove('hs-leaving');
   const area = byId(n.p.area);
   area.removeAttribute('data-moving'); // first: fit-screen.js looks again when the style changes
@@ -46,7 +48,7 @@ function copy(el, p) {
   if (up.classList.contains(p.step)) { wrap.className = up.className; wrap.dataset.step = up.dataset.step; }
   wrap.classList.add('step-ghost');
   wrap.inert = true; wrap.setAttribute('aria-hidden', 'true');
-  wrap.style.cssText = 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + el.offsetWidth + 'px;height:' + el.offsetHeight + 'px;transform-origin:0 0;transform:scale(' + r.z + ')';
+  wrap.style.cssText = 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w / r.z + 'px;height:' + r.h / r.z + 'px;transform-origin:0 0;transform:scale(' + r.z + ')';
   // The new step can have other sizes (keyboard-space.css, fit-screen.css); the copy keeps the ones it had
   ['padding', 'gap', 'font-size', 'text-align'].forEach(k => c.style.setProperty(k, cs.getPropertyValue(k), 'important'));
   const from = el.querySelectorAll('input'), to = c.querySelectorAll('input');
@@ -68,13 +70,14 @@ function play(p, a) {
   now = { p, anims: [], extra: [] };
   const me = now, end = () => { if (now === me) settle(); };
   now.late = setTimeout(end, TIME + 300);
-  // While things travel outside their places the page isn't cut off, and fit-screen.js doesn't measure it
-  area.dataset.moving = '';
-  if (area.scrollHeight <= area.clientHeight + 1) area.style.setProperty('overflow', 'visible', 'important');
   const add = g => { screen.appendChild(g.wrap); now.extra.push(g.wrap); return g.wrap; };
   // main.js zooms a card in on its own (a transition it sets on the card): not on top of this. Nor the rise that comes with the choices
   steps.forEach(s => { const c = s.querySelector(':scope > .card'); if (c) { c.style.transition = 'none'; c.style.transform = ''; c.classList.remove('step-enter'); c.getAnimations().forEach(x => x.cancel()); } });
   area.parentElement.getAnimations().forEach(x => { if (x.animationName) x.finish(); });
+  refit(area); // only now is the new step its real size; later it would be fitted again after the movement, a small jerk
+  // While things travel outside their places the page isn't cut off, and fit-screen.js doesn't measure it
+  area.dataset.moving = '';
+  if (area.scrollHeight <= area.clientHeight + 1) area.style.setProperty('overflow', 'visible', 'important');
 
   // Host Room's choices (New Room, Preset Games, Preset Groups) belong to step 1
   const top = byId('host-start');
@@ -106,7 +109,8 @@ function play(p, a) {
   steps.forEach((s, i) => {
     const old = a.steps[i], one = boxOf(s), from = old && old.r, to = one && rect(one);
     if (old && one && old.el === one) { // the same card or line, maybe somewhere else
-      if (Math.abs(from.y - to.y) > 0.5 || Math.abs(from.x - to.x) > 0.5) run(one, [{ transform: 'translate(' + (from.x + from.w / 2 - to.x - to.w / 2) / to.z + 'px,' + (from.y - to.y) / to.z + 'px)' }, { transform: 'none' }]);
+      // and maybe a little smaller (fit-screen.js)
+      if (['x', 'y', 'w', 'h'].some(k => Math.abs(from[k] - to[k]) > 0.3)) run(one, [{ transformOrigin: '0 0', transform: 'translate(' + (from.x - to.x) / to.z + 'px,' + (from.y - to.y) / to.z + 'px) scale(' + from.w / to.w + ',' + from.h / to.h + ')' }, { transformOrigin: '0 0', transform: 'none' }]);
     } else if (old && one) morph(add(old), old, one, to, one.classList.contains('step-collapse-btn'));
     else if (old) {
       const at = 'scale(' + from.z + ')', g = add(old), gone = i === 0 || gap == null; // small phones: no room for the line, so it goes up and out
@@ -126,8 +130,20 @@ function morph(g, old, one, to, folding) {
   const from = old.r, inner = g.firstElementChild, z = to.z;
   [['height', '100%'], ['min-height', '0'], ['box-sizing', 'border-box'], ['overflow', 'hidden']].forEach(([k, v]) => inner.style.setProperty(k, v, 'important'));
   const radius = getComputedStyle(one).borderRadius;
-  run(g, [{ left: from.x + 'px', top: from.y + 'px', width: from.w / from.z + 'px', height: from.h / from.z + 'px', transform: 'scale(' + from.z + ')' },
-    { left: to.x + 'px', top: to.y + 'px', width: to.w / z + 'px', height: to.h / z + 'px', transform: 'scale(' + z + ')' }]);
+  const size = [{ left: from.x + 'px', top: from.y + 'px', width: from.w / from.z + 'px', height: from.h / from.z + 'px', transform: 'scale(' + from.z + ')' },
+    { left: to.x + 'px', top: to.y + 'px', width: to.w / z + 'px', height: to.h / z + 'px', transform: 'scale(' + z + ')' }];
+  run(g, size);
+  // The glow around a card (.card::after) would be cut off with what is in it: it gets a copy of its own
+  const card = folding ? inner : one, shine = getComputedStyle(card, '::after');
+  if (shine.display !== 'none' && shine.content !== 'none') { // some themes have none
+    const glow = document.createElement('div'), lit = card.cloneNode(false);
+    glow.className = 'step-ghost step-glow'; glow.inert = true;
+    lit.style.cssText = 'background:none!important;border-color:transparent!important;border-image:none!important;box-shadow:none!important'; // whatever the theme says
+    glow.append(lit); g.after(glow); now.extra.push(glow);
+    card.classList.add('step-lit');
+    run(glow, size);
+    run(glow, folding ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { easing: 'linear' });
+  }
   run(inner, [{ borderRadius: getComputedStyle(inner).borderRadius }, { borderRadius: radius }]);
   [...inner.children].forEach(x => run(x, [{ opacity: 1 }, { opacity: 0 }], { duration: TIME * (folding ? 0.32 : 0.2), easing: 'linear' }));
   run(g, [{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { easing: 'linear' });
@@ -135,7 +151,10 @@ function morph(g, old, one, to, folding) {
   run(one, [{ transform: 'translate(' + (from.x + from.w / 2 - to.x - to.w / 2) / z + 'px,' + (from.y - to.y) / z + 'px)' }, { transform: 'none' }]);
   if (folding) fadeIn(one, 0.3, 0.8); else {
     fadeIn(one, 0.12, 0.6);
-    run(one, [{ clipPath: 'inset(0 0 ' + Math.max(0, (to.h - from.h) / z) + 'px 0 round ' + radius + ')' }, { clipPath: 'inset(0 0 0px 0 round ' + radius + ')' }]);
+    // Cozy, Retro and Arcane have rings, corners or a shadow that stick out: there only the bottom is cut
+    const cut = Math.max(0, (to.h - from.h) / z), out = card.classList.contains('step-lit') ? 0 : 24;
+    const clip = low => ({ clipPath: 'inset(' + -out + 'px ' + -out + 'px ' + low + 'px ' + -out + 'px round ' + radius + ')' });
+    run(one, [clip(cut), clip(-out)]);
   }
 }
 

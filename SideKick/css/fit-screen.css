@@ -19,6 +19,7 @@ body.sk-setup-v2 #create-cards-area, body.sk-setup-v2 #join-cards-area { max-wid
 #screen-create:not(.hs-tabs):has(#create-cards-area.fit-tight), #screen-join:has(#join-cards-area.fit-tight) { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)) !important; }
 body.sk-setup-v2 #screen-create:not(.hs-tabs) #create-cards-area.fit-tight, body.sk-setup-v2 #join-cards-area.fit-tight { padding-top: 0.5rem !important; }
 body.sk-setup-v2 .fit-z > .create-step, body.sk-setup-v2 .fit-z > .join-step { max-width: none !important; }
+body.sk-setup-v2 #create-cards-area.fit-free, body.sk-setup-v2 #join-cards-area.fit-free { overflow: visible !important; }
 .fit-tight > .sv2-head { margin-bottom: 0; }
 .fit-tight .sv2-tag { display: none; }
 .fit-tight .sv2-title { font-size: 1.75rem !important; }
