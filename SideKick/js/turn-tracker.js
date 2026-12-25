@@ -192,7 +192,7 @@ const titleHTML = s => '<h1 class="tt-title' + (s.mine ? '' : len(who(s.active),
 
 function simpleHTML(s) {
   // Quick game: its picture where the avatar goes, and one line of text
-  if (s.quick) return '<div class="tt-simple">' + s.quick.hero + '<div class="tt-words">' + titleHTML(s) + '<p class="tt-sub">' + esc(s.quick.line) + '</p></div></div>' + (s.ctx === 'active' || s.quick.title ? '' : lineupHTML(s));
+  if (s.quick) return '<div class="tt-simple">' + s.quick.hero + '<div class="tt-words">' + titleHTML(s) + '<p class="tt-sub">' + esc(s.quick.line) + '</p></div></div>'; // when you are up: upHTML, under Nudge
   if (s.cn && s.cn.hero) return counterHero(turnTitle(s));
   const left = ringShown(s) ? timerValues().countdown : null;
   const R = 43, C = 2 * Math.PI * R;
@@ -230,8 +230,8 @@ function lineupHTML(s) {
 // Circle: this phone's player at the bottom, turn order runs clockwise from there
 // Under Nudge: when you are up. It also keeps Nudge away from the bottom bar
 function upHTML(s) {
-  if (s.quick || s.ctx === 'active' || (s.cn && s.cn.pad)) return '';
-  const line = s.tables ? '' : lineupHTML(s);
+  if ((s.quick && s.quick.title) || s.ctx === 'active' || (s.cn && s.cn.pad)) return '';
+  const line = s.tables || (s.quick && !s.quick.watching) ? '' : lineupHTML(s);
   if (line) return line;
   const me = s.players.find(p => p.id === s.me), box = (t, p) => '<div class="tb-up"><strong>' + t + '</strong>' + (p ? '<p>' + p + '</p>' : '') + '</div>';
   if (me && me.knockedOut) return box('You’re being skipped', 'Tap Unskip below to come back in.');
@@ -359,7 +359,7 @@ window.drawTurnTracker = function() {
   last.s = s;
   const root = frame(s.ctx), c = rgb(a.color), L = lum(c);
   const view = s.mode === 'wheel' ? 'wheel' : s.mode === 'table' ? 'table' : 'classic';
-  root.className = 'tt tt-' + view + (s.ctx === 'active' ? ' mine' : ' waits') + (s.ctx === 'active' && L > 0.3 && !(s.cn && s.cn.tank) ? ' lite' : '') + (s.practice ? ' practice' : '') + (s.tables ? ' tb' : '');
+  root.className = 'tt tt-' + view + (s.ctx === 'active' ? ' mine' : ' waits') + (s.ctx === 'active' && L > 0.3 && !(s.cn && s.cn.tank) ? ' lite' : '') + (s.practice ? ' practice' : '') + (s.tables || s.quick ? ' tb' : ''); // the quick games look like Circle and Square too (v632)
   root.classList.toggle('has-chips', !!(s.cn && !s.cn.single));
   root.classList.toggle('has-bar', !!(s.cn && s.cn.bar));
   root.setAttribute('style', vars(a) + ';--shade:' + mix(c, [5, 5, 12], L > 0.3 ? 0.2 : 0.62) + ';--ground:' + ground(c) + ';--table:' + mix(c, NIGHT, 0.78));

@@ -393,3 +393,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - A new room and a new game preset start with Awards off (`resetCreateWizardState`, main.js; `gameDraft`, presets.js). Saved presets keep what they had.
 - `#qg-coach` has the top of the phone to itself: `--qg-h` (its height + 8 px, on `<body>`) moves Home, Host Room and the lobby down while `body.qg-guiding`. Their corner buttons are `absolute` then, so they move along. Keep a step's text to two lines at 390 px. It hides while someone types (`kb-open`) and goes the moment the turn screen opens.
 - Dice: `TILT` (quick-game.js) and `restFor` (dice-throw.js) land the rolled side straight at you. The still dice on the Random Number buttons stay turned a little (`turned`).
+
+## v632: the quick games look like Circle and Square
+- `.tt` gets `.tb` during a quick game too (turn-tracker.js), so background, Pass, corner buttons and dock come from turn-table.css. `s.tables` stays false: there is no table, the die or potato is in its place.
+- `.tt.tb .qg-act` (quick-game.css): Roll, Roll again, Bank and the host's buttons have the height of Pass (`--ph`).
+- Waiting: "You're up in 2 turns" is under Nudge (`upHTML`), as in a real game. Not while a message is up (`quick.title`).
