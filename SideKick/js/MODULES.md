@@ -17,7 +17,8 @@ When something breaks, find the feature below and open only that file.
 | `keyboard.js` | The number pad (v587: numbers only; text uses the phone's keyboard) |
 | `tools.js` | Tools list, shared host reveal, tutorial, RNG, timer/countdown/stopwatch/lap, score tracker, player picker |
 | `qr.js` | Room QR code and camera scanner |
-| `room-settings.js` | Host game menu, mid-game settings, feature grids (Step 3 and mid-game), round indicator, feature info/help |
+| `room-settings.js` | Host game menu, mid-game settings, feature grids (Step 3 and mid-game), round indicator |
+| `feature-help.js` (+ `css/feature-help.css`) | "What do these do?" in Host Room: the list of game features and a page for each (v629). Words: `FEATURE_INFO` in feature-data.js |
 | `nudge.js` | Nudge countdown and sending |
 | `game-over.js` | Draws the Game Over screen (v563): winner, pick-the-winner, scores, buttons. Logic stays in play-log.js (`onGameOver`) and timers-ceremony.js (`showGameOver`, `roomClosed`) |
 | `turn-tracker.js` | The turn screens (v566): Simple, Circle and Square, your turn and waiting. Drawn on top of the original `#screen-active` / `#screen-waiting`, which main.js still fills in. Back to the original: `USE_TURN_TRACKER = false`, or open the app once with `?turns=original` on one phone. Styles in `css/turn-tracker.css` |
@@ -377,3 +378,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - `.fit-free` (fit-screen.js): nothing to scroll, so the cards' glow isn't cut off at the sides. While a card folds, its glow has a copy of its own (`.step-glow`).
 - `button:hover` makes a button 3% bigger only with a mouse (css/styles.css). Phones keep :hover on the last tap. A step's line never changes size.
 - To test movement, use real taps (touch), not `createNextStep()`: only taps showed the first one.
+
+## v629: Exit icon; "What do these do?" is a page
+- Exit on the turn screens (`I.exit`, turn-tracker.js) and the `leave` icon in every Leave pop-up (dialog.js) are the same drawing: an arrow to the left, into a bracket. Change both together.
+- "What do these do?": a full page with a back arrow (was a pop-up on a pop-up with an X). `feature-help.js` draws the list and each feature in `#features-help-overlay`; it is in `LAYERS` (pages.js) and calls `page()`, so it steps in and out like Settings and Friends. `#info-overlay` is gone; `showFeatureInfo(key)` still works from anywhere.
+- `FEATURE_INFO[key]` is now `{ lead, points: [[title, text]] }` instead of `{ title, body }`. Names and short lines come from i18n, the same as on the feature cards.

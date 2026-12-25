@@ -35,7 +35,7 @@ const $ = id => document.getElementById(id);
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ic = (p, w) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
 const I = {
-  exit: '<path d="M6 6l12 12M18 6L6 18"/>',
+  exit: '<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/>', // the same as leave in dialog.js (v629)
   tone: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/>',
   name: '<path d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v7a2.5 2.5 0 01-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 014 13.5z"/><path d="M8.5 8.5h7M8.5 11.8h4"/>',
   mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
@@ -159,7 +159,7 @@ function topHTML(q, tables) {
   const round = featureRoundsEnabled ? (currentRound >= roundsTotal ? 'Final round' : 'Round ' + currentRound + ' of ' + roundsTotal) : '';
   const room = 'Room ' + esc(roomCode || '');
   const snd = { tone: 'Sound: tone', name: 'Sound: says the name', mute: 'Sound: off' }[soundMode] || 'Sound';
-  return '<button type="button" class="tt-ico tt-exit" data-tt="exit" aria-label="Exit room">' + ic(I.exit, 2.4) + '</button>'
+  return '<button type="button" class="tt-ico tt-exit" data-tt="exit" aria-label="Exit room">' + ic(I.exit) + '</button>'
     + '<div class="tt-where"><strong>' + (q ? esc(q.head) : round || room) + '</strong>' + (q ? '<span>' + esc(q.name) + '</span>' : tables ? '<span>' + (round ? room : '') + '<i data-t="round"></i><i data-t="game"></i></span>' : round ? '<span>' + room + '</span>' : '') + '</div>'
     + '<button type="button" class="tt-ico tt-sound" data-tt="sound" aria-label="' + snd + '">' + ic(I[soundMode] || I.tone) + '</button>';
 }

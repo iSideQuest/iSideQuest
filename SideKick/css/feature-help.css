@@ -1,0 +1,21 @@
+/* feature-help.css — "What do these do?" (v629). Drawn by js/feature-help.js; the page's frame is Settings' (sheets.css). */
+#features-help-overlay { padding: 0; background: var(--bg, #0a0a0f); align-items: stretch; }
+#features-help-overlay .set-head h2 { padding: 0 64px; text-align: center; line-height: 1.15; }
+.fh-list { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.fh-body .fh-row { width: 100%; min-height: 84px; margin: 0; padding: 14px 16px 14px 14px; box-sizing: border-box; display: flex; align-items: center; gap: 14px; border-radius: 22px; border: 1px solid var(--set-line); background: rgba(var(--ink, 255,255,255),0.05); box-shadow: none; color: inherit; font: inherit; text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; transition: transform 0.12s; -webkit-tap-highlight-color: transparent; }
+.fh-body .fh-row:active { transform: scale(0.97); }
+.fh-body .fh-row:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+.fh-row .set-text strong { font-size: 17px; font-weight: 800; }
+.fh-ic { flex: none; width: 54px; height: 54px; border-radius: 17px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent, #7c5cbf) 24%, transparent); color: var(--accent-light, #b9a3ee); }
+.fh-ic svg { width: 28px; height: 28px; }
+.fh-hero { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px 8px 24px; text-align: center; }
+.fh-hero .fh-ic { width: 92px; height: 92px; border-radius: 28px; }
+.fh-hero .fh-ic svg { width: 48px; height: 48px; }
+.fh-hero p { margin: 0; max-width: 24em; font-size: 17px; font-weight: 600; line-height: 1.45; color: var(--text, #f0eeff); text-wrap: pretty; }
+.fh-body .fh-point { padding: 14px 16px; }
+.fh-point .set-text { gap: 4px; }
+.fh-point .set-text span { font-size: 15px; line-height: 1.45; }
+body.light-mode:not(.in-game) .fh-body .fh-row, body.light-mode:not(.in-game) .fh-body .set-group { background: var(--surface, #fff); }
+body.light-mode:not(.in-game) .fh-ic { background: rgba(var(--accent-rgb),0.12); color: var(--accent-ink, var(--accent, #7c5cbf)); }
+body.light-mode:not(.in-game) .fh-hero .fh-ic { background: var(--surface, #fff); }
+@media (prefers-reduced-motion: reduce) { .fh-body .fh-row { transition: none; } }

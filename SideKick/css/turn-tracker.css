@@ -16,6 +16,7 @@ body.tt-on #screen-waiting > *:not(.tt) { display: none !important; }
 .tt-top { flex: none; display: flex; align-items: center; gap: 8px; }
 .tt .tt-ico { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: var(--pill); border: 1px solid rgba(255,255,255,0.2); }
 .tt-ico svg { width: 20px; height: 20px; }
+.tt-exit svg { width: 22px; height: 22px; }
 .tt-where { flex: 1; min-width: 0; text-align: center; line-height: 1.25; color: var(--ink2); }
 .tt-where strong { display: block; font-size: 17px; font-weight: 900; letter-spacing: -0.01em; }
 .tt-where span { font-size: 13px; font-weight: 700; opacity: 0.88; }

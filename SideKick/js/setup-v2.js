@@ -163,7 +163,7 @@ function trackSteps(area, stepSel, head, titles) {
 }
 
 // ── Host Room ────────────────────────────────────────────────────────────
-const FEATURE_ICONS = {
+export const FEATURE_ICONS = {
   awards: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/>',
   nudge: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   vp: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',

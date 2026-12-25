@@ -44,6 +44,7 @@
 <link rel="stylesheet" href="css/sheets.css">
 <link rel="stylesheet" href="css/light-mode.css">
 <link rel="stylesheet" href="css/setup-v2.css">
+<link rel="stylesheet" href="css/feature-help.css">
 <link rel="stylesheet" href="css/color-themes.css">
 <link rel="stylesheet" href="css/themes-plus.css">
 <link rel="stylesheet" href="css/turn-dial.css">
@@ -1058,14 +1059,8 @@
 <!-- ═══════════════════════════════════════════ -->
 <!--  FEATURES HELP OVERLAY (Step 3 "?")         -->
 <!-- ═══════════════════════════════════════════ -->
-<div class="info-overlay" id="features-help-overlay">
-  <div class="sk-has-x info-modal" style="width:min(23.75rem,95vw);max-height:90vh;overflow-y:auto;padding:1.5rem 1.25rem;">
-    <button type="button" class="sk-x" onclick="closeFeaturesHelpOverlay()" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div style="font-size:1.1rem;font-weight:800;color:var(--accent-light);text-align:center;margin-bottom:0.25rem;">Game Features</div>
-    <div style="font-size:0.75rem;color:var(--muted);text-align:center;margin-bottom:1rem;">Tap on a game feature to learn more</div>
-    <div id="features-help-list" style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;"></div>
-  </div>
-</div>
+<!-- v629: a full page, list and one page per feature. Drawn by js/feature-help.js -->
+<div class="tools-overlay" id="features-help-overlay"></div>
 
 <!-- Nudge Settings Overlay -->
 <div class="feature-settings-overlay" id="nudge-settings-overlay">
@@ -1187,18 +1182,6 @@
     <div class="feature-grid" id="mg-features-grid"></div>
     <p id="mg-status" class="hmx-status" aria-live="polite"></p>
     <button type="button" class="skc-primary" onclick="saveMidGameSettings()">Apply Changes</button>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════ -->
-<!--  FEATURE INFO OVERLAY                       -->
-<!-- ═══════════════════════════════════════════ -->
-<div class="info-overlay" id="info-overlay">
-  <div class="sk-has-x sk-x-pad info-modal">
-    <button type="button" class="sk-x" onclick="closeFeatureInfo()" aria-label="Back"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="info-modal-icon" id="info-icon" style="display:none;"></div>
-    <div class="info-modal-title" id="info-title">Feature</div>
-    <div class="info-modal-body" id="info-body"></div>
   </div>
 </div>
 
@@ -1897,6 +1880,7 @@
 <script type="module" src="./js/main.js"></script>
 <script type="module" src="./js/back-nav.js"></script>
 <script type="module" src="./js/pages.js"></script>
+<script type="module" src="./js/feature-help.js"></script>
 <script type="module" src="./js/step-move.js"></script>
 <script type="module" src="./js/touch-guard.js"></script>
 <script type="module" src="./js/keyboard-space.js"></script>

@@ -1,6 +1,6 @@
-// room-settings.js — Host game menu, mid-game settings, feature grids, feature info
+// room-settings.js — Host game menu, mid-game settings, feature grids (feature help: feature-help.js)
 // Extracted from the main script. Shared state and helpers come from ./main.js.
-import { FEATURE_DEFS_GRID, FEATURE_INFO, HIDDEN_FEATURES } from './feature-data.js?v=352';
+import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=352';
 import { ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
 import { renderTimers, set_timerRound, timerRound, triggerEndGame } from './timers-ceremony.js';
@@ -533,50 +533,6 @@ export function renderRoundIndicator(round, total) {
   });
 }
 
-// ── FEATURE INFO OVERLAY ──────────────────────
-
-
-window.showFeatureInfo = function(key) {
-  const info = FEATURE_INFO[key];
-  if (!info) return;
-  document.getElementById('info-title').textContent = info.title;
-  document.getElementById('info-body').innerHTML = info.body.replace(/\n/g, '<br>');
-  document.getElementById('info-overlay').classList.add('show');
-};
-window.closeFeatureInfo = function() {
-  document.getElementById('info-overlay').classList.remove('show');
-};
-
-// ── STEP 3 FEATURES HELP OVERLAY ──
-function buildFeatureHelpList() {
-  const container = document.getElementById('features-help-list');
-  if (!container) return;
-  const visibleDefs = FEATURE_DEFS_GRID.filter(f => (!f.creatorOnly || isCreator) && !HIDDEN_FEATURES.includes(f.key));
-  container.innerHTML = visibleDefs.map(def => {
-    const info = FEATURE_INFO[def.key];
-    if (!info) return '';
-    return '<div class="feature-help-card" onclick="showFeatureInfo(\'' + def.key + '\')" style="'
-      + 'background:rgba(255,255,255,0.04);border:0.125rem solid var(--border);border-radius:0.75rem;'
-      + 'padding:0.75rem 0.5rem;cursor:pointer;text-align:center;'
-      + 'display:flex;flex-direction:column;align-items:center;gap:0.25rem;'
-      + 'transition:border-color 0.15s,background 0.15s;min-height:4.375rem;justify-content:center;">'
-      + '<div style="font-size:0.82rem;font-weight:700;color:var(--text);line-height:1.2;">' + info.title + '</div>'
-      + '</div>';
-  }).join('');
-}
-window.openFeaturesHelpOverlay = function() {
-  buildFeatureHelpList();
-  document.getElementById('features-help-overlay').classList.add('show');
-};
-window.closeFeaturesHelpOverlay = function() {
-  document.getElementById('features-help-overlay').classList.remove('show');
-};
-document.getElementById('features-help-overlay').addEventListener('click', function(e) {
-  if (e.target === this) this.classList.remove('show');
-});
-document.getElementById('info-overlay').addEventListener('click', function(e) {
-  if (e.target === this) this.classList.remove('show');
-});
 document.getElementById('midgame-settings-overlay').addEventListener('click', function(e) {
   if (e.target === this) closeMidGameSettings();
 });

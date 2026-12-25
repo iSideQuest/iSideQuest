@@ -1664,8 +1664,6 @@
    
   }
   .info-overlay.show { display: flex; }
-  #features-help-overlay { z-index: 9500; }
-  #info-overlay { z-index: 9600; }
 
   /* ── TOOLS OVERLAY (list of tools) ── */
   .tools-overlay {
@@ -3439,8 +3437,6 @@
     padding: 0;
   }
   .features-help-btn:hover { border-color: var(--accent-light); color: var(--accent-light); background: rgba(var(--accent-rgb),0.1); }
-  .feature-help-card:hover { border-color: var(--accent); background: rgba(var(--accent-rgb),0.1); }
-  .feature-help-card:active { transform: scale(0.96); }
 
   /* ══════════════════════════════════════════════
      TURN MODE OVERLAYS (direction / speed mode picker)
