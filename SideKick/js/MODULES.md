@@ -388,3 +388,8 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - `sk_level` (localStorage) is the last known `tier()`. A small script right after `<body>` puts its `tier-*` class on before anything is drawn; tier.js leaves it alone until sign-in has answered, then corrects and saves it. It is only for looks: `tier()` still says 'guest' until sign-in answers, and the database rules decide what is allowed.
 - tier.js now also listens to `onAuthStateChanged`, so a level shows at once instead of at the next 1.2 s check.
 - A button that can be tapped before sign-in has answered: `await signInSettled()` (tier.js) first, as `openLogGame` does.
+
+## v631: Awards off by default; the quick game guide covers nothing; dice land facing you
+- A new room and a new game preset start with Awards off (`resetCreateWizardState`, main.js; `gameDraft`, presets.js). Saved presets keep what they had.
+- `#qg-coach` has the top of the phone to itself: `--qg-h` (its height + 8 px, on `<body>`) moves Home, Host Room and the lobby down while `body.qg-guiding`. Their corner buttons are `absolute` then, so they move along. Keep a step's text to two lines at 390 px. It hides while someone types (`kb-open`) and goes the moment the turn screen opens.
+- Dice: `TILT` (quick-game.js) and `restFor` (dice-throw.js) land the rolled side straight at you. The still dice on the Random Number buttons stay turned a little (`turned`).

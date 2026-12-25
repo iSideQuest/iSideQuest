@@ -128,16 +128,16 @@ const GUIDE = [
   { kick: 'Step 1 · You', text: () => 'Type your name, pick a <b>color</b> and an <b>avatar</b>, then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
     focus: () => document.querySelector('.create-step[data-step="1"] .card'),
     done: () => createStep >= 2 },
-  { kick: 'Step 2 · Turn direction', text: () => NAME[S.game] + ' goes around the table one way. Choose <b>Left</b> (Clockwise), then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
+  { kick: 'Step 2 · Turn direction', text: () => 'This game goes one way around the table. Choose <b>Left</b> (Clockwise), then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
     focus: () => passDirection === 'cw' ? $('create-next-btn-2') : $('tm-inline-cw'),
     done: () => createStep >= 3 && passDirection === 'cw' },
-  { kick: 'Step 3 · Features', text: () => 'Add <b>Victory Points</b>: that’s where your ' + NAME[S.game] + ' score goes. Nudge and Awards are fun extras. Then tap <b>Create Room</b>.',
+  { kick: 'Step 3 · Features', text: () => 'Add <b>Victory Points</b> to keep your score, then tap <b>Create Room</b>. The rest is optional.',
     focus: () => featureVPEnabled ? $('create-final-btn') : document.querySelector('#screen-create [data-feature="vp"]'),
     done: () => screenOn('lobby') && !!roomCode && isHost },
-  { kick: 'Add players', text: () => 'Friends tap <b>Join Room</b> on their phones and scan the <b>QR code</b> or type <b>' + esc(roomCode || '') + '</b>. ' + (S.game === 'hotPotato' ? 'Sharing one phone? Tap <b>Create Player</b> and hand it around. ' : 'Alone? Tap <b>Create Player</b>: they play on your phone. ') + joinCountText(),
+  { kick: 'Add players', text: () => 'Friends tap <b>Join Room</b> and type <b>' + esc(roomCode || '') + '</b> or scan the QR. ' + (S.game === 'hotPotato' ? 'Sharing a phone' : 'Alone') + '? Tap <b>Create Player</b>.',
     focus: () => document.querySelector('#screen-lobby .lv2-invite') || document.querySelector('#screen-lobby .active-room-code, #screen-lobby'),
     done: () => playerCount() >= 2 },
-  { kick: 'Who goes first?', text: () => (S.game === 'hotPotato' && playerCount() < 3 ? 'Hot Potato is best with 3 or more, so add another if you can. Then choose' : 'Everyone’s in! Choose') + ' who goes first. <b>Random</b> is quickest, or try a <b>Duel</b>.',
+  { kick: 'Who goes first?', text: () => (S.game === 'hotPotato' && playerCount() < 3 ? 'Best with 3 or more, so add another if you can. Then choose who goes first.' : 'Everyone’s in! Choose who goes first. <b>Random</b> is quickest, or try a <b>Duel</b>.'),
     focus: () => $('lv2-row-first') || $('first-opt-card'),
     done: () => { const b = $('start-btn'); return !!b && !b.disabled; } },
   { kick: 'Start', text: () => 'Tap <b>Start Game</b>. ' + (S.game === 'hotPotato' ? 'On your turn: say it, then <b>Pass</b>.' : 'On your turn: <b>Roll</b>, <b>Bank</b>, then <b>Pass</b>.'),
@@ -146,9 +146,6 @@ const GUIDE = [
 ];
 // Everyone in the lobby: people on their own phones plus created players
 function playerCount() { return (localPlayers || []).length; }
-function joinCountText() {
-  return playerCount() >= 2 ? '' : 'You need at least 1 more player.';
-}
 
 function startGuide() {
   if (roomCode) { toast('Leave your current room first.', true); return; }
@@ -159,10 +156,12 @@ function startGuide() {
   S.guideTimer = setInterval(guideTick, 400);
   try { haptic(15); } catch {}
 }
-function endGuide() {
+function endGuide(started) {
   S.guide = 0;
   clearInterval(S.guideTimer);
-  document.body.classList.remove('qg-guiding');
+  // The lobby is still fading out under the turn screen: it keeps its place until that is over
+  const free = () => { if (!S.guide) document.body.classList.remove('qg-guiding'); };
+  if (started) setTimeout(free, 900); else free();
   setFocus(null);
   const c = $('qg-coach');
   if (c) c.classList.remove('show');
@@ -175,7 +174,7 @@ function guideTick() {
   const step = GUIDE[S.guide - 1];
   if (step && step.done()) {
     if (S.guide === 4) ensureQuickGameNode();
-    if (S.guide >= GUIDE_STEPS) { endGuide(); return; }
+    if (S.guide >= GUIDE_STEPS) { endGuide(true); return; }
     S.guide++;
     renderCoach();
     try { haptic(10); } catch {}
@@ -191,25 +190,28 @@ function renderCoach() {
     c = document.createElement('div');
     c.id = 'qg-coach';
     c.setAttribute('role', 'status');
-    c.innerHTML = '<div class="qg-coach-top"><span class="qg-coach-kicker" id="qg-coach-kick"></span>'
+    c.innerHTML = '<div class="qg-coach-top"><span class="qg-coach-kicker" id="qg-coach-kick"></span><div class="qg-dots" id="qg-coach-dots"></div>'
       + '<button type="button" class="qg-coach-x" aria-label="Stop the guide">' + ICON_X + '</button></div>'
-      + '<div class="qg-coach-text" id="qg-coach-text"></div><div class="qg-coach-warn" id="qg-coach-warn"></div>'
-      + '<div class="qg-dots" id="qg-coach-dots"></div>';
+      + '<div class="qg-coach-text" id="qg-coach-text"></div><div class="qg-coach-warn" id="qg-coach-warn"></div>';
     c.querySelector('.qg-coach-x').addEventListener('click', async () => {
       const ok = window.showConfirm ? await window.showConfirm('Stop the ' + NAME[S.game] + ' guide? Your room stays open.') : true;
       if (ok) endGuide();
     });
     document.body.appendChild(c);
+    // v631: the screen starts under the guide (css: --qg-h), so it never covers a button
+    const room = () => { if (c.offsetHeight) document.body.style.setProperty('--qg-h', (c.offsetHeight + 8) + 'px'); };
+    if (window.ResizeObserver) new ResizeObserver(room).observe(c);
   }
   const step = GUIDE[S.guide - 1];
   if (!step) return;
-  $('qg-coach-kick').textContent = NAME[S.game].toUpperCase() + ' · ' + step.kick.toUpperCase();
+  $('qg-coach-kick').textContent = step.kick;
   $('qg-coach-text').innerHTML = step.text();
   const warn = $('qg-coach-warn'); warn.classList.remove('show'); warn.textContent = '';
   let d = '';
   for (let i = 1; i <= GUIDE_STEPS; i++) d += '<i class="' + (i === S.guide ? 'on' : i < S.guide ? 'done' : '') + '"></i>';
   $('qg-coach-dots').innerHTML = d;
   c.classList.add('show');
+  document.body.style.setProperty('--qg-h', (c.offsetHeight + 8) + 'px'); // before the next screen is drawn
   setFocus(step.focus());
 }
 function nag(msg) {
@@ -424,7 +426,7 @@ function bank() {
 }
 
 // ── The die ──
-// A solid CSS cube. It rests, slightly turned, where the avatar normally is. A throw
+// A solid CSS cube. It rests, the rolled side straight at you (v631), where the avatar normally is. A throw
 // happens in a layer on top (#qg-throw), aimed at that exact spot and size: the die
 // tumbles in from the bottom, bounces, lands on `face` and stays there.
 const REDUCED = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
@@ -434,7 +436,7 @@ const T_LAND = REDUCED ? 120 : 1150;   // die settles
 const T_DONE = REDUCED ? 900 : 1950;   // the layer goes, the die stays, the result shows
 
 // Light from the upper left: how bright each side is once `face` has landed
-const TILT = [-20, -24];
+const TILT = [0, 0];
 function shades(face) {
   const rad = d => d * Math.PI / 180;
   const rx = (v, d) => { const c = Math.cos(rad(d)), n = Math.sin(rad(d)); return [v[0], v[1] * c - v[2] * n, v[1] * n + v[2] * c]; };
@@ -863,6 +865,7 @@ try {
     const now = screenOn('active') ? 'active' : screenOn('waiting') ? 'waiting' : '';
     if (now === lastScreen) return;
     lastScreen = now;
+    if (now && S.guide) endGuide(true); // the game is on: the guide goes at once
     if (S.qg) render();
   });
   ['screen-active', 'screen-waiting'].forEach(id => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });

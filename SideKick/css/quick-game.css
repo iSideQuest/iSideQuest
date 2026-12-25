@@ -30,25 +30,31 @@
 .qg-choose-card .qg-die { width: 64px; height: 64px; padding: 11px; box-shadow: none; }
 
 /* ── Guide coach (top of screen, over the real wizard / lobby) ── */
-#qg-coach { position: fixed; top: calc(0.75rem + env(safe-area-inset-top, 0px)); left: 0.75rem; right: 0.75rem; max-width: 30rem; margin: 0 auto; z-index: 9500; display: none; background: var(--sheet-bg, #15141d); border: 1px solid var(--accent, #7c5cbf); border-radius: 18px; padding: 10px 12px 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); color: #f0eeff; font-family: Inter, system-ui, sans-serif; }
-#qg-coach.show { display: block; animation: qg-in 0.25s ease-out; }
+#qg-coach { position: fixed; top: calc(0.75rem + env(safe-area-inset-top, 0px)); left: 0.75rem; right: 0.75rem; max-width: 30rem; margin: 0 auto; z-index: 9500; display: none; background: var(--sheet-bg, #15141d); border: 1px solid var(--accent, #7c5cbf); border-radius: 18px; padding: 8px 12px 11px 14px; box-sizing: border-box; box-shadow: 0 10px 30px rgba(0,0,0,0.55); color: #f0eeff; font-family: Inter, system-ui, sans-serif; }
+#qg-coach.show { display: grid; grid-template-columns: minmax(0, 1fr); animation: qg-in 0.25s ease-out; }
 #qg-coach.nag { animation: qg-nag 0.4s ease-out; border-color: #f87171; }
 .qg-coach-top { display: flex; align-items: center; gap: 8px; }
-.qg-coach-kicker { flex: 1; font-size: 11px; font-weight: 900; letter-spacing: 0.12em; color: var(--accent-soft); }
+.qg-coach-kicker { flex: 1; font-size: 13px; font-weight: 800; color: var(--accent-soft); }
 #qg-coach .qg-coach-x { width: 32px; height: 32px; margin: -4px -4px 0 0; padding: 0; border-radius: 16px; border: 0; background: transparent; color: #9c9ab8; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: none; }
 .qg-coach-x svg { width: 16px; height: 16px; }
-.qg-coach-text { margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.qg-coach-text { margin-top: 2px; font-size: 14px; font-weight: 600; line-height: 1.4; }
 .qg-coach-text b { color: #fff; }
-.qg-coach-warn { margin-top: 6px; font-size: 13px; font-weight: 700; color: #fca5a5; display: none; }
+.qg-coach-warn { margin-top: 2px; font-size: 13px; font-weight: 700; color: #fca5a5; display: none; }
 .qg-coach-warn.show { display: block; }
-.qg-dots { display: flex; gap: 4px; margin-top: 8px; }
+#qg-coach > .qg-coach-text, #qg-coach > .qg-coach-warn { grid-area: 2 / 1; }
+.qg-coach-text:has(+ .show) { visibility: hidden; } /* a reminder takes the text's place, so nothing moves */
+.qg-dots { flex: none; display: flex; gap: 4px; }
 .qg-dots i { height: 5px; width: 5px; border-radius: 3px; background: rgba(var(--ink, 255,255,255),0.2); }
 .qg-dots i.done { background: var(--accent-light, #b9a3ee); }
 .qg-dots i.on { width: 16px; background: var(--accent, #7c5cbf); }
 /* Ring on the control the guide wants next */
 .qg-focus { position: relative; z-index: 2; box-shadow: 0 0 0 3px #fbbf24, 0 0 0 8px rgba(251,191,36,0.25) !important; border-radius: 14px; animation: qg-ring 1.4s ease-in-out infinite; }
-/* Keep the wizard clear of the coach */
-body.qg-guiding #screen-create .screen-content-scaler, body.qg-guiding #screen-lobby { padding-top: 6.5rem !important; }
+/* v631: the guide has the top of the phone to itself and the screen starts under it. The corner buttons belong
+   to the screen (absolute), so they move down with it. While you type, the guide steps aside */
+body.qg-guiding:not(.kb-open) :is(#screen-home, #screen-create, #screen-lobby) { position: relative; top: var(--qg-h, 98px); height: calc(100dvh - var(--qg-h, 98px)); min-height: 0; }
+body.qg-guiding :is(#screen-home, #screen-create, #screen-lobby) > .sk-back, body.qg-guiding #screen-home > #account-btn, body.qg-guiding #screen-home > #lang-btn-wrap { position: absolute !important; }
+body.qg-guiding.kb-open #qg-coach { display: none; }
+@media (max-height: 700px) { body.qg-guiding #screen-home :is(.home-start, .home-mode, .home-logo-kicker) { display: none; } } /* short phones: only what this step needs */
 
 /* ── On the turn screen (drawn by js/turn-tracker.js) ── */
 .tt-words { text-align: center; max-width: 100%; }
@@ -121,7 +127,7 @@ body.qg-on .undo-turn-btn { display: none !important; }
 .qg-throw-fly { position: absolute; left: calc(var(--qg-size) / -2); top: calc(var(--qg-size) / -2); width: var(--qg-size); height: var(--qg-size); perspective: 700px; }
 .qg-throw-fly.go { animation: qg-fly-left 1.15s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
 #qg-throw.from-right .qg-throw-fly.go { animation-name: qg-fly-right; }
-.qg-throw-shake { width: 100%; height: 100%; }
+.qg-throw-shake { width: 100%; height: 100%; perspective: 700px; } /* on the die's own parent, or it lands smaller than the die at rest */
 .qg-throw-shake.go { animation: qg-dshake 0.45s ease-out; }
 #qg-throw .qg-cube { transition: transform 1.1s cubic-bezier(0.2, 0.75, 0.25, 1); }
 .qg-throw-pop { position: absolute; left: -140px; width: 280px; top: calc(var(--qg-size) * -0.72 - 46px); text-align: center; font: 900 48px/1 Inter, sans-serif; letter-spacing: -0.03em; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,0.6); opacity: 0; }

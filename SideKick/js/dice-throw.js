@@ -82,17 +82,19 @@ function solid(sides) {
   return (built[sides] = { V, faces });
 }
 
-// The turn that shows `value`: its face to the front and upright. A d4 is read at
-// its top corner, so that corner points up instead.
-function restFor(sides, value) {
+// The turn that shows `value`: its face straight at you and upright (v631). A d4 is read at
+// its top corner, so that corner points up instead. `turned`: a little to the side, for the still dice on buttons.
+function restFor(sides, value, turned) {
   const S = solid(sides);
   if (sides === 4) {
     const up = unit(S.V[value - 1]);
     const f = S.faces.find(x => x.ids.includes(value - 1));
     const front = unit(sub(f.n, scale(up, dot(f.n, up))));
-    return mul(mul(rotX(14 * RAD), rotY(-42 * RAD)), [cross(up, front), up, front]);
+    const flat = [cross(up, front), up, front];
+    return turned ? mul(mul(rotX(14 * RAD), rotY(-42 * RAD)), flat) : flat;
   }
   const f = S.faces.find(x => x.num === value);
+  if (!turned) return [f.right, f.up, f.n];
   const tilt = { 6: [12, -14], 8: [9, -9], 10: [0, -7], 12: [7, -8], 20: [5, -6] }[sides];
   return mul(mul(rotX(tilt[0] * RAD), rotY(tilt[1] * RAD)), [f.right, f.up, f.n]);
 }
@@ -144,7 +146,7 @@ function draw(canvas, sides, R) {
 }
 
 // A still die for a button: shows its highest number
-export function drawDie(canvas, sides, value) { draw(canvas, sides, restFor(sides, value || sides)); }
+export function drawDie(canvas, sides, value) { draw(canvas, sides, restFor(sides, value || sides, true)); }
 
 // ── The throw ──
 let box = null, raf = 0, tLand = 0, tDone = 0, count = 0, finish = null;

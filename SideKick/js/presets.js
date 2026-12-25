@@ -110,7 +110,7 @@ function homeView() {
 function gameDraft(id, from) {
   const p = id ? presetById(id) : null;
   if (p) return { id, old: p, name: p.name, game: p.boardGame && p.boardGame.name ? p.boardGame : null, dir: (p.turn && p.turn.passDirection) || 'cw', f: { ...(p.features || {}), counters: window.skCleanCounters(p.features && p.features.counters) } };
-  return { id: '', old: null, name: from ? from.name.slice(0, 40) : '', game: from || null, dir: 'cw', f: { awards: true, counters: false } };
+  return { id: '', old: null, name: from ? from.name.slice(0, 40) : '', game: from || null, dir: 'cw', f: { awards: false, counters: false } };
 }
 function gameView(v) {
   const d = v.d, g = d.game;

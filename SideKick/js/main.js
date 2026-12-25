@@ -1000,8 +1000,7 @@ function resetCreateWizardState() {
     const el = document.getElementById(id); if (el) el.checked = false;
   });
   featureNudgeEnabled  = false;
-  featureAwardsEnabled = true;  // v581: a new room starts with Awards on; the host can still turn it off
-  { const aw = document.getElementById('feature-awards-toggle'); if (aw) aw.checked = true; }
+  featureAwardsEnabled = false; // v631: off until the host turns it on (v581 had it on)
   featureVPEnabled     = false;
   vpHighestWins = true;
   featureTimersEnabled = false;
@@ -1010,7 +1009,7 @@ function resetCreateWizardState() {
   featurePlayerSkipEnabled = true;
   // isFeatureEnabled() reads these from window — clear the window mirrors too
   // (Undo Pass and Skip Player stay on: these window names write the real switches)
-  FEATURE_DEFS_GRID.forEach(def => { window[def.var] = def.key === 'undo' || def.key === 'playerSkip' || def.key === 'awards'; });
+  FEATURE_DEFS_GRID.forEach(def => { window[def.var] = def.key === 'undo' || def.key === 'playerSkip'; });
   const tmTxt = document.getElementById('tm-summary');
   if (tmTxt) tmTxt.innerHTML = 'No direction selected';
   const tmNote = document.getElementById('tm-required-note');
