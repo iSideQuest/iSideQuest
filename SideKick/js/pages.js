@@ -19,7 +19,7 @@ import { beforeTake, calm, flying } from './cover-flight.js';
 export const STEP = 600; // ms
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const LAYERS = ['library', 'friends-screen', 'rivalries-screen', 'trophy-case', 'rpg-screen', 'lg-screen', 'ms-screen', 'presets-screen',
-  'tier-screen', 'review-screen', 'duel-screen', 'edit-profile-overlay', 'account-settings-overlay', 'themes-overlay', 'tools-overlay', 'features-help-overlay'];
+  'tier-screen', 'review-screen', 'duel-screen', 'edit-profile-overlay', 'account-settings-overlay', 'themes-overlay', 'tools-overlay', 'features-help-overlay', 'account-compare-overlay'];
 // Full pages that open in their own way. Going from one of these back to a menu does step back
 const QUIET = ['awards-standby', 'awards-reveal', 'awards-gameover', 'vp-standby', 'vp-reveal-winner', 'vp-reveal-spectator', 'vp-rankings', 'vp-overlay', 'buzz-complete', 'pick-screen', 'demo-tour'];
 const DEPTH = { home: 0, profile: 1, create: 1, join: 1, 'collection-shelf': 2, 'loot-shelf': 2, lobby: 2, 'waiting-lobby': 2, reconfiguring: 2, active: 3, waiting: 3, buzz: 3 };

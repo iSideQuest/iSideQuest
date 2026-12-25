@@ -334,6 +334,7 @@ function tourStopVoice() {
 }
 function tourAudioSrc() {
   if (tourMode === 'guided') return 'audio/tour-quick-' + Math.min(Math.max(tutorialStep, 1), 10) + '.mp3';
+  if (tourMode === 'indepth' && indepthStep >= 10) return null; // v635: InDepthTour9.wav still talks about Contact; the phone's voice reads Accounts until there is a new recording
   if (tourMode === 'indepth') { const map = {1:'InDepthTour1',2:'InDepthTour2',3:'InDepthTour3',4:'InDepthTour4',5:'HostPresetRoom',6:'InDepthTour5',7:'InDepthTour6',8:'InDepthTour7',9:'InDepthTour8',10:'InDepthTour9'}; const st = Math.min(Math.max(indepthStep, 1), 10); return 'Voice/' + (map[st] || 'InDepthTour9') + '.wav'; }
   if (tourMode === 'manual' && manualSteps === JOINING_STEPS) { const st = Math.min(Math.max(indepthStep, 1), 12); return 'Voice/JoinRoom' + st + '.wav'; }
   if (tourMode === 'manual' && manualSteps === QUICK_STEPS) { const st = Math.min(Math.max(indepthStep, 1), 8); return 'Voice/QuickTour' + st + '.wav'; }
@@ -353,6 +354,7 @@ function tourSpeak() {
       if (p && p.catch) p.catch(() => tourSpeakTTS());
       return;
     }
+    if (au) try { au.pause(); } catch {}
     tourSpeakTTS();
   } catch { tourSpeakTTS(); }
 }
@@ -667,7 +669,7 @@ const INDEPTH_STEPS = [
   { sel: '#theme-toggle-btn', title: 'Light & Dark', text: 'SideKick allows you to toggle between light or dark mode.' },
   { sel: '#screen-home [onclick="openSidekickInfo()"]', title: 'Tour', text: 'Here is how you learn about SideKick and all it has to offer!' },
   { sel: '#screen-home [onclick="openDonateOverlay()"]', title: 'Donate', text: 'SideKick is currently 100% free. This is where you can send donations to show your appreciation and support.' },
-  { sel: '#screen-home [onclick="openContactOverlay()"]', title: 'Contact', text: 'If you have any questions, feedback or ideas, email us here.' }
+  { sel: '#screen-home [onclick="openAccountCompare()"]', title: 'Accounts', text: 'See what you get with no account, a free SideKick account and a Legendary SideKick account.' }
 ];
 let indepthStep = 0;
 let _editingVoicePresetId = null;

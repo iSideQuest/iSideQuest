@@ -12,6 +12,7 @@ When something breaks, find the feature below and open only that file.
 | `account.js` | Account overlay, sign in/up, password reset, sign out, local profile getters/setters (name, avatar, color, title) |
 | `profile-sync.js` | Firebase profile sync, voice presets |
 | `info-overlays.js` | Host preset room, upgrade/lock, SideKick info, video, donate, contact, stand-in players. v540: Donate, Contact and Create Player use the Tour-chooser card style (`.skc-*`, `css/sheets.css`); Contact's address goes in `#contact-email-text`; Create Player shows a live preview (`updateStandinPreview`) and Color / Avatar tiles; Donate has "Share SideKick" (`shareSideKick`) |
+| `account-compare.js` | "Accounts" on Home: No Account, free SideKick and Legendary SideKick side by side (v635) |
 | `avatars-profile.js` | Avatar categories and picker, name overlay, global overlay keyboard handler, edit profile, room avatar picker. v535: no emoji avatars. Tabs All / Free / Legendary: Free = the 16 SideKick avatars in `img/avatars/sidekick-set/png/`; Legendary = the older image avatars + Dante2, locked (tap shows a sign-in toast) unless `currentUser` is a real account. `DEFAULT_AVATAR` (sk-meeple) replaces the 👤 fallback in `avatarHTML` / `setAvatarEl`. Old saved emoji avatars still display. |
 | `speed-round.js` | Speed Round (buzzer) engine and its state |
 | `keyboard.js` | The number pad (v587: numbers only; text uses the phone's keyboard) |
@@ -405,3 +406,9 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 ## v634: the account button is right from the start; exit icon in the guests' lobby
 - `sk_hey` (localStorage) is the last "Hey Brian!". Used until sign-in answers (`_skSignInKnown`, event `sk-signin-known`, both from tier.js), and only when `sk_level` isn't guest. Tapping it early waits for sign-in.
 - Three places draw the exit icon: turn-tracker.js (`I.exit`), dialog.js (`leave`) and `#screen-waiting-lobby` in index.html.
+
+## v635: Accounts instead of Contact on Home
+- `account-compare.js` + `css/account-compare.css`: a full page with a table of what each account type gets, in `#account-compare-overlay` (in `LAYERS`, pages.js). `ROWS` is the whole table. **Change a limit or who gets what: check `ROWS`.** Most numbers come from tier.js, theme.js and rpg-data.js; the ones typed in are listed at the top of the file.
+- "Yours" under a name follows the `tier-*` class on the body. A Creator counts as Legendary.
+- Nothing opens the Contact pop-up now. Its markup and `openContactOverlay()` are kept.
+- Tour, last step: Accounts. Its recording (InDepthTour9.wav) is still about Contact, so the phone's voice reads this step.
