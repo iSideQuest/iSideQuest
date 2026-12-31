@@ -1,527 +1,442 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iSideQuest - Elevate Your Board Game Experience</title>
-    <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iSideQuest | Every great story has a side quest</title>
+<meta name="description" content="iSideQuest makes things that add to what’s already there. Meet SideKick, a free app that keeps track of whose turn it is on game night.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&amp;family=Texturina:opsz,wght@12..72,500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="duel.css">
+<style>body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+.iq{container-type:size;position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;font:400 18px/1.55 "Instrument Sans",system-ui,sans-serif;color:#F4F2FA;color-scheme:dark;background:radial-gradient(ellipse 90% 34% at 50% 106%,rgba(150,130,235,.34),transparent 75%),radial-gradient(ellipse 60% 70% at 12% 45%,rgba(108,92,231,.30),transparent 70%),radial-gradient(ellipse 55% 70% at 92% 60%,rgba(0,206,201,.17),transparent 70%),#0C0B13}
+.iq *{box-sizing:border-box}.iq h1,.iq h2,.iq h3{font-weight:500;margin:0;letter-spacing:-.03em;text-wrap:balance}.iq p{margin:0;text-wrap:pretty}
+.iq::before,.iq::after{content:"";position:absolute;inset:0;pointer-events:none}
+.iq::before{background:radial-gradient(circle 5px at 45.4% 83.4%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 62.5% 77.5%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 15.6% 53.6%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 6px at 59.2% 40.2%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 5px at 61.8% 81.2%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 20.3% 25.7%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 33.3% 58.6%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 63.5% 50.0%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 5px at 64.9% 41.2%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 5px at 69.9% 32.6%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 4.9% 55.9%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 83.3% 39.3%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 6px at 22.5% 90.1%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 96.1% 40.4%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 76.7% 28.4%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 3.5% 41.5%,#E9C27A 25%,#E9C27A33 32%,transparent);opacity:.8;animation:dr 16s ease-in-out infinite alternate}
+.iq::after{background:radial-gradient(circle 3px at 25.7% 12.5%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 19.1% 55.6%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 96.6% 75.3%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 13.2% 42.6%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 2px at 85.0% 94.6%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 22.2% 40.1%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 6.0% 16.8%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 76.2% 33.9%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 9.1% 22.6%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 59.7% 37.9%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 81.9% 15.8%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 2px at 31.8% 24.5%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 17.2% 62.1%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 86.7% 59.7%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 12.5% 51.2%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 26.7% 80.4%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 51.9% 90.3%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 23.9% 55.6%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 28.9% 89.2%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 8.6% 41.7%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 18.9% 37.7%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 10.9% 16.0%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 65.1% 68.0%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 58.6% 89.8%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 69.3% 93.5%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 2px at 48.3% 71.7%,#CFC8FF 25%,#CFC8FF33 32%,transparent);opacity:.55;animation:tw 7s ease-in-out infinite alternate}
+@keyframes dr{from{transform:translateY(14px);opacity:.45}}@keyframes tw{from{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.iq::before,.iq::after{animation:none}}
+html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.iq{overflow:clip}.dv{--u:calc(var(--H)/700);position:relative;flex:none;height:calc(var(--H) + 14px);width:calc(360*var(--u) + 14px);border:7px solid #0A0518;border-radius:calc(44*var(--u));box-shadow:0 0 0 1px #4B4763;overflow:hidden;font-family:Inter,system-ui,sans-serif;line-height:1.2;color:#fff;background:#0a0a0f;user-select:none;-webkit-user-select:none}
+.dv button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.dv svg{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}.dv :focus-visible{outline:3px solid #fff;outline-offset:2px}
+.dv b,.dv strong{font-weight:900}
+.sc{position:absolute;inset:0;display:flex;flex-direction:column;gap:calc(12*var(--u));padding:calc(16*var(--u)) calc(14*var(--u)) calc(14*var(--u));transition:background .3s}
+.tp{flex:none;display:flex;align-items:center;gap:calc(8*var(--u))}.tp>i{flex:none;width:calc(46*var(--u));height:calc(46*var(--u));border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.09)}.tp>i svg{width:calc(21*var(--u));height:calc(21*var(--u))}.tp div{flex:1;text-align:center;font-size:calc(13*var(--u));font-weight:700;line-height:1.25}.tp strong{display:block;font-size:calc(17*var(--u))}
+.md{flex:1;min-height:0;display:grid;place-items:center}
+.dk{flex:none;display:flex}.dk span{flex:1;height:calc(52*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(4*var(--u));font-size:calc(12*var(--u));font-weight:800}.dk svg{width:calc(21*var(--u));height:calc(21*var(--u))}
+.ta{position:relative;width:calc(332*var(--u));height:calc(332*var(--u));border-radius:50%;box-shadow:inset 0 0 0 calc(1.5*var(--u)) rgba(255,255,255,.12)}.ta>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ta svg g{transform-origin:166px 166px;transition:transform .45s cubic-bezier(.3,.9,.3,1)}
+.fc{flex:none;display:grid;place-items:center;border-radius:50%;overflow:hidden}.fc img{width:80%;height:80%;object-fit:contain;display:block}
+.se{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--u));font-size:calc(17*var(--u))}.se b{font-weight:800;line-height:1.18;letter-spacing:-.01em;padding:calc(2*var(--u)) calc(7*var(--u));border-radius:calc(13*var(--u))}
+.mt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(132*var(--u));text-align:center;font-weight:900;font-size:calc(30*var(--u));letter-spacing:-.045em;line-height:1.04}
+.ac{flex:none;height:calc(152*var(--u));display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:calc(12*var(--u))}
+.ps{width:100%;height:calc(92*var(--u));border-radius:calc(28*var(--u))!important;background:#fff!important;color:#14121c!important;display:flex;align-items:center;justify-content:center;gap:calc(16*var(--u));box-shadow:0 calc(10*var(--u)) calc(28*var(--u)) rgba(8,6,20,.28)}.ps:active{transform:scale(.97)}.ps>svg{width:calc(32*var(--u));height:calc(32*var(--u))}.ps>span{text-align:right;font-size:calc(16*var(--u));font-weight:700;color:#4b465c;line-height:1.15}.ps b{display:block;font-size:calc(31*var(--u));letter-spacing:-.03em;color:#14121c}
+.ng{height:calc(60*var(--u));min-width:calc(224*var(--u));padding:0 calc(26*var(--u))!important;border-radius:calc(30*var(--u))!important;background:#ffd25e!important;color:#2c1a00!important;display:flex;align-items:center;justify-content:center;gap:calc(12*var(--u));font-size:calc(22*var(--u))!important;font-weight:900!important;letter-spacing:-.02em}.ng svg{width:calc(28*var(--u));height:calc(28*var(--u))}.ng:active{transform:translateY(calc(3*var(--u)));background:#f5c344!important}
+.up{width:100%;height:calc(80*var(--u));border-radius:calc(26*var(--u));background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:calc(23*var(--u));font-weight:900;letter-spacing:-.03em}
+.nl2{position:absolute;bottom:20%;font-size:calc(46*var(--u));animation:nf 1.6s ease-out forwards;pointer-events:none}@keyframes nf{0%{transform:none;opacity:1}80%{transform:translateY(calc(-180*var(--u))) scale(1.2);opacity:.8}100%{transform:translateY(calc(-240*var(--u))) scale(.8);opacity:0}}
+.sq{animation:sq .3s ease-out}@keyframes sq{40%{transform:scale(.97,1.02)}}
+.cr{width:100%;display:flex;align-items:center;justify-content:space-between}.cs{flex:none;width:calc(66*var(--u));height:calc(66*var(--u));border-radius:50%!important;display:grid;place-items:center;background:rgba(5,5,12,.5)!important;box-shadow:inset 0 0 0 calc(2*var(--u)) rgba(255,255,255,.35)}.cs:active{transform:scale(.92)}.cs svg{width:calc(30*var(--u));height:calc(30*var(--u))}
+.ch{position:relative;width:calc(178*var(--u));height:calc(198*var(--u))}.ch>svg{position:absolute;left:0;top:0;width:calc(178*var(--u));height:calc(178*var(--u))}.ch .fc{position:absolute;left:calc(22*var(--u));top:calc(22*var(--u));width:calc(134*var(--u));height:calc(134*var(--u))}
+.pq{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:calc(48*var(--u));padding:0 calc(16*var(--u)) 0 calc(12*var(--u));border-radius:calc(40*var(--u));border:calc(3*var(--u)) solid;background:#0c0a14;display:flex;align-items:center;gap:calc(7*var(--u));font-size:calc(32*var(--u));line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}.pq b{color:#fff;letter-spacing:-.04em}.pq s{color:#fff;opacity:.66;text-decoration:none;font-size:calc(22*var(--u));font-weight:900}.pq svg{width:calc(22*var(--u));height:calc(22*var(--u))}
+.df{position:absolute;right:calc(-7*var(--u));top:calc(-7*var(--u));min-width:calc(46*var(--u));height:calc(40*var(--u));padding:0 calc(11*var(--u));border-radius:calc(20*var(--u));background:#fff;display:grid;place-items:center;font-size:calc(22*var(--u));font-weight:900}
+.ck{width:100%;height:calc(48*var(--u));display:flex;gap:calc(10*var(--u))}.ck button{flex:1;border-radius:calc(30*var(--u))!important;display:flex;align-items:center;justify-content:center;gap:calc(7*var(--u));font-size:calc(16*var(--u));font-weight:900}.ck svg{width:calc(19*var(--u));height:calc(19*var(--u))}
+.pc{flex:none;width:100%;height:calc(150*var(--u));border-radius:calc(26*var(--u));border:calc(2.5*var(--u)) solid;background:rgba(12,10,20,.84);display:flex;align-items:center;justify-content:center;gap:calc(16*var(--u))}.pc>i{width:calc(52*var(--u));height:calc(52*var(--u));border-radius:50%;display:grid;place-items:center}.pc>i svg{width:calc(27*var(--u));height:calc(27*var(--u))}.pc span{text-align:right;font-size:calc(16*var(--u));font-weight:700;color:#d6d3e6;line-height:1.15}.pc b{display:block;font-size:calc(34*var(--u));letter-spacing:-.03em;color:#fff}
+.aw{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(16*var(--u));text-align:center;background:#000}.aw>i{font-style:normal;font-size:calc(56*var(--u));line-height:1;animation:ai 2s ease-in-out infinite}@keyframes ai{0%,100%{opacity:.4;transform:scale(.95)}50%{opacity:1;transform:scale(1.05)}}.aw>small{font-size:calc(16*var(--u));letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.wv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(14*var(--u));text-align:center;animation:wi .5s cubic-bezier(.34,1.4,.64,1)}@keyframes wi{from{transform:scale(.7);opacity:0}}.wv>small{font-size:calc(15*var(--u));font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#cfcbe4}.wv>i{position:relative;width:calc(148*var(--u));height:calc(148*var(--u));border-radius:50%;border:calc(5*var(--u)) solid;display:grid;place-items:center}.wv>i>img{width:84%;height:84%;object-fit:contain}.wv>i span{position:absolute;right:calc(-22*var(--u));bottom:calc(-12*var(--u));width:calc(68*var(--u))}.wv>i svg{width:100%;height:auto;stroke:none;overflow:visible}.wv strong{font-size:calc(42*var(--u));letter-spacing:-.03em;line-height:1.08}.wv p{font-size:calc(17*var(--u));font-weight:700;color:#cfcbe4}
+@media (prefers-reduced-motion:reduce){.nl2{animation:none;opacity:1}.sq,.wv,.aw>i{animation:none}.ta svg g,.sc{transition:none}}
+/* ---- The page: written for a phone first, and centered throughout ---- */
+.sw{position:relative;z-index:1;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}.sw::-webkit-scrollbar{display:none}
+.pn{position:relative;min-height:100cqh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;padding:76px 24px 32px;display:grid;align-items:center;text-align:center}
+.top{position:absolute;inset:0 0 auto;z-index:6;padding:12px 20px 14px;background:linear-gradient(#0C0B13 60%,transparent)}
+.hm{background:none;border:0;padding:0;min-height:44px;cursor:pointer;font-size:26px;line-height:1.2}
+.nl,.wide{display:none!important}
+.tr{position:absolute;right:10px;top:12px;z-index:7;display:flex}.tr button{display:grid;place-items:center;width:34px;height:44px;padding:0;background:none;border:0;cursor:pointer}.tr span{display:block;width:12px;height:12px;border-radius:50%;border:2px solid}
+.iq h1,.iq h2,.iq h3,.ln{font-family:Texturina,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
+.nm{padding-bottom:.16em;font-family:Texturina,Georgia,serif;font-weight:500;background:linear-gradient(100deg,#A99BFF 5%,#2FD6D0 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.n1{display:inline-block;font-size:min(calc((100cqw - 48px)/4.95),130px,24cqh);line-height:1.12}
+.l1{font-size:clamp(29px,min(8cqw,9cqh),50px);line-height:1.15}
+.pn h2,.in h2{font-size:clamp(40px,11cqw,62px);line-height:1.05}
+.bd{font-size:19px;line-height:1.5;color:#C6C4D6;max-width:30em;text-wrap:balance!important}
+.t1{color:#DEDCEA}
+.col{display:grid;gap:clamp(16px,3cqh,30px);justify-items:center;width:100%}
+.bt{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;border-radius:99px;border:0;font:600 19px/1.1 "Instrument Sans",sans-serif;text-decoration:none;cursor:pointer;background:#F0CB85;color:#1B1326;-webkit-tap-highlight-color:transparent}.bt:hover{background:#F8DDA8;color:#120E24}
+.b2{background:transparent;color:#F4F2FA;box-shadow:inset 0 0 0 1.5px #F0CB85}.b2:hover{background:rgba(240,203,133,.14);color:#F4F2FA}
+.nx{display:inline-flex;align-items:center;min-height:48px;padding:0 10px;font:600 19px/1.2 "Instrument Sans",sans-serif;color:#2FD6D0;text-decoration:underline;text-underline-offset:6px}.nx:hover{color:#7FE9E5}
+.iq :focus-visible{outline:2px solid #2FD6D0;outline-offset:4px}
+
+/* SideKick: the video, See it in action, and the app itself */
+.vb{position:relative;display:block;width:min(100%,440px,calc((100cqh - 400px)*1.29));min-width:min(100%,210px);padding:0;border:0;border-radius:20px;overflow:hidden;cursor:pointer;background:#120F22;box-shadow:0 0 0 1px #56536F;-webkit-tap-highlight-color:transparent}
+.vb img{display:block;width:100%;aspect-ratio:608/470;object-fit:cover}
+.vb i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(44px,19%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#F0CB85;color:#1B1326;box-shadow:0 6px 26px rgba(5,4,12,.6)}.vb:hover i{background:#F8DDA8}.vb svg{width:38%;height:38%;margin-left:8%}
+.cta{display:grid;justify-items:center;gap:8px}.op{display:grid;justify-items:center;gap:2px}.pn .acn,.in .acn{margin:0;font:500 16px/1.4 "Instrument Sans",sans-serif;color:#C9C6DA;text-align:center}.acn a{display:inline-block;padding:10px 2px;color:#2FD6D0;text-underline-offset:4px;overflow-wrap:anywhere}
+.vd{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;gap:12px;padding:12px 20px 16px}.vd video{flex:1;min-height:0;align-self:center;width:min(100%,calc((100cqh - 90px)*.563));object-fit:contain;border-radius:14px}
+.ih{display:flex;justify-content:flex-start}.ih .bt{min-height:46px;padding:0 20px;gap:8px}
+
+/* About and Contact */
+.vals{display:grid;gap:clamp(18px,3cqh,30px);width:100%;margin-top:clamp(4px,1.4cqh,20px)}
+.id{position:relative;border-top:1px solid #56536F;padding-top:clamp(12px,2.2cqh,22px)}.id::before{content:"";position:absolute;left:50%;top:-5px;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);background:#F0CB85}
+.id h3{font-size:25px;line-height:1.15;color:#2FD6D0}.id p{margin-top:4px;font-size:18px;line-height:1.4;color:#C6C4D6;text-wrap:balance}
+.pn form{display:grid;gap:12px;width:100%;max-width:560px}.n2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.fd{display:grid;gap:6px;font-weight:500;font-size:17px;text-align:left}.fd input,.fd textarea{font:400 18px/1.4 "Instrument Sans",sans-serif;color:inherit;background:#191826;border:1px solid #6A6786;border-radius:10px;height:50px;padding:10px 14px;width:100%;resize:none}.fd textarea{height:88px}
+.sd{display:grid;justify-items:center;gap:8px;font-size:16px;margin-top:6px}.sd p:empty{display:none}
+.cp{font-size:14px;color:#B9B7CC}
+
+/* See it in action: one page that scrolls, opened from the SideKick page */
+.in{position:absolute;inset:0;z-index:8;overflow-y:auto;overscroll-behavior:contain;padding:0 24px 36px;outline:0;scrollbar-width:none;font-size:18px;line-height:1.45;text-align:center}.in.lock{overflow:hidden}
+.in>.ih{position:sticky;top:0;z-index:3;margin:0 -24px;padding:12px 20px 14px;background:linear-gradient(#0C0B13 65%,transparent)}
+.wr{display:grid;gap:clamp(44px,8cqh,90px);justify-items:center}.wr>*{width:100%}.hd{display:grid;gap:12px;justify-items:center}
+.in .h3{font-size:clamp(31px,8.4cqw,44px);line-height:1.1}
+.in h3{font-size:24px;line-height:1.2;color:#2FD6D0}
+.mo{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.mo button{width:100%;text-wrap:balance;min-height:84px;padding:14px 18px;border:0;border-radius:18px;box-shadow:inset 0 0 0 1px #6A6786;background:rgba(25,24,38,.75);color:#DEDCEA;cursor:pointer;font:400 18px/1.35 "Instrument Sans",sans-serif;-webkit-tap-highlight-color:transparent}.mo button:active{background:#26243A}
+.mo b{display:block;margin-bottom:2px;font:500 25px/1.2 Texturina,Georgia,serif;color:#F0CB85}
+.use{display:grid;gap:36px;margin-top:22px}
+.st{list-style:none;margin:14px auto 0;padding:0;display:grid;gap:14px;max-width:24em}.st b{display:block;font:500 24px/1.2 Texturina,Georgia,serif;color:#F0CB85;font-variant-numeric:lining-nums}.st span{display:block;color:#DEDCEA;text-wrap:balance}
+.g4{display:grid;gap:24px;margin-top:22px}.g4 p{margin-top:3px;color:#C6C4D6;text-wrap:balance}
+
+/* A demo, full screen at the size of the real app */
+.dvs{display:none}.br,.bn{display:none}
+.dvs.full{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#0a0a0f;overflow-y:auto;overscroll-behavior:contain;text-align:left}
+.full .br{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:3;flex:none;min-height:60px;padding:6px 10px 6px 16px;background:#191826}
+.br p{flex:1;font-size:17px;line-height:1.25;font-weight:600;color:#F0CB85}.br .bt{flex:none;min-height:46px;padding:0 16px;font-size:17px}
+.full .bn{display:flex;position:sticky;bottom:0;z-index:3;flex:none;background:#191826}
+.bn button{flex:1 1 auto;min-height:56px;padding:0 4px;background:none;border:0;border-top:3px solid transparent;cursor:pointer;font:600 clamp(15px,4.1cqw,19px)/1.1 "Instrument Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+.full .dv{--u:clamp(.75px,min(calc(100cqw/360),calc((100cqh - 116px)/584)),1.5px);width:100%;height:max(calc(100cqh - 116px),calc(584*var(--u)));border:0;border-radius:0;box-shadow:none}
+.full .dk{display:none}
+/* Nudge: both phones side by side, as in the video */
+.who,.nb{display:none}
+.nud .ph{display:grid;justify-items:center;gap:8px}.nud .who{display:block;font:600 18px/1.2 "Instrument Sans",sans-serif;color:#F4F2FA}
+.full.nud{display:grid;grid-template:auto 1fr auto auto/1fr 1fr;justify-items:center;align-items:center}.full.nud .br,.full.nud .bn{grid-column:1/-1;width:100%}
+.full.nud .ph{grid-area:2/2}.full.nud .ow{grid-area:2/1}
+.full.nud .dv{--u:max(.4px,min(calc((50cqw - 24px)/360),calc((100cqh - 250px)/620)));width:calc(360*var(--u) + 10px);height:calc(620*var(--u) + 10px);border:5px solid #0A0518;border-radius:calc(44*var(--u));box-shadow:0 0 0 1px #4B4763}
+.full.nud .nb{display:flex;grid-area:3/1/4/3;margin:4px 0 18px;min-width:min(80%,300px);min-height:60px}
+.full .sc{padding-inline:max(calc(14*var(--u)),calc((100% - 360*var(--u))/2 + 14*var(--u)))}
+
+@container (max-width:350px){.hm{font-size:22px}.tr button{width:30px}}
+/* Short phones: tighter, so each page still fits one swipe */
+@container (max-height:700px) and (max-width:599px){.pn{padding:64px 22px 20px}.pn h2{font-size:36px}.pn .bd{font-size:18px}.id p{font-size:17px}.id h3{font-size:23px}.vals{gap:14px}.id{padding-top:10px}.hd{gap:6px}.pn form{gap:8px}.fd{gap:3px}.fd input{height:46px}.fd textarea{height:72px}.pn .col{gap:14px}}
+/* Phones on their side: the video sits beside the words */
+@container (max-height:520px) and (min-width:560px){.pn form{grid-template:auto 1fr/1fr 1.4fr;gap:12px 24px}.pn form .fd:nth-of-type(2){grid-area:1/2/3/3}.pn form .sd{grid-area:2/1}.full.nud{grid-template:auto 1fr auto/1fr 1fr 1.2fr}.full.nud .ph{gap:4px}.full.nud .who{font-size:15px}.full.nud .nb{grid-area:2/3;margin:0;min-width:0;width:80%}.full.nud .dv{--u:max(.3px,calc((100cqh - 178px)/620))}.vals{grid-template-columns:repeat(3,minmax(0,1fr))}.pn{padding-top:66px}.sk .col{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 28px;align-items:center}.sk .vb{grid-area:1/1/4/2;width:min(100%,calc((100cqh - 100px)*1.29));justify-self:center}.use,.mo,.g4{grid-template-columns:1fr 1fr}}
+/* Tablets held upright */
+@container (min-width:600px) and (max-width:820px) and (min-height:521px){.pn,.in{padding-inline:56px}.in>.ih{margin-inline:-56px}.bd,.id p{font-size:23px}.id h3{font-size:31px}.vb{width:min(100%,520px)}.bt,.nx{font-size:21px}.in{font-size:20px}.use,.g4{grid-template-columns:1fr 1fr}}
+
+/* ---- Wider screens add room, and the demos sit beside the words ---- */
+@container (min-width:821px) and (min-height:521px){
+.nl{display:flex!important;gap:4px}.nl button{background:none;border:0;color:inherit;cursor:pointer;min-height:44px;padding:0 14px;font:500 clamp(17px,1.15cqw,27px)/1 "Instrument Sans",sans-serif}
+.wide{display:block!important}.mo{display:none}
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px max(4cqw,28px) 0;background:none}.hm{font-size:clamp(26px,1.75cqw,48px)}
+.tr{right:auto;left:max(1.8cqw,8px);top:50%;margin-top:-88px;display:block}.tr button{width:44px}
+.pn{padding:88px max(9cqw,84px) 44px}
+.n1{font-size:clamp(50px,min(13cqw,25cqh),340px)}.l1{font-size:clamp(28px,min(3.6cqw,7cqh),100px)}
+.pn h2,.in h2{font-size:clamp(38px,min(4.8cqw,9cqh),124px)}
+.bd{font-size:clamp(19px,1.45cqw,34px)}
+.bt,.nx{font-size:clamp(17px,1.2cqw,28px)}.bt{min-height:clamp(52px,3.6cqw,86px);padding:0 clamp(28px,2.2cqw,54px)}
+.vb{width:min(46cqw,calc((100cqh - 400px)*1.29))}
+.cta{grid-auto-flow:column;align-items:center;gap:clamp(18px,2cqw,48px)}
+.vals{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3.4cqw,60px);margin-top:clamp(12px,4cqh,50px)}.id h3{font-size:clamp(23px,2cqw,48px)}.id p{font-size:clamp(17px,1.25cqw,29px)}
+.pn form{max-width:max(560px,42cqw)}.pn form,.n2{gap:clamp(12px,2.2cqh,22px)}.fd{font-size:clamp(17px,1.1cqw,30px)}.fd input,.fd textarea{font-size:clamp(17px,1.15cqw,30px);height:clamp(50px,3.4cqw,90px)}.fd textarea{height:clamp(104px,7cqw,200px)}
+.cp{font-size:clamp(14px,1cqw,24px)}
+.vd{padding:22px max(4cqw,28px) 26px}
+.in{padding:0 max(9cqw,84px) 64px;font-size:clamp(17px,1.2cqw,30px)}.in>.ih{margin:0;padding:22px 0 10px;background:none;pointer-events:none}.in>.ih .bt{pointer-events:auto;margin-left:min(-4cqw,-50px);background:#0C0B13}
+.wr{gap:clamp(56px,9cqh,120px);margin-top:-46px}
+.in h3{font-size:clamp(23px,1.7cqw,42px)}.in .h3{font-size:clamp(32px,3cqw,76px)}.st b{font-size:clamp(23px,1.6cqw,42px)}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,5cqw,96px);align-items:center}
+.try{display:grid!important;gap:clamp(12px,2.4cqh,28px);justify-items:center}
+.tb{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(12px,1.9cqw,44px)}.tb button{background:none;border:0;border-bottom:3px solid transparent;padding:0 2px;cursor:pointer;font:600 clamp(17px,1.2cqw,28px)/1 "Instrument Sans",sans-serif;min-height:clamp(46px,3cqw,72px)}
+.fline{font-size:clamp(25px,2.3cqw,56px);line-height:1.2}.try .bd{min-height:3em}
+.hy{display:grid;justify-items:center;align-content:start;gap:12px;min-height:clamp(96px,7cqw,150px);font-size:clamp(17px,1.2cqw,28px);line-height:1.4;font-weight:600;color:#F0CB85}
+.dvs{display:flex;justify-content:center;align-items:flex-end;gap:22px;text-align:left}.dvs .dv{--H:min(74cqh,980px)}.dvs{min-height:calc(74cqh + 14px);align-items:center}.nud{gap:14px}.nud .dv{--H:min(70cqh,33cqw,980px)}.nud .ow{order:-1}.nud .who{font-size:clamp(17px,1.2cqw,28px)}
+.use{grid-template-columns:1fr 1fr;gap:clamp(24px,5cqw,96px);margin-top:clamp(24px,3cqw,60px)}.g4{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(28px,5cqh,56px) clamp(20px,2.8cqw,52px);margin-top:clamp(24px,3cqw,60px)}
+}
+
+@container (min-width:821px) and (max-width:1180px){.demo{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}.in{padding-inline:56px}.in>.ih .bt{margin-left:-28px}}
+</style>
 </head>
 <body>
-    <!-- Pull to Refresh Indicator -->
-    <div id="pullIndicator" style="display:none; position:fixed; top:0; left:0; width:100%; height:60px; z-index:5000; align-items:center; justify-content:center; opacity:0; transition:opacity 0.2s;">
-        <div class="pull-icon" style="width:30px; height:30px; border:3px solid var(--secondary); border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
-    </div>
+<div id="app"></div>
+<template id="view">
+<div class="iq">
+<header class="top" style="visibility:{{ behind }}">
+<button type="button" class="hm" style="visibility:{{ hmv }}" onClick="{{ go0 }}" aria-label="iSideQuest home"><span class="nm">iSideQuest</span></button>
+<nav class="nl" aria-label="Main"><button type="button" onClick="{{ go0 }}">Home</button><button type="button" onClick="{{ go1 }}">SideKick</button><button type="button" onClick="{{ go2 }}">About</button><button type="button" onClick="{{ go3 }}">Contact</button></nav>
+</header>
+<nav class="tr" style="visibility:{{ behind }}" aria-label="Pages"><button type="button" aria-label="Home" onClick="{{ go0 }}"><span style="border-color:{{ b0 }};background:{{ c0 }}"></span></button><button type="button" aria-label="SideKick" onClick="{{ go1 }}"><span style="border-color:{{ b1 }};background:{{ c1 }}"></span></button><button type="button" aria-label="About" onClick="{{ go2 }}"><span style="border-color:{{ b2 }};background:{{ c2 }}"></span></button><button type="button" aria-label="Contact" onClick="{{ go3 }}"><span style="border-color:{{ b3 }};background:{{ c3 }}"></span></button></nav>
+<main class="{{ sw }}" style="visibility:{{ hid }}" ref="{{ box }}" onScroll="{{ onScroll }}" tabindex="0" aria-label="iSideQuest, four full-screen pages">
 
-    <!-- Fixed Background -->
-    <div class="fixed-background"></div>
+<section class="pn"><div class="col">
+<h1 class="nm n1">iSideQuest</h1>
+<p class="ln l1">Every great story has a side quest.</p>
+<p class="bd">Things that add to what’s already there, for deeper connection and lasting memories.</p>
+<button type="button" class="bt" onClick="{{ go1 }}">Meet SideKick</button>
+</div></section>
 
-    <!-- Fixed Navbar -->
-    <nav class="navbar">
-        <div class="logo">
-            <a href="#home" class="logo-text" onclick="scrollToPanel(0)">iSideQuest</a>
-        </div>
-        <ul class="nav-links">
-            <li><a href="#home">Home</a></li>
-            <li><a href="#categories">Products</a></li>
-            <li><a href="#about">About iSideQuest</a></li>
-            <li><a href="#contact">Contact</a></li>
-        </ul>
-    </nav>
+<section class="pn sk"><div class="col">
+<div class="hd"><h2>SideKick</h2>
+<p class="bd">A free app that keeps track of whose turn it is on game night.</p></div>
+<button type="button" class="vb" ref="{{ vidBtn }}" onClick="{{ openVid }}" aria-label="Watch the SideKick intro video"><img src="img/tile.jpg" alt=""><i><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z" fill="currentColor"/></svg></i></button>
+<div class="cta"><button type="button" class="bt" ref="{{ infoBtn }}" onClick="{{ openInfo }}">See it in action</button><div class="op"><a class="nx" href="SideKick/">Open SideKick</a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div></div>
+</div></section>
 
-    <!-- Side Navigation Dots -->
-    <div class="side-nav">
-        <a href="#home" class="side-nav-dot active" data-section="0"><span>Home</span></a>
-        <a href="#categories" class="side-nav-dot" data-section="1"><span>Products</span></a>
-        <a href="#about" class="side-nav-dot" data-section="2"><span>About iSideQuest</span></a>
-        <a href="#contact" class="side-nav-dot" data-section="3"><span>Contact</span></a>
-        <button class="music-toggle" id="musicToggle" title="Toggle Music">&#9835;</button>
-    </div>
+<section class="pn"><div class="col">
+<h2>Outside the conventional</h2>
+<p class="bd">“What do you do?” is one of life’s most common questions. iSideQuest began as an answer to it: “I side quest.”</p>
+<div class="vals"><div class="id"><h3>Adding to what’s there</h3><p>Things people already enjoy, made richer.</p></div><div class="id"><h3>Connecting more deeply</h3><p>People brought closer to the moment, and to each other.</p></div><div class="id"><h3>Creating memories</h3><p>Something worth keeping after the moment has passed.</p></div></div>
+</div></section>
 
-    <!-- Background Music -->
-    <audio id="bgMusic" loop>
-        <source src="Music/Meditation.mp3" type="audio/mpeg">
-    </audio>
+<section class="pn"><div class="col">
+<div class="hd"><h2>Get in touch</h2><p class="bd">Questions, ideas and feedback are all welcome.</p></div>
+<form onSubmit="{{ send }}">
+<label class="fd">Name<input id="nm" name="name" autocomplete="name"></label>
+<label class="fd">Message<textarea id="ms" name="message" rows="3" required></textarea></label>
+<div class="sd"><button type="submit" class="bt">Send message</button><p role="status">{{ sent }}</p></div>
+</form>
+<p class="acn">Email: <a href="mailto:isidequestcontact@gmail.com">isidequestcontact@gmail.com</a></p>
+<p class="cp">© 2026 iSideQuest</p>
+</div></section>
+</main>
+<sc-if value="{{ vid }}">
+<section class="vd" role="dialog" aria-modal="true" aria-label="SideKick intro video" onKeyDown="{{ vidKey }}">
+<div class="ih"><button type="button" class="bt b2" ref="{{ vidShut }}" onClick="{{ closeVid }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div>
+<video ref="{{ vidEl }}" src="img/intro.mp4" poster="img/intro.jpg" controls playsinline preload="auto"></video>
+</section>
+</sc-if>
+<sc-if value="{{ info }}">
+<section class="{{ inc }}" role="dialog" aria-modal="true" aria-label="See SideKick in action" tabindex="-1" ref="{{ infoBox }}" onKeyDown="{{ infoKey }}">
+<div class="ih"><button type="button" class="bt b2" onClick="{{ closeInfo }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div>
+<div class="wr">
+<div class="demo">
+<div class="col">
+<div class="hd"><h2>See it in action</h2><p class="bd">Five SideKick features to try right here.</p></div>
+<ul class="mo"><li><button type="button" onClick="{{ demo4 }}"><b>Turns</b>One tap passes the turn.</button></li><li><button type="button" onClick="{{ demo0 }}"><b>Nudge</b>A friendly tap for whoever is taking a while.</button></li><li><button type="button" onClick="{{ demo1 }}"><b>Counters</b>Health and scores live on the turn screen.</button></li><li><button type="button" onClick="{{ demo2 }}"><b>1st Player Duel</b>A quick mini game decides who goes first.</button></li><li><button type="button" onClick="{{ demo3 }}"><b>Awards</b>Game night ends with a little ceremony.</button></li></ul>
+<div class="try wide">
+<div class="tb" role="group" aria-label="SideKick in action"><button type="button" onClick="{{ k4 }}" aria-pressed="{{ p4 }}" style="color:{{ kc4 }};border-bottom-color:{{ kl4 }}">Turns</button><button type="button" onClick="{{ k0 }}" aria-pressed="{{ p0 }}" style="color:{{ kc0 }};border-bottom-color:{{ kl0 }}">Nudge</button><button type="button" onClick="{{ k1 }}" aria-pressed="{{ p1 }}" style="color:{{ kc1 }};border-bottom-color:{{ kl1 }}">Counters</button><button type="button" onClick="{{ k2 }}" aria-pressed="{{ p2 }}" style="color:{{ kc2 }};border-bottom-color:{{ kl2 }}">Duel</button><button type="button" onClick="{{ k3 }}" aria-pressed="{{ p3 }}" style="color:{{ kc3 }};border-bottom-color:{{ kl3 }}">Awards</button></div>
+<p class="ln fline">{{ F.line }}</p>
+<p class="bd">{{ F.desc }}</p>
+<div class="hy"><sc-if value="{{ p3 }}"><button type="button" class="bt" onClick="{{ A.play }}">{{ A.btn }}</button></sc-if><span role="status">{{ F.say }}</span></div>
+</div>
+</div>
+<div class="{{ dvs }}" onKeyDown="{{ demoKey }}"><div class="br"><p role="status">{{ F.top }}</p><sc-if value="{{ p3 }}"><button type="button" class="bt" onClick="{{ A.play }}">{{ A.btn }}</button></sc-if><button type="button" class="bt b2" ref="{{ shutBtn }}" onClick="{{ demoShut }}">Close</button></div><div class="ph"><span class="who" aria-hidden="true">Chloe’s phone</span><div class="dv" role="group" aria-label="SideKick live demo"><sc-if value="{{ p4 }}"><div class="sc" style="background:{{ T.bg }}"><div class="tp" aria-hidden="true"><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/></svg></i><div><strong>Round 3 of 8</strong>Room 4827</div><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg></i></div><div class="md"><div class="ta" style="background:{{ T.table }}"><svg aria-hidden="true" viewBox="0 0 332 332"><circle cx="166" cy="166" r="163" stroke="#fff" stroke-opacity=".1" stroke-width="4"/><g style="transform:rotate({{ T.rot }}deg)"><path d="M166 329A163 163 0 0 1 3 166" stroke="#ffd25e" stroke-width="5"/><path d="M-6-9L8 0L-6 9Z" transform="translate(3 166) rotate(-90)" fill="#ffd25e" stroke="#ffd25e" stroke-width="3"/></g></svg><sc-for list="{{ T.seats }}" as="p"><div class="se" style="left:{{ p.x }};top:{{ p.y }}"><i class="fc" style="width:calc({{ p.d }}*var(--u));height:calc({{ p.d }}*var(--u));background:{{ p.c }};box-shadow:{{ p.ring }}"><img src="{{ p.img }}" alt=""></i><b style="background:{{ p.tb }};color:{{ p.tc }}">{{ p.name }}</b></div></sc-for><div class="mt" aria-live="polite">{{ T.title }}</div></div></div><div class="ac"><sc-if value="{{ T.mine }}"><button type="button" class="ps" onClick="{{ T.pass }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/></svg><span>Pass to<b>{{ T.nx }}</b></span><i class="fc" style="width:calc(64*var(--u));height:calc(64*var(--u));background:{{ T.nc }}"><img src="{{ T.ni }}" alt=""></i></button></sc-if><sc-if value="{{ T.waits }}"><div class="up">{{ T.up }}</div></sc-if></div><div class="dk" aria-hidden="true"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M3.5 8l4 3.5L12 5l4.5 6.5 4-3.5-1.8 10H5.3z"/></svg>Host Menu</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Circle</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M5 5l8 7-8 7zM17 5v14"/></svg>Skip</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Undo</span></div></div></sc-if><sc-if value="{{ p0 }}"><div class="sc" style="background:{{ W.bg }}"><div class="tp" aria-hidden="true"><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/></svg></i><div><strong>Round 3 of 8</strong>Room 4827</div><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg></i></div><div class="md"><div class="ta" style="background:{{ W.table }}"><svg aria-hidden="true" viewBox="0 0 332 332"><circle cx="166" cy="166" r="163" stroke="#fff" stroke-opacity=".1" stroke-width="4"/><g style="transform:rotate({{ W.rot }}deg)"><path d="M166 329A163 163 0 0 1 3 166" stroke="#ffd25e" stroke-width="5"/><path d="M-6-9L8 0L-6 9Z" transform="translate(3 166) rotate(-90)" fill="#ffd25e" stroke="#ffd25e" stroke-width="3"/></g></svg><sc-for list="{{ W.seats }}" as="p"><div class="se" style="left:{{ p.x }};top:{{ p.y }}"><i class="fc" style="width:calc({{ p.d }}*var(--u));height:calc({{ p.d }}*var(--u));background:{{ p.c }};box-shadow:{{ p.ring }}"><img src="{{ p.img }}" alt=""></i><b style="background:{{ p.tb }};color:{{ p.tc }}">{{ p.name }}</b></div></sc-for><div class="mt" aria-live="polite">{{ W.title }}</div></div></div><div class="ac"><sc-if value="{{ W.mine }}"><button type="button" class="ps" onClick="{{ W.pass }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/></svg><span>Pass to<b>{{ W.nx }}</b></span><i class="fc" style="width:calc(64*var(--u));height:calc(64*var(--u));background:{{ W.nc }}"><img src="{{ W.ni }}" alt=""></i></button></sc-if><sc-if value="{{ W.waits }}"><button type="button" class="ng" onClick="{{ nudge }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M8.5 13V5.2a1.7 1.7 0 013.4 0V11"/><path d="M11.9 11V9.7a1.6 1.6 0 013.2 0v1.8M15.1 11.5v-.8a1.5 1.5 0 013 0V15c0 3.6-2.2 6-5.6 6-2.6 0-4-1-5.3-3l-2.6-4c-.6-1 .6-2.2 1.7-1.5l2.2 2"/></svg>{{ nLabel }}</button><div class="up">{{ W.up }}</div></sc-if></div><div class="dk" aria-hidden="true"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M3.5 8l4 3.5L12 5l4.5 6.5 4-3.5-1.8 10H5.3z"/></svg>Host Menu</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Circle</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M5 5l8 7-8 7zM17 5v14"/></svg>Skip</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Undo</span></div></div></sc-if><sc-if value="{{ p1 }}"><div class="sc" style="background:radial-gradient(130% 62% at 50% 34%,{{ me.c }} 34%,{{ me.shade }})"><div class="tp" aria-hidden="true"><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/></svg></i><div><strong>Round 3 of 8</strong>Room 4827</div><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg></i></div><div class="md" style="align-content:center;gap:calc(13*var(--u))"><strong style="font-size:calc(45*var(--u));letter-spacing:-.05em;line-height:1.05">Your turn</strong>
+<div class="cr"><button type="button" class="cs" aria-label="One less" onClick="{{ less }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M5 12h14"/></svg></button><div class="ch"><svg aria-hidden="true" viewBox="0 0 212 212" style="stroke-linecap:butt"><g stroke-width="15" transform="rotate(136.7 106 106)"><circle cx="106" cy="106" r="96" pathLength="{{ C.path }}" stroke="rgba(5,5,12,.5)" stroke-dasharray="{{ C.d0 }}"/><circle cx="106" cy="106" r="96" pathLength="{{ C.path }}" stroke="rgba(255,255,255,.58)" stroke-dasharray="{{ C.d1 }}"/><circle cx="106" cy="106" r="96" pathLength="{{ C.path }}" stroke="{{ C.col }}" stroke-dasharray="{{ C.d2 }}"/></g></svg><i class="fc" style="background:{{ me.c }}"><img src="{{ me.img }}" alt=""></i><div class="pq" style="border-color:{{ C.col }};color:{{ C.col }}"><svg aria-hidden="true" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M12 21S3 15.2 3 8.8A4.9 4.9 0 0112 6a4.9 4.9 0 019 2.8C21 15.2 12 21 12 21z"/></svg><sc-if value="{{ C.ch }}"><s>{{ was }}</s></sc-if><b aria-live="polite">{{ hp }}</b></div><sc-if value="{{ C.ch }}"><span class="df" style="color:{{ C.dc }}">{{ C.diff }}</span></sc-if></div><button type="button" class="cs" aria-label="One more" onClick="{{ more }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M5 12h14M12 5v14"/></svg></button></div>
+<div class="ck"><sc-if value="{{ C.ch }}"><button type="button" onClick="{{ back }}" style="background:rgba(5,5,12,.6);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.6"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Back to {{ was }}</button><button type="button" onClick="{{ keep }}" style="background:#ffd25e;color:#2c1a00"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3.4"><path d="M5 12.5l4.7 4.7L19 7.5"/></svg>Keep {{ hp }}</button></sc-if></div></div>
+<div class="pc" aria-hidden="true" style="border-color:{{ nina.c }}"><i style="background:{{ nina.c }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/></svg></i><span>Pass to<b>Nina</b></span><i class="fc" style="width:calc(74*var(--u));height:calc(74*var(--u));background:{{ nina.c }}"><img src="{{ nina.img }}" alt=""></i></div><div class="dk" aria-hidden="true"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M3.5 8l4 3.5L12 5l4.5 6.5 4-3.5-1.8 10H5.3z"/></svg>Host Menu</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><rect x="6" y="3.5" width="12" height="17" rx="3"/></svg>Simple</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M5 5l8 7-8 7zM17 5v14"/></svg>Skip</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Undo</span></div></div></sc-if><sc-if value="{{ p2 }}"><div class="du" tabindex="-1" role="group" aria-label="1st Player Duel" ref="{{ duelBox }}"></div></sc-if><sc-if value="{{ p3 }}"><sc-if value="{{ A.idle }}"><div class="aw"><i>🏆</i><small>Achievement Awards</small></div></sc-if><sc-if value="{{ A.show }}"><div style="position:absolute;inset:0;background:{{ A.bg }}"><div class="wv"><small>{{ A.cat }}</small><i style="border-color:{{ A.c }};background:{{ A.fb }};box-shadow:0 0 60px {{ A.gl }}"><img src="{{ A.img }}" alt=""><span><sc-if value="{{ A.t0 }}"><svg class="dc-art" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="100" height="120" viewBox="0 0 100 120"><defs><linearGradient id="dcm1" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#5a2c14"/><stop offset="0.24" stop-color="#c9783f"/><stop offset="0.42" stop-color="#f6c79b"/><stop offset="0.66" stop-color="#a8592a"/><stop offset="1" stop-color="#4a220e"/></linearGradient></defs><path stroke="url(#dcm1)" fill="none" stroke-width="6" stroke-linecap="round" d="M33 80l-6 9M67 80l6 9"/><path stroke="url(#dcm1)" fill="none" stroke-width="5" d="M50 26V14M43 13h14"/><path fill="url(#dcm1)" d="M17 36a15 15 0 0124-17zM83 36a15 15 0 00-24-17z"/><circle fill="url(#dcm1)" cx="50" cy="57" r="31"/><circle cx="50" cy="57" r="23" fill="#fffaf0"/><path stroke="#3a1a0a" stroke-width="3.6" stroke-linecap="round" fill="none" d="M50 43v14l10 6"/><path stroke="#3a1a0a" stroke-opacity="0.6" stroke-width="2.4" stroke-linecap="round" d="M50 38v1M50 75v1M31 57h1M68 57h1"/><path fill="#3b2a35" d="M24 90h52l3 9H21z"/><path fill="#271b25" d="M16 99h68l3 19H13z"/><path fill="#fff" fill-opacity="0.12" d="M24 90h52l.6 1.8H23.4zM16 99h68l.3 1.8H15.7z"/><rect x="32" y="104" width="36" height="8" rx="1.5" fill="#d8b25a"/></svg></sc-if><sc-if value="{{ A.t1 }}"><svg class="dc-art" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="100" height="120" viewBox="0 0 100 120"><defs><linearGradient id="dcm2" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#5a2c14"/><stop offset="0.24" stop-color="#c9783f"/><stop offset="0.42" stop-color="#f6c79b"/><stop offset="0.66" stop-color="#a8592a"/><stop offset="1" stop-color="#4a220e"/></linearGradient></defs><path fill="url(#dcm2)" stroke="#3a1a0a" stroke-opacity="0.35" d="M61 6L24 54h20l-9 36 41-49H54z"/><path fill="#fff" fill-opacity="0.5" d="M56 16L33 49h8z"/><path fill="#3b2a35" d="M24 90h52l3 9H21z"/><path fill="#271b25" d="M16 99h68l3 19H13z"/><path fill="#fff" fill-opacity="0.12" d="M24 90h52l.6 1.8H23.4zM16 99h68l.3 1.8H15.7z"/><rect x="32" y="104" width="36" height="8" rx="1.5" fill="#d8b25a"/></svg></sc-if><sc-if value="{{ A.t2 }}"><svg class="dc-art" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="100" height="120" viewBox="0 0 100 120"><defs><linearGradient id="dcm3" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#5a2c14"/><stop offset="0.24" stop-color="#c9783f"/><stop offset="0.42" stop-color="#f6c79b"/><stop offset="0.66" stop-color="#a8592a"/><stop offset="1" stop-color="#4a220e"/></linearGradient></defs><path fill="url(#dcm3)" d="M70 70c4-8 5-22 15-24 9-1 13 6 11 13-2 8-12 8-14 17l-6 6z"/><path fill="url(#dcm3)" d="M20 76h15v14H19zM57 76h15l1 14H58zM14 76L4 82l12 2z"/><path fill="url(#dcm3)" d="M12 75c0-28 13-45 32-45s32 17 32 45z"/><path fill="url(#dcm3)" stroke="#3a1a0a" stroke-opacity="0.4" d="M9 72h70c2 0 3 8-2 8H11c-5 0-4-8-2-8z"/><path stroke="#3a1a0a" stroke-opacity="0.55" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M34 45h20l8 13-9 13H35l-9-13zM34 45l-6-10M54 45l6-10M26 58H15M62 58h12"/><circle cx="88" cy="54" r="2" fill="#3a1a0a"/><path fill="#fff" fill-opacity="0.5" d="M22 52c3-9 8-14 14-17-4 6-7 11-8 18z"/><path fill="#3b2a35" d="M24 90h52l3 9H21z"/><path fill="#271b25" d="M16 99h68l3 19H13z"/><path fill="#fff" fill-opacity="0.12" d="M24 90h52l.6 1.8H23.4zM16 99h68l.3 1.8H15.7z"/><rect x="32" y="104" width="36" height="8" rx="1.5" fill="#d8b25a"/></svg></sc-if></span></i><strong>{{ A.name }}</strong><p>{{ A.stat }}</p></div></div></sc-if></sc-if></div></div>
+<sc-if value="{{ p0 }}"><div class="ph ow" aria-hidden="true"><span class="who">Owen’s phone</span><div class="dv d2"><div class="sc" style="background:{{ X.bg }}"><div class="tp" aria-hidden="true"><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/></svg></i><div><strong>Round 3 of 8</strong>Room 4827</div><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg></i></div><div class="md"><div class="ta" style="background:{{ X.table }}"><svg aria-hidden="true" viewBox="0 0 332 332"><circle cx="166" cy="166" r="163" stroke="#fff" stroke-opacity=".1" stroke-width="4"/><g style="transform:rotate({{ X.rot }}deg)"><path d="M166 329A163 163 0 0 1 3 166" stroke="#ffd25e" stroke-width="5"/><path d="M-6-9L8 0L-6 9Z" transform="translate(3 166) rotate(-90)" fill="#ffd25e" stroke="#ffd25e" stroke-width="3"/></g></svg><sc-for list="{{ X.seats }}" as="p"><div class="se" style="left:{{ p.x }};top:{{ p.y }}"><i class="fc" style="width:calc({{ p.d }}*var(--u));height:calc({{ p.d }}*var(--u));background:{{ p.c }};box-shadow:{{ p.ring }}"><img src="{{ p.img }}" alt=""></i><b style="background:{{ p.tb }};color:{{ p.tc }}">{{ p.name }}</b></div></sc-for><div class="mt" aria-live="polite">{{ X.title }}</div></div></div><div class="ac"><sc-if value="{{ X.mine }}"><div class="ps"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/></svg><span>Pass to<b>{{ X.nx }}</b></span><i class="fc" style="width:calc(64*var(--u));height:calc(64*var(--u));background:{{ X.nc }}"><img src="{{ X.ni }}" alt=""></i></div></sc-if><sc-if value="{{ X.waits }}"><div class="up">{{ X.up }}</div></sc-if></div><div class="dk" aria-hidden="true"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M3.5 8l4 3.5L12 5l4.5 6.5 4-3.5-1.8 10H5.3z"/></svg>Host Menu</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Circle</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M5 5l8 7-8 7zM17 5v14"/></svg>Skip</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Undo</span></div></div><sc-for list="{{ floats }}" as="f"><span class="nl2" aria-hidden="true" style="left:{{ f.x }}">👉</span></sc-for></div></div><button type="button" class="bt nb" onClick="{{ nudge }}">{{ nLabel }}</button></sc-if><nav class="bn" aria-label="SideKick features"><button type="button" onClick="{{ k4 }}" aria-pressed="{{ p4 }}" style="color:{{ kc4 }};border-top-color:{{ kl4 }}">Turns</button><button type="button" onClick="{{ k0 }}" aria-pressed="{{ p0 }}" style="color:{{ kc0 }};border-top-color:{{ kl0 }}">Nudge</button><button type="button" onClick="{{ k1 }}" aria-pressed="{{ p1 }}" style="color:{{ kc1 }};border-top-color:{{ kl1 }}">Counters</button><button type="button" onClick="{{ k2 }}" aria-pressed="{{ p2 }}" style="color:{{ kc2 }};border-top-color:{{ kl2 }}">Duel</button><button type="button" onClick="{{ k3 }}" aria-pressed="{{ p3 }}" style="color:{{ kc3 }};border-top-color:{{ kl3 }}">Awards</button></nav></div>
+</div>
+<div><h2 class="h3">How to use it</h2>
+<div class="use"><div><h3>Hosting a game</h3><ol class="st"><li><b>1</b><span>Choose Host New Room, then pick a name, color and avatar.</span></li><li><b>2</b><span>Set which way turns go, and turn on any extras.</span></li><li><b>3</b><span>Share the 4-digit code or QR code with the table.</span></li><li><b>4</b><span>Choose who goes first and press Start Game.</span></li></ol></div><div><h3>Joining a game</h3><ol class="st"><li><b>1</b><span>Choose Join Room, then pick a name, color and avatar.</span></li><li><b>2</b><span>Scan the host’s QR code or type the 4-digit code.</span></li><li><b>3</b><span>When the screen says it’s your turn, play, then tap Pass.</span></li></ol></div></div></div>
+<div><h2 class="h3">Good to know</h2>
+<div class="g4"><div><h3>What it takes</h3><p>A phone with a web browser. There is nothing to install.</p></div><div><h3>Cost</h3><p>Free to host and join, with no account needed.</p></div><div><h3>Game Night Pick</h3><p>The whole table votes on what to play.</p></div><div><h3>Languages</h3><p>Eight, including English, Spanish, French and Japanese.</p></div><div><h3>Victory Points</h3><p>Final scores go in at the end, and the winner gets a moment.</p></div><div><h3>Undo and skip</h3><p>Take back an accidental pass, or skip someone who stepped away.</p></div><div><h3>Tools</h3><p>Timers, dice, random picks and a score tracker for the host.</p></div><div><h3>Free account</h3><p>Adds a saved profile, friends, a game collection and stats.</p></div></div></div>
+<div class="op"><a class="bt" href="SideKick/">Open SideKick</a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div>
+</div>
+</section>
+</sc-if>
+</div>
+</template>
+<script src="duel.js"></script>
+<script>
+// A small view layer: {{ path }} in text and attributes, <sc-if value>, <sc-for list as>,
+// onClick and friends as handlers, ref as a function that receives the element.
+class DCLogic {
+  constructor() { this.state = {}; }
+  setState(next, done) {
+    Object.assign(this.state, typeof next === 'function' ? next(this.state) : next);
+    if (this.draw) this.draw();
+    if (done) done();
+  }
+}
+const read = (scope, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), scope);
+const HOLE = /\{\{\s*([\w.]+)\s*\}\}/g;
+function build(node, get, jobs) {
+  if (node.nodeType === 3) {
+    const src = node.data, el = document.createTextNode('');
+    if (!src.includes('{{')) { el.data = src; return el; }
+    jobs.push(() => { const v = src.replace(HOLE, (_, p) => read(get(), p) ?? ''); if (el.data !== v) el.data = v; });
+    return el;
+  }
+  if (node.nodeType !== 1) return document.createComment('');
+  if (node.localName === 'sc-if' || node.localName === 'sc-for') return block(node, get, jobs);
+  const el = node.cloneNode(false);
+  for (const { name, value } of [...node.attributes]) {
+    if (!value.includes('{{')) continue;
+    const path = value.replace(HOLE, '$1').trim();
+    if (name.startsWith('on')) { el.removeAttribute(name); el.addEventListener(name.slice(2), (e) => read(get(), path)?.(e)); }
+    else if (name === 'ref') { el.removeAttribute(name); queueMicrotask(() => read(get(), path)(el)); }
+    else {
+      let was;
+      jobs.push(() => {
+        const one = /^\{\{[^}]*\}\}$/.test(value) ? read(get(), path) : value.replace(HOLE, (_, p) => read(get(), p) ?? '');
+        if (one === was) return;
+        was = one;
+        if (name === 'inert') el.inert = !!one; else el.setAttribute(name, one);
+      });
+    }
+  }
+  node.childNodes.forEach((c) => el.append(build(c, get, jobs)));
+  return el;
+}
+function block(node, get, jobs) {
+  const end = document.createComment(''), rows = [], box = document.createDocumentFragment(), loop = node.localName === 'sc-for';
+  const path = node.getAttribute(loop ? 'list' : 'value').replace(HOLE, '$1').trim(), as = node.getAttribute('as');
+  box.append(end);
+  jobs.push(() => {
+    const v = read(get(), path), list = loop ? v || [] : v ? [0] : [];
+    while (rows.length > list.length) rows.pop().nodes.forEach((n) => n.remove());
+    list.forEach((item, i) => {
+      if (rows[i]) rows[i].item = item;
+      else {
+        const row = rows[i] = { item, jobs: [], nodes: [] }, scope = loop ? () => ({ ...get(), [as]: row.item }) : get;
+        // nested blocks add nodes of their own, so each row keeps to one wrapper that takes no space
+        const wrap = document.createElement('div');
+        wrap.style.display = 'contents';
+        node.childNodes.forEach((c) => wrap.append(build(c, scope, row.jobs)));
+        row.nodes.push(wrap);
+        row.jobs.forEach((f) => f());
+        end.before(wrap);
+      }
+      rows[i].jobs.forEach((f) => f());
+    });
+  });
+  return box;
+}
+function mount(app, view, root) {
+  let vals = app.renderVals();
+  const jobs = [], el = document.createDocumentFragment();
+  view.content.childNodes.forEach((c) => el.append(build(c, () => vals, jobs)));
+  app.draw = () => { vals = app.renderVals(); jobs.forEach((f) => f()); };
+  jobs.forEach((f) => f());
+  root.append(el);
+  const small = matchMedia('(max-width:820px),(max-height:520px)'), fit = () => app.setState(small.matches ? { small: true } : { small: false, full: false });
+  small.addEventListener('change', fit);
+  fit();
+}
 
-    <!-- Scroll Container -->
-    <main class="scroll-container" id="scrollContainer">
-        <div class="panels-wrapper" id="panelsWrapper">
-        <!-- Hero Section -->
-        <section id="home" class="panel hero">
-            <div class="hero-content">
-                <h1 class="hero-title"><span class="hero-welcome">Welcome To</span><br>iSideQuest</h1>
-                <p class="hero-subtitle">Elevate Your Board Game Experience</p>
-                <p class="hero-description">Premium upgrade components & digital enhancements for your favorite games</p>
-                <a href="#categories" class="cta-button">Explore Products</a>
-            </div>
-            <div class="scroll-indicator" onclick="scrollToPanel(1)">
-                <span>&#8595;</span>
-            </div>
-        </section>
-
-        <!-- Categories Section -->
-        <section id="categories" class="panel categories-section">
-            <div class="scroll-arrows top">
-                <span class="scroll-arrow up" onclick="scrollToPanel(0)">&#8593;</span>
-            </div>
-
-            <div class="category-cards">
-                <div class="category-card" id="physicalProductsBtn">
-                    <h3 class="category-card-title">Physical Products</h3>
-                    <p class="category-card-desc">Premium upgrade components crafted with precision to transform your board games.</p>
-                    <div class="category-card-image">
-                        <img src="Images/comingsoon.jpg" alt="Physical Products">
-                    </div>
-                </div>
-                <div class="category-card" id="digitalProductsBtn">
-                    <h3 class="category-card-title">Digital Products</h3>
-                    <p class="category-card-desc">Innovative apps and digital designs to complement your tabletop experience.</p>
-                    <div class="category-card-image">
-                        <img src="Images/digital-products.jpg" alt="Digital Products">
-                    </div>
-                </div>
-            </div>
-
-            <div class="scroll-arrows bottom">
-                <span class="scroll-arrow down" onclick="scrollToPanel(2)">&#8595;</span>
-            </div>
-        </section>
-
-        <!-- About Section -->
-        <section id="about" class="panel about-section">
-            <div class="scroll-arrows top">
-                <span class="scroll-arrow up" onclick="scrollToPanel(1)">&#8593;</span>
-            </div>
-            <div class="about-content">
-                <h2 class="section-title">About iSideQuest</h2>
-                <p>
-                    We believe board games deserve the best components. iSideQuest was founded 
-                    with a passion for enhancing tabletop experiences through premium physical 
-                    upgrades and innovative digital solutions. Whether you're looking to elevate 
-                    the tactile feel of your game nights or add smart digital companions to your 
-                    sessions, we've got you covered.
-                </p>
-                <div class="stats">
-                    <div class="stat">
-                        <span class="stat-number">.5</span>
-                        <span class="stat-label">Products</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-number">Probably 1</span>
-                        <span class="stat-label">Happy Gamer</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-number">100+</span>
-                        <span class="stat-label">Hours of Development</span>
-                    </div>
-                </div>
-            </div>
-            <div class="scroll-arrows bottom">
-                <span class="scroll-arrow down" onclick="scrollToPanel(3)">&#8595;</span>
-            </div>
-        </section>
-
-        <!-- Contact Section -->
-        <section id="contact" class="panel contact-section">
-            <div class="scroll-arrows top">
-                <span class="scroll-arrow up" onclick="scrollToPanel(2)">&#8593;</span>
-            </div>
-            <h2 class="section-title">Get In Touch</h2>
-            <p class="section-subtitle">Have questions? We'd love to hear from you</p>
-            <form class="contact-form" action="mailto:iSideQuestContact@gmail.com" method="post" enctype="text/plain">
-                <div class="form-row">
-                    <input type="text" name="name" placeholder="Your Name" required>
-                    <input type="email" name="email" placeholder="Your Email" required>
-                </div>
-                <input type="text" name="subject" placeholder="Subject" required>
-                <textarea name="message" placeholder="Your Message" rows="3" required></textarea>
-                <button type="submit" class="submit-button">Send Message</button>
-            </form>
-        </section>
-        </div>
-
-        <!-- Digital Products Overlay -->
-        <div class="overlay" id="digitalOverlay">
-            <div class="overlay-content tall">
-                <button class="overlay-close" id="closeOverlay">&times;</button>
-                <h2 class="overlay-title centered">Digital Products</h2>
-                <p class="overlay-subtitle centered large">Select One:</p>
-                <div class="overlay-products">
-                    <div class="overlay-card" id="sidekickCard" data-product="sidekick">
-                        <h3>SideKick</h3>
-                        <p>The ultimate board game companion app. Track scores, manage campaigns, and access digital rulebooks all in one place.</p>
-                        <span class="overlay-price">Free</span>
-                    </div>
-                    <div class="overlay-card" id="printforgeCard" data-product="printforge">
-                        <h3>PrintForge</h3>
-                        <p>Customizable box organizers and inserts. Download templates, personalize, and 3D print for perfect game storage.</p>
-                        <span class="overlay-price">$4.99</span>
-                    </div>
-                </div>
-                <div class="product-actions" id="digitalActions">
-                    <button class="action-btn" data-action="learn">What Is SideKick?</button>
-                    <button class="action-btn" data-action="howto">How To Get</button>
-                    <button class="action-btn primary" data-action="go">Go To SideKick</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Physical Products Overlay -->
-        <div class="overlay" id="physicalOverlay">
-            <div class="overlay-content tall">
-                <button class="overlay-close" id="closePhysical">&times;</button>
-                <h2 class="overlay-title centered">Physical Products</h2>
-                <p class="overlay-subtitle centered large">Select One:</p>
-                <div class="overlay-products">
-                    <div class="overlay-card" id="coinsCard" data-product="coins">
-                        <h3>Metal Coins</h3>
-                        <p>Antiqued copper coins in sets of 50 for enhanced gameplay immersion.</p>
-                        <span class="overlay-price">$24.99</span>
-                    </div>
-                    <div class="overlay-card" id="tokensCard" data-product="tokens">
-                        <h3>Resin Tokens</h3>
-                        <p>100 premium resource tokens in vibrant colors for all your games.</p>
-                        <span class="overlay-price">$19.99</span>
-                    </div>
-                </div>
-                <div class="product-actions" id="physicalActions">
-                    <button class="action-btn" data-action="learn">What Is SideKick?</button>
-                    <button class="action-btn" data-action="howto">How To Get</button>
-                    <button class="action-btn primary" data-action="go">Go To SideKick</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- How To Get Overlay -->
-        <div class="overlay" id="howtoOverlay">
-            <div class="overlay-content small">
-                <button class="overlay-close" id="closeHowto">&times;</button>
-                <h2 class="overlay-title centered">How To Get SideKick</h2>
-                <p class="overlay-subtitle centered large">Select Your Platform:</p>
-                <div class="howto-buttons">
-                    <button class="howto-btn" data-platform="android">Android</button>
-                    <button class="howto-btn" data-platform="ios">iPhone iOS</button>
-                    <button class="howto-btn" data-platform="pc">PC / Desktop / Tablet</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Video Modal -->
-        <div class="video-modal" id="videoModal">
-            <div class="video-modal-content">
-                <button class="video-modal-close" id="closeVideoModal">&times;</button>
-                <video id="videoPlayer" controls>
-                    <source src="Videos/SideKickHowToGetMobile.mp4" type="video/mp4">
-                    Your browser does not support the video tag.
-                </video>
-            </div>
-        </div>
-
-    </main>
-
-    <script>
-        const container = document.getElementById('scrollContainer');
-        const wrapper = document.getElementById('panelsWrapper');
-        const panels = document.querySelectorAll('.panel');
-        const sideNavDots = document.querySelectorAll('.side-nav-dot');
-        let currentPanel = 0;
-        let isAnimating = false;
-
-        function updateSideNav() {
-            sideNavDots.forEach((dot, i) => {
-                dot.classList.toggle('active', i === currentPanel);
-            });
-        }
-
-        function scrollToPanel(index) {
-            if (index < 0 || index >= panels.length || isAnimating) return;
-            isAnimating = true;
-            currentPanel = index;
-            updateSideNav();
-            wrapper.style.transform = 'translateY(calc(' + index + ' * -100dvh))';
-            setTimeout(function() { isAnimating = false; }, 500);
-        }
-        window.scrollToPanel = scrollToPanel;
-
-        function isOverlayOpen() {
-            return digitalOverlay.classList.contains('active') ||
-                   physicalOverlay.classList.contains('active') ||
-                   videoModal.classList.contains('active');
-        }
-
-        container.addEventListener('wheel', function(e) {
-            if (isOverlayOpen()) return;
-            if (currentPanel === 0 && e.deltaY < 0) return;
-            e.preventDefault();
-            if (isAnimating) return;
-            if (e.deltaY > 0) scrollToPanel(currentPanel + 1);
-            else if (e.deltaY < 0) scrollToPanel(currentPanel - 1);
-        }, { passive: false });
-
-        var pullIndicator = document.getElementById('pullIndicator');
-        let touchStartY = 0;
-        let touchStartX = 0;
-        let pullDistance = 0;
-        let isPulling = false;
-
-        container.addEventListener('touchstart', function(e) {
-            if (isOverlayOpen()) return;
-            touchStartY = e.touches[0].clientY;
-            touchStartX = e.touches[0].clientX;
-            pullDistance = 0;
-            isPulling = false;
-        }, { passive: true });
-
-        container.addEventListener('touchmove', function(e) {
-            if (isOverlayOpen()) return;
-            if (currentPanel !== 0) return;
-            var currentY = e.touches[0].clientY;
-            var diff = currentY - touchStartY;
-            if (diff > 0 && Math.abs(diff) > Math.abs(e.touches[0].clientX - touchStartX)) {
-                isPulling = true;
-                pullDistance = Math.min(diff, 150);
-                if (pullIndicator) {
-                    pullIndicator.style.display = 'flex';
-                    pullIndicator.style.opacity = Math.min(pullDistance / 100, 1);
-                }
-            }
-        }, { passive: true });
-
-        container.addEventListener('touchend', function(e) {
-            if (isOverlayOpen()) return;
-            if (pullIndicator) {
-                pullIndicator.style.display = 'none';
-                pullIndicator.style.opacity = '0';
-            }
-            if (isPulling && pullDistance > 100 && currentPanel === 0) {
-                window.location.reload();
-                return;
-            }
-            isPulling = false;
-            pullDistance = 0;
-
-            if (isAnimating) return;
-            var endY = e.changedTouches[0].clientY;
-            var endX = e.changedTouches[0].clientX;
-            var diffY = touchStartY - endY;
-            var diffX = Math.abs(touchStartX - endX);
-
-            if (diffX > Math.abs(diffY)) return;
-
-            if (diffY > 50) {
-                scrollToPanel(currentPanel + 1);
-            } else if (diffY < -50) {
-                if (currentPanel > 0) {
-                    e.preventDefault();
-                    scrollToPanel(currentPanel - 1);
-                }
-            }
-        }, { passive: false });
-
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-                e.preventDefault();
-                scrollToPanel(currentPanel + 1);
-            } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-                e.preventDefault();
-                scrollToPanel(currentPanel - 1);
-            }
-        });
-
-        sideNavDots.forEach(function(dot) {
-            dot.addEventListener('click', function(e) {
-                e.preventDefault();
-                scrollToPanel(parseInt(dot.dataset.section));
-            });
-        });
-
-        document.querySelectorAll('.nav-links a, .cta-button').forEach(function(link) {
-            link.addEventListener('click', function(e) {
-                e.preventDefault();
-                var href = link.getAttribute('href');
-                var target = document.querySelector(href);
-                if (target) {
-                    var index = Array.from(panels).indexOf(target.closest('.panel') || target);
-                    if (index !== -1) scrollToPanel(index);
-                }
-            });
-        });
-
-        // Digital Products Overlay
-        const digitalBtn = document.getElementById('digitalProductsBtn');
-        const digitalOverlay = document.getElementById('digitalOverlay');
-        const closeOverlay = document.getElementById('closeOverlay');
-        const digitalActions = document.getElementById('digitalActions');
-        const digitalCards = digitalOverlay.querySelectorAll('.overlay-card');
-
-        digitalBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            digitalOverlay.classList.add('active');
-        });
-
-        function closeDigitalOverlay() {
-            digitalOverlay.classList.remove('active');
-            digitalCards.forEach(card => card.classList.remove('selected'));
-            digitalActions.classList.remove('has-selection');
-        }
-
-        closeOverlay.addEventListener('click', closeDigitalOverlay);
-
-        digitalOverlay.addEventListener('click', (e) => {
-            if (e.target === digitalOverlay) {
-                closeDigitalOverlay();
-            }
-        });
-
-        digitalCards.forEach(card => {
-            card.addEventListener('click', (e) => {
-                e.stopPropagation();
-                digitalCards.forEach(c => c.classList.remove('selected'));
-                card.classList.add('selected');
-                digitalActions.classList.add('has-selection');
-            });
-        });
-
-        digitalActions.querySelectorAll('.action-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const action = btn.dataset.action;
-                const product = digitalOverlay.querySelector('.overlay-card.selected')?.dataset.product;
-                if (action === 'learn') {
-                    document.getElementById('videoModal').classList.add('active');
-                    videoPlayer.play();
-                } else if (action === 'howto') {
-                    document.getElementById('howtoOverlay').classList.add('active');
-                } else if (action === 'go') {
-                    window.location.href = 'SideKick/index.html';
-                }
-            });
-        });
-
-        // Physical Products Overlay
-        const physicalBtn = document.getElementById('physicalProductsBtn');
-        const physicalOverlay = document.getElementById('physicalOverlay');
-        const closePhysical = document.getElementById('closePhysical');
-        const physicalActions = document.getElementById('physicalActions');
-        const physicalCards = physicalOverlay.querySelectorAll('.overlay-card');
-
-        physicalBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            physicalOverlay.classList.add('active');
-        });
-
-        function closePhysicalOverlay() {
-            physicalOverlay.classList.remove('active');
-            physicalCards.forEach(card => card.classList.remove('selected'));
-            physicalActions.classList.remove('has-selection');
-        }
-
-        closePhysical.addEventListener('click', closePhysicalOverlay);
-
-        physicalOverlay.addEventListener('click', (e) => {
-            if (e.target === physicalOverlay) {
-                closePhysicalOverlay();
-            }
-        });
-
-        physicalCards.forEach(card => {
-            card.addEventListener('click', (e) => {
-                e.stopPropagation();
-                physicalCards.forEach(c => c.classList.remove('selected'));
-                card.classList.add('selected');
-                physicalActions.classList.add('has-selection');
-            });
-        });
-
-        physicalActions.querySelectorAll('.action-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const action = btn.dataset.action;
-                const product = physicalOverlay.querySelector('.overlay-card.selected')?.dataset.product;
-                if (action === 'learn') {
-                    document.getElementById('videoModal').classList.add('active');
-                    videoPlayer.play();
-                } else if (action === 'howto') {
-                    document.getElementById('howtoOverlay').classList.add('active');
-                } else if (action === 'go') {
-                    window.location.href = 'SideKick/index.html';
-                }
-            });
-        });
-
-        // How To Get Overlay
-        const howtoOverlay = document.getElementById('howtoOverlay');
-        const closeHowto = document.getElementById('closeHowto');
-
-        closeHowto.addEventListener('click', () => {
-            howtoOverlay.classList.remove('active');
-        });
-
-        howtoOverlay.addEventListener('click', (e) => {
-            if (e.target === howtoOverlay) {
-                howtoOverlay.classList.remove('active');
-            }
-        });
-
-        document.querySelectorAll('.howto-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                howtoOverlay.classList.remove('active');
-                document.getElementById('videoModal').classList.add('active');
-                videoPlayer.play();
-            });
-        });
-
-        // Video Modal
-        const videoModal = document.getElementById('videoModal');
-        const videoPlayer = document.getElementById('videoPlayer');
-        const closeVideoModal = document.getElementById('closeVideoModal');
-
-        closeVideoModal.addEventListener('click', () => {
-            videoModal.classList.remove('active');
-            videoPlayer.pause();
-            videoPlayer.currentTime = 0;
-        });
-
-        videoModal.addEventListener('click', (e) => {
-            if (e.target === videoModal) {
-                videoModal.classList.remove('active');
-                videoPlayer.pause();
-                videoPlayer.currentTime = 0;
-            }
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (videoModal.classList.contains('active')) {
-                    videoModal.classList.remove('active');
-                    videoPlayer.pause();
-                    videoPlayer.currentTime = 0;
-                } else if (howtoOverlay.classList.contains('active')) {
-                    howtoOverlay.classList.remove('active');
-                } else if (digitalOverlay.classList.contains('active')) {
-                    closeDigitalOverlay();
-                } else if (physicalOverlay.classList.contains('active')) {
-                    closePhysicalOverlay();
-                }
-            }
-        });
-
-        // Music Toggle
-        const bgMusic = document.getElementById('bgMusic');
-        const musicToggle = document.getElementById('musicToggle');
-
-        musicToggle.addEventListener('click', () => {
-            if (bgMusic.paused) {
-                bgMusic.play();
-                musicToggle.classList.add('playing');
-            } else {
-                bgMusic.pause();
-                bgMusic.currentTime = 0;
-                musicToggle.classList.remove('playing');
-            }
-        });
-    </script>
+const PL = [
+{ name: 'Marcus', c: '#005ee7', pb: '#005ee7', pd: '#062a62', shade: '#002761', table: '#081e42', img: 'img/marcus.webp' },
+{ name: 'Nina', c: '#ff32c3', pb: '#ff32c3', pd: '#681954', shade: '#6b1552', table: '#441339', img: 'img/nina.webp' },
+{ name: 'Owen', c: '#0a5d00', pb: '#0a5d00', pd: '#0a2a09', shade: '#042700', table: '#0a1e0b', img: 'img/owen.webp' },
+{ name: 'Chloe', c: '#ff7900', pb: '#ff7900', pd: '#683509', shade: '#6b3300', table: '#44240b', img: 'img/chloe.webp' }
+];
+const AWARDS = [
+{ cat: 'Most Nudged Player', p: 2, stat: '7 nudges received' },
+{ cat: 'Least Time Taken', p: 1, stat: '4:12 total turn time' },
+{ cat: 'Most Time Taken', p: 3, stat: '18:40 total turn time' }
+];
+const FEATURES = [
+{ line: 'A friendly tap for whoever is taking a while.', desc: 'Every nudge pops up on the active player’s screen. No calling across the table.', say: 'Tap “Nudge Owen” a few times.' },
+{ line: 'Health and scores live on the turn screen.', desc: 'Counters can track health, points, coins or anything else. A change shows the old number until it’s kept.', say: 'Tap + or − to change the number.' },
+{ line: 'A quick mini game decides who goes first.', desc: 'Everyone plays on their own phone, and the winner takes the first turn.', say: 'Pick a mini game and play it.' },
+{ line: 'Game night ends with a little ceremony.', desc: 'Awards are read aloud, and after a pause the winner appears on every phone.', say: 'Three awards, about 15 seconds.' }
+];
+FEATURES.push({ line: 'One tap passes the turn.', desc: 'Every phone shows who is up, and the next player’s screen fills with their color.', say: 'Tap “Pass to Nina” and watch the turn go around.' });
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { i: 0, turn: 0, sm: 4, nd: 0, hp: 20, was: 20, du: 'list', aw: -1, ap: 0, full: false, small: false, sent: '', info: false, vid: false };
+this.btn = null;
+this.infoBtn = (n) => { this.btn = n; };
+this.infoBox = (n) => { if (n) n.focus({ preventScroll: true }); };
+this.duelBox = (n) => { this.duel = startDuel(n, PL, (du) => this.setState({ du })); };
+this.shut = () => { if (this.duel) this.duel.stop(); this.stop('p'); this.stop('s'); this.setState({ info: false, full: false }, () => { if (this.btn) this.btn.focus({ preventScroll: true }); }); };
+this.vb = null;
+this.vidBtn = (n) => { this.vb = n; };
+this.vidShut = (n) => n.focus({ preventScroll: true });
+// Starts with sound because a tap opened it; if the browser refuses, the play button is there
+this.vidEl = (v) => {
+v.onerror = async () => { v.onerror = null; try { v.src = URL.createObjectURL(await (await fetch('img/intro.mp4')).blob()); } catch {} };
+v.play().catch(() => {});
+};
+this.shutVid = () => this.setState({ vid: false }, () => this.vb.focus({ preventScroll: true }));
+this.el = null;
+this.box = (n) => { this.el = n; };
+}
+componentWillUnmount() { this.stop('p'); this.stop('s'); }
+stop(k) { (this.tm && this.tm[k] || []).forEach(clearTimeout); this.tm = { ...this.tm, [k]: [] }; }
+later(k, ms, fn) { this.tm = this.tm || {}; (this.tm[k] = this.tm[k] || []).push(setTimeout(fn, ms)); }
+pass() {
+this.stop('p');
+const t = this.state.turn;
+this.setState({ turn: t + 1 });
+[2, 3, 4].forEach((n) => this.later('p', (n - 1) * 1500, () => this.setState({ turn: t + n })));
+}
+table(turn, me, pass) {
+const a = turn % 4, mine = a === me, on = PL[a], n = PL[(a + 1) % 4], away = (me - a + 4) % 4;
+const at = [['50%', '81.8%'], ['18.2%', '50%'], ['50%', '18.2%'], ['81.8%', '50%']];
+return {
+mine, waits: !mine, pass, title: mine ? 'Your turn' : on.name + '’s turn', nx: n.name, nc: n.c, ni: n.img,
+rot: (turn - me) * 90, table: mine ? on.table : 'rgba(13,11,24,.62)', up: away === 1 ? 'You’re up next' : 'You’re up in ' + away + ' turns',
+bg: mine ? on.c : 'radial-gradient(120% 60% at 50% 24%, ' + on.pb + '80 0%, ' + on.pd + '73 42%, transparent 78%), #0a0a0f',
+seats: PL.map((p, i) => { const o = at[(i - me + 4) % 4], act = i === a, self = i === me; return { ...p, x: o[0], y: o[1], d: act ? 66 : 55,
+ring: act ? '0 0 0 4px #fff, 0 0 30px ' + p.pb : '0 0 0 2px ' + p.pb, tb: act ? '#fff' : self ? 'rgba(255,255,255,.17)' : 'transparent', tc: act ? '#14121c' : '#fff' }; })
+};
+}
+awards() {
+this.stop('s');
+AWARDS.forEach((x, n) => {
+this.later('s', n * 5200, () => this.setState({ aw: n, ap: 0 }));
+this.later('s', n * 5200 + 2400, () => this.setState({ aw: n, ap: 1 }));
+});
+this.later('s', 15600, () => this.setState({ ap: 2 }));
+}
+// On small screens a demo fills the whole screen, like the app itself
+demos(out) {
+const { full } = this.state, o = { dvs: 'dvs' + (full ? ' full' : '') + (this.state.sm === 0 ? ' nud' : ''), sw: 'sw', shutBtn: (n) => { this.sb = n; } };
+o.demoShut = () => { out.k4(); this.setState({ full: false }, () => { if (this.from) this.from.focus({ preventScroll: true }); }); };
+o.demoKey = (e) => { if (full && e.key === 'Escape') { e.stopPropagation(); o.demoShut(); } };
+[0, 1, 2, 3, 4].forEach((k) => { o['demo' + k] = (e) => { this.from = e.currentTarget; out['k' + k](); this.setState({ full: true }, () => this.sb.focus({ preventScroll: true })); }; });
+return o;
+}
+sims() {
+const { sm, nd, hp, was, du, aw, ap } = this.state, set = (o) => () => this.setState(o), out = {};
+[0, 1, 2, 3, 4].forEach((k) => {
+out['p' + k] = sm === k; out['kc' + k] = sm === k ? '#F4F2FA' : '#B9B7CC'; out['kl' + k] = sm === k ? '#F0CB85' : 'transparent';
+out['k' + k] = () => { this.stop('s'); this.stop('p'); if (this.duel) this.duel.stop(); this.setState({ sm: k, turn: 0, nd: 0, hp: 20, was: 20, du: 'list', aw: -1, ap: 0 }); };
+});
+const top = Math.max(was, hp, 20), dash = (n) => '0.82 0.18 '.repeat(n) + '0 99', hard = top > 26;
+const seg = hard ? (n) => '0.74 0.26 '.repeat(n) + '0 199' : dash;
+const x = AWARDS[Math.max(aw, 0)], w = PL[x.p], show = aw >= 0 && ap > 0;
+const f = FEATURES[sm];
+let say = f.say;
+if (sm === 0 && nd) say = nd >= 50 ? 'That’s the limit for one turn.' : 'Owen’s phone just got ' + (nd === 1 ? 'its first nudge.' : nd + ' nudges.');
+if (sm === 1 && hp !== was) say = 'Tap “Keep ' + hp + '” to save it, or go back.';
+if (sm === 2) say = { list: f.say, setup: 'Read the rule, then tap Start duel.', play: 'Go!', choose: 'Make a pick, then lock it in.', wait: 'Everyone plays on their own phone.', results: 'The winner takes the first turn.' }[du];
+if (sm === 3 && aw >= 0) say = ap === 0 ? 'Read aloud: “The award for ' + x.cat + ' goes to…”' : ap === 1 ? 'Read aloud: “' + w.name + '.”' : 'That’s the ceremony.';
+return {
+...out, ...this.demos(out), pl: PL, me: PL[0], nina: PL[1], F: { line: f.line, desc: f.desc, say, top: say !== f.say ? say : sm === 4 && this.state.turn ? 'Every phone shows who is up.' : f.line },
+W: this.table(2, 3), X: this.table(2, 2),
+nudge: () => this.setState((s) => ({ nd: Math.min(50, s.nd + 1) })), nLabel: nd >= 50 ? 'That’s enough nudging' : 'Nudge Owen',
+floats: Array.from({ length: nd }, (_, k) => ({ x: [12, 62, 36, 78, 22, 50, 70][k % 7] + '%' })),
+hp, was, less: () => this.setState((s) => ({ hp: Math.max(1, s.hp - 1) })), more: () => this.setState((s) => ({ hp: Math.min(40, s.hp + 1) })), back: set({ hp: was }), keep: set({ was: hp }),
+C: { ch: hp !== was, path: top * 1.35, d0: seg(top), d1: was > hp ? seg(was) : '0 199', d2: seg(hp), col: hp <= 5 ? '#ff8d80' : hp <= 10 ? '#ffd25e' : '#7df0a8', diff: (hp < was ? '−' : '+') + Math.abs(hp - was), dc: hp < was ? '#c22b1c' : '#0d6b3a' },
+A: { idle: !show, show, cat: x.cat, name: w.name, stat: x.stat, img: w.img, c: w.c, fb: w.pd, gl: w.pb + '8c', bg: 'radial-gradient(90% 60% at 50% 42%, ' + w.pb + '61, transparent 75%), #07070c', t0: x.p === 2, t1: x.p === 1, t2: x.p === 3, play: () => this.awards(), btn: aw < 0 ? 'Play the awards' : 'Start again' }
+};
+}
+go(i) {
+const el = this.el;
+if (!el) return;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+el.scrollTo({ top: el.children[i].offsetTop, behavior: still ? 'auto' : 'smooth' });
+}
+renderVals() {
+const { i, turn, sent, info, vid } = this.state;
+return {
+sent, ...this.sims(), T: this.table(turn, 0, () => this.pass()),
+hmv: i === 0 || info || vid || this.state.full ? 'hidden' : 'visible', inc: this.state.full ? 'in lock' : 'in',
+info, duelBox: this.duelBox, vid, vidBtn: this.vidBtn, vidShut: this.vidShut, vidEl: this.vidEl, closeVid: this.shutVid, openVid: () => this.setState({ vid: true }), vidKey: (e) => { if (e.key === 'Escape') this.shutVid(); },
+hid: info || vid ? 'hidden' : 'visible', behind: info || vid || this.state.full ? 'hidden' : 'visible', infoBtn: this.infoBtn, infoBox: this.infoBox, closeInfo: this.shut,
+openInfo: () => { this.sims().k4(); this.setState({ info: true }); },
+infoKey: (e) => { if (e.key === 'Escape') this.shut(); },
+b0: i === 0 ? '#F0CB85' : '#8B88A3', c0: i === 0 ? '#F0CB85' : 'transparent', b1: i === 1 ? '#F0CB85' : '#8B88A3', c1: i === 1 ? '#F0CB85' : 'transparent', b2: i === 2 ? '#F0CB85' : '#8B88A3', c2: i === 2 ? '#F0CB85' : 'transparent', b3: i === 3 ? '#F0CB85' : '#8B88A3', c3: i === 3 ? '#F0CB85' : 'transparent',
+box: this.box,
+send: (e) => { e.preventDefault(); const f = new FormData(e.target), n = String(f.get('name')).trim(), q = encodeURIComponent;
+location.href = 'mailto:isidequestcontact@gmail.com?subject=' + q('iSideQuest website message' + (n ? ' from ' + n : '')) + '&body=' + q(String(f.get('message')).replace(/\r?\n/g, '\r\n') + (n ? '\r\n\r\n' + n : ''));
+this.setState({ sent: 'The message is ready to send in the email app. If nothing opened, use the address below.' }); },
+onScroll: (e) => {
+const el = e.currentTarget, mid = el.scrollTop + el.clientHeight / 2, n = [...el.children].filter((c) => c.offsetTop <= mid).length - 1;
+if (n !== this.state.i) this.setState({ i: n });
+},
+go0: () => this.go(0), go1: () => this.go(1), go2: () => this.go(2), go3: () => this.go(3)
+};
+}
+}
+mount(new Component({}), document.getElementById('view'), document.getElementById('app'));
+</script>
 </body>
 </html>
