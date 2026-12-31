@@ -304,7 +304,7 @@ let form = { mode: 'room' };
 const cardOpen = () => !!($('standin-player-overlay') && $('standin-player-overlay').classList.contains('show'));
 function dressCard() {
   const saved = form.mode === 'saved', sub = $('standin-sub'), sw = $('standin-keep'), full = atLimit('player', savedPlayers().length);
-  $('standin-title').textContent = $('standin-player-overlay').querySelector('.skc-guest') ? 'Player' : form.mode === 'edit' || form.id ? 'Edit Player' : saved ? 'New Player' : 'Create Player';
+  $('standin-title').textContent = form.mode === 'edit' || form.id ? 'Edit Player' : saved ? 'New Player' : 'Create Player';
   if (sub) sub.textContent = saved ? 'Saved for your games' : standinSub();
   if (saved) $('standin-save-btn').textContent = 'Save';
   if (sw) {

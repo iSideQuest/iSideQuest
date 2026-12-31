@@ -185,8 +185,8 @@ export function updateStandinAvatarBtn() {
   updateStandinPreview();
 }
 // v636: with an id it is that player's card (tap a seat in the lobby, or Host Menu → Manage Players):
-//   created players and the host: name, color and avatar can change
-//   somebody on their own phone (.skc-guest): they chose those themselves, so only Remove
+// name, color and avatar of anybody in the room (v637: also of players on their own phone, which follows
+// the change: followMe in main.js), and Remove for everybody but the host
 let standinEditingId = null;
 export function standinSub() {
   const p = standinEditingId && localPlayers.find(x => x.id === standinEditingId);
@@ -196,9 +196,6 @@ window.openStandinOverlay = function(id) {
   const p = id ? localPlayers.find(x => x.id === id) : null;
   if (id && !p) return;
   standinEditingId = id || null;
-  const guest = !!p && !p.standin && p.id !== myId;
-  document.querySelector('#standin-player-overlay .skc-card').classList.toggle('skc-guest', guest);
-  document.getElementById('standin-who').textContent = guest ? p.name || 'Player' : '';
   document.getElementById('standin-remove').hidden = !p || p.id === myId;
   document.getElementById('standin-name').value = p ? (p.name || '') : '';
   _standinColor = (p && p.color) || '';
@@ -232,7 +229,7 @@ window.createStandinPlayer = async function() {
   if (!db || !roomCode) { showErr('No active room'); return; }
   if (standinEditingId) {
     const cur = localPlayers.find(p => p.id === standinEditingId);
-    if (!cur || !(cur.standin || cur.id === myId)) { showErr('Player not found'); return; }
+    if (!cur) { showErr('Player not found'); return; }
     try {
       await update(ref(db, `rooms/${roomCode}/players/${standinEditingId}`), {
         name, color: _standinColor || null, avatar: _standinAvatar || '👤'

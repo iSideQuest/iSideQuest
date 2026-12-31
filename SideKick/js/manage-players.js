@@ -125,22 +125,21 @@ window.closeManagePanel = function() {
   if (isHost) openHostCrownMenu();
 };
 
-const ICON = d => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
-const EDIT_ICON = ICON('<path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/>'), MORE_ICON = ICON('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>');
+const EDIT_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/></svg>';
 function renderManageSkipList(players) {
   const el = document.getElementById('mg-skip-list');
   if (!el) return;
   el.innerHTML = '';
   (players || []).forEach(p => {
     // v574: rows in the card style (host-menus.css)
-    const row = document.createElement('div'), name = p.name || 'Player', edits = p.standin || p.id === myId;
+    const row = document.createElement('div'), name = p.name || 'Player';
     row.className = 'hmx-row' + (p.knockedOut ? ' off' : '');
     // v636: the player opens their card: edit or remove (info-overlays.js)
     const who = document.createElement('button');
     who.type = 'button';
     who.className = 'hmx-who';
-    who.setAttribute('aria-label', (edits ? 'Edit ' : 'Options for ') + name);
-    who.innerHTML = '<span class="hmx-face" style="background:' + esc(p.color || 'var(--accent)') + '">' + avatarHTML(p.avatar, 32) + '</span><span class="hmx-name">' + esc(name) + (p.knockedOut ? '<span>Skipped</span>' : '') + '</span>' + (edits ? EDIT_ICON : MORE_ICON);
+    who.setAttribute('aria-label', 'Edit ' + name);
+    who.innerHTML = '<span class="hmx-face" style="background:' + esc(p.color || 'var(--accent)') + '">' + avatarHTML(p.avatar, 32) + '</span><span class="hmx-name">' + esc(name) + (p.knockedOut ? '<span>Skipped</span>' : '') + '</span>' + EDIT_ICON;
     who.addEventListener('click', () => window.openStandinOverlay(p.id));
     const sb = document.createElement('button');
     sb.type = 'button';

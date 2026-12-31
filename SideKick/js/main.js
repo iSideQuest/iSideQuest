@@ -2646,9 +2646,27 @@ window.leaveRoom = async function(opts) {
   showScreen('home');
 };
 
+// v637: the host can change a guest's name, color and avatar. This phone keeps its own copy (used after a
+// reload, and when it becomes the host), so that follows the room. The account's profile is not touched.
+let followed = ''; // the player followed so far: joining again under an old name is not a change by the host
+function followMe(me) {
+  const key = roomCode + '/' + myId, first = followed !== key;
+  followed = key;
+  if (isHost || !me.name) return;
+  const color = me.color || '', avatar = me.avatar && me.avatar !== '👤' ? me.avatar : '';
+  const same = me.name === myName && color === (myColor || '') && (!avatar || avatar === roomAvatarSelection);
+  if (same) return;
+  const renamed = me.name !== myName;
+  myName = me.name; myColor = color;
+  if (avatar) set_roomAvatarSelection(avatar);
+  saveSession();
+  if (!first) window.showToast(renamed ? 'The host changed your name to ' + me.name : 'The host changed how you look');
+}
 // v636: the host removed this phone's player. Until then that phone stayed in the room without a player.
 function removedFrom(room) {
-  if (isHost || !roomCode || !myId || room.host === myId || (room.players && room.players[myId])) return false;
+  const me = room.players && room.players[myId];
+  if (me) followMe(me);
+  if (isHost || !roomCode || !myId || room.host === myId || me) return false;
   leaveHostRole();
   releaseWakeLock();
   resetOrientation();

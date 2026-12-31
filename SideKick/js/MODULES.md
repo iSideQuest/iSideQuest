@@ -414,8 +414,11 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Tour, last step: Accounts. Its recording (InDepthTour9.wav) is still about Contact, so the phone's voice reads this step.
 
 ## v636: the host edits and removes players
-- **One card for every player:** `openStandinOverlay(id)` (info-overlays.js), the Create Player card. Created players and the host: name, color, avatar. Somebody on their own phone (`.skc-guest`): who it is and Remove only. No id = Create Player, as before. `removeStandinPlayer` picks `kickPlayerLobby` or `kickPlayer`.
+- **One card for every player:** `openStandinOverlay(id)` (info-overlays.js), the Create Player card. Name, color and avatar, and Remove for everybody but the host. No id = Create Player, as before. `removeStandinPlayer` picks `kickPlayerLobby` or `kickPlayer`.
 - Opened by tapping a seat (`onSeatClick` in lobby-v2.js: lobby and Manage Players; not while "Tap seat" waits for a first player, not after a drag) or a row in Manage Players. "Tap a player to edit or remove them" (`#lv2-seat-hint`) goes away after the first tap (`sk_seat_tapped`).
 - The host's own card also sets `myName`, `myColor` and the room avatar on this phone. The account's profile is not touched. A saved player (Presets) is not changed either.
 - **A removed player's phone goes home** (`removedFrom` in main.js, in all three room listeners) with a message. Before, it stayed in the room without a player.
 - Whoever was going first left or was removed in the lobby: the choice is cleared (`firstPlayerGone`, `dropFirstPlayer`).
+
+## v637: the host edits everybody
+- The card is the same for all players now; `.skc-guest` is gone. A guest's phone takes over its new name, color and avatar (`followMe` in main.js, called by `removedFrom` on every room update) and says so in a toast. `myName`, `myColor` and `roomAvatarSelection` must follow: they are saved in the session, and written back to the room if that phone becomes the host and starts a new game.
