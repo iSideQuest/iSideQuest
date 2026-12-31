@@ -51,8 +51,10 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 .nl,.wide{display:none!important}
 .tr{position:absolute;right:10px;top:12px;z-index:7;display:flex}.tr button{display:grid;place-items:center;width:34px;height:44px;padding:0;background:none;border:0;cursor:pointer}.tr span{display:block;width:12px;height:12px;border-radius:50%;border:2px solid}
 .iq h1,.iq h2,.iq h3,.ln{font-family:Texturina,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
-.nm{padding-bottom:.16em;font-family:Texturina,Georgia,serif;font-weight:500;background:linear-gradient(100deg,#A99BFF 5%,#2FD6D0 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.n1{display:inline-block;font-size:min(calc((100cqw - 48px)/4.95),130px,24cqh);line-height:1.12}
+.iq .nm{padding-bottom:.16em;font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;color:#F4F2FA}.nm span{color:#F0CB85}
+/* "Kick" in the SideKick app's own purples: its dark-mode shade, and its light-mode shade on gold buttons */
+.skn{font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;white-space:nowrap}.kk{color:#A07EE0}.bt .kk{color:#6040A0}
+.n1{display:inline-block;font-size:min(calc((100cqw - 48px)/5.3),130px,24cqh);line-height:1.12}
 .l1{font-size:clamp(29px,min(8cqw,9cqh),50px);line-height:1.15}
 .pn h2,.in h2{font-size:clamp(40px,11cqw,62px);line-height:1.05}
 .bd{font-size:19px;line-height:1.5;color:#C6C4D6;max-width:30em;text-wrap:balance!important}
@@ -126,7 +128,7 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 .top{display:flex;align-items:center;justify-content:space-between;padding:20px max(4cqw,28px) 0;background:none}.hm{font-size:clamp(26px,1.75cqw,48px)}
 .tr{right:auto;left:max(1.8cqw,8px);top:50%;margin-top:-88px;display:block}.tr button{width:44px}
 .pn{padding:88px max(9cqw,84px) 44px}
-.n1{font-size:clamp(50px,min(13cqw,25cqh),340px)}.l1{font-size:clamp(28px,min(3.6cqw,7cqh),100px)}
+.n1{font-size:clamp(50px,min(11.4cqw,25cqh),300px)}.l1{font-size:clamp(28px,min(3.6cqw,7cqh),100px)}
 .pn h2,.in h2{font-size:clamp(38px,min(4.8cqw,9cqh),124px)}
 .bd{font-size:clamp(19px,1.45cqw,34px)}
 .bt,.nx{font-size:clamp(17px,1.2cqw,28px)}.bt{min-height:clamp(52px,3.6cqw,86px);padding:0 clamp(28px,2.2cqw,54px)}
@@ -156,24 +158,24 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 <template id="view">
 <div class="iq">
 <header class="top" style="visibility:{{ behind }}">
-<button type="button" class="hm" style="visibility:{{ hmv }}" onClick="{{ go0 }}" aria-label="iSideQuest home"><span class="nm">iSideQuest</span></button>
-<nav class="nl" aria-label="Main"><button type="button" onClick="{{ go0 }}">Home</button><button type="button" onClick="{{ go1 }}">SideKick</button><button type="button" onClick="{{ go2 }}">About</button><button type="button" onClick="{{ go3 }}">Contact</button></nav>
+<button type="button" class="hm" style="visibility:{{ hmv }}" onClick="{{ go0 }}" aria-label="iSideQuest home"><span class="nm"><span>i</span>SideQuest</span></button>
+<nav class="nl" aria-label="Main"><button type="button" onClick="{{ go0 }}">Home</button><button type="button" onClick="{{ go1 }}"><span class="skn">Side<span class="kk">Kick</span></span></button><button type="button" onClick="{{ go2 }}">About</button><button type="button" onClick="{{ go3 }}">Contact</button></nav>
 </header>
 <nav class="tr" style="visibility:{{ behind }}" aria-label="Pages"><button type="button" aria-label="Home" onClick="{{ go0 }}"><span style="border-color:{{ b0 }};background:{{ c0 }}"></span></button><button type="button" aria-label="SideKick" onClick="{{ go1 }}"><span style="border-color:{{ b1 }};background:{{ c1 }}"></span></button><button type="button" aria-label="About" onClick="{{ go2 }}"><span style="border-color:{{ b2 }};background:{{ c2 }}"></span></button><button type="button" aria-label="Contact" onClick="{{ go3 }}"><span style="border-color:{{ b3 }};background:{{ c3 }}"></span></button></nav>
 <main class="{{ sw }}" style="visibility:{{ hid }}" ref="{{ box }}" onScroll="{{ onScroll }}" tabindex="0" aria-label="iSideQuest, four full-screen pages">
 
 <section class="pn"><div class="col">
-<h1 class="nm n1">iSideQuest</h1>
+<h1 class="nm n1"><span>i</span>SideQuest</h1>
 <p class="ln l1">Every great story has a side quest.</p>
 <p class="bd">Things that add to what’s already there, for deeper connection and lasting memories.</p>
-<button type="button" class="bt" onClick="{{ go1 }}">Meet SideKick</button>
+<button type="button" class="bt" onClick="{{ go1 }}"><span>Meet <span class="skn">Side<span class="kk">Kick</span></span></span></button>
 </div></section>
 
 <section class="pn sk"><div class="col">
-<div class="hd"><h2>SideKick</h2>
+<div class="hd"><h2><span class="skn">Side<span class="kk">Kick</span></span></h2>
 <p class="bd">A free app that keeps track of whose turn it is on game night.</p></div>
 <button type="button" class="vb" ref="{{ vidBtn }}" onClick="{{ openVid }}" aria-label="Watch the SideKick intro video"><img src="img/tile.jpg" alt=""><i><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z" fill="currentColor"/></svg></i></button>
-<div class="cta"><button type="button" class="bt" ref="{{ infoBtn }}" onClick="{{ openInfo }}">See it in action</button><div class="op"><a class="nx" href="SideKick/">Open SideKick</a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div></div>
+<div class="cta"><button type="button" class="bt" ref="{{ infoBtn }}" onClick="{{ openInfo }}">See it in action</button><div class="op"><a class="nx" href="SideKick/"><span>Open <span class="skn">Side<span class="kk">Kick</span></span></span></a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div></div>
 </div></section>
 
 <section class="pn"><div class="col">
@@ -205,7 +207,7 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 <div class="wr">
 <div class="demo">
 <div class="col">
-<div class="hd"><h2>See it in action</h2><p class="bd">Five SideKick features to try right here.</p></div>
+<div class="hd"><h2>See it in action</h2><p class="bd">Five <span class="skn">Side<span class="kk">Kick</span></span> features to try right here.</p></div>
 <ul class="mo"><li><button type="button" onClick="{{ demo4 }}"><b>Turns</b>One tap passes the turn.</button></li><li><button type="button" onClick="{{ demo0 }}"><b>Nudge</b>A friendly tap for whoever is taking a while.</button></li><li><button type="button" onClick="{{ demo1 }}"><b>Counters</b>Health and scores live on the turn screen.</button></li><li><button type="button" onClick="{{ demo2 }}"><b>1st Player Duel</b>A quick mini game decides who goes first.</button></li><li><button type="button" onClick="{{ demo3 }}"><b>Awards</b>Game night ends with a little ceremony.</button></li></ul>
 <div class="try wide">
 <div class="tb" role="group" aria-label="SideKick in action"><button type="button" onClick="{{ k4 }}" aria-pressed="{{ p4 }}" style="color:{{ kc4 }};border-bottom-color:{{ kl4 }}">Turns</button><button type="button" onClick="{{ k0 }}" aria-pressed="{{ p0 }}" style="color:{{ kc0 }};border-bottom-color:{{ kl0 }}">Nudge</button><button type="button" onClick="{{ k1 }}" aria-pressed="{{ p1 }}" style="color:{{ kc1 }};border-bottom-color:{{ kl1 }}">Counters</button><button type="button" onClick="{{ k2 }}" aria-pressed="{{ p2 }}" style="color:{{ kc2 }};border-bottom-color:{{ kl2 }}">Duel</button><button type="button" onClick="{{ k3 }}" aria-pressed="{{ p3 }}" style="color:{{ kc3 }};border-bottom-color:{{ kl3 }}">Awards</button></div>
@@ -224,7 +226,7 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 <div class="use"><div><h3>Hosting a game</h3><ol class="st"><li><b>1</b><span>Choose Host New Room, then pick a name, color and avatar.</span></li><li><b>2</b><span>Set which way turns go, and turn on any extras.</span></li><li><b>3</b><span>Share the 4-digit code or QR code with the table.</span></li><li><b>4</b><span>Choose who goes first and press Start Game.</span></li></ol></div><div><h3>Joining a game</h3><ol class="st"><li><b>1</b><span>Choose Join Room, then pick a name, color and avatar.</span></li><li><b>2</b><span>Scan the host’s QR code or type the 4-digit code.</span></li><li><b>3</b><span>When the screen says it’s your turn, play, then tap Pass.</span></li></ol></div></div></div>
 <div><h2 class="h3">Good to know</h2>
 <div class="g4"><div><h3>What it takes</h3><p>A phone with a web browser. There is nothing to install.</p></div><div><h3>Cost</h3><p>Free to host and join, with no account needed.</p></div><div><h3>Game Night Pick</h3><p>The whole table votes on what to play.</p></div><div><h3>Languages</h3><p>Eight, including English, Spanish, French and Japanese.</p></div><div><h3>Victory Points</h3><p>Final scores go in at the end, and the winner gets a moment.</p></div><div><h3>Undo and skip</h3><p>Take back an accidental pass, or skip someone who stepped away.</p></div><div><h3>Tools</h3><p>Timers, dice, random picks and a score tracker for the host.</p></div><div><h3>Free account</h3><p>Adds a saved profile, friends, a game collection and stats.</p></div></div></div>
-<div class="op"><a class="bt" href="SideKick/">Open SideKick</a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div>
+<div class="op"><a class="bt" href="SideKick/"><span>Open <span class="skn">Side<span class="kk">Kick</span></span></span></a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div>
 </div>
 </section>
 </sc-if>
