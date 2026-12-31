@@ -8,7 +8,7 @@ import { buildOrderedPlayers, renderLobbyWheel } from './lobby-render.js';
 import { makeDraggable } from './drag-reorder.js';
 import { drawLobbyTable, lobbyTablesOn } from './lobby-tables.js';
 import { bindSeatDrag, onSeatClick, seatMoving } from './lobby-v2.js';
-import { db, esc, featurePlayerSkipEnabled, isHost, isLightColor, myId, myName, passDirection, roomCode } from './main.js';
+import { db, esc, featurePlayerSkipEnabled, isHost, isLightColor, localPlayers, myId, myName, passDirection, roomCode } from './main.js';
 
 // ── HOST MANAGE PLAYERS PANEL ──────────────────
 let manageUnsub = null;
@@ -29,7 +29,7 @@ function manageBox() {
   wheel.before(box);
   document.getElementById('manage-overlay').classList.add('lt-manage');
   const sub = document.querySelector('#manage-overlay .skc-sub'), square = document.getElementById('mg-view-table');
-  if (sub) sub.textContent = 'Drag to swap seats, tap ✕ to remove';
+  if (sub) sub.textContent = 'Tap to edit, drag to swap seats';
   if (square) square.textContent = 'Square';
   bindSeatDrag(box, () => drawManageTable());
   box.addEventListener('click', e => {
@@ -125,28 +125,29 @@ window.closeManagePanel = function() {
   if (isHost) openHostCrownMenu();
 };
 
+const ICON = d => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+const EDIT_ICON = ICON('<path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/>'), MORE_ICON = ICON('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>');
 function renderManageSkipList(players) {
   const el = document.getElementById('mg-skip-list');
   if (!el) return;
   el.innerHTML = '';
   (players || []).forEach(p => {
     // v574: rows in the card style (host-menus.css)
-    const row = document.createElement('div');
+    const row = document.createElement('div'), name = p.name || 'Player', edits = p.standin || p.id === myId;
     row.className = 'hmx-row' + (p.knockedOut ? ' off' : '');
-    const dot = document.createElement('span');
-    dot.className = 'hmx-dot';
-    dot.style.background = p.color || 'var(--accent)';
-    const nm = document.createElement('div');
-    nm.className = 'hmx-name';
-    nm.textContent = p.name || 'Player';
-    if (p.knockedOut) { const tag = document.createElement('span'); tag.textContent = 'Skipped'; nm.appendChild(tag); }
+    // v636: the player opens their card: edit or remove (info-overlays.js)
+    const who = document.createElement('button');
+    who.type = 'button';
+    who.className = 'hmx-who';
+    who.setAttribute('aria-label', (edits ? 'Edit ' : 'Options for ') + name);
+    who.innerHTML = '<span class="hmx-face" style="background:' + esc(p.color || 'var(--accent)') + '">' + avatarHTML(p.avatar, 32) + '</span><span class="hmx-name">' + esc(name) + (p.knockedOut ? '<span>Skipped</span>' : '') + '</span>' + (edits ? EDIT_ICON : MORE_ICON);
+    who.addEventListener('click', () => window.openStandinOverlay(p.id));
     const sb = document.createElement('button');
     sb.type = 'button';
     sb.className = 'hmx-pill' + (p.knockedOut ? ' on' : '');
     sb.textContent = p.knockedOut ? 'Bring back' : 'Skip';
-    row.appendChild(dot);
     sb.addEventListener('click', () => togglePlayerSkip(p.id, p.name, p.knockedOut));
-    row.appendChild(nm);
+    row.appendChild(who);
     row.appendChild(sb);
     el.appendChild(row);
   });
@@ -261,6 +262,12 @@ window.toggleSelfSkip = async function() {
   await togglePlayerSkip(myId, myName, currentlySkipped);
 };
 
+// v636: what removing means for a created player, and for somebody on their own phone
+function askRemove(id, name) {
+  const p = (localPlayers || []).find(x => x.id === id);
+  return showConfirm(p && p.standin ? 'You can add them again with Create Player.' : 'Their phone goes back to Home. They can join again with the room code, as a new player.', { title: 'Remove ' + name + '?', ok: 'Remove', cancel: 'Keep', icon: 'trash', danger: true });
+}
+
 // Permanently removes a player from the room. Unlike the temporary
 // skip-turn toggle above, this deletes their record entirely — they'd
 // need to rejoin with the room code as a new player if they come back.
@@ -271,7 +278,7 @@ window.toggleSelfSkip = async function() {
 // the player list with the kicked player actually removed.
 window.kickPlayer = async function(playerId, playerName) {
   if (!db || !roomCode) return;
-  if (!await showConfirm(`Remove ${playerName} from the room? They can rejoin later with the room code, but as a new player.`)) return;
+  if (!await askRemove(playerId, playerName)) return;
 
   let snap = await get(ref(db, `rooms/${roomCode}`));
   if (!snap.exists()) return;
@@ -318,12 +325,13 @@ window.kickPlayer = async function(playerId, playerName) {
   updates[`rooms/${roomCode}/activePlayerIndex`] = newActiveIdx === -1 ? 0 : newActiveIdx;
 
   await update(ref(db), updates);
+  return true;
 };
 
 // Kick a player from the lobby (no active turn to handle)
 window.kickPlayerLobby = async function(playerId, playerName) {
   if (!db || !roomCode) return;
-  if (!await showConfirm(`Remove ${playerName} from the room? They can rejoin later with the room code, but as a new player.`)) return;
+  if (!await askRemove(playerId, playerName)) return;
 
   const snap = await get(ref(db, `rooms/${roomCode}`));
   if (!snap.exists()) return;
@@ -340,4 +348,5 @@ window.kickPlayerLobby = async function(playerId, playerName) {
   const remaining = allPlayers.filter(p => p.id !== playerId);
   remaining.forEach((p, i) => { updates[`rooms/${roomCode}/players/${p.id}/order`] = i; });
   await update(ref(db), updates);
+  return true;
 };

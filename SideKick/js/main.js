@@ -38,7 +38,7 @@ import { PLAYER_COLORS } from './colors-settings.js';
 import { applyUIMode, renderCurrentUI } from './ui-mode.js';
 import { clearWheelTapZones, hostTakesOverTable, syncTableLayoutFromRoom, tableCapacityIssue } from './lobby-table.js';
 import './manage-players.js';
-import { duelListenUnsub, duelResultsUnsub, duelStateVersion, duelWinnerId, handleDuelState, set_duelListenUnsub, set_duelResultsUnsub, set_duelStateVersion, set_duelWinnerId } from './duel.js';
+import { duelListenUnsub, duelResultsUnsub, duelStateVersion, duelWinnerId, handleDuelState, leaveDuel, set_duelListenUnsub, set_duelResultsUnsub, set_duelStateVersion, set_duelWinnerId } from './duel.js';
 import { escapeHtml } from './game-notes.js';
 import { _friendReqUnsub, _hostInviteTimers, _inviteStatus, _roomInviteUnsub, clearAccountState, ensureFriendCode, renderInviteFriendsList, set__friendReqUnsub, set__roomInviteUnsub, startFriendRequestListener, startRoomInviteListener, stopHostInviteListener } from './friends.js';
 import { buildOrderedPlayers, renderLobbyList } from './lobby-render.js';
@@ -1661,6 +1661,7 @@ function listenLobby() {
   const unsub = onValue(roomRef, snap => {
     if (!snap.exists()) { leaveHostRole(); showScreen('home'); return; }
     const room = snap.val();
+    if (removedFrom(room)) return;
 
     if (room.status === 'playing') {
       cleanupListeners();
@@ -1719,6 +1720,8 @@ function listenLobby() {
       });
     }
 
+    if (firstPlayerGone()) setTimeout(() => { if (firstPlayerGone()) dropFirstPlayer(); }, 0); // after this update: it changes the room again
+
     renderLobbyList(localPlayers);
     updateStartButton();
     renderRoomGame(room);
@@ -1736,6 +1739,7 @@ function listenWaitingLobby() {
   const unsub = onValue(roomRef, snap => {
     if (!snap.exists()) { leaveHostRole(); showScreen('home'); return; }
     const room = snap.val();
+    if (removedFrom(room)) return;
 
     if (room.status === 'playing') {
       cleanupListeners();
@@ -2167,6 +2171,7 @@ export function listenGameState() {
     if (room.result) { try { savePlayCopy(room.result); } catch (e) { console.error('[SK] savePlayCopy', e); } }
     // The host is closing the room
     if (room.status === 'closed') { window.roomClosed(); return; }
+    if (removedFrom(room)) return;
     // Shared tool reveals (host RNG / picker results) — show for 3s
     try {
       const sr = room.sharedReveal;
@@ -2640,6 +2645,37 @@ window.leaveRoom = async function(opts) {
   clearSession();
   showScreen('home');
 };
+
+// v636: the host removed this phone's player. Until then that phone stayed in the room without a player.
+function removedFrom(room) {
+  if (isHost || !roomCode || !myId || room.host === myId || (room.players && room.players[myId])) return false;
+  leaveHostRole();
+  releaseWakeLock();
+  resetOrientation();
+  cleanupListeners();
+  roomCode = null; myId = null; // first: resetFirstPlayerOption would also clear the room's own choice
+  resetFirstPlayerOption();
+  clearNudgeTimer();
+  stopTimerTick();
+  lastActivePlayerId = null;
+  clearSession();
+  try { leaveDuel(); renderPick({}); } catch (e) { console.error('[SK] removed', e); }
+  document.querySelectorAll('body > [id$="-overlay"].show').forEach(el => el.classList.remove('show'));
+  hideAllAwardOverlays();
+  showScreen('home');
+  window.showAlert('You can join again with the room code.', { title: 'The host removed you from the room', icon: 'leave' });
+  return true;
+}
+// v636: whoever was going first has left or was removed: the host chooses again
+function firstPlayerGone() {
+  const id = firstPlayerOption === 'spot1' ? tapFirstId : firstPlayerOption === 'duel' ? duelWinnerId : null;
+  return isHost && !!roomCode && !!id && !localPlayers.some(p => p.id === id);
+}
+function dropFirstPlayer() {
+  if (firstPlayerOption === 'duel') remove(ref(db, `rooms/${roomCode}/duel`)).catch(() => {});
+  resetFirstPlayerOption();
+  renderLobbyList(localPlayers);
+}
 
 window.runTeamMaker = function() {
   const names = getPickerNames();

@@ -379,6 +379,12 @@ function hideScreen() {
   const el = root();
   if (el) { el.classList.remove('show'); el.setAttribute('aria-hidden', 'true'); el.innerHTML = ''; }
 }
+// v636: this phone's player was removed from the room (main.js)
+export function leaveDuel() {
+  if (duelListenUnsub) { duelListenUnsub(); duelListenUnsub = null; }
+  S.d = null;
+  hideScreen();
+}
 function stopPlaying() {
   if (S.playing) { try { S.playing.stop(); } catch {} S.playing = null; }
 }

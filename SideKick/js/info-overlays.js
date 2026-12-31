@@ -3,9 +3,9 @@
 import { get, ref, set, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { haptic } from './haptics.js';
-import { isImageAvatar } from './avatars-profile.js';
+import { isImageAvatar, set_roomAvatarSelection } from './avatars-profile.js';
 import { PLAYER_COLORS } from './colors-settings.js';
-import { auth, currentUser, db, isCreator, isLightColor, localPlayers, roomCode, uid } from './main.js';
+import { auth, currentUser, db, isCreator, isLightColor, localPlayers, myId, roomCode, saveSession, set_myColor, set_myName, uid } from './main.js';
 
 // ── VOICE PRESETS OVERLAY ────────────────────────
 export let _avatarPickerContext = '';
@@ -184,13 +184,25 @@ export function updateStandinAvatarBtn() {
   }
   updateStandinPreview();
 }
+// v636: with an id it is that player's card (tap a seat in the lobby, or Host Menu → Manage Players):
+//   created players and the host: name, color and avatar can change
+//   somebody on their own phone (.skc-guest): they chose those themselves, so only Remove
 let standinEditingId = null;
+export function standinSub() {
+  const p = standinEditingId && localPlayers.find(x => x.id === standinEditingId);
+  return !p || p.standin ? 'Plays from your phone' : p.id === myId ? 'Your name and look in this room' : 'Plays on their own phone';
+}
 window.openStandinOverlay = function(id) {
-  standinEditingId = id || null;
   const p = id ? localPlayers.find(x => x.id === id) : null;
+  if (id && !p) return;
+  standinEditingId = id || null;
+  const guest = !!p && !p.standin && p.id !== myId;
+  document.querySelector('#standin-player-overlay .skc-card').classList.toggle('skc-guest', guest);
+  document.getElementById('standin-who').textContent = guest ? p.name || 'Player' : '';
+  document.getElementById('standin-remove').hidden = !p || p.id === myId;
   document.getElementById('standin-name').value = p ? (p.name || '') : '';
   _standinColor = (p && p.color) || '';
-  _standinAvatar = (p && p.avatar) || '';
+  _standinAvatar = p && p.avatar !== '👤' ? p.avatar : '';
   updateStandinColorBtn();
   updateStandinAvatarBtn();
   const saveBtn = document.getElementById('standin-save-btn');
@@ -204,6 +216,12 @@ window.openStandinOverlay = function(id) {
 window.closeStandinOverlay = function() {
   document.getElementById('standin-player-overlay').classList.remove('show');
 };
+window.removeStandinPlayer = async function() {
+  const p = localPlayers.find(x => x.id === standinEditingId);
+  if (!p) { closeStandinOverlay(); return; }
+  const inLobby = document.getElementById('screen-lobby').classList.contains('active');
+  if (await (inLobby ? window.kickPlayerLobby : window.kickPlayer)(p.id, p.name || 'Player')) closeStandinOverlay();
+};
 window.createStandinPlayer = async function() {
   const err = document.getElementById('standin-error');
   const showErr = (m) => { err.textContent = m; err.style.display = ''; };
@@ -214,12 +232,13 @@ window.createStandinPlayer = async function() {
   if (!db || !roomCode) { showErr('No active room'); return; }
   if (standinEditingId) {
     const cur = localPlayers.find(p => p.id === standinEditingId);
-    if (!cur || !cur.standin) { showErr('Player not found'); return; }
+    if (!cur || !(cur.standin || cur.id === myId)) { showErr('Player not found'); return; }
     try {
       await update(ref(db, `rooms/${roomCode}/players/${standinEditingId}`), {
         name, color: _standinColor || null, avatar: _standinAvatar || '👤'
       });
     } catch (e) { showErr('Could not save changes'); return; }
+    if (cur.id === myId) { set_myName(name); set_myColor(_standinColor); set_roomAvatarSelection(_standinAvatar); saveSession(); }
     standinEditingId = null;
     _standinColor = '';
     _standinAvatar = '';

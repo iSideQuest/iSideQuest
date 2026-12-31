@@ -77,6 +77,10 @@ function build() {
     + '<div class="lv2-seg" role="group" aria-label="Table look">'
     + '<button type="button" class="lv2-seg-btn" data-lv2-look="classic">' + LOOK_ICON.classic + '<span>Table</span></button>'
     + '<button type="button" class="lv2-seg-btn" data-lv2-look="seats">' + LOOK_ICON.seats + '<span>Seats</span></button></div>';
+  const hint = document.createElement('p');
+  hint.id = 'lv2-seat-hint'; hint.className = 'lv2-seat-hint'; hint.hidden = true;
+  hint.textContent = 'Tap a player to edit or remove them';
+  top.insertBefore(hint, top.firstChild);
   top.insertBefore(row, top.firstChild);
   top.insertBefore(bar, top.firstChild);
   top.insertBefore(head, top.firstChild);
@@ -172,6 +176,14 @@ function drawToggles() {
   if (t) t.setAttribute('aria-label', shape === 'circle' ? 'Table (wheel)' : 'Table');
 }
 
+// v636: said until the host has done it once
+function drawSeatHint() {
+  const el = document.getElementById('lv2-seat-hint');
+  let known = false;
+  try { known = localStorage.getItem('sk_seat_tapped') === '1'; } catch {}
+  if (el) el.hidden = known || players().length < 2;
+}
+
 // ── Called after every classic lobby render (lobby-render.js) and room update ──
 export function renderLobbyV2(r) {
   if (!lobbyV2On()) return;
@@ -183,6 +195,7 @@ function afterRender() {
   if (!built || !isHost) return;
   const ps = players();
   drawGameRow(); // before the seats: they take the room this row leaves
+  drawSeatHint();
   // code
   const code = document.getElementById('lv2-code-text'); if (code && roomCode) code.textContent = roomCode;
   // table toggles
@@ -299,9 +312,13 @@ export async function onSeatClick(e) {
     redraw();
     return;
   }
-  if (inGame) return;
   const seat = e.target.closest('.lv2-seat');
-  if (seat && tapArmed && firstPlayerOption === 'spot1') { window.lobbyTableTapSeat && window.lobbyTableTapSeat(seat.dataset.pid); afterRender(); }
+  if (!seat || !isHost || spinning) return;
+  if (!inGame && tapArmed && firstPlayerOption === 'spot1') { window.lobbyTableTapSeat && window.lobbyTableTapSeat(seat.dataset.pid); afterRender(); return; }
+  // v636: otherwise a tap opens that player's card: edit or remove (info-overlays.js)
+  try { localStorage.setItem('sk_seat_tapped', '1'); } catch {}
+  window.openStandinOverlay(seat.dataset.pid);
+  if (!inGame) drawSeatHint();
 }
 
 // v552: the Random 1st-player button picks someone right away, on screen:

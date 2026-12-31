@@ -43,6 +43,10 @@ body.light-mode:not(.in-game) .lv2-title-acc { color: var(--accent-ink, var(--ac
 .lv2-table-btn { display: inline-flex !important; align-items: center; gap: 6px; flex: none; width: auto !important; height: 38px; margin: 0 !important; padding: 0 12px !important; border-radius: 19px !important; border: 1px solid var(--accent, #7c5cbf) !important; background: rgba(var(--accent-rgb),0.2) !important; color: var(--text, #f0eeff) !important; font-size: 0.78rem !important; font-weight: 800 !important; box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; cursor: pointer; }
 
 
+/* v636: until the host has tapped a player once */
+.lv2-seat-hint { margin: 6px 0 0; text-align: center; font-family: Inter, system-ui, sans-serif; font-size: 0.84rem; font-weight: 700; line-height: 1.2; color: var(--muted, #9c9ab8); }
+.lv2-seat-hint[hidden] { display: none; }
+
 /* Seats look */
 .lv2-seats { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .lv2-area { position: relative; flex: none; }

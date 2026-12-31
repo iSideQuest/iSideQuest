@@ -15,7 +15,7 @@ import { avatarHTML, isImageAvatar } from './avatars-profile.js';
 import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=352';
 import { haptic } from './haptics.js';
 import { seatGroup } from './host-presets.js';
-import { _standinAvatar, _standinColor, set__standinAvatar, set__standinColor, updateStandinAvatarBtn, updateStandinColorBtn } from './info-overlays.js';
+import { _standinAvatar, _standinColor, set__standinAvatar, set__standinColor, standinSub, updateStandinAvatarBtn, updateStandinColorBtn } from './info-overlays.js';
 import { db, isCreator, isHost, localPlayers, roomCode, uid } from './main.js';
 import { MOST_IN_GROUP, deleteGroup, deletePlayer, friendUids, groups, inRoom, lastPlayed, loadPeople, peopleOf, person, playerNamed, rememberPlayed, roomPlayer, saveGroup, savePlayer, savedPlayers, signedIn } from './people.js';
 import { atLimit, showLimit } from './tier.js';
@@ -304,8 +304,8 @@ let form = { mode: 'room' };
 const cardOpen = () => !!($('standin-player-overlay') && $('standin-player-overlay').classList.contains('show'));
 function dressCard() {
   const saved = form.mode === 'saved', sub = $('standin-sub'), sw = $('standin-keep'), full = atLimit('player', savedPlayers().length);
-  $('standin-title').textContent = form.mode === 'edit' || form.id ? 'Edit Player' : saved ? 'New Player' : 'Create Player';
-  if (sub) sub.textContent = saved ? 'Saved for your games' : 'Plays from your phone';
+  $('standin-title').textContent = $('standin-player-overlay').querySelector('.skc-guest') ? 'Player' : form.mode === 'edit' || form.id ? 'Edit Player' : saved ? 'New Player' : 'Create Player';
+  if (sub) sub.textContent = saved ? 'Saved for your games' : standinSub();
   if (saved) $('standin-save-btn').textContent = 'Save';
   if (sw) {
     sw.hidden = form.mode !== 'room' || !signedIn() || !!(window.skInTour && window.skInTour());
