@@ -51,7 +51,7 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 .nl,.wide{display:none!important}
 .tr{position:absolute;right:10px;top:12px;z-index:7;display:flex}.tr button{display:grid;place-items:center;width:34px;height:44px;padding:0;background:none;border:0;cursor:pointer}.tr span{display:block;width:12px;height:12px;border-radius:50%;border:2px solid}
 .iq h1,.iq h2,.iq h3,.ln{font-family:Texturina,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
-.nm{padding-bottom:.16em;font-family:Texturina,Georgia,serif;font-weight:500;background:linear-gradient(100deg,#A99BFF 5%,#2FD6D0 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nm{padding-bottom:.16em;font-family:Texturina,Georgia,serif;font-weight:500;color:#F4F2FA}.nm span{color:#F0CB85}
 .n1{display:inline-block;font-size:min(calc((100cqw - 48px)/4.95),130px,24cqh);line-height:1.12}
 .l1{font-size:clamp(29px,min(8cqw,9cqh),50px);line-height:1.15}
 .pn h2,.in h2{font-size:clamp(40px,11cqw,62px);line-height:1.05}
@@ -156,14 +156,14 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 <template id="view">
 <div class="iq">
 <header class="top" style="visibility:{{ behind }}">
-<button type="button" class="hm" style="visibility:{{ hmv }}" onClick="{{ go0 }}" aria-label="iSideQuest home"><span class="nm">iSideQuest</span></button>
+<button type="button" class="hm" style="visibility:{{ hmv }}" onClick="{{ go0 }}" aria-label="iSideQuest home"><span class="nm"><span>i</span>SideQuest</span></button>
 <nav class="nl" aria-label="Main"><button type="button" onClick="{{ go0 }}">Home</button><button type="button" onClick="{{ go1 }}">SideKick</button><button type="button" onClick="{{ go2 }}">About</button><button type="button" onClick="{{ go3 }}">Contact</button></nav>
 </header>
 <nav class="tr" style="visibility:{{ behind }}" aria-label="Pages"><button type="button" aria-label="Home" onClick="{{ go0 }}"><span style="border-color:{{ b0 }};background:{{ c0 }}"></span></button><button type="button" aria-label="SideKick" onClick="{{ go1 }}"><span style="border-color:{{ b1 }};background:{{ c1 }}"></span></button><button type="button" aria-label="About" onClick="{{ go2 }}"><span style="border-color:{{ b2 }};background:{{ c2 }}"></span></button><button type="button" aria-label="Contact" onClick="{{ go3 }}"><span style="border-color:{{ b3 }};background:{{ c3 }}"></span></button></nav>
 <main class="{{ sw }}" style="visibility:{{ hid }}" ref="{{ box }}" onScroll="{{ onScroll }}" tabindex="0" aria-label="iSideQuest, four full-screen pages">
 
 <section class="pn"><div class="col">
-<h1 class="nm n1">iSideQuest</h1>
+<h1 class="nm n1"><span>i</span>SideQuest</h1>
 <p class="ln l1">Every great story has a side quest.</p>
 <p class="bd">Things that add to what’s already there, for deeper connection and lasting memories.</p>
 <button type="button" class="bt" onClick="{{ go1 }}">Meet SideKick</button>
