@@ -52,8 +52,8 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 .tr{position:absolute;right:10px;top:12px;z-index:7;display:flex}.tr button{display:grid;place-items:center;width:34px;height:44px;padding:0;background:none;border:0;cursor:pointer}.tr span{display:block;width:12px;height:12px;border-radius:50%;border:2px solid}
 .iq h1,.iq h2,.iq h3,.ln{font-family:Texturina,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
 .iq .nm{padding-bottom:.16em;font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;color:#F4F2FA}.nm span{color:#F0CB85}
-/* "Kick" in the SideKick app's own purples: its dark-mode shade, and its light-mode shade on gold buttons */
-.skn{font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;white-space:nowrap}.kk{color:#A07EE0}.bt .kk{color:#6040A0}
+/* "Kick" in the SideKick app's own purple: its dark-mode shade */
+.skn{font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;white-space:nowrap}.kk{color:#A07EE0}
 .n1{display:inline-block;font-size:min(calc((100cqw - 48px)/5.3),130px,24cqh);line-height:1.12}
 .l1{font-size:clamp(29px,min(8cqw,9cqh),50px);line-height:1.15}
 .pn h2,.in h2{font-size:clamp(40px,11cqw,62px);line-height:1.05}
@@ -62,14 +62,15 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 .col{display:grid;gap:clamp(16px,3cqh,30px);justify-items:center;width:100%}
 .bt{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;border-radius:99px;border:0;font:600 19px/1.1 "Instrument Sans",sans-serif;text-decoration:none;cursor:pointer;background:#F0CB85;color:#1B1326;-webkit-tap-highlight-color:transparent}.bt:hover{background:#F8DDA8;color:#120E24}
 .b2{background:transparent;color:#F4F2FA;box-shadow:inset 0 0 0 1.5px #F0CB85}.b2:hover{background:rgba(240,203,133,.14);color:#F4F2FA}
-.nx{display:inline-flex;align-items:center;min-height:48px;padding:0 10px;font:600 19px/1.2 "Instrument Sans",sans-serif;color:#2FD6D0;text-decoration:underline;text-underline-offset:6px}.nx:hover{color:#7FE9E5}
+/* Buttons that name SideKick: dark purple, so the white and purple name reads clearly */
+.b3{background:#261B49;color:#fff;box-shadow:inset 0 0 0 1.5px #A07EE0}.b3:hover{background:#35275F;color:#fff}
 .iq :focus-visible{outline:2px solid #2FD6D0;outline-offset:4px}
 
 /* SideKick: the video, See it in action, and the app itself */
 .vb{position:relative;display:block;width:min(100%,440px,calc((100cqh - 400px)*1.29));min-width:min(100%,210px);padding:0;border:0;border-radius:20px;overflow:hidden;cursor:pointer;background:#120F22;box-shadow:0 0 0 1px #56536F;-webkit-tap-highlight-color:transparent}
 .vb img{display:block;width:100%;aspect-ratio:608/470;object-fit:cover}
 .vb i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(44px,19%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#F0CB85;color:#1B1326;box-shadow:0 6px 26px rgba(5,4,12,.6)}.vb:hover i{background:#F8DDA8}.vb svg{width:38%;height:38%;margin-left:8%}
-.cta{display:grid;justify-items:center;gap:8px}.op{display:grid;justify-items:center;gap:2px}.pn .acn,.in .acn{margin:0;font:500 16px/1.4 "Instrument Sans",sans-serif;color:#C9C6DA;text-align:center}.acn a{display:inline-block;padding:10px 2px;color:#2FD6D0;text-underline-offset:4px;overflow-wrap:anywhere}
+.cta{display:grid;justify-items:center;gap:12px}.op{display:grid;justify-items:center;gap:2px}.pn .acn,.in .acn{margin:0;font:500 16px/1.4 "Instrument Sans",sans-serif;color:#C9C6DA;text-align:center}.acn a{display:inline-block;padding:10px 2px;color:#2FD6D0;text-underline-offset:4px;overflow-wrap:anywhere}
 .vd{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;gap:12px;padding:12px 20px 16px}.vd video{flex:1;min-height:0;align-self:center;width:min(100%,calc((100cqh - 90px)*.563));object-fit:contain;border-radius:14px}
 .ih{display:flex;justify-content:flex-start}.ih .bt{min-height:46px;padding:0 20px;gap:8px}
 
@@ -119,7 +120,7 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 /* Phones on their side: the video sits beside the words */
 @container (max-height:520px) and (min-width:560px){.pn form{grid-template:auto 1fr/1fr 1.4fr;gap:12px 24px}.pn form .fd:nth-of-type(2){grid-area:1/2/3/3}.pn form .sd{grid-area:2/1}.full.nud{grid-template:auto 1fr auto/1fr 1fr 1.2fr}.full.nud .ph{gap:4px}.full.nud .who{font-size:15px}.full.nud .nb{grid-area:2/3;margin:0;min-width:0;width:80%}.full.nud .dv{--u:max(.3px,calc((100cqh - 178px)/620))}.vals{grid-template-columns:repeat(3,minmax(0,1fr))}.pn{padding-top:66px}.sk .col{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 28px;align-items:center}.sk .vb{grid-area:1/1/4/2;width:min(100%,calc((100cqh - 100px)*1.29));justify-self:center}.use,.mo,.g4{grid-template-columns:1fr 1fr}}
 /* Tablets held upright */
-@container (min-width:600px) and (max-width:820px) and (min-height:521px){.pn,.in{padding-inline:56px}.in>.ih{margin-inline:-56px}.bd,.id p{font-size:23px}.id h3{font-size:31px}.vb{width:min(100%,520px)}.bt,.nx{font-size:21px}.in{font-size:20px}.use,.g4{grid-template-columns:1fr 1fr}}
+@container (min-width:600px) and (max-width:820px) and (min-height:521px){.pn,.in{padding-inline:56px}.in>.ih{margin-inline:-56px}.bd,.id p{font-size:23px}.id h3{font-size:31px}.vb{width:min(100%,520px)}.bt{font-size:21px}.in{font-size:20px}.use,.g4{grid-template-columns:1fr 1fr}}
 
 /* ---- Wider screens add room, and the demos sit beside the words ---- */
 @container (min-width:821px) and (min-height:521px){
@@ -131,9 +132,9 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 .n1{font-size:clamp(50px,min(11.4cqw,25cqh),300px)}.l1{font-size:clamp(28px,min(3.6cqw,7cqh),100px)}
 .pn h2,.in h2{font-size:clamp(38px,min(4.8cqw,9cqh),124px)}
 .bd{font-size:clamp(19px,1.45cqw,34px)}
-.bt,.nx{font-size:clamp(17px,1.2cqw,28px)}.bt{min-height:clamp(52px,3.6cqw,86px);padding:0 clamp(28px,2.2cqw,54px)}
+.bt{font-size:clamp(17px,1.2cqw,28px)}.bt{min-height:clamp(52px,3.6cqw,86px);padding:0 clamp(28px,2.2cqw,54px)}
 .vb{width:min(46cqw,calc((100cqh - 400px)*1.29))}
-.cta{grid-auto-flow:column;align-items:center;gap:clamp(18px,2cqw,48px)}
+.cta{grid-template-columns:auto auto;gap:6px clamp(18px,2cqw,48px)}.cta .op{display:contents}.cta .acn{grid-column:1/-1}
 .vals{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3.4cqw,60px);margin-top:clamp(12px,4cqh,50px)}.id h3{font-size:clamp(23px,2cqw,48px)}.id p{font-size:clamp(17px,1.25cqw,29px)}
 .pn form{max-width:max(560px,42cqw)}.pn form,.n2{gap:clamp(12px,2.2cqh,22px)}.fd{font-size:clamp(17px,1.1cqw,30px)}.fd input,.fd textarea{font-size:clamp(17px,1.15cqw,30px);height:clamp(50px,3.4cqw,90px)}.fd textarea{height:clamp(104px,7cqw,200px)}
 .cp{font-size:clamp(14px,1cqw,24px)}
@@ -168,14 +169,14 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 <h1 class="nm n1"><span>i</span>SideQuest</h1>
 <p class="ln l1">Every great story has a side quest.</p>
 <p class="bd">Things that add to what’s already there, for deeper connection and lasting memories.</p>
-<button type="button" class="bt" onClick="{{ go1 }}"><span>Meet <span class="skn">Side<span class="kk">Kick</span></span></span></button>
+<button type="button" class="bt b3" onClick="{{ go1 }}"><span>Meet <span class="skn">Side<span class="kk">Kick</span></span></span></button>
 </div></section>
 
 <section class="pn sk"><div class="col">
 <div class="hd"><h2><span class="skn">Side<span class="kk">Kick</span></span></h2>
 <p class="bd">A free app that keeps track of whose turn it is on game night.</p></div>
 <button type="button" class="vb" ref="{{ vidBtn }}" onClick="{{ openVid }}" aria-label="Watch the SideKick intro video"><img src="img/tile.jpg" alt=""><i><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z" fill="currentColor"/></svg></i></button>
-<div class="cta"><button type="button" class="bt" ref="{{ infoBtn }}" onClick="{{ openInfo }}">See it in action</button><div class="op"><a class="nx" href="SideKick/"><span>Open <span class="skn">Side<span class="kk">Kick</span></span></span></a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div></div>
+<div class="cta"><button type="button" class="bt" ref="{{ infoBtn }}" onClick="{{ openInfo }}">See it in action</button><div class="op"><a class="bt b3" href="SideKick/"><span>Open <span class="skn">Side<span class="kk">Kick</span></span></span></a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div></div>
 </div></section>
 
 <section class="pn"><div class="col">
@@ -226,7 +227,7 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 <div class="use"><div><h3>Hosting a game</h3><ol class="st"><li><b>1</b><span>Choose Host New Room, then pick a name, color and avatar.</span></li><li><b>2</b><span>Set which way turns go, and turn on any extras.</span></li><li><b>3</b><span>Share the 4-digit code or QR code with the table.</span></li><li><b>4</b><span>Choose who goes first and press Start Game.</span></li></ol></div><div><h3>Joining a game</h3><ol class="st"><li><b>1</b><span>Choose Join Room, then pick a name, color and avatar.</span></li><li><b>2</b><span>Scan the host’s QR code or type the 4-digit code.</span></li><li><b>3</b><span>When the screen says it’s your turn, play, then tap Pass.</span></li></ol></div></div></div>
 <div><h2 class="h3">Good to know</h2>
 <div class="g4"><div><h3>What it takes</h3><p>A phone with a web browser. There is nothing to install.</p></div><div><h3>Cost</h3><p>Free to host and join, with no account needed.</p></div><div><h3>Game Night Pick</h3><p>The whole table votes on what to play.</p></div><div><h3>Languages</h3><p>Eight, including English, Spanish, French and Japanese.</p></div><div><h3>Victory Points</h3><p>Final scores go in at the end, and the winner gets a moment.</p></div><div><h3>Undo and skip</h3><p>Take back an accidental pass, or skip someone who stepped away.</p></div><div><h3>Tools</h3><p>Timers, dice, random picks and a score tracker for the host.</p></div><div><h3>Free account</h3><p>Adds a saved profile, friends, a game collection and stats.</p></div></div></div>
-<div class="op"><a class="bt" href="SideKick/"><span>Open <span class="skn">Side<span class="kk">Kick</span></span></span></a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div>
+<div class="op"><a class="bt b3" href="SideKick/"><span>Open <span class="skn">Side<span class="kk">Kick</span></span></span></a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div>
 </div>
 </section>
 </sc-if>
