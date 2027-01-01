@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SideKick tutorial | iSideQuest</title>
+<meta name="robots" content="noindex">
+<!-- The Try it screen: learn.js shows this page inside the homepage -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&amp;family=Texturina:opsz,wght@12..72,500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+/* Shared look: the iSideQuest site (night glow, gold, Texturina) around SideKick's own screens (Inter, dark, purple) */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#0C0B13;color:#F4F2FA;color-scheme:dark;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font:400 19px/1.4 "Instrument Sans",system-ui,sans-serif;background:radial-gradient(ellipse 90% 34% at 50% 106%,rgba(150,130,235,.34),transparent 75%),radial-gradient(ellipse 60% 70% at 12% 45%,rgba(108,92,231,.28),transparent 70%),radial-gradient(ellipse 55% 70% at 92% 60%,rgba(0,206,201,.15),transparent 70%),#0C0B13}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1500px;margin:0 auto}
+button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+h1,h2,p{margin:0;text-wrap:balance}
+h1,h2{font:500 32px/1.12 Texturina,Georgia,serif;letter-spacing:-.01em}
+:focus-visible{outline:3px solid #2FD6D0;outline-offset:3px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+img{display:block}
+[hidden]{display:none!important}
+.sk{font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;white-space:nowrap}
+.sk i{font-style:normal;color:#A07EE0}
+.bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px 6px;min-height:60px;font-weight:600}
+.snd{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:99px;font-size:16px;font-weight:600;color:#DEDCEA;box-shadow:inset 0 0 0 1.5px #56536F}
+.snd svg{width:20px;height:20px}
+.bt{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:99px;font:600 19px/1.1 "Instrument Sans",sans-serif;text-decoration:none;background:#F0CB85;color:#1B1326}
+.bt:hover{background:#F8DDA8}
+.b3{background:#261B49;color:#fff;box-shadow:inset 0 0 0 1.5px #A07EE0}
+.b3:hover{background:#35275F}
+.sub{color:#C6C4D6}
+/* Small phones inside a scene. Everything inside is sized from the phone itself (cqw) */
+.scene{position:relative;width:100%;height:100%;container-type:size;display:grid;place-items:center;font-family:Inter,system-ui,sans-serif;line-height:1.15}
+.row{display:grid;grid-template-columns:repeat(2,auto);gap:14px;justify-content:center;align-content:center}
+.ph{position:relative;container-type:size;--w:min(46cqw,62cqh,330px);width:var(--w);height:calc(var(--w)*1.62);border-radius:calc(var(--w)*.13);border:4px solid #05040a;box-shadow:0 0 0 1.5px #4B4763;background:#0a0a0f;overflow:hidden;color:#fff;transition:box-shadow .35s,transform .35s}
+.one .ph{--w:min(78cqw,64cqh,420px);height:calc(var(--w)*1.5)}
+.ph .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3cqw;padding:7cqw 6cqw 6cqw;text-align:center;background:var(--bg,radial-gradient(110% 55% at 50% 15%,#2a2148,transparent 75%),#0a0a0f);transition:background .35s}
+.who{font-size:max(15px,8.5cqw);font-weight:700;color:#CFCBE4;white-space:nowrap}
+.big{font-size:min(14.5cqw,46px);font-weight:900;letter-spacing:-.045em;line-height:1.02}
+.one .big{font-size:min(12cqw,46px)}
+.fc{flex:none;display:grid;place-items:center;width:var(--d,34cqw);height:var(--d,34cqw);border-radius:50%;background:var(--c);box-shadow:0 0 0 3px rgba(255,255,255,.28);overflow:hidden}
+.fc img{width:80%;height:80%;object-fit:contain}
+/* What to tap next, and the moment it is tapped */
+.go{animation:go 1.3s ease-in-out infinite}
+@keyframes go{50%{box-shadow:0 0 0 6px rgba(255,210,94,.95);transform:scale(1.03)}}
+.hit{animation:hit .38s ease-out!important}
+@keyframes hit{0%{box-shadow:0 0 0 0 #ffd25e}35%{transform:scale(.9)}100%{box-shadow:0 0 0 26px transparent}}
+.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@keyframes rise{from{transform:translateY(18px);opacity:0}}
+.shk{animation:shk .5s}
+@keyframes shk{20%{transform:translateX(-9px) rotate(-3deg)}40%{transform:translateX(9px) rotate(3deg)}60%{transform:translateX(-6px) rotate(-2deg)}80%{transform:translateX(5px)}}
+.pt{position:absolute;bottom:16%;left:50%;z-index:3;font-size:42px;pointer-events:none;animation:fl 1.5s ease-out forwards}
+@keyframes fl{0%{opacity:0;transform:translate(-50%,20px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-190px) scale(1.25)}}
+.code{display:flex;gap:2.4cqw;justify-content:center}
+.code b{display:grid;place-items:center;width:17cqw;height:22cqw;border-radius:3.5cqw;background:#1e1d28;box-shadow:inset 0 0 0 1px #4a4666;font-size:max(18px,13cqw);font-weight:900}
+.seats{display:flex;justify-content:center;gap:3cqw;flex-wrap:wrap}
+.seat{display:grid;justify-items:center;gap:5px;font-size:max(14px,5cqw);font-weight:800;border-radius:12px}
+.seat .fc{--d:17cqw}
+.seat.on .fc{box-shadow:0 0 0 4px #fff}
+.seat.win .fc{box-shadow:0 0 0 5px #ffd25e,0 0 34px #ffd25e}
+/* Speech bubbles for the "before SideKick" moment */
+@media (min-width:821px) and (min-height:521px){
+body{font-size:21px}
+h1,h2{font-size:clamp(38px,3.4vw,56px)}
+.bar{padding:18px 34px 6px}
+.row{gap:26px}
+}
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
+.go{box-shadow:0 0 0 5px #ffd25e}
+.pt{opacity:1}
+}
+.cf{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:50}
+.cf i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:cf 2s ease-in both}
+@keyframes cf{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
+/* Short screens */
+@media (max-height:600px){
+h1,h2{font-size:27px}
+body{font-size:18px}
+.bar{min-height:54px;padding-block:6px 4px}
+}
+/* One screen that never changes shape: the problem on top, phones in the middle, words at the bottom */
+body{font-size:18px}
+#app{max-width:560px}
+.top0{flex:none;display:flex;align-items:center;gap:10px;padding:4px 8px 0 20px}
+.snd{font-size:0;gap:0;width:44px;padding:0;justify-content:center;box-shadow:none;color:#B5B2C8}
+.snd svg{width:22px;height:22px}
+.rail{flex:1;display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.rail li{flex:1}
+.rail button{width:100%;height:44px;display:grid;align-items:center}
+.rail button::before{content:"";height:5px;border-radius:3px;background:#3d3a55}
+.rail .ok button::before{background:#F0CB85}
+.rail [aria-current] button::before{background:#fff}
+.rail .ok[aria-current] button::before{background:#F0CB85}
+.prob{flex:none;height:82px;padding:0 20px;display:grid;place-items:center;text-align:center}
+.prob q{quotes:none;font:800 26px/1.16 Inter,sans-serif;letter-spacing:-.035em;text-wrap:balance}
+.st{flex:1;min-height:0;padding:6px 20px}
+.say{flex:none;height:142px;padding:12px 20px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.say h2{font:600 21px/1.25 "Instrument Sans",sans-serif;letter-spacing:0;max-width:17em}
+.say .do{font:600 21px/1.25 "Instrument Sans",sans-serif;color:#F0CB85;max-width:16em}
+.say.up>*{animation:rise .35s ease-out both}
+.say .bt{width:100%;max-width:340px;min-height:50px;flex:none}
+/* Nothing moves while there is something to read. The button to tap is simply outlined, and only waves if nobody taps for a while */
+.go{box-shadow:0 0 0 4px #14121c,0 0 0 8px #ffd25e!important;animation:wait 1s ease-in-out 7s 3}
+@keyframes wait{50%{transform:scale(1.05)}}
+/* ---- SideKick's own screens, redrawn from the app (Square view, lobby, Create Player, home, Duel) ---- */
+.scr{position:relative;container-type:size;width:min(100%,440px);height:100%;margin:0 auto;border-radius:28px;border:4px solid #05040a;box-shadow:0 0 0 1.5px #4B4763;overflow:hidden;color:#fff;background:#0a0a0f;font-family:Inter,system-ui,sans-serif;line-height:1.15}
+.pg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:9px 10px 11px;text-align:center;background:var(--bg,radial-gradient(110% 50% at 50% 0,#1c1632,transparent 75%),#0a0a0f)}
+.hd{flex:none;padding:5px 0 1px;font-size:17px;font-weight:800}
+.tb{flex:1;min-height:0;width:100%;position:relative}
+.tb>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tb .top{fill:rgba(13,11,24,.62);stroke:rgba(255,255,255,.14);stroke-width:1.5}
+.lit .tb .top,.pg:not(.w) .tb .top{fill:var(--t,rgba(13,11,24,.72))}
+.tb .ln{stroke:#ffd25e;stroke-width:var(--l,5)}
+.tb .hdp{fill:#ffd25e;stroke:#ffd25e;stroke-width:2}
+.tb .s{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;font-weight:800;font-size:15px}
+.tb .s>.fc{--d:var(--f);box-shadow:none}
+.tb .s.a>.fc{box-shadow:0 0 0 3px #fff,0 0 22px var(--c)}
+.tb .s b{padding:1px 7px;border-radius:12px;font-weight:800}
+.tb .s.a b{background:#fff;color:#14121c}
+.tb .s.me:not(.a) b{background:rgba(255,255,255,.18)}
+.tb .s.e>i{width:var(--f);height:var(--f);border-radius:50%;border:2px dashed #5d5a78;display:grid;place-items:center;font-style:normal;font-size:18px;color:#CFCBE4}
+.tb .s.w>.fc{box-shadow:0 0 0 4px #ffd25e,0 0 26px #ffd25e}
+.tb .m{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:900;letter-spacing:-.045em;line-height:1.03;text-align:center;white-space:pre}
+.ps{flex:none;width:100%;height:clamp(54px,17cqh,76px);border-radius:24px;background:#fff;color:#14121c;display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(21px,7cqw,28px);font-weight:900;letter-spacing:-.03em}
+.ps svg{width:26px;height:26px;stroke-width:3}
+.ps.ye{background:#ffd25e;color:#2c1a00}
+.ps.up{background:rgba(255,255,255,.1);color:#fff;font-size:20px}
+.slide{animation:sl .4s cubic-bezier(.2,.8,.3,1) both}
+@keyframes sl{from{transform:translateX(60%);opacity:0}}
+.rw{height:100%;display:flex;align-items:center;justify-content:center;gap:14px}
+.rw .fc{--d:34px}
+.rw .no{background:none;box-shadow:inset 0 0 0 2px #5d5a78}
+/* Lobby */
+.ttl{font-size:clamp(27px,8.6cqw,36px);font-weight:900;letter-spacing:-.035em;line-height:1.1}
+.ttl i{font-style:normal;color:#A58BE8}
+.tiles{flex:none;width:100%;display:grid;grid-template-columns:1fr 1fr 1.05fr;gap:7px}
+.tiles>*{min-height:54px;padding:4px 2px;border-radius:13px;background:#1a1628;box-shadow:inset 0 0 0 1px #3a3157;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px;font-weight:800;line-height:1.1}
+.tiles svg{width:19px;height:19px;color:#b9a3ee;stroke-width:2.2}
+.tiles b{font-size:20px;letter-spacing:.1em;font-weight:900}
+.tiles small{font-size:12px;color:#B5B2CC}
+.tiles .dim{opacity:.38}
+.tiles .hot{box-shadow:0 0 0 3px #ffd25e}
+.fst{flex:none;width:100%;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:900;text-align:left;white-space:nowrap}
+.fst div{flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:4px;border-radius:15px;background:#1a1926;box-shadow:inset 0 0 0 1px #6d6340}
+.fst div>*{min-height:44px;display:grid;place-items:center;border-radius:12px;font-size:15px;font-weight:800}
+.stb{flex:none;width:100%;min-height:50px;border-radius:25px;background:#7c5cbf;font-size:19px;font-weight:900;display:grid;place-items:center}
+.stb.no{background:#3b2c62;color:#aba4c4;font-size:16px;min-height:44px}
+/* Create Player card */
+.ovl{position:absolute;inset:0;background:rgba(5,4,12,.72);display:grid;place-items:center;padding:10px}
+.cp{width:100%;max-width:350px;max-height:100%;display:grid;justify-items:center;gap:min(2.6cqh,10px);padding:min(4cqh,16px) 16px 14px;border-radius:22px;background:#171620;box-shadow:inset 0 0 0 1px #2c2b3d;text-align:center}
+.cp strong{font-size:21px;font-weight:900;letter-spacing:-.02em}
+.cp small{display:block;margin-top:2px;font-size:14px;font-weight:700;color:#B5B2CC}
+.cp .fc{--d:min(19cqh,74px);box-shadow:0 0 0 4px #7c5cbf}
+.fl{width:100%;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:16px;background:#1f1e29;box-shadow:inset 0 0 0 1px #3a3850;font-size:17px;font-weight:800}
+/* Home */
+.hom{justify-content:center;gap:min(2.4cqh,10px)}
+.hom .by{font-size:13px;font-weight:800;letter-spacing:.2em;color:#A09CC0}
+.hom .lg{font-size:min(17cqw,20cqh);font-weight:900;letter-spacing:-.045em;line-height:1}
+.hom .lg i{font-style:normal;color:#9d7fe0}
+.hom p{font-size:16px;font-weight:600;color:#B5B2CC}
+.hom .cd{width:100%;max-width:330px;margin-top:min(3cqh,14px);padding:14px;display:grid;gap:12px;border-radius:24px;background:#131219;box-shadow:inset 0 0 0 1px #2c2b3d}
+.hom .cd>*{min-height:min(17cqh,58px);border-radius:30px;display:grid;place-items:center;font-size:22px;font-weight:900;background:#211f2b;box-shadow:inset 0 0 0 1px #3a3850}
+.hom .cd>button{background:#7c5cbf}
+/* Duel takes the room under the problem, like the app's full screen */
+#app.duel .say{display:none}
+#app.duel .st{padding-bottom:12px}
+.du{--u:min(calc(100cqw/390),1.15px)}
+.du button{font:inherit;color:inherit}
+.du .fs{justify-content:safe center}
+.du{--mu:#bbb8d2}
+.fh div span{font-size:max(15px,calc(14*var(--u)))!important}
+#app:not(.duel) .fo,#app:not(.duel) .fd2{display:none}
+#app:not(.duel) .fs:has(.wi){justify-content:center}
+.du button.fr small,.du h4{display:none}
+.du .ft span{font-size:max(14px,calc(14*var(--u)))}
+.du{font-weight:600}
+.du .pad{min-height:min(calc(200*var(--u)),36cqh)}
+.du .pad.tall{min-height:min(calc(270*var(--u)),48cqh)}
+@container (max-height:270px){
+.hd{display:none}
+}
+@container (max-height:330px){
+.pg{padding-top:10px}
+.ttl{font-size:24px}
+.tiles>*{min-height:48px}
+.hom .by{display:none}
+}
+@media (max-width:374px){
+.prob q{font-size:23px}
+}
+@media (max-height:600px){
+.say{height:118px;gap:9px;padding-block:6px 10px}
+.say h2,.say .do{font-size:19px;line-height:1.2}
+.say .bt{min-height:46px}
+.prob{height:66px}
+.prob q{font-size:22px}
+}
+/* A phone on its side, and computers: words on the left, phones on the right, same order */
+@media (min-width:821px) and (min-height:521px),(max-height:520px) and (min-width:560px){
+#app{max-width:1120px;display:grid;grid-template:auto 1fr 1fr/minmax(0,1fr) minmax(0,1fr);column-gap:5vw;padding:0 24px 24px}
+.top0{grid-column:1/-1;padding:4px 0}
+.prob{grid-area:2/1;height:auto;place-items:end center;padding-bottom:20px}
+.st{grid-area:2/2/4/3;padding-top:10px}
+.say{grid-area:3/1;height:auto;justify-content:start;padding-top:0}
+}
+@media (min-width:821px) and (min-height:521px){
+.top0{width:100%;max-width:640px;margin:14px auto 0}
+.prob q{font-size:clamp(34px,3.6vw,46px)}
+.say h2,.say .do{font-size:26px}
+.say{gap:22px}
+}
+@media (max-height:520px) and (min-width:560px){
+#app{padding:0 12px 8px;column-gap:18px}
+.prob{padding-bottom:10px}
+.prob q{font-size:21px}
+.top0{padding:0}
+.rail button,.snd{height:34px;min-height:34px}
+.say h2,.say .do{font-size:18px}
+}
+</style>
+<link rel="stylesheet" href="duel.css">
+</head>
+<body>
+<div id="app">
+<header class="top0"><ol class="rail" id="rail" aria-label="Game night problems"></ol><button class="snd" id="snd"></button></header>
+<section class="prob" id="prob" aria-live="polite"></section>
+<main class="st" id="st"></main>
+<section class="say" id="say" aria-live="polite"></section>
+</div>
+<script src="duel.js"></script>
+<script>
+const IMG = { marcus: 'img/marcus.webp', nina: 'img/nina.webp', owen: 'img/owen.webp', chloe: 'img/chloe.webp' };
+const SND = { pass: 'sound/pass.mp3', nudge: 'sound/nudge.mp3', swipe: 'sound/swipe.mp3' };
+// Players, sounds and the scene runner
+const P = [
+  { n: 'Marcus', c: '#005ee7', img: IMG.marcus },
+  { n: 'Nina', c: '#e0209f', img: IMG.nina },
+  { n: 'Owen', c: '#0a5d00', img: IMG.owen },
+  { n: 'Chloe', c: '#d96200', img: IMG.chloe },
+];
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const face = (i, cls = '') => `<i class="fc ${cls}" style="--c:${P[i].c}"><img src="${P[i].img}" alt=""></i>`;
+const SK = '<span class="sk">Side<i>Kick</i></span>';
+
+// Sounds: Brian's own pass, nudge and swipe effects. Browsers only allow sound after a first tap.
+const sound = { on: true, ctx: null, buf: {} };
+function unlock() {
+  if (sound.ctx) { sound.ctx.resume?.(); return; }
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  sound.ctx = new C();
+  for (const k in SND) fetch(SND[k]).then((r) => r.arrayBuffer()).then((b) => sound.ctx.decodeAudioData(b, (d) => { sound.buf[k] = d; }, () => {})).catch(() => {});
+}
+addEventListener('pointerup', unlock, true); addEventListener('keydown', unlock, true);
+function play(k, vol = .7) {
+  const { ctx, buf, on } = sound; if (!on || !ctx || ctx.state !== 'running') return;
+  const g = ctx.createGain(); g.connect(ctx.destination);
+  if (k === 'pop') { const o = ctx.createOscillator(), t = ctx.currentTime; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(760, t + .09); g.gain.setValueAtTime(.13, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(g); o.start(t); o.stop(t + .17); return; }
+  const notes = { yes: [660, 990], no: [240, 200], win: [523, 659, 784, 1047] }[k];
+  if (notes) { notes.forEach((f, i) => { const o = ctx.createOscillator(), e = ctx.createGain(), t = ctx.currentTime + i * .11; o.type = 'triangle'; o.frequency.value = f; e.gain.setValueAtTime(.16, t); e.gain.exponentialRampToValueAtTime(.001, t + .32); o.connect(e); e.connect(g); o.start(t); o.stop(t + .34); }); return; }
+  if (!buf[k]) return;
+  const s = ctx.createBufferSource(); s.buffer = buf[k]; g.gain.value = vol; s.connect(g); s.start();
+}
+// A short burst of paper in the players' colors
+function confetti(n = 60) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'cf'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#F0CB85', '#2FD6D0', '#A07EE0', P[i % 4].c][i % 4]};--x:${Math.random() * 160 - 80}px;--r:${Math.random() * 900 - 450}deg;animation-delay:${Math.random() * .5}s;animation-duration:${1.7 + Math.random() * 1.3}s"></i>`).join('');
+  document.body.append(box); setTimeout(() => box.remove(), 3800);
+}
+function soundButton(b) {
+  const draw = () => { b.setAttribute('aria-pressed', sound.on); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>${sound.on ? '<path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}</svg>Sound ${sound.on ? 'on' : 'off'}`; };
+  b.onclick = () => { sound.on = !sound.on; draw(); if (sound.on) play('pop'); }; draw();
+}
+
+// A scene shows a screen and waits for taps: mark() sets what to tap next, done() says its point has been made.
+const SCENES = {};
+// Runs one scene in a box. auto: it taps its own buttons until a person taps instead.
+function scene(box, name, { auto = false, say = () => {}, done = () => {} } = {}) {
+  let timers = [], auto_ = auto, over = false, dead = false, mineT = [];
+  const at = (ms, f) => { const id = setTimeout(() => { if (!dead) f(); }, ms); timers.push(id); return id; };
+  box.innerHTML = '<div class="scene"></div>';
+  const s = {
+    el: box.firstChild, at, say, done: () => { if (!over) { over = true; done(); } },
+    touch: () => { auto_ = false; mineT.forEach(clearTimeout); },
+    mark(sel, fn, wait) {
+      const b = $(sel, s.el); if (!b) return; let used = false;
+      mineT.forEach(clearTimeout); mineT = [];
+      b.classList.toggle('go', !(auto && !wait && auto_));
+      const fire = () => { if (used) return; used = true; b.classList.remove('go'); b.classList.add('hit'); at(190, fn); };
+      b.onclick = () => { s.touch(); fire(); };
+      if (auto_ && wait) mineT.push(at(wait, fire));
+    },
+  };
+  SCENES[name](s);
+  return { stop() { dead = true; timers.forEach(clearTimeout); } };
+}
+</script>
+<script>
+{
+  const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const IC = { exit: ic('<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/>'), snd: ic('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/>'), left: ic('<path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/>'),
+    hand: ic('<path d="M8.5 13V5.2a1.7 1.7 0 013.4 0V11"/><path d="M11.9 11V9.7a1.6 1.6 0 013.2 0v1.8M15.1 11.5v-.8a1.5 1.5 0 013 0V15c0 3.6-2.2 6-5.6 6-2.6 0-4-1-5.3-3l-2.6-4c-.6-1 .6-2.2 1.7-1.5l2.2 2"/>'),
+    qr: ic('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/>'), inv: ic('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M18 8v6M15 11h6"/>'), add: ic('<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M12 9v6M9 12h6"/>') };
+  // The app's colors: the full-screen color on your turn, and the table on top of it
+  const GR = ['#005ee7', '#cf2a9f', '#0a5d00', '#f07200'], TB = ['#081e42', '#441339', '#0a1e0b', '#44240b'];
+  P[1].c = '#ff32c3'; P[3].c = '#ff7900'; P.forEach((p) => { p.name = p.n; });
+  const glow = (i) => `radial-gradient(120% 60% at 50% 24%,${P[i].c}66,transparent 78%),#0a0a0f`;
+
+  // SideKick's Square view. Seats are listed clockwise from the top left; in the app, your own side is at the bottom.
+  const FROM = { top: [2, 3, 0, 1], low: [0, 1, 2, 3] }; // what Marcus and Nina see; what Owen and Chloe see
+  const tb = (o) => `<div class="tb" data-b='${JSON.stringify(o)}'></div>`;
+  function paint(root) {
+    $$('.tb', root).forEach((el) => {
+      const o = JSON.parse(el.dataset.b), W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+      // Very short screens: no room for a table, so just the words, or the players in a row
+      if (H < 60) { el.innerHTML = W > 240 ? `<div class="rw">${o.seats.map((i) => i < (o.n ?? 4) ? face(i, i === o.fresh ? 'pop' : '') : '<i class="fc no"></i>').join('')}</div>` : `<div class="m" style="font-size:${Math.min(20, (W - 8) / (o.t.length * .55))}px">${o.t}</div>`; return; }
+      const big = W > 240, f = Math.round(big ? Math.min(W * .15, H * .25, 58) : Math.min(W * .23, H * .27, 44)), names = big && H > 130, r = big ? 30 : 17, blk = f + (names ? 24 : 0);
+      const pad = big ? Math.max(7, Math.min(22, H * .06)) : 8, xs = big ? [W * .24, W * .76] : [pad + f / 2 + 4, W - pad - f / 2 - 4], ys = [pad + blk / 2, H - pad - blk / 2];
+      const XY = [[xs[0], ys[0]], [xs[1], ys[0]], [xs[1], ys[1]], [xs[0], ys[1]]], k = o.seats.indexOf(o.act), e = 2.5, R = W - e, D = H - e;
+      const arc = (x, y) => `A${r} ${r} 0 0 1 ${x} ${y}`, hd = (x, y, a) => `<path class="hdp" transform="translate(${x} ${y}) rotate(${a}) scale(${big ? 1 : .62})" d="M-7-9L7 0L-7 9Z"/>`;
+      let g = '';
+      if (o.act >= 0) { const [a, b] = xs; g = [`<path class="ln" d="M${a} ${e}H${b - 8}"/>${hd(b - 6, e, 0)}`, `<path class="ln" d="M${b} ${e}H${R - r}${arc(R, e + r)}V${D - r}${arc(R - r, D)}H${b + 8}"/>${hd(b + 6, D, 180)}`, `<path class="ln" d="M${b} ${D}H${a + 8}"/>${hd(a + 6, D, 180)}`, `<path class="ln" d="M${a} ${D}H${e + r}${arc(e, D - r)}V${e + r}${arc(e + r, e)}H${a - 8}"/>${hd(a - 6, e, 0)}`][k]; }
+      // The words sit between the rows, or between the columns on two lines, whichever is bigger
+      const two = o.t.replace(/ (?=\S+$)/, '\n'), long = Math.max(...two.split('\n').map((x) => x.length));
+      const one = Math.min(34, (H - 2 * (pad + blk)) * .8, (W - 16) / (o.t.length * .55)), split = Math.min(32, H * .3, (xs[1] - xs[0] - f - (names ? 22 : 8)) / (long * .63)), sz = Math.max(one, split);
+      el.style.setProperty('--l', big ? 5 : 3.5);
+      el.innerHTML = `<svg aria-hidden="true"><rect class="top" x="1.5" y="1.5" width="${W - 3}" height="${H - 3}" rx="${r}"/>${g}</svg>` + o.seats.map((i, n) => {
+        const at = `left:${XY[n][0]}px;top:${XY[n][1]}px;--f:${i === o.act && big ? f * 1.1 : f}px`;
+        return i < (o.n ?? 4) ? `<div class="s ${i === o.act ? 'a' : ''} ${i === o.me ? 'me' : ''} ${i === o.win ? 'w' : ''}" data-i="${i}" style="${at}"><span class="${i === o.fresh ? 'pop' : ''}" style="display:contents"></span>${face(i, i === o.fresh ? 'pop' : '')}${names ? `<b>${P[i].n}</b>` : ''}</div>` : `<div class="s e" style="${at}"><i>+</i>${names ? '<b>Empty</b>' : ''}</div>`;
+      }).join('') + `<div class="m" style="font-size:${Math.max(sz, 12)}px">${one >= split ? o.t : two}</div>`;
+    });
+  }
+  const top = (i) => `<div class="hd">${P[i].n}’s phone</div>`;
+  const pass = (to) => `${IC.left}Pass to ${P[to].n}`;
+  const scr = (html, st = '', cls = '') => `<div class="scr"><div class="pg ${cls}" style="${st}">${html}</div></div>`;
+  const draw = (s, html) => { s.el.style.display = 'block'; s.el.innerHTML = html; paint(s.el); };
+  // A turn screen as it looks on one player's phone
+  const turn = (i, act, btn, cls = '', on = i === act) => scr(`${top(i)}${tb({ seats: i < 2 ? FROM.top : FROM.low, act, me: i, t: on ? 'Your turn' : P[act].n + '’s turn' })}${btn}`, `--bg:${on ? GR[act] : glow(act)};--t:${TB[act]}`, cls + (on ? '' : ' w'));
+  const lobby = ({ n, fresh, t, tiles, foot }) => scr(`<span class="ttl">Player <i>Lobby</i></span>${tiles ? `<div class="tiles"><span class="${tiles === 'code' ? 'hot' : 'dim'}"><b>4827</b><small>Room code</small></span><span class="dim">${IC.inv}Invite Friends</span>${tiles === 'add' ? `<button data-k>${IC.add}Create Player</button>` : `<span class="dim">${IC.add}Create Player</span>`}</div>` : ''}${tb({ seats: FROM.top, act: -1, me: 0, n, fresh, t })}${foot || ''}`, '', 'w');
+
+  // Each problem: who says it, what to tap, then what SideKick did about it.
+  // The words change only after the phones have finished moving.
+  const Q = [
+    { tab: 'Whose turn', q: 'Wait, whose turn is it?', tap: 'Marcus is done. Tap Pass to Nina.',
+      h: 'Now every phone says it’s Nina’s turn.',
+      run(s) {
+        draw(s, turn(0, 0, `<button class="ps" data-k>${pass(1)}</button>`));
+        s.mark('[data-k]', () => { play('pass'); draw(s, turn(0, 1, '<span class="ps up">Up in 3 turns</span>')); s.at(900, s.done); });
+      } },
+    { tab: 'Waiting', q: 'Owen has been thinking for ten minutes.', tap: 'Tap Nudge Owen.',
+      h: 'Owen feels the nudge. Nobody had to say it.',
+      run(s) {
+        draw(s, turn(0, 2, `<button class="ps ye" data-k>${IC.hand}Nudge Owen</button>`));
+        s.mark('[data-k]', () => {
+          play('swipe', .4); draw(s, turn(2, 2, `<span class="ps">${pass(3)}</span>`, 'slide'));
+          s.at(550, () => { play('nudge'); const o = $('.scr', s.el); o.insertAdjacentHTML('beforeend', '<span class="pt">👉</span>'); o.classList.add('shk'); s.at(1500, s.done); });
+        });
+      } },
+    { tab: 'No phone', q: 'I left my phone at home.', tap: 'Tap Create Player.',
+      h: 'Chloe plays from the host’s phone.',
+      run(s) {
+        draw(s, lobby({ n: 3, t: '3 players', tiles: 'add' }));
+        s.mark('[data-k]', () => {
+          play('pop'); $('.scr', s.el).insertAdjacentHTML('beforeend', `<div class="ovl"><div class="cp pop"><div><strong>Create Player</strong><small>Plays from your phone</small></div>${face(3)}<span class="fl">Chloe</span><button class="stb" data-c>Create</button></div></div>`);
+          s.at(450, () => { s.say('Tap Create.'); s.mark('[data-c]', () => {
+            play('pass'); draw(s, lobby({ n: 4, fresh: 3, t: '4 players', foot: '<button class="stb" data-k>Start Game</button>' }));
+            s.at(500, () => { s.say('Chloe’s in. Tap Start Game.'); s.mark('[data-k]', () => { play('pass'); draw(s, turn(0, 3, `<span class="ps">${pass(0)}</span>`, '', true).replace('Your turn', 'Chloe’s turn')); s.at(700, s.done); }); });
+          }); });
+        });
+      } },
+    { tab: 'Who’s first', q: 'Who goes first? Don’t say the youngest.', tap: 'Tap Duel. Winner goes first.',
+      h: 'Settled. No arguing.',
+      run(s) {
+        draw(s, lobby({ n: 4, t: 'Who goes first?', foot: '<div class="fst"><div><span>Tap seat</span><button data-r>Random</button><button data-k>Duel</button></div></div>' }));
+        s.mark('[data-k]', () => {
+          play('pass'); $('#app').classList.add('duel'); s.el.innerHTML = '<div class="scr"><div class="du" tabindex="-1" role="group" aria-label="1st Player Duel"></div></div>';
+          const box = $('.du', s.el); let t;
+          const d = startDuel(box, P, (step) => { clearTimeout(t); $('#app').classList.toggle('duel', step !== 'results' || !solved.has(3)); if (step === 'results') { t = s.at(2600, () => { const w = $('.wi strong', box)?.textContent || ''; if (!/first/.test(w)) return; this.won = w; $('#app').classList.remove('duel'); s.done(); }); play('win'); } });
+          s.stop = d.stop;
+        });
+        $('[data-r]', s.el).onclick = () => {
+          const win = Math.floor(Math.random() * 4); let t = 0; $('[data-k]', s.el).classList.remove('go'); this.won = '';
+          const light = (i, w) => $$('.tb .s', s.el).forEach((e) => { e.classList.toggle('a', +e.dataset.i === i && !w); e.classList.toggle('w', +e.dataset.i === i && w); });
+          for (let i = 0; i <= 8 + win; i++) { t += 80 + i * 14; s.at(t, () => { const end = i === 8 + win; light(i % 4, end); play(end ? 'pass' : 'pop'); if (end) { $('.tb .m', s.el).textContent = P[win].n + '\ngoes first'; this.won = P[win].n + ' goes first!'; s.at(600, s.done); } }); }
+        };
+      } },
+    { tab: 'Setup', q: 'We’re in. How do we start?', tap: 'Tap Host Room.',
+      h: 'Friends join with the code. Nothing to install.',
+      run(s) {
+        draw(s, scr('<span class="lg">Side<i>Kick</i></span><div class="cd"><button data-k>Host Room</button><span>Join Room</span></div>', '', 'hom w'));
+        s.mark('[data-k]', () => {
+          play('pass'); const show = (n) => draw(s, lobby({ n, fresh: n - 1, t: n > 1 ? n + ' players' : 'Room open', tiles: 'code' }));
+          show(1); [2, 3, 4].forEach((n) => s.at(n * 550 - 200, () => { play('pop'); show(n); })); s.at(2700, s.done);
+        });
+      } },
+  ];
+  let stopDuel = () => {};
+  addEventListener('resize', () => paint(document));
+  document.fonts?.ready.then(() => paint(document));
+  const solved = new Set(), say = $('#say'); let cur = -1, live = null;
+  $('#rail').innerHTML = Q.map((x, i) => `<li><button aria-label="${i + 1}. ${x.tab}"></button></li>`).join('');
+  const tabs = $$('#rail li');
+  const words = (html) => { say.classList.remove('up'); say.innerHTML = html; void say.offsetWidth; say.classList.add('up'); };
+  const ask = (t) => words(`<p class="do">${t}</p>`);
+  const open = `<a class="bt b3" href="SideKick/" target="_top"><span>Open ${SK}</span></a>`;
+  function rail() { tabs.forEach((li, i) => { li.toggleAttribute('aria-current', i === cur); li.classList.toggle('ok', solved.has(i)); }); }
+  function go(i) {
+    live?.stop(); stopDuel(); $('#app').classList.remove('duel'); cur = i; const x = Q[i]; x.won = ''; rail();
+    $('#prob').innerHTML = `<q>“${x.q}”</q>`;
+    ask(x.tap);
+    SCENES.now = (s) => { stopDuel = () => s.stop?.(); x.run(s); };
+    live = scene($('#st'), 'now', { say: ask, done: () => {
+      const all = solved.size === 5; solved.add(i); rail(); play('yes');
+      const left = Q.map((_, k) => (i + 1 + k) % Q.length).find((k) => !solved.has(k));
+      if (left === undefined) {
+        // celebrate first, then show the words, so the two never compete
+        const end = () => words(`<h2>${x.h}</h2>${open}`);
+        if (all) end(); else { play('win'); confetti(50); words(`<p class="do">All five solved!</p>`); const at = live; setTimeout(() => { if (live === at) end(); }, 2600); }
+        return;
+      }
+      words(`<h2>${x.h}</h2><button class="bt" data-n>Next problem</button>`);
+      $('[data-n]', say).onclick = () => { play('swipe', .4); go(left); };
+    } });
+  }
+  tabs.forEach((li, i) => { $('button', li).onclick = () => { if (i !== cur) play('swipe', .4); go(i); }; });
+  soundButton($('#snd')); go(0);
+}
+// The homepage can ask for one of the five problems (see learn.js)
+addEventListener('message', (e) => { if (e.source === parent && Number.isInteger(e.data?.step)) $$('#rail button')[e.data.step]?.click(); });
+if (parent !== window) parent.postMessage('tutorial-ready', '*');
+</script>
+</body>
+</html>

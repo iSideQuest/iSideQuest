@@ -1,4 +1,4 @@
-/* 1st Player Duel demo (duel.js). Sizes are in SideKick phone units: --u is one pixel of the real app. */
+/* 1st Player Duel in the tutorial (duel.js). Sizes are in SideKick phone units: --u is one pixel of the real app. */
 .du{position:absolute;inset:0;display:flex;flex-direction:column;background:#0a0a0f;color:#f0eeff;outline:0;--ac:#7c5cbf;--al:#b9a3ee;--mu:#a9a7c4}
 .du svg{width:calc(18*var(--u));height:calc(18*var(--u));flex:none}
 .fh{flex:none;display:flex;align-items:center;gap:calc(10*var(--u));padding:calc(16*var(--u)) calc(18*var(--u)) calc(10*var(--u))}.fh>div{min-width:0}.fh strong{display:block;font-size:calc(22*var(--u));letter-spacing:-.02em;line-height:1.25}.fh div span{font-size:calc(13*var(--u));color:var(--mu)}
@@ -18,7 +18,7 @@
 .stg{flex:1!important;display:flex;flex-direction:column;justify-content:center;gap:calc(16*var(--u))}
 .mtr{text-align:center}.big{font-size:calc(76*var(--u));font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;min-height:calc(78*var(--u))}.big.mid{font-size:calc(50*var(--u));min-height:calc(56*var(--u))}.big.hid{color:var(--mu)}.sub{min-height:calc(20*var(--u));font-size:calc(15*var(--u));font-weight:700;color:var(--mu)}
 .du .pad{width:100%;min-height:calc(200*var(--u));border-radius:calc(28*var(--u));font-size:calc(26*var(--u));font-weight:900;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.du .pad.tall{min-height:calc(270*var(--u))}.du .pad.hot{background:var(--ac)}.du .pad.wait{background:#b4232a}.du .pad.go{background:#22c55e;color:#052e12;font-size:calc(40*var(--u))}.pad:active{transform:scale(.985)}
-.bar{height:calc(8*var(--u));border-radius:calc(4*var(--u));overflow:hidden;background:rgba(255,255,255,.08)}.bar i{display:block;height:100%;background:var(--al)}
+.du .bar{height:calc(8*var(--u));border-radius:calc(4*var(--u));overflow:hidden;background:rgba(255,255,255,.08)}.du .bar i{display:block;height:100%;background:var(--al)}
 .trk{position:relative;height:calc(72*var(--u));border-radius:calc(22*var(--u));overflow:hidden;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.trk::before{content:"";position:absolute;inset:0 46%;background:rgba(124,92,191,.45)}.trk::after{content:"";position:absolute;inset:calc(10*var(--u)) 0;left:50%;width:calc(2*var(--u));margin-left:-1px;background:var(--al)}.trk i{position:absolute;z-index:1;top:calc(8*var(--u));bottom:calc(8*var(--u));left:0;width:calc(6*var(--u));margin-left:calc(-3*var(--u));border-radius:calc(3*var(--u));background:#fff;box-shadow:0 0 calc(12*var(--u)) rgba(255,255,255,.7)}
 .shs{display:flex;justify-content:center;gap:calc(8*var(--u))}.shs span{min-width:calc(62*var(--u));height:calc(30*var(--u));border-radius:calc(15*var(--u));display:grid;place-items:center;font-size:calc(13*var(--u));font-weight:800;color:var(--mu);background:rgba(255,255,255,.06)}.shs .on{background:rgba(124,92,191,.4);color:#fff}
 .rd{display:grid;justify-items:center;gap:calc(10*var(--u));padding:calc(18*var(--u)) calc(16*var(--u));text-align:center;border-radius:calc(20*var(--u));background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}.rd strong{font-size:calc(22*var(--u))}.rd p{font-size:calc(15*var(--u))}
@@ -30,6 +30,4 @@
 .wi{display:grid;justify-items:center;gap:calc(4*var(--u));text-align:center}.wi em{font-style:normal;font-size:calc(28*var(--u));line-height:1;margin-bottom:calc(-14*var(--u));z-index:1}.wi strong{margin-top:calc(4*var(--u));font-size:calc(26*var(--u));letter-spacing:-.02em}.wi>span:last-child{font-size:calc(14*var(--u));color:var(--mu)}
 .rk{width:calc(20*var(--u));flex:none;text-align:center;font-size:calc(16*var(--u));color:var(--mu)}.r1{color:#fbbf24}.r2{color:#c9ccd6}.r3{color:#e09a55}.sco{flex:none;font-size:calc(16*var(--u));font-variant-numeric:tabular-nums}.fr.w{background:rgba(124,92,191,.2)}.w .sco{color:var(--al)}
 .fr.inn{animation:fi .35s ease-out both}@keyframes fi{from{opacity:0;transform:translateY(calc(8*var(--u)))}}
-/* Full screen on a phone: the content keeps the width of a phone */
-.full .du>*{width:100%;max-width:calc(400*var(--u));margin-inline:auto}
 @media (prefers-reduced-motion:reduce){.fr.inn{animation:none}}

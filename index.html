@@ -6,173 +6,178 @@
 <title>iSideQuest | Every great story has a side quest</title>
 <meta name="description" content="iSideQuest makes things that add to what’s already there. Meet SideKick, a free app that keeps track of whose turn it is on game night.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&amp;family=Texturina:opsz,wght@12..72,500&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="duel.css">
 <style>body{margin:0}
-a{color:inherit}a:hover{color:inherit}
+a{color:inherit}
+a:hover{color:inherit}
 .iq{container-type:size;position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;font:400 18px/1.55 "Instrument Sans",system-ui,sans-serif;color:#F4F2FA;color-scheme:dark;background:radial-gradient(ellipse 90% 34% at 50% 106%,rgba(150,130,235,.34),transparent 75%),radial-gradient(ellipse 60% 70% at 12% 45%,rgba(108,92,231,.30),transparent 70%),radial-gradient(ellipse 55% 70% at 92% 60%,rgba(0,206,201,.17),transparent 70%),#0C0B13}
-.iq *{box-sizing:border-box}.iq h1,.iq h2,.iq h3{font-weight:500;margin:0;letter-spacing:-.03em;text-wrap:balance}.iq p{margin:0;text-wrap:pretty}
+.iq *{box-sizing:border-box}
+.iq h1,.iq h2,.iq h3{font-weight:500;margin:0;letter-spacing:-.03em;text-wrap:balance}
+.iq p{margin:0;text-wrap:pretty}
 .iq::before,.iq::after{content:"";position:absolute;inset:0;pointer-events:none}
 .iq::before{background:radial-gradient(circle 5px at 45.4% 83.4%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 62.5% 77.5%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 15.6% 53.6%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 6px at 59.2% 40.2%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 5px at 61.8% 81.2%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 20.3% 25.7%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 33.3% 58.6%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 63.5% 50.0%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 5px at 64.9% 41.2%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 5px at 69.9% 32.6%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 4.9% 55.9%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 83.3% 39.3%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 6px at 22.5% 90.1%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 96.1% 40.4%,#E9C27A 25%,#E9C27A33 32%,transparent),radial-gradient(circle 4px at 76.7% 28.4%,#F3D08C 25%,#F3D08C33 32%,transparent),radial-gradient(circle 4px at 3.5% 41.5%,#E9C27A 25%,#E9C27A33 32%,transparent);opacity:.8;animation:dr 16s ease-in-out infinite alternate}
 .iq::after{background:radial-gradient(circle 3px at 25.7% 12.5%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 19.1% 55.6%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 96.6% 75.3%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 13.2% 42.6%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 2px at 85.0% 94.6%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 22.2% 40.1%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 6.0% 16.8%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 76.2% 33.9%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 9.1% 22.6%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 59.7% 37.9%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 81.9% 15.8%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 2px at 31.8% 24.5%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 17.2% 62.1%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 86.7% 59.7%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 12.5% 51.2%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 26.7% 80.4%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 51.9% 90.3%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 23.9% 55.6%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 28.9% 89.2%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 8.6% 41.7%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 2px at 18.9% 37.7%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 10.9% 16.0%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 65.1% 68.0%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 3px at 58.6% 89.8%,#CFC8FF 25%,#CFC8FF33 32%,transparent),radial-gradient(circle 3px at 69.3% 93.5%,#A8EDE9 25%,#A8EDE933 32%,transparent),radial-gradient(circle 2px at 48.3% 71.7%,#CFC8FF 25%,#CFC8FF33 32%,transparent);opacity:.55;animation:tw 7s ease-in-out infinite alternate}
-@keyframes dr{from{transform:translateY(14px);opacity:.45}}@keyframes tw{from{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.iq::before,.iq::after{animation:none}}
-html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-.iq{overflow:clip}.dv{--u:calc(var(--H)/700);position:relative;flex:none;height:calc(var(--H) + 14px);width:calc(360*var(--u) + 14px);border:7px solid #0A0518;border-radius:calc(44*var(--u));box-shadow:0 0 0 1px #4B4763;overflow:hidden;font-family:Inter,system-ui,sans-serif;line-height:1.2;color:#fff;background:#0a0a0f;user-select:none;-webkit-user-select:none}
-.dv button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.dv svg{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}.dv :focus-visible{outline:3px solid #fff;outline-offset:2px}
-.dv b,.dv strong{font-weight:900}
-.sc{position:absolute;inset:0;display:flex;flex-direction:column;gap:calc(12*var(--u));padding:calc(16*var(--u)) calc(14*var(--u)) calc(14*var(--u));transition:background .3s}
-.tp{flex:none;display:flex;align-items:center;gap:calc(8*var(--u))}.tp>i{flex:none;width:calc(46*var(--u));height:calc(46*var(--u));border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.09)}.tp>i svg{width:calc(21*var(--u));height:calc(21*var(--u))}.tp div{flex:1;text-align:center;font-size:calc(13*var(--u));font-weight:700;line-height:1.25}.tp strong{display:block;font-size:calc(17*var(--u))}
-.md{flex:1;min-height:0;display:grid;place-items:center}
-.dk{flex:none;display:flex}.dk span{flex:1;height:calc(52*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(4*var(--u));font-size:calc(12*var(--u));font-weight:800}.dk svg{width:calc(21*var(--u));height:calc(21*var(--u))}
-.ta{position:relative;width:calc(332*var(--u));height:calc(332*var(--u));border-radius:50%;box-shadow:inset 0 0 0 calc(1.5*var(--u)) rgba(255,255,255,.12)}.ta>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.ta svg g{transform-origin:166px 166px;transition:transform .45s cubic-bezier(.3,.9,.3,1)}
-.fc{flex:none;display:grid;place-items:center;border-radius:50%;overflow:hidden}.fc img{width:80%;height:80%;object-fit:contain;display:block}
-.se{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--u));font-size:calc(17*var(--u))}.se b{font-weight:800;line-height:1.18;letter-spacing:-.01em;padding:calc(2*var(--u)) calc(7*var(--u));border-radius:calc(13*var(--u))}
-.mt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(132*var(--u));text-align:center;font-weight:900;font-size:calc(30*var(--u));letter-spacing:-.045em;line-height:1.04}
-.ac{flex:none;height:calc(152*var(--u));display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:calc(12*var(--u))}
-.ps{width:100%;height:calc(92*var(--u));border-radius:calc(28*var(--u))!important;background:#fff!important;color:#14121c!important;display:flex;align-items:center;justify-content:center;gap:calc(16*var(--u));box-shadow:0 calc(10*var(--u)) calc(28*var(--u)) rgba(8,6,20,.28)}.ps:active{transform:scale(.97)}.ps>svg{width:calc(32*var(--u));height:calc(32*var(--u))}.ps>span{text-align:right;font-size:calc(16*var(--u));font-weight:700;color:#4b465c;line-height:1.15}.ps b{display:block;font-size:calc(31*var(--u));letter-spacing:-.03em;color:#14121c}
-.ng{height:calc(60*var(--u));min-width:calc(224*var(--u));padding:0 calc(26*var(--u))!important;border-radius:calc(30*var(--u))!important;background:#ffd25e!important;color:#2c1a00!important;display:flex;align-items:center;justify-content:center;gap:calc(12*var(--u));font-size:calc(22*var(--u))!important;font-weight:900!important;letter-spacing:-.02em}.ng svg{width:calc(28*var(--u));height:calc(28*var(--u))}.ng:active{transform:translateY(calc(3*var(--u)));background:#f5c344!important}
-.up{width:100%;height:calc(80*var(--u));border-radius:calc(26*var(--u));background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:calc(23*var(--u));font-weight:900;letter-spacing:-.03em}
-.nl2{position:absolute;bottom:20%;font-size:calc(46*var(--u));animation:nf 1.6s ease-out forwards;pointer-events:none}@keyframes nf{0%{transform:none;opacity:1}80%{transform:translateY(calc(-180*var(--u))) scale(1.2);opacity:.8}100%{transform:translateY(calc(-240*var(--u))) scale(.8);opacity:0}}
-.sq{animation:sq .3s ease-out}@keyframes sq{40%{transform:scale(.97,1.02)}}
-.cr{width:100%;display:flex;align-items:center;justify-content:space-between}.cs{flex:none;width:calc(66*var(--u));height:calc(66*var(--u));border-radius:50%!important;display:grid;place-items:center;background:rgba(5,5,12,.5)!important;box-shadow:inset 0 0 0 calc(2*var(--u)) rgba(255,255,255,.35)}.cs:active{transform:scale(.92)}.cs svg{width:calc(30*var(--u));height:calc(30*var(--u))}
-.ch{position:relative;width:calc(178*var(--u));height:calc(198*var(--u))}.ch>svg{position:absolute;left:0;top:0;width:calc(178*var(--u));height:calc(178*var(--u))}.ch .fc{position:absolute;left:calc(22*var(--u));top:calc(22*var(--u));width:calc(134*var(--u));height:calc(134*var(--u))}
-.pq{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:calc(48*var(--u));padding:0 calc(16*var(--u)) 0 calc(12*var(--u));border-radius:calc(40*var(--u));border:calc(3*var(--u)) solid;background:#0c0a14;display:flex;align-items:center;gap:calc(7*var(--u));font-size:calc(32*var(--u));line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}.pq b{color:#fff;letter-spacing:-.04em}.pq s{color:#fff;opacity:.66;text-decoration:none;font-size:calc(22*var(--u));font-weight:900}.pq svg{width:calc(22*var(--u));height:calc(22*var(--u))}
-.df{position:absolute;right:calc(-7*var(--u));top:calc(-7*var(--u));min-width:calc(46*var(--u));height:calc(40*var(--u));padding:0 calc(11*var(--u));border-radius:calc(20*var(--u));background:#fff;display:grid;place-items:center;font-size:calc(22*var(--u));font-weight:900}
-.ck{width:100%;height:calc(48*var(--u));display:flex;gap:calc(10*var(--u))}.ck button{flex:1;border-radius:calc(30*var(--u))!important;display:flex;align-items:center;justify-content:center;gap:calc(7*var(--u));font-size:calc(16*var(--u));font-weight:900}.ck svg{width:calc(19*var(--u));height:calc(19*var(--u))}
-.pc{flex:none;width:100%;height:calc(150*var(--u));border-radius:calc(26*var(--u));border:calc(2.5*var(--u)) solid;background:rgba(12,10,20,.84);display:flex;align-items:center;justify-content:center;gap:calc(16*var(--u))}.pc>i{width:calc(52*var(--u));height:calc(52*var(--u));border-radius:50%;display:grid;place-items:center}.pc>i svg{width:calc(27*var(--u));height:calc(27*var(--u))}.pc span{text-align:right;font-size:calc(16*var(--u));font-weight:700;color:#d6d3e6;line-height:1.15}.pc b{display:block;font-size:calc(34*var(--u));letter-spacing:-.03em;color:#fff}
-.aw{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(16*var(--u));text-align:center;background:#000}.aw>i{font-style:normal;font-size:calc(56*var(--u));line-height:1;animation:ai 2s ease-in-out infinite}@keyframes ai{0%,100%{opacity:.4;transform:scale(.95)}50%{opacity:1;transform:scale(1.05)}}.aw>small{font-size:calc(16*var(--u));letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6)}
-.wv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(14*var(--u));text-align:center;animation:wi .5s cubic-bezier(.34,1.4,.64,1)}@keyframes wi{from{transform:scale(.7);opacity:0}}.wv>small{font-size:calc(15*var(--u));font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#cfcbe4}.wv>i{position:relative;width:calc(148*var(--u));height:calc(148*var(--u));border-radius:50%;border:calc(5*var(--u)) solid;display:grid;place-items:center}.wv>i>img{width:84%;height:84%;object-fit:contain}.wv>i span{position:absolute;right:calc(-22*var(--u));bottom:calc(-12*var(--u));width:calc(68*var(--u))}.wv>i svg{width:100%;height:auto;stroke:none;overflow:visible}.wv strong{font-size:calc(42*var(--u));letter-spacing:-.03em;line-height:1.08}.wv p{font-size:calc(17*var(--u));font-weight:700;color:#cfcbe4}
-@media (prefers-reduced-motion:reduce){.nl2{animation:none;opacity:1}.sq,.wv,.aw>i{animation:none}.ta svg g,.sc{transition:none}}
+@keyframes dr{from{transform:translateY(14px);opacity:.45}}
+@keyframes tw{from{opacity:.25}}
+@media (prefers-reduced-motion:reduce){
+.iq::before,.iq::after{animation:none}
+}
+html,body{height:100%;background:#0C0B13;overflow:hidden}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.iq{overflow:clip}
 /* ---- The page: written for a phone first, and centered throughout ---- */
-.sw{position:relative;z-index:1;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}.sw::-webkit-scrollbar{display:none}
+.sw{position:relative;z-index:1;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.sw::-webkit-scrollbar{display:none}
 .pn{position:relative;min-height:100cqh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;padding:76px 24px 32px;display:grid;align-items:center;text-align:center}
 .top{position:absolute;inset:0 0 auto;z-index:6;padding:12px 20px 14px;background:linear-gradient(#0C0B13 60%,transparent)}
 .hm{background:none;border:0;padding:0;min-height:44px;cursor:pointer;font-size:26px;line-height:1.2}
-.nl,.wide{display:none!important}
-.tr{position:absolute;right:10px;top:12px;z-index:7;display:flex}.tr button{display:grid;place-items:center;width:34px;height:44px;padding:0;background:none;border:0;cursor:pointer}.tr span{display:block;width:12px;height:12px;border-radius:50%;border:2px solid}
+.nl{display:none!important}
+.tr{position:absolute;right:10px;top:12px;z-index:7;display:flex}
+.tr button{display:grid;place-items:center;width:34px;height:44px;padding:0;background:none;border:0;cursor:pointer}
+.tr span{display:block;width:12px;height:12px;border-radius:50%;border:2px solid}
 .iq h1,.iq h2,.iq h3,.ln{font-family:Texturina,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
-.iq .nm{padding-bottom:.16em;font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;color:#F4F2FA}.nm span{color:#F0CB85}
+.iq .nm{padding-bottom:.16em;font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;color:#F4F2FA}
+.nm span{color:#F0CB85}
 /* "Kick" in the SideKick app's own purple: its dark-mode shade */
-.skn{font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;white-space:nowrap}.kk{color:#A07EE0}
+.skn{font-family:Inter,system-ui,sans-serif;font-weight:900;letter-spacing:-.035em;white-space:nowrap}
+.kk{color:#A07EE0}
 .n1{display:inline-block;font-size:min(calc((100cqw - 48px)/5.3),130px,24cqh);line-height:1.12}
 .l1{font-size:clamp(29px,min(8cqw,9cqh),50px);line-height:1.15}
-.pn h2,.in h2{font-size:clamp(40px,11cqw,62px);line-height:1.05}
+.pn h2{font-size:clamp(40px,11cqw,62px);line-height:1.05}
 .bd{font-size:19px;line-height:1.5;color:#C6C4D6;max-width:30em;text-wrap:balance!important}
-.t1{color:#DEDCEA}
 .col{display:grid;gap:clamp(16px,3cqh,30px);justify-items:center;width:100%}
-.bt{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;border-radius:99px;border:0;font:600 19px/1.1 "Instrument Sans",sans-serif;text-decoration:none;cursor:pointer;background:#F0CB85;color:#1B1326;-webkit-tap-highlight-color:transparent}.bt:hover{background:#F8DDA8;color:#120E24}
-.b2{background:transparent;color:#F4F2FA;box-shadow:inset 0 0 0 1.5px #F0CB85}.b2:hover{background:rgba(240,203,133,.14);color:#F4F2FA}
+.bt{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;border-radius:99px;border:0;font:600 19px/1.1 "Instrument Sans",sans-serif;text-decoration:none;cursor:pointer;background:#F0CB85;color:#1B1326;-webkit-tap-highlight-color:transparent}
+.bt:hover{background:#F8DDA8;color:#120E24}
 /* Buttons that name SideKick: dark purple, so the white and purple name reads clearly */
-.b3{background:#261B49;color:#fff;box-shadow:inset 0 0 0 1.5px #A07EE0}.b3:hover{background:#35275F;color:#fff}
+.b3{background:#261B49;color:#fff;box-shadow:inset 0 0 0 1.5px #A07EE0}
+.b3:hover{background:#35275F;color:#fff}
 .iq :focus-visible{outline:2px solid #2FD6D0;outline-offset:4px}
-
-/* SideKick: what it is, links to more detail, and the app itself */
+/* SideKick: what it is, and the app itself; learn.css and learn.js add the three doors */
 .l2{font-size:clamp(25px,6.6cqw,34px);line-height:1.15}
-.seats{list-style:none;margin:0;padding:0;display:flex;justify-content:center;gap:clamp(12px,4cqw,26px)}.seats li{display:grid;justify-items:center;gap:7px;font:800 14px/1.2 Inter,system-ui,sans-serif;animation:st 8s infinite both}.seats i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 2px #8B88A3;animation:sr 8s infinite both}.seats img{width:80%;height:80%;object-fit:contain}.seats b{padding:2px 8px;border-radius:12px;animation:sb 8s infinite both}
-.seats li:nth-child(2),.seats li:nth-child(2) *{animation-delay:2s}.seats li:nth-child(3),.seats li:nth-child(3) *{animation-delay:4s}.seats li:nth-child(4),.seats li:nth-child(4) *{animation-delay:6s}.seats img{animation:none}
-@keyframes st{0%,29%,100%{transform:none;opacity:.72}4%,25%{transform:scale(1.1);opacity:1}}@keyframes sr{0%,29%,100%{box-shadow:0 0 0 2px #8B88A3}4%,25%{box-shadow:0 0 0 4px #fff}}@keyframes sb{0%,29%,100%{background:transparent;color:#F4F2FA}4%,25%{background:#fff;color:#14121c}}
-@media (prefers-reduced-motion:reduce){.seats *{animation:none!important}}
-.more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:520px}.more button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:86px;padding:10px 6px;border:0;border-radius:18px;background:rgba(25,24,38,.75);box-shadow:inset 0 0 0 1.5px #F0CB85;color:#F4F2FA;cursor:pointer;font:600 16px/1.15 "Instrument Sans",sans-serif;text-wrap:balance;-webkit-tap-highlight-color:transparent}.more button:hover{background:#2A2738}.more svg{flex:none;width:26px;height:26px;color:#F0CB85}
-.sk .vals{margin-top:0;gap:12px}.sk .id{padding-top:10px}.sk .id h3{font-size:22px}.sk .id p{margin-top:2px;font-size:17px;line-height:1.3}
-.op{display:grid;justify-items:center;gap:2px}.pn .acn,.in .acn{margin:0;font:500 16px/1.4 "Instrument Sans",sans-serif;color:#C9C6DA;text-align:center}.acn a{display:inline-block;padding:10px 2px;color:#2FD6D0;text-underline-offset:4px;overflow-wrap:anywhere}
-.vd{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;gap:12px;padding:12px 20px 16px}.vd video{flex:1;min-height:0;align-self:center;width:min(100%,calc((100cqh - 90px)*.563));object-fit:contain;border-radius:14px}
-.ih{display:flex;justify-content:flex-start}.ih .bt{min-height:46px;padding:0 20px;gap:8px}
-
+.seats{list-style:none;margin:0;padding:0;display:flex;justify-content:center;gap:clamp(12px,4cqw,26px)}
+.seats li{display:grid;justify-items:center;gap:7px;font:800 14px/1.2 Inter,system-ui,sans-serif;animation:st 8s infinite both}
+.seats i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 2px #8B88A3;animation:sr 8s infinite both}
+.seats img{width:80%;height:80%;object-fit:contain}
+.seats b{padding:2px 8px;border-radius:12px;animation:sb 8s infinite both}
+.seats li:nth-child(2),.seats li:nth-child(2) *{animation-delay:2s}
+.seats li:nth-child(3),.seats li:nth-child(3) *{animation-delay:4s}
+.seats li:nth-child(4),.seats li:nth-child(4) *{animation-delay:6s}
+.seats img{animation:none}
+@keyframes st{0%,29%,100%{transform:none;opacity:.72}4%,25%{transform:scale(1.1);opacity:1}}
+@keyframes sr{0%,29%,100%{box-shadow:0 0 0 2px #8B88A3}4%,25%{box-shadow:0 0 0 4px #fff}}
+@keyframes sb{0%,29%,100%{background:transparent;color:#F4F2FA}4%,25%{background:#fff;color:#14121c}}
+@media (prefers-reduced-motion:reduce){
+.seats *{animation:none!important}
+}
+.op{display:grid;justify-items:center;gap:2px}
+.pn .acn{margin:0;font:500 16px/1.4 "Instrument Sans",sans-serif;color:#C9C6DA;text-align:center}
+.acn a{display:inline-block;padding:10px 2px;color:#2FD6D0;text-underline-offset:4px;overflow-wrap:anywhere}
 /* About and Contact */
 .vals{display:grid;gap:clamp(18px,3cqh,30px);width:100%;margin-top:clamp(4px,1.4cqh,20px)}
-.id{position:relative;border-top:1px solid #56536F;padding-top:clamp(12px,2.2cqh,22px)}.id::before{content:"";position:absolute;left:50%;top:-5px;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);background:#F0CB85}
-.id h3{font-size:25px;line-height:1.15;color:#2FD6D0}.id p{margin-top:4px;font-size:18px;line-height:1.4;color:#C6C4D6;text-wrap:balance}
-.pn form{display:grid;gap:12px;width:100%;max-width:560px}.n2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
-.fd{display:grid;gap:6px;font-weight:500;font-size:17px;text-align:left}.fd input,.fd textarea{font:400 18px/1.4 "Instrument Sans",sans-serif;color:inherit;background:#191826;border:1px solid #6A6786;border-radius:10px;height:50px;padding:10px 14px;width:100%;resize:none}.fd textarea{height:88px}
-.sd{display:grid;justify-items:center;gap:8px;font-size:16px;margin-top:6px}.sd p:empty{display:none}
+.id{position:relative;border-top:1px solid #56536F;padding-top:clamp(12px,2.2cqh,22px)}
+.id::before{content:"";position:absolute;left:50%;top:-5px;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);background:#F0CB85}
+.id h3{font-size:25px;line-height:1.15;color:#2FD6D0}
+.id p{margin-top:4px;font-size:18px;line-height:1.4;color:#C6C4D6;text-wrap:balance}
+.pn form{display:grid;gap:12px;width:100%;max-width:560px}
+.fd{display:grid;gap:6px;font-weight:500;font-size:17px;text-align:left}
+.fd input,.fd textarea{font:400 18px/1.4 "Instrument Sans",sans-serif;color:inherit;background:#191826;border:1px solid #6A6786;border-radius:10px;height:50px;padding:10px 14px;width:100%;resize:none}
+.fd textarea{height:88px}
+.sd{display:grid;justify-items:center;gap:8px;font-size:16px;margin-top:6px}
+.sd p:empty{display:none}
 .cp{font-size:14px;color:#B9B7CC}
-
-/* See it in action: one page that scrolls, opened from the SideKick page */
-.in{position:absolute;inset:0;z-index:8;overflow-y:auto;overscroll-behavior:contain;padding:0 24px 36px;outline:0;scrollbar-width:none;font-size:18px;line-height:1.45;text-align:center}.in.lock{overflow:hidden}
-.in>.ih{position:sticky;top:0;z-index:3;margin:0 -24px;padding:12px 20px 14px;background:linear-gradient(#0C0B13 65%,transparent)}
-.wr>div{scroll-margin-top:84px}.wr{display:grid;gap:clamp(44px,8cqh,90px);justify-items:center}.wr>*{width:100%}.hd{display:grid;gap:12px;justify-items:center}
-.in .h3{font-size:clamp(31px,8.4cqw,44px);line-height:1.1}
-.in h3{font-size:24px;line-height:1.2;color:#2FD6D0}
-.mo{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.mo button{width:100%;text-wrap:balance;min-height:84px;padding:14px 18px;border:0;border-radius:18px;box-shadow:inset 0 0 0 1px #6A6786;background:rgba(25,24,38,.75);color:#DEDCEA;cursor:pointer;font:400 18px/1.35 "Instrument Sans",sans-serif;-webkit-tap-highlight-color:transparent}.mo button:active{background:#26243A}
-.mo b{display:block;margin-bottom:2px;font:500 25px/1.2 Texturina,Georgia,serif;color:#F0CB85}
-.use{display:grid;gap:36px;margin-top:22px}
-.st{list-style:none;margin:14px auto 0;padding:0;display:grid;gap:14px;max-width:24em}.st b{display:block;font:500 24px/1.2 Texturina,Georgia,serif;color:#F0CB85;font-variant-numeric:lining-nums}.st span{display:block;color:#DEDCEA;text-wrap:balance}
-.g4{display:grid;gap:24px;margin-top:22px}.g4 p{margin-top:3px;color:#C6C4D6;text-wrap:balance}
-
-/* A demo, full screen at the size of the real app */
-.dvs{display:none}.br,.bn{display:none}
-.dvs.full{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#0a0a0f;overflow-y:auto;overscroll-behavior:contain;text-align:left}
-.full .br{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:3;flex:none;min-height:60px;padding:6px 10px 6px 16px;background:#191826}
-.br p{flex:1;font-size:17px;line-height:1.25;font-weight:600;color:#F0CB85}.br .bt{flex:none;min-height:46px;padding:0 16px;font-size:17px}
-.full .bn{display:flex;position:sticky;bottom:0;z-index:3;flex:none;background:#191826}
-.bn button{flex:1 1 auto;min-height:56px;padding:0 4px;background:none;border:0;border-top:3px solid transparent;cursor:pointer;font:600 clamp(15px,4.1cqw,19px)/1.1 "Instrument Sans",sans-serif;-webkit-tap-highlight-color:transparent}
-.full .dv{--u:clamp(.75px,min(calc(100cqw/360),calc((100cqh - 116px)/584)),1.5px);width:100%;height:max(calc(100cqh - 116px),calc(584*var(--u)));border:0;border-radius:0;box-shadow:none}
-.full .dk{display:none}
-/* Nudge: both phones side by side, as in the video */
-.who,.nb{display:none}
-.nud .ph{display:grid;justify-items:center;gap:8px}.nud .who{display:block;font:600 18px/1.2 "Instrument Sans",sans-serif;color:#F4F2FA}
-.full.nud{display:grid;grid-template:auto 1fr auto auto/1fr 1fr;justify-items:center;align-items:center}.full.nud .br,.full.nud .bn{grid-column:1/-1;width:100%}
-.full.nud .ph{grid-area:2/2}.full.nud .ow{grid-area:2/1}
-.full.nud .dv{--u:max(.4px,min(calc((50cqw - 24px)/360),calc((100cqh - 250px)/620)));width:calc(360*var(--u) + 10px);height:calc(620*var(--u) + 10px);border:5px solid #0A0518;border-radius:calc(44*var(--u));box-shadow:0 0 0 1px #4B4763}
-.full.nud .nb{display:flex;grid-area:3/1/4/3;margin:4px 0 18px;min-width:min(80%,300px);min-height:60px}
-.full .sc{padding-inline:max(calc(14*var(--u)),calc((100% - 360*var(--u))/2 + 14*var(--u)))}
-
-@container (max-width:350px){.hm{font-size:22px}.tr button{width:30px}}
-/* Short phones: tighter, so each page still fits one swipe */
-@container (max-height:700px) and (max-width:599px){.pn{padding:64px 22px 20px}.pn h2{font-size:36px}.pn .bd{font-size:18px}.id p{font-size:17px}.id h3{font-size:23px}.vals{gap:14px}.id{padding-top:10px}.hd{gap:6px}.pn form{gap:8px}.fd{gap:3px}.fd input{height:46px}.fd textarea{height:72px}.pn .col{gap:14px}}
-/* On phones the three points are one line each, so the page stays calm; the buttons hold the detail */
-@container (max-width:599px){.sk .l2{font-size:min(6.2cqw,26px);white-space:nowrap}.sk .id{border:0;padding:0}.sk .id::before,.sk .id p{display:none}.sk .vals{gap:8px}}
-@container (max-height:770px) and (max-width:599px){.sk .bd{font-size:17px;line-height:1.4}.sk .vals{gap:3px}.sk .id h3{font-size:20px}.seats i{width:48px;height:48px}.more button{min-height:72px;font-size:15px;gap:5px;padding:6px 4px}.sk .bt{min-height:50px}}
-/* Phones on their side: the video sits beside the words */
-@container (max-height:520px) and (min-width:560px){.pn form{grid-template:auto 1fr/1fr 1.4fr;gap:12px 24px}.pn form .fd:nth-of-type(2){grid-area:1/2/3/3}.pn form .sd{grid-area:2/1}.full.nud{grid-template:auto 1fr auto/1fr 1fr 1.2fr}.full.nud .ph{gap:4px}.full.nud .who{font-size:15px}.full.nud .nb{grid-area:2/3;margin:0;min-width:0;width:80%}.full.nud .dv{--u:max(.3px,calc((100cqh - 178px)/620))}.vals{grid-template-columns:repeat(3,minmax(0,1fr))}.pn{padding-top:66px}.sk .vals,.seats{display:none}.pn.sk{padding-bottom:16px}.sk .col{gap:9px}.sk .hd{gap:4px}.sk h2{font-size:36px}.sk .op{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 18px}.more button{min-height:52px;flex-direction:row}.use,.mo,.g4{grid-template-columns:1fr 1fr}}
-/* Tablets held upright */
-@container (min-width:600px) and (max-width:820px) and (min-height:521px){.pn,.in{padding-inline:56px}.in>.ih{margin-inline:-56px}.bd,.id p{font-size:23px}.id h3{font-size:31px}.sk .id p{font-size:20px}.sk .id h3{font-size:27px}.more{max-width:600px}.more button{font-size:19px}.bt{font-size:21px}.in{font-size:20px}.use,.g4{grid-template-columns:1fr 1fr}}
-
-/* ---- Wider screens add room, and the demos sit beside the words ---- */
-@container (min-width:821px) and (min-height:521px){
-.nl{display:flex!important;gap:4px}.nl button{background:none;border:0;color:inherit;cursor:pointer;min-height:44px;padding:0 14px;font:500 clamp(17px,1.15cqw,27px)/1 "Instrument Sans",sans-serif}
-.wide{display:block!important}.mo{display:none}
-.top{display:flex;align-items:center;justify-content:space-between;padding:20px max(4cqw,28px) 0;background:none}.hm{font-size:clamp(26px,1.75cqw,48px)}
-.tr{right:auto;left:max(1.8cqw,8px);top:50%;margin-top:-88px;display:block}.tr button{width:44px}
-.pn{padding:88px max(9cqw,84px) 44px}
-.n1{font-size:clamp(50px,min(11.4cqw,25cqh),300px)}.l1{font-size:clamp(28px,min(3.6cqw,7cqh),100px)}
-.pn h2,.in h2{font-size:clamp(38px,min(4.8cqw,9cqh),124px)}
-.bd{font-size:clamp(19px,1.45cqw,34px)}
-.bt{font-size:clamp(17px,1.2cqw,28px)}.bt{min-height:clamp(52px,3.6cqw,86px);padding:0 clamp(28px,2.2cqw,54px)}
-.l2{font-size:clamp(25px,min(2.5cqw,4.6cqh),62px)}.sk .hd{gap:clamp(6px,1.4cqh,18px)}.sk .bd{max-width:38em}
-.seats{gap:clamp(20px,2.4cqw,56px)}.seats i{width:clamp(50px,min(5cqw,9cqh),124px);height:clamp(50px,min(5cqw,9cqh),124px)}.seats li{font-size:clamp(14px,1.05cqw,24px)}
-.more{display:flex;justify-content:center;max-width:none;gap:clamp(12px,1.3cqw,30px)}.more button{flex-direction:row;gap:10px;min-height:clamp(50px,3.5cqw,84px);padding:0 clamp(20px,1.8cqw,44px);border-radius:99px;font-size:clamp(17px,1.2cqw,28px)}.more svg{width:1.4em;height:1.4em}
-.vals{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3.4cqw,60px);margin-top:clamp(12px,4cqh,50px)}.id h3{font-size:clamp(23px,2cqw,48px)}.id p{font-size:clamp(17px,1.25cqw,29px)}
-.sk .vals{gap:clamp(20px,3.4cqw,60px)}.sk .id{padding-top:clamp(10px,1.8cqh,22px)}.sk .id h3{font-size:clamp(22px,1.8cqw,44px)}.sk .id p{font-size:clamp(17px,1.2cqw,28px)}
-.pn form{max-width:max(560px,42cqw)}.pn form,.n2{gap:clamp(12px,2.2cqh,22px)}.fd{font-size:clamp(17px,1.1cqw,30px)}.fd input,.fd textarea{font-size:clamp(17px,1.15cqw,30px);height:clamp(50px,3.4cqw,90px)}.fd textarea{height:clamp(104px,7cqw,200px)}
-.cp{font-size:clamp(14px,1cqw,24px)}
-.vd{padding:22px max(4cqw,28px) 26px}
-.in{padding:0 max(9cqw,84px) 64px;font-size:clamp(17px,1.2cqw,30px)}.in>.ih{margin:0;padding:22px 0 10px;background:none;pointer-events:none}.in>.ih .bt{pointer-events:auto;margin-left:min(-4cqw,-50px);background:#0C0B13}
-.wr{gap:clamp(56px,9cqh,120px);margin-top:-46px}
-.in h3{font-size:clamp(23px,1.7cqw,42px)}.in .h3{font-size:clamp(32px,3cqw,76px)}.st b{font-size:clamp(23px,1.6cqw,42px)}
-.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,5cqw,96px);align-items:center}
-.try{display:grid!important;gap:clamp(12px,2.4cqh,28px);justify-items:center}
-.tb{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(12px,1.9cqw,44px)}.tb button{background:none;border:0;border-bottom:3px solid transparent;padding:0 2px;cursor:pointer;font:600 clamp(17px,1.2cqw,28px)/1 "Instrument Sans",sans-serif;min-height:clamp(46px,3cqw,72px)}
-.fline{font-size:clamp(25px,2.3cqw,56px);line-height:1.2}.try .bd{min-height:3em}
-.hy{display:grid;justify-items:center;align-content:start;gap:12px;min-height:clamp(96px,7cqw,150px);font-size:clamp(17px,1.2cqw,28px);line-height:1.4;font-weight:600;color:#F0CB85}
-.dvs{display:flex;justify-content:center;align-items:flex-end;gap:22px;text-align:left}.dvs .dv{--H:min(74cqh,980px)}.dvs{min-height:calc(74cqh + 14px);align-items:center}.nud{gap:14px}.nud .dv{--H:min(70cqh,33cqw,980px)}.nud .ow{order:-1}.nud .who{font-size:clamp(17px,1.2cqw,28px)}
-.use{grid-template-columns:1fr 1fr;gap:clamp(24px,5cqw,96px);margin-top:clamp(24px,3cqw,60px)}.g4{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(28px,5cqh,56px) clamp(20px,2.8cqw,52px);margin-top:clamp(24px,3cqw,60px)}
+.hd{display:grid;gap:12px;justify-items:center}
+@container (max-width:350px){
+.hm{font-size:22px}
+.tr button{width:30px}
 }
-
-@container (min-width:821px) and (max-width:1180px){.demo{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}.in{padding-inline:56px}.in>.ih .bt{margin-left:-28px}}
+/* Short phones: tighter, so each page still fits one swipe */
+@container (max-height:700px) and (max-width:599px){
+.pn{padding:64px 22px 20px}
+.pn h2{font-size:36px}
+.pn .bd{font-size:18px}
+.id p{font-size:17px}
+.id h3{font-size:23px}
+.vals{gap:14px}
+.id{padding-top:10px}
+.hd{gap:6px}
+.pn form{gap:8px}
+.fd{gap:3px}
+.fd input{height:46px}
+.fd textarea{height:72px}
+.pn .col{gap:14px}
+}
+@container (max-width:599px){
+.sk .l2{font-size:min(6.2cqw,26px);white-space:nowrap}
+}
+@container (max-height:770px) and (max-width:599px){
+.sk .bd{font-size:17px;line-height:1.4}
+.seats i{width:48px;height:48px}
+.sk .bt{min-height:50px}
+}
+/* Phones on their side */
+@container (max-height:520px) and (min-width:560px){
+.pn form{grid-template:auto 1fr/1fr 1.4fr;gap:12px 24px}
+.pn form .fd:nth-of-type(2){grid-area:1/2/3/3}
+.pn form .sd{grid-area:2/1}
+.vals{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pn{padding-top:66px}
+.seats{display:none}
+.pn.sk{padding-bottom:16px}
+.sk .col{gap:9px}
+.sk .hd{gap:4px}
+.sk h2{font-size:36px}
+.sk .op{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 18px}
+}
+/* Tablets held upright */
+@container (min-width:600px) and (max-width:820px) and (min-height:521px){
+.pn{padding-inline:56px}
+.bd,.id p{font-size:23px}
+.id h3{font-size:31px}
+.bt{font-size:21px}
+}
+/* ---- Wider screens add room ---- */
+@container (min-width:821px) and (min-height:521px){
+.nl{display:flex!important;gap:4px}
+.nl button{background:none;border:0;color:inherit;cursor:pointer;min-height:44px;padding:0 14px;font:500 clamp(17px,1.15cqw,27px)/1 "Instrument Sans",sans-serif}
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px max(4cqw,28px) 0;background:none}
+.hm{font-size:clamp(26px,1.75cqw,48px)}
+.tr{right:auto;left:max(1.8cqw,8px);top:50%;margin-top:-88px;display:block}
+.tr button{width:44px}
+.pn{padding:88px max(9cqw,84px) 44px}
+.n1{font-size:clamp(50px,min(11.4cqw,25cqh),300px)}
+.l1{font-size:clamp(28px,min(3.6cqw,7cqh),100px)}
+.pn h2{font-size:clamp(38px,min(4.8cqw,9cqh),124px)}
+.bd{font-size:clamp(19px,1.45cqw,34px)}
+.bt{font-size:clamp(17px,1.2cqw,28px)}
+.bt{min-height:clamp(52px,3.6cqw,86px);padding:0 clamp(28px,2.2cqw,54px)}
+.l2{font-size:clamp(25px,min(2.5cqw,4.6cqh),62px)}
+.sk .hd{gap:clamp(6px,1.4cqh,18px)}
+.sk .bd{max-width:38em}
+.seats{gap:clamp(20px,2.4cqw,56px)}
+.seats i{width:clamp(50px,min(5cqw,9cqh),124px);height:clamp(50px,min(5cqw,9cqh),124px)}
+.seats li{font-size:clamp(14px,1.05cqw,24px)}
+.vals{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3.4cqw,60px);margin-top:clamp(12px,4cqh,50px)}
+.id h3{font-size:clamp(23px,2cqw,48px)}
+.id p{font-size:clamp(17px,1.25cqw,29px)}
+.pn form{max-width:max(560px,42cqw)}
+.pn form{gap:clamp(12px,2.2cqh,22px)}
+.fd{font-size:clamp(17px,1.1cqw,30px)}
+.fd input,.fd textarea{font-size:clamp(17px,1.15cqw,30px);height:clamp(50px,3.4cqw,90px)}
+.fd textarea{height:clamp(104px,7cqw,200px)}
+.cp{font-size:clamp(14px,1cqw,24px)}
+}
 </style>
+<link rel="stylesheet" href="learn.css">
 </head>
 <body>
 <div id="app"></div>
 <template id="view">
 <div class="iq">
-<header class="top" style="visibility:{{ behind }}">
+<header class="top">
 <button type="button" class="hm" style="visibility:{{ hmv }}" onClick="{{ go0 }}" aria-label="iSideQuest home"><span class="nm"><span>i</span>SideQuest</span></button>
 <nav class="nl" aria-label="Main"><button type="button" onClick="{{ go0 }}">Home</button><button type="button" onClick="{{ go1 }}"><span class="skn">Side<span class="kk">Kick</span></span></button><button type="button" onClick="{{ go2 }}">About</button><button type="button" onClick="{{ go3 }}">Contact</button></nav>
 </header>
-<nav class="tr" style="visibility:{{ behind }}" aria-label="Pages"><button type="button" aria-label="Home" onClick="{{ go0 }}"><span style="border-color:{{ b0 }};background:{{ c0 }}"></span></button><button type="button" aria-label="SideKick" onClick="{{ go1 }}"><span style="border-color:{{ b1 }};background:{{ c1 }}"></span></button><button type="button" aria-label="About" onClick="{{ go2 }}"><span style="border-color:{{ b2 }};background:{{ c2 }}"></span></button><button type="button" aria-label="Contact" onClick="{{ go3 }}"><span style="border-color:{{ b3 }};background:{{ c3 }}"></span></button></nav>
-<main class="{{ sw }}" style="visibility:{{ hid }}" ref="{{ box }}" onScroll="{{ onScroll }}" tabindex="0" aria-label="iSideQuest, four full-screen pages">
+<nav class="tr" aria-label="Pages"><button type="button" aria-label="Home" onClick="{{ go0 }}"><span style="border-color:{{ b0 }};background:{{ c0 }}"></span></button><button type="button" aria-label="SideKick" onClick="{{ go1 }}"><span style="border-color:{{ b1 }};background:{{ c1 }}"></span></button><button type="button" aria-label="About" onClick="{{ go2 }}"><span style="border-color:{{ b2 }};background:{{ c2 }}"></span></button><button type="button" aria-label="Contact" onClick="{{ go3 }}"><span style="border-color:{{ b3 }};background:{{ c3 }}"></span></button></nav>
+<main class="sw" ref="{{ box }}" onScroll="{{ onScroll }}" tabindex="0" aria-label="iSideQuest, four full-screen pages">
 
 <section class="pn"><div class="col">
 <h1 class="nm n1"><span>i</span>SideQuest</h1>
@@ -184,10 +189,9 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 <section class="pn sk"><div class="col">
 <div class="hd"><h2><span class="skn">Side<span class="kk">Kick</span></span></h2>
 <p class="ln l2">Never ask whose turn it is again.</p>
-<p class="bd">A free app for board game nights, right in the browser. Players join by phone, and every screen shows who’s up.</p></div>
+<p class="bd">A free turn tracker for board game night, on everyone’s phone.</p></div>
 <ul class="seats" aria-hidden="true"><li><i style="background:#005ee7"><img src="img/marcus.webp" alt=""></i><b>Marcus</b></li><li><i style="background:#ff32c3"><img src="img/nina.webp" alt=""></i><b>Nina</b></li><li><i style="background:#0a5d00"><img src="img/owen.webp" alt=""></i><b>Owen</b></li><li><i style="background:#ff7900"><img src="img/chloe.webp" alt=""></i><b>Chloe</b></li></ul>
-<div class="vals"><div class="id"><h3>Pass with a tap</h3><p>The next player’s screen lights up in their color.</p></div><div class="id"><h3>Nudges, counters and duels</h3><p>Hurry a friend, track health or scores, and play for who goes first.</p></div><div class="id"><h3>No phone? Still in the game</h3><p>The host can create that player and take their turns from the host’s phone.</p></div></div>
-<div class="more" role="group" aria-label="More about SideKick"><button type="button" onClick="{{ openVid }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M10 8.3v7.4l6-3.7z" fill="currentColor"/></svg>Watch the video</button><button type="button" onClick="{{ openInfo }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6"/><path d="M10.8 18h2.4"/></svg>See it in action</button><button type="button" onClick="{{ openHow }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6H20M9.5 12H20M9.5 18H20M4.3 6h.1M4.3 12h.1M4.3 18h.1"/></svg>How to use it</button></div>
+<div class="doors"><button type="button" data-door="watch"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M10 8.3v7.4l6-3.7z" fill="currentColor"/></svg><span><b>Watch</b><small>The one-minute intro</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" class="big" data-door="try"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V5a1.8 1.8 0 013.6 0v5.5l5 1.1a2.4 2.4 0 011.9 2.6l-.5 4A3.2 3.2 0 0115.8 21H12a4 4 0 01-3.1-1.5L5 14.7a1.7 1.7 0 012.5-2.3L9 13.8"/></svg><span><b>Try it</b><small>Play a pretend game night</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" data-door="explore"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6H20M9.5 12H20M9.5 18H20M4.3 6h.1M4.3 12h.1M4.3 18h.1"/></svg><span><b>Explore</b><small>Features, setup, accounts</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="op"><a class="bt b3" href="SideKick/"><span>Open <span class="skn">Side<span class="kk">Kick</span></span></span></a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div>
 </div></section>
 
@@ -208,47 +212,11 @@ html,body{height:100%;background:#0C0B13;overflow:hidden}html{-webkit-text-size-
 <p class="cp">© 2026 iSideQuest</p>
 </div></section>
 </main>
-<sc-if value="{{ vid }}">
-<section class="vd" role="dialog" aria-modal="true" aria-label="SideKick intro video" onKeyDown="{{ vidKey }}">
-<div class="ih"><button type="button" class="bt b2" ref="{{ vidShut }}" onClick="{{ closeVid }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div>
-<video ref="{{ vidEl }}" src="img/intro.mp4" poster="img/intro.jpg" controls playsinline preload="auto"></video>
-</section>
-</sc-if>
-<sc-if value="{{ info }}">
-<section class="{{ inc }}" role="dialog" aria-modal="true" aria-label="See SideKick in action" tabindex="-1" ref="{{ infoBox }}" onKeyDown="{{ infoKey }}">
-<div class="ih"><button type="button" class="bt b2" onClick="{{ closeInfo }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</button></div>
-<div class="wr">
-<div class="demo">
-<div class="col">
-<div class="hd"><h2>See it in action</h2><p class="bd">Five <span class="skn">Side<span class="kk">Kick</span></span> features to try right here.</p></div>
-<ul class="mo"><li><button type="button" onClick="{{ demo4 }}"><b>Turns</b>One tap passes the turn.</button></li><li><button type="button" onClick="{{ demo0 }}"><b>Nudge</b>A friendly tap for whoever is taking a while.</button></li><li><button type="button" onClick="{{ demo1 }}"><b>Counters</b>Health and scores live on the turn screen.</button></li><li><button type="button" onClick="{{ demo2 }}"><b>1st Player Duel</b>A quick mini game decides who goes first.</button></li><li><button type="button" onClick="{{ demo3 }}"><b>Awards</b>Game night ends with a little ceremony.</button></li></ul>
-<div class="try wide">
-<div class="tb" role="group" aria-label="SideKick in action"><button type="button" onClick="{{ k4 }}" aria-pressed="{{ p4 }}" style="color:{{ kc4 }};border-bottom-color:{{ kl4 }}">Turns</button><button type="button" onClick="{{ k0 }}" aria-pressed="{{ p0 }}" style="color:{{ kc0 }};border-bottom-color:{{ kl0 }}">Nudge</button><button type="button" onClick="{{ k1 }}" aria-pressed="{{ p1 }}" style="color:{{ kc1 }};border-bottom-color:{{ kl1 }}">Counters</button><button type="button" onClick="{{ k2 }}" aria-pressed="{{ p2 }}" style="color:{{ kc2 }};border-bottom-color:{{ kl2 }}">Duel</button><button type="button" onClick="{{ k3 }}" aria-pressed="{{ p3 }}" style="color:{{ kc3 }};border-bottom-color:{{ kl3 }}">Awards</button></div>
-<p class="ln fline">{{ F.line }}</p>
-<p class="bd">{{ F.desc }}</p>
-<div class="hy"><sc-if value="{{ p3 }}"><button type="button" class="bt" onClick="{{ A.play }}">{{ A.btn }}</button></sc-if><span role="status">{{ F.say }}</span></div>
-</div>
-</div>
-<div class="{{ dvs }}" onKeyDown="{{ demoKey }}"><div class="br"><p role="status">{{ F.top }}</p><sc-if value="{{ p3 }}"><button type="button" class="bt" onClick="{{ A.play }}">{{ A.btn }}</button></sc-if><button type="button" class="bt b2" ref="{{ shutBtn }}" onClick="{{ demoShut }}">Close</button></div><div class="ph"><span class="who" aria-hidden="true">Chloe’s phone</span><div class="dv" role="group" aria-label="SideKick live demo"><sc-if value="{{ p4 }}"><div class="sc" style="background:{{ T.bg }}"><div class="tp" aria-hidden="true"><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/></svg></i><div><strong>Round 3 of 8</strong>Room 4827</div><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg></i></div><div class="md"><div class="ta" style="background:{{ T.table }}"><svg aria-hidden="true" viewBox="0 0 332 332"><circle cx="166" cy="166" r="163" stroke="#fff" stroke-opacity=".1" stroke-width="4"/><g style="transform:rotate({{ T.rot }}deg)"><path d="M166 329A163 163 0 0 1 3 166" stroke="#ffd25e" stroke-width="5"/><path d="M-6-9L8 0L-6 9Z" transform="translate(3 166) rotate(-90)" fill="#ffd25e" stroke="#ffd25e" stroke-width="3"/></g></svg><sc-for list="{{ T.seats }}" as="p"><div class="se" style="left:{{ p.x }};top:{{ p.y }}"><i class="fc" style="width:calc({{ p.d }}*var(--u));height:calc({{ p.d }}*var(--u));background:{{ p.c }};box-shadow:{{ p.ring }}"><img src="{{ p.img }}" alt=""></i><b style="background:{{ p.tb }};color:{{ p.tc }}">{{ p.name }}</b></div></sc-for><div class="mt" aria-live="polite">{{ T.title }}</div></div></div><div class="ac"><sc-if value="{{ T.mine }}"><button type="button" class="ps" onClick="{{ T.pass }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/></svg><span>Pass to<b>{{ T.nx }}</b></span><i class="fc" style="width:calc(64*var(--u));height:calc(64*var(--u));background:{{ T.nc }}"><img src="{{ T.ni }}" alt=""></i></button></sc-if><sc-if value="{{ T.waits }}"><div class="up">{{ T.up }}</div></sc-if></div><div class="dk" aria-hidden="true"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M3.5 8l4 3.5L12 5l4.5 6.5 4-3.5-1.8 10H5.3z"/></svg>Host Menu</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Circle</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M5 5l8 7-8 7zM17 5v14"/></svg>Skip</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Undo</span></div></div></sc-if><sc-if value="{{ p0 }}"><div class="sc" style="background:{{ W.bg }}"><div class="tp" aria-hidden="true"><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/></svg></i><div><strong>Round 3 of 8</strong>Room 4827</div><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg></i></div><div class="md"><div class="ta" style="background:{{ W.table }}"><svg aria-hidden="true" viewBox="0 0 332 332"><circle cx="166" cy="166" r="163" stroke="#fff" stroke-opacity=".1" stroke-width="4"/><g style="transform:rotate({{ W.rot }}deg)"><path d="M166 329A163 163 0 0 1 3 166" stroke="#ffd25e" stroke-width="5"/><path d="M-6-9L8 0L-6 9Z" transform="translate(3 166) rotate(-90)" fill="#ffd25e" stroke="#ffd25e" stroke-width="3"/></g></svg><sc-for list="{{ W.seats }}" as="p"><div class="se" style="left:{{ p.x }};top:{{ p.y }}"><i class="fc" style="width:calc({{ p.d }}*var(--u));height:calc({{ p.d }}*var(--u));background:{{ p.c }};box-shadow:{{ p.ring }}"><img src="{{ p.img }}" alt=""></i><b style="background:{{ p.tb }};color:{{ p.tc }}">{{ p.name }}</b></div></sc-for><div class="mt" aria-live="polite">{{ W.title }}</div></div></div><div class="ac"><sc-if value="{{ W.mine }}"><button type="button" class="ps" onClick="{{ W.pass }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/></svg><span>Pass to<b>{{ W.nx }}</b></span><i class="fc" style="width:calc(64*var(--u));height:calc(64*var(--u));background:{{ W.nc }}"><img src="{{ W.ni }}" alt=""></i></button></sc-if><sc-if value="{{ W.waits }}"><button type="button" class="ng" onClick="{{ nudge }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M8.5 13V5.2a1.7 1.7 0 013.4 0V11"/><path d="M11.9 11V9.7a1.6 1.6 0 013.2 0v1.8M15.1 11.5v-.8a1.5 1.5 0 013 0V15c0 3.6-2.2 6-5.6 6-2.6 0-4-1-5.3-3l-2.6-4c-.6-1 .6-2.2 1.7-1.5l2.2 2"/></svg>{{ nLabel }}</button><div class="up">{{ W.up }}</div></sc-if></div><div class="dk" aria-hidden="true"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M3.5 8l4 3.5L12 5l4.5 6.5 4-3.5-1.8 10H5.3z"/></svg>Host Menu</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Circle</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M5 5l8 7-8 7zM17 5v14"/></svg>Skip</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Undo</span></div></div></sc-if><sc-if value="{{ p1 }}"><div class="sc" style="background:radial-gradient(130% 62% at 50% 34%,{{ me.c }} 34%,{{ me.shade }})"><div class="tp" aria-hidden="true"><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/></svg></i><div><strong>Round 3 of 8</strong>Room 4827</div><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg></i></div><div class="md" style="align-content:center;gap:calc(13*var(--u))"><strong style="font-size:calc(45*var(--u));letter-spacing:-.05em;line-height:1.05">Your turn</strong>
-<div class="cr"><button type="button" class="cs" aria-label="One less" onClick="{{ less }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M5 12h14"/></svg></button><div class="ch"><svg aria-hidden="true" viewBox="0 0 212 212" style="stroke-linecap:butt"><g stroke-width="15" transform="rotate(136.7 106 106)"><circle cx="106" cy="106" r="96" pathLength="{{ C.path }}" stroke="rgba(5,5,12,.5)" stroke-dasharray="{{ C.d0 }}"/><circle cx="106" cy="106" r="96" pathLength="{{ C.path }}" stroke="rgba(255,255,255,.58)" stroke-dasharray="{{ C.d1 }}"/><circle cx="106" cy="106" r="96" pathLength="{{ C.path }}" stroke="{{ C.col }}" stroke-dasharray="{{ C.d2 }}"/></g></svg><i class="fc" style="background:{{ me.c }}"><img src="{{ me.img }}" alt=""></i><div class="pq" style="border-color:{{ C.col }};color:{{ C.col }}"><svg aria-hidden="true" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M12 21S3 15.2 3 8.8A4.9 4.9 0 0112 6a4.9 4.9 0 019 2.8C21 15.2 12 21 12 21z"/></svg><sc-if value="{{ C.ch }}"><s>{{ was }}</s></sc-if><b aria-live="polite">{{ hp }}</b></div><sc-if value="{{ C.ch }}"><span class="df" style="color:{{ C.dc }}">{{ C.diff }}</span></sc-if></div><button type="button" class="cs" aria-label="One more" onClick="{{ more }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M5 12h14M12 5v14"/></svg></button></div>
-<div class="ck"><sc-if value="{{ C.ch }}"><button type="button" onClick="{{ back }}" style="background:rgba(5,5,12,.6);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.6"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Back to {{ was }}</button><button type="button" onClick="{{ keep }}" style="background:#ffd25e;color:#2c1a00"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3.4"><path d="M5 12.5l4.7 4.7L19 7.5"/></svg>Keep {{ hp }}</button></sc-if></div></div>
-<div class="pc" aria-hidden="true" style="border-color:{{ nina.c }}"><i style="background:{{ nina.c }}"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/></svg></i><span>Pass to<b>Nina</b></span><i class="fc" style="width:calc(74*var(--u));height:calc(74*var(--u));background:{{ nina.c }}"><img src="{{ nina.img }}" alt=""></i></div><div class="dk" aria-hidden="true"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M3.5 8l4 3.5L12 5l4.5 6.5 4-3.5-1.8 10H5.3z"/></svg>Host Menu</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><rect x="6" y="3.5" width="12" height="17" rx="3"/></svg>Simple</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M5 5l8 7-8 7zM17 5v14"/></svg>Skip</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Undo</span></div></div></sc-if><sc-if value="{{ p2 }}"><div class="du" tabindex="-1" role="group" aria-label="1st Player Duel" ref="{{ duelBox }}"></div></sc-if><sc-if value="{{ p3 }}"><sc-if value="{{ A.idle }}"><div class="aw"><i>🏆</i><small>Achievement Awards</small></div></sc-if><sc-if value="{{ A.show }}"><div style="position:absolute;inset:0;background:{{ A.bg }}"><div class="wv"><small>{{ A.cat }}</small><i style="border-color:{{ A.c }};background:{{ A.fb }};box-shadow:0 0 60px {{ A.gl }}"><img src="{{ A.img }}" alt=""><span><sc-if value="{{ A.t0 }}"><svg class="dc-art" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="100" height="120" viewBox="0 0 100 120"><defs><linearGradient id="dcm1" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#5a2c14"/><stop offset="0.24" stop-color="#c9783f"/><stop offset="0.42" stop-color="#f6c79b"/><stop offset="0.66" stop-color="#a8592a"/><stop offset="1" stop-color="#4a220e"/></linearGradient></defs><path stroke="url(#dcm1)" fill="none" stroke-width="6" stroke-linecap="round" d="M33 80l-6 9M67 80l6 9"/><path stroke="url(#dcm1)" fill="none" stroke-width="5" d="M50 26V14M43 13h14"/><path fill="url(#dcm1)" d="M17 36a15 15 0 0124-17zM83 36a15 15 0 00-24-17z"/><circle fill="url(#dcm1)" cx="50" cy="57" r="31"/><circle cx="50" cy="57" r="23" fill="#fffaf0"/><path stroke="#3a1a0a" stroke-width="3.6" stroke-linecap="round" fill="none" d="M50 43v14l10 6"/><path stroke="#3a1a0a" stroke-opacity="0.6" stroke-width="2.4" stroke-linecap="round" d="M50 38v1M50 75v1M31 57h1M68 57h1"/><path fill="#3b2a35" d="M24 90h52l3 9H21z"/><path fill="#271b25" d="M16 99h68l3 19H13z"/><path fill="#fff" fill-opacity="0.12" d="M24 90h52l.6 1.8H23.4zM16 99h68l.3 1.8H15.7z"/><rect x="32" y="104" width="36" height="8" rx="1.5" fill="#d8b25a"/></svg></sc-if><sc-if value="{{ A.t1 }}"><svg class="dc-art" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="100" height="120" viewBox="0 0 100 120"><defs><linearGradient id="dcm2" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#5a2c14"/><stop offset="0.24" stop-color="#c9783f"/><stop offset="0.42" stop-color="#f6c79b"/><stop offset="0.66" stop-color="#a8592a"/><stop offset="1" stop-color="#4a220e"/></linearGradient></defs><path fill="url(#dcm2)" stroke="#3a1a0a" stroke-opacity="0.35" d="M61 6L24 54h20l-9 36 41-49H54z"/><path fill="#fff" fill-opacity="0.5" d="M56 16L33 49h8z"/><path fill="#3b2a35" d="M24 90h52l3 9H21z"/><path fill="#271b25" d="M16 99h68l3 19H13z"/><path fill="#fff" fill-opacity="0.12" d="M24 90h52l.6 1.8H23.4zM16 99h68l.3 1.8H15.7z"/><rect x="32" y="104" width="36" height="8" rx="1.5" fill="#d8b25a"/></svg></sc-if><sc-if value="{{ A.t2 }}"><svg class="dc-art" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="100" height="120" viewBox="0 0 100 120"><defs><linearGradient id="dcm3" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#5a2c14"/><stop offset="0.24" stop-color="#c9783f"/><stop offset="0.42" stop-color="#f6c79b"/><stop offset="0.66" stop-color="#a8592a"/><stop offset="1" stop-color="#4a220e"/></linearGradient></defs><path fill="url(#dcm3)" d="M70 70c4-8 5-22 15-24 9-1 13 6 11 13-2 8-12 8-14 17l-6 6z"/><path fill="url(#dcm3)" d="M20 76h15v14H19zM57 76h15l1 14H58zM14 76L4 82l12 2z"/><path fill="url(#dcm3)" d="M12 75c0-28 13-45 32-45s32 17 32 45z"/><path fill="url(#dcm3)" stroke="#3a1a0a" stroke-opacity="0.4" d="M9 72h70c2 0 3 8-2 8H11c-5 0-4-8-2-8z"/><path stroke="#3a1a0a" stroke-opacity="0.55" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M34 45h20l8 13-9 13H35l-9-13zM34 45l-6-10M54 45l6-10M26 58H15M62 58h12"/><circle cx="88" cy="54" r="2" fill="#3a1a0a"/><path fill="#fff" fill-opacity="0.5" d="M22 52c3-9 8-14 14-17-4 6-7 11-8 18z"/><path fill="#3b2a35" d="M24 90h52l3 9H21z"/><path fill="#271b25" d="M16 99h68l3 19H13z"/><path fill="#fff" fill-opacity="0.12" d="M24 90h52l.6 1.8H23.4zM16 99h68l.3 1.8H15.7z"/><rect x="32" y="104" width="36" height="8" rx="1.5" fill="#d8b25a"/></svg></sc-if></span></i><strong>{{ A.name }}</strong><p>{{ A.stat }}</p></div></div></sc-if></sc-if></div></div>
-<sc-if value="{{ p0 }}"><div class="ph ow" aria-hidden="true"><span class="who">Owen’s phone</span><div class="dv d2"><div class="sc" style="background:{{ X.bg }}"><div class="tp" aria-hidden="true"><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 17l-5-5 5-5M9 12h12"/></svg></i><div><strong>Round 3 of 8</strong>Room 4827</div><i><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.2"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg></i></div><div class="md"><div class="ta" style="background:{{ X.table }}"><svg aria-hidden="true" viewBox="0 0 332 332"><circle cx="166" cy="166" r="163" stroke="#fff" stroke-opacity=".1" stroke-width="4"/><g style="transform:rotate({{ X.rot }}deg)"><path d="M166 329A163 163 0 0 1 3 166" stroke="#ffd25e" stroke-width="5"/><path d="M-6-9L8 0L-6 9Z" transform="translate(3 166) rotate(-90)" fill="#ffd25e" stroke="#ffd25e" stroke-width="3"/></g></svg><sc-for list="{{ X.seats }}" as="p"><div class="se" style="left:{{ p.x }};top:{{ p.y }}"><i class="fc" style="width:calc({{ p.d }}*var(--u));height:calc({{ p.d }}*var(--u));background:{{ p.c }};box-shadow:{{ p.ring }}"><img src="{{ p.img }}" alt=""></i><b style="background:{{ p.tb }};color:{{ p.tc }}">{{ p.name }}</b></div></sc-for><div class="mt" aria-live="polite">{{ X.title }}</div></div></div><div class="ac"><sc-if value="{{ X.mine }}"><div class="ps"><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="3"><path d="M20 12H5M11 5.5L4.5 12l6.5 6.5"/></svg><span>Pass to<b>{{ X.nx }}</b></span><i class="fc" style="width:calc(64*var(--u));height:calc(64*var(--u));background:{{ X.nc }}"><img src="{{ X.ni }}" alt=""></i></div></sc-if><sc-if value="{{ X.waits }}"><div class="up">{{ X.up }}</div></sc-if></div><div class="dk" aria-hidden="true"><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M3.5 8l4 3.5L12 5l4.5 6.5 4-3.5-1.8 10H5.3z"/></svg>Host Menu</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Circle</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M5 5l8 7-8 7zM17 5v14"/></svg>Skip</span><span><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="2.1"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg>Undo</span></div></div><sc-for list="{{ floats }}" as="f"><span class="nl2" aria-hidden="true" style="left:{{ f.x }}">👉</span></sc-for></div></div><button type="button" class="bt nb" onClick="{{ nudge }}">{{ nLabel }}</button></sc-if><nav class="bn" aria-label="SideKick features"><button type="button" onClick="{{ k4 }}" aria-pressed="{{ p4 }}" style="color:{{ kc4 }};border-top-color:{{ kl4 }}">Turns</button><button type="button" onClick="{{ k0 }}" aria-pressed="{{ p0 }}" style="color:{{ kc0 }};border-top-color:{{ kl0 }}">Nudge</button><button type="button" onClick="{{ k1 }}" aria-pressed="{{ p1 }}" style="color:{{ kc1 }};border-top-color:{{ kl1 }}">Counters</button><button type="button" onClick="{{ k2 }}" aria-pressed="{{ p2 }}" style="color:{{ kc2 }};border-top-color:{{ kl2 }}">Duel</button><button type="button" onClick="{{ k3 }}" aria-pressed="{{ p3 }}" style="color:{{ kc3 }};border-top-color:{{ kl3 }}">Awards</button></nav></div>
-</div>
-<div ref="{{ howBox }}"><h2 class="h3">How to use it</h2>
-<div class="use"><div><h3>Hosting a game</h3><ol class="st"><li><b>1</b><span>Choose Host New Room, then pick a name, color and avatar.</span></li><li><b>2</b><span>Set which way turns go, and turn on any extras.</span></li><li><b>3</b><span>Share the 4-digit code or QR code with the table.</span></li><li><b>4</b><span>Tap Create Player to add anyone without a phone.</span></li><li><b>5</b><span>Choose who goes first and press Start Game.</span></li></ol></div><div><h3>Joining a game</h3><ol class="st"><li><b>1</b><span>Choose Join Room, then pick a name, color and avatar.</span></li><li><b>2</b><span>Scan the host’s QR code or type the 4-digit code.</span></li><li><b>3</b><span>When the screen says it’s your turn, play, then tap Pass.</span></li></ol></div></div></div>
-<div><h2 class="h3">Good to know</h2>
-<div class="g4"><div><h3>Create Player</h3><p>Anyone without a phone can still play. The host adds them and controls their turns from the host’s phone.</p></div><div><h3>Cost</h3><p>Free to host and join in a phone’s browser, with no account and nothing to install.</p></div><div><h3>Game Night Pick</h3><p>The whole table votes on what to play.</p></div><div><h3>Languages</h3><p>Eight, including English, Spanish, French and Japanese.</p></div><div><h3>Victory Points</h3><p>Final scores go in at the end, and the winner gets a moment.</p></div><div><h3>Undo and skip</h3><p>Take back an accidental pass, or skip someone who stepped away.</p></div><div><h3>Tools</h3><p>Timers, dice, random picks and a score tracker for the host.</p></div><div><h3>Free account</h3><p>Adds a saved profile, friends, a game collection and stats.</p></div></div></div>
-<div class="op"><a class="bt b3" href="SideKick/"><span>Open <span class="skn">Side<span class="kk">Kick</span></span></span></a><p class="acn">Access code needed. <a href="mailto:isidequestcontact@gmail.com?subject=SideKick%20access%20request">Request access</a></p></div>
-</div>
-</section>
-</sc-if>
 </div>
 </template>
-<script src="duel.js"></script>
 <script>
-// A small view layer: {{ path }} in text and attributes, <sc-if value>, <sc-for list as>,
-// onClick and friends as handlers, ref as a function that receives the element.
+// A small view layer: {{ path }} in text and attributes, onClick and friends as handlers,
+// ref as a function that receives the element.
 class DCLogic {
   constructor() { this.state = {}; }
   setState(next, done) {
@@ -267,7 +235,6 @@ function build(node, get, jobs) {
     return el;
   }
   if (node.nodeType !== 1) return document.createComment('');
-  if (node.localName === 'sc-if' || node.localName === 'sc-for') return block(node, get, jobs);
   const el = node.cloneNode(false);
   for (const { name, value } of [...node.attributes]) {
     if (!value.includes('{{')) continue;
@@ -287,30 +254,6 @@ function build(node, get, jobs) {
   node.childNodes.forEach((c) => el.append(build(c, get, jobs)));
   return el;
 }
-function block(node, get, jobs) {
-  const end = document.createComment(''), rows = [], box = document.createDocumentFragment(), loop = node.localName === 'sc-for';
-  const path = node.getAttribute(loop ? 'list' : 'value').replace(HOLE, '$1').trim(), as = node.getAttribute('as');
-  box.append(end);
-  jobs.push(() => {
-    const v = read(get(), path), list = loop ? v || [] : v ? [0] : [];
-    while (rows.length > list.length) rows.pop().nodes.forEach((n) => n.remove());
-    list.forEach((item, i) => {
-      if (rows[i]) rows[i].item = item;
-      else {
-        const row = rows[i] = { item, jobs: [], nodes: [] }, scope = loop ? () => ({ ...get(), [as]: row.item }) : get;
-        // nested blocks add nodes of their own, so each row keeps to one wrapper that takes no space
-        const wrap = document.createElement('div');
-        wrap.style.display = 'contents';
-        node.childNodes.forEach((c) => wrap.append(build(c, scope, row.jobs)));
-        row.nodes.push(wrap);
-        row.jobs.forEach((f) => f());
-        end.before(wrap);
-      }
-      rows[i].jobs.forEach((f) => f());
-    });
-  });
-  return box;
-}
 function mount(app, view, root) {
   let vals = app.renderVals();
   const jobs = [], el = document.createDocumentFragment();
@@ -318,110 +261,14 @@ function mount(app, view, root) {
   app.draw = () => { vals = app.renderVals(); jobs.forEach((f) => f()); };
   jobs.forEach((f) => f());
   root.append(el);
-  const small = matchMedia('(max-width:820px),(max-height:520px)'), fit = () => app.setState(small.matches ? { small: true } : { small: false, full: false });
-  small.addEventListener('change', fit);
-  fit();
 }
 
-const PL = [
-{ name: 'Marcus', c: '#005ee7', pb: '#005ee7', pd: '#062a62', shade: '#002761', table: '#081e42', img: 'img/marcus.webp' },
-{ name: 'Nina', c: '#ff32c3', pb: '#ff32c3', pd: '#681954', shade: '#6b1552', table: '#441339', img: 'img/nina.webp' },
-{ name: 'Owen', c: '#0a5d00', pb: '#0a5d00', pd: '#0a2a09', shade: '#042700', table: '#0a1e0b', img: 'img/owen.webp' },
-{ name: 'Chloe', c: '#ff7900', pb: '#ff7900', pd: '#683509', shade: '#6b3300', table: '#44240b', img: 'img/chloe.webp' }
-];
-const AWARDS = [
-{ cat: 'Most Nudged Player', p: 2, stat: '7 nudges received' },
-{ cat: 'Least Time Taken', p: 1, stat: '4:12 total turn time' },
-{ cat: 'Most Time Taken', p: 3, stat: '18:40 total turn time' }
-];
-const FEATURES = [
-{ line: 'A friendly tap for whoever is taking a while.', desc: 'Every nudge pops up on the active player’s screen. No calling across the table.', say: 'Tap “Nudge Owen” a few times.' },
-{ line: 'Health and scores live on the turn screen.', desc: 'Counters can track health, points, coins or anything else. A change shows the old number until it’s kept.', say: 'Tap + or − to change the number.' },
-{ line: 'A quick mini game decides who goes first.', desc: 'Everyone plays on their own phone, and the winner takes the first turn.', say: 'Pick a mini game and play it.' },
-{ line: 'Game night ends with a little ceremony.', desc: 'Awards are read aloud, and after a pause the winner appears on every phone.', say: 'Three awards, about 15 seconds.' }
-];
-FEATURES.push({ line: 'One tap passes the turn.', desc: 'Every phone shows who is up, and the next player’s screen fills with their color.', say: 'Tap “Pass to Nina” and watch the turn go around.' });
 class Component extends DCLogic {
 constructor(p) {
 super(p);
-this.state = { i: 0, turn: 0, sm: 4, nd: 0, hp: 20, was: 20, du: 'list', aw: -1, ap: 0, full: false, small: false, sent: '', info: false, vid: false };
-this.btn = null;
-this.how = null;
-this.howBox = (n) => { this.how = n; };
-this.infoBox = (n) => { if (n) n.focus({ preventScroll: true }); };
-this.duelBox = (n) => { this.duel = startDuel(n, PL, (du) => this.setState({ du })); };
-this.shut = () => { if (this.duel) this.duel.stop(); this.stop('p'); this.stop('s'); this.setState({ info: false, full: false }, () => { if (this.btn) this.btn.focus({ preventScroll: true }); }); };
-this.vb = null;
-this.vidShut = (n) => n.focus({ preventScroll: true });
-// Starts with sound because a tap opened it; if the browser refuses, the play button is there
-this.vidEl = (v) => {
-v.onerror = async () => { v.onerror = null; try { v.src = URL.createObjectURL(await (await fetch('img/intro.mp4')).blob()); } catch {} };
-v.play().catch(() => {});
-};
-this.shutVid = () => this.setState({ vid: false }, () => this.vb.focus({ preventScroll: true }));
+this.state = { i: 0, sent: '' };
 this.el = null;
 this.box = (n) => { this.el = n; };
-}
-componentWillUnmount() { this.stop('p'); this.stop('s'); }
-stop(k) { (this.tm && this.tm[k] || []).forEach(clearTimeout); this.tm = { ...this.tm, [k]: [] }; }
-later(k, ms, fn) { this.tm = this.tm || {}; (this.tm[k] = this.tm[k] || []).push(setTimeout(fn, ms)); }
-pass() {
-this.stop('p');
-const t = this.state.turn;
-this.setState({ turn: t + 1 });
-[2, 3, 4].forEach((n) => this.later('p', (n - 1) * 1500, () => this.setState({ turn: t + n })));
-}
-table(turn, me, pass) {
-const a = turn % 4, mine = a === me, on = PL[a], n = PL[(a + 1) % 4], away = (me - a + 4) % 4;
-const at = [['50%', '81.8%'], ['18.2%', '50%'], ['50%', '18.2%'], ['81.8%', '50%']];
-return {
-mine, waits: !mine, pass, title: mine ? 'Your turn' : on.name + '’s turn', nx: n.name, nc: n.c, ni: n.img,
-rot: (turn - me) * 90, table: mine ? on.table : 'rgba(13,11,24,.62)', up: away === 1 ? 'You’re up next' : 'You’re up in ' + away + ' turns',
-bg: mine ? on.c : 'radial-gradient(120% 60% at 50% 24%, ' + on.pb + '80 0%, ' + on.pd + '73 42%, transparent 78%), #0a0a0f',
-seats: PL.map((p, i) => { const o = at[(i - me + 4) % 4], act = i === a, self = i === me; return { ...p, x: o[0], y: o[1], d: act ? 66 : 55,
-ring: act ? '0 0 0 4px #fff, 0 0 30px ' + p.pb : '0 0 0 2px ' + p.pb, tb: act ? '#fff' : self ? 'rgba(255,255,255,.17)' : 'transparent', tc: act ? '#14121c' : '#fff' }; })
-};
-}
-awards() {
-this.stop('s');
-AWARDS.forEach((x, n) => {
-this.later('s', n * 5200, () => this.setState({ aw: n, ap: 0 }));
-this.later('s', n * 5200 + 2400, () => this.setState({ aw: n, ap: 1 }));
-});
-this.later('s', 15600, () => this.setState({ ap: 2 }));
-}
-// On small screens a demo fills the whole screen, like the app itself
-demos(out) {
-const { full } = this.state, o = { dvs: 'dvs' + (full ? ' full' : '') + (this.state.sm === 0 ? ' nud' : ''), sw: 'sw', shutBtn: (n) => { this.sb = n; } };
-o.demoShut = () => { out.k4(); this.setState({ full: false }, () => { if (this.from) this.from.focus({ preventScroll: true }); }); };
-o.demoKey = (e) => { if (full && e.key === 'Escape') { e.stopPropagation(); o.demoShut(); } };
-[0, 1, 2, 3, 4].forEach((k) => { o['demo' + k] = (e) => { this.from = e.currentTarget; out['k' + k](); this.setState({ full: true }, () => this.sb.focus({ preventScroll: true })); }; });
-return o;
-}
-sims() {
-const { sm, nd, hp, was, du, aw, ap } = this.state, set = (o) => () => this.setState(o), out = {};
-[0, 1, 2, 3, 4].forEach((k) => {
-out['p' + k] = sm === k; out['kc' + k] = sm === k ? '#F4F2FA' : '#B9B7CC'; out['kl' + k] = sm === k ? '#F0CB85' : 'transparent';
-out['k' + k] = () => { this.stop('s'); this.stop('p'); if (this.duel) this.duel.stop(); this.setState({ sm: k, turn: 0, nd: 0, hp: 20, was: 20, du: 'list', aw: -1, ap: 0 }); };
-});
-const top = Math.max(was, hp, 20), dash = (n) => '0.82 0.18 '.repeat(n) + '0 99', hard = top > 26;
-const seg = hard ? (n) => '0.74 0.26 '.repeat(n) + '0 199' : dash;
-const x = AWARDS[Math.max(aw, 0)], w = PL[x.p], show = aw >= 0 && ap > 0;
-const f = FEATURES[sm];
-let say = f.say;
-if (sm === 0 && nd) say = nd >= 50 ? 'That’s the limit for one turn.' : 'Owen’s phone just got ' + (nd === 1 ? 'its first nudge.' : nd + ' nudges.');
-if (sm === 1 && hp !== was) say = 'Tap “Keep ' + hp + '” to save it, or go back.';
-if (sm === 2) say = { list: f.say, setup: 'Read the rule, then tap Start duel.', play: 'Go!', choose: 'Make a pick, then lock it in.', wait: 'Everyone plays on their own phone.', results: 'The winner takes the first turn.' }[du];
-if (sm === 3 && aw >= 0) say = ap === 0 ? 'Read aloud: “The award for ' + x.cat + ' goes to…”' : ap === 1 ? 'Read aloud: “' + w.name + '.”' : 'That’s the ceremony.';
-return {
-...out, ...this.demos(out), pl: PL, me: PL[0], nina: PL[1], F: { line: f.line, desc: f.desc, say, top: say !== f.say ? say : sm === 4 && this.state.turn ? 'Every phone shows who is up.' : f.line },
-W: this.table(2, 3), X: this.table(2, 2),
-nudge: () => this.setState((s) => ({ nd: Math.min(50, s.nd + 1) })), nLabel: nd >= 50 ? 'That’s enough nudging' : 'Nudge Owen',
-floats: Array.from({ length: nd }, (_, k) => ({ x: [12, 62, 36, 78, 22, 50, 70][k % 7] + '%' })),
-hp, was, less: () => this.setState((s) => ({ hp: Math.max(1, s.hp - 1) })), more: () => this.setState((s) => ({ hp: Math.min(40, s.hp + 1) })), back: set({ hp: was }), keep: set({ was: hp }),
-C: { ch: hp !== was, path: top * 1.35, d0: seg(top), d1: was > hp ? seg(was) : '0 199', d2: seg(hp), col: hp <= 5 ? '#ff8d80' : hp <= 10 ? '#ffd25e' : '#7df0a8', diff: (hp < was ? '−' : '+') + Math.abs(hp - was), dc: hp < was ? '#c22b1c' : '#0d6b3a' },
-A: { idle: !show, show, cat: x.cat, name: w.name, stat: x.stat, img: w.img, c: w.c, fb: w.pd, gl: w.pb + '8c', bg: 'radial-gradient(90% 60% at 50% 42%, ' + w.pb + '61, transparent 75%), #07070c', t0: x.p === 2, t1: x.p === 1, t2: x.p === 3, play: () => this.awards(), btn: aw < 0 ? 'Play the awards' : 'Start again' }
-};
 }
 go(i) {
 const el = this.el;
@@ -430,16 +277,9 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 el.scrollTo({ top: el.children[i].offsetTop, behavior: still ? 'auto' : 'smooth' });
 }
 renderVals() {
-const { i, turn, sent, info, vid } = this.state;
+const { i, sent } = this.state;
 return {
-sent, ...this.sims(), T: this.table(turn, 0, () => this.pass()),
-hmv: i === 0 || info || vid || this.state.full ? 'hidden' : 'visible', inc: this.state.full ? 'in lock' : 'in',
-info, duelBox: this.duelBox, vid, vidShut: this.vidShut, vidEl: this.vidEl, closeVid: this.shutVid, openVid: (e) => { this.vb = e.currentTarget; this.setState({ vid: true }); }, vidKey: (e) => { if (e.key === 'Escape') this.shutVid(); },
-hid: info || vid ? 'hidden' : 'visible', behind: info || vid || this.state.full ? 'hidden' : 'visible', howBox: this.howBox, infoBox: this.infoBox, closeInfo: this.shut,
-openInfo: (e) => { this.btn = e.currentTarget; this.sims().k4(); this.setState({ info: true }); },
-// refs are handed over in a microtask, so wait a frame before scrolling down to the steps
-openHow: (e) => { this.btn = e.currentTarget; this.sims().k4(); this.setState({ info: true }, () => requestAnimationFrame(() => this.how.scrollIntoView())); },
-infoKey: (e) => { if (e.key === 'Escape') this.shut(); },
+sent, hmv: i === 0 ? 'hidden' : 'visible',
 b0: i === 0 ? '#F0CB85' : '#8B88A3', c0: i === 0 ? '#F0CB85' : 'transparent', b1: i === 1 ? '#F0CB85' : '#8B88A3', c1: i === 1 ? '#F0CB85' : 'transparent', b2: i === 2 ? '#F0CB85' : '#8B88A3', c2: i === 2 ? '#F0CB85' : 'transparent', b3: i === 3 ? '#F0CB85' : '#8B88A3', c3: i === 3 ? '#F0CB85' : 'transparent',
 box: this.box,
 send: (e) => { e.preventDefault(); const f = new FormData(e.target), n = String(f.get('name')).trim(), q = encodeURIComponent;
@@ -455,5 +295,6 @@ go0: () => this.go(0), go1: () => this.go(1), go2: () => this.go(2), go3: () => 
 }
 mount(new Component({}), document.getElementById('view'), document.getElementById('app'));
 </script>
+<script src="learn.js"></script>
 </body>
 </html>
