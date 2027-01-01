@@ -6,6 +6,7 @@
   // A video shows up once its row has a `src` (the file) and a `poster` (a still from it)
   const CLIPS = [
     { q: 'Meet SideKick', note: '1 min 15 sec', step: 0, src: 'img/intro.mp4', poster: 'img/intro.jpg' },
+    { q: '“Whose turn is it?”', note: 'Turn tracker · 26 sec', step: 0, src: 'img/whose-turn.mp4', poster: 'img/whose-turn.jpg' },
     { q: '“Owen has been thinking for ten minutes.”', note: 'Nudge', step: 1 },
     { q: '“I left my phone at home.”', note: 'Create Player', step: 2 },
     { q: '“Who goes first?”', note: '1st Player Duel', step: 3 },
