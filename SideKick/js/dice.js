@@ -10,6 +10,7 @@
 // ON SCREEN
 //   Dice button in the bottom bar (turn-tracker.js asks for it: diceDock) → the sheet: My roll, Roll Together, Recent
 //   A roll lands in the middle of the table on every phone (Circle, Square), or on a card at the top (Simple)
+//   Your own roll: the sheet goes away (v643) and the dice roll over the table. Tap them there to keep some and reroll
 //   Roll Together opens on everybody's phone. What was rolled stays hidden until all are in, or "Show now"
 // The host's phone also rolls for created players. Quick games never show dice.
 import { onValue, push, ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
@@ -82,7 +83,7 @@ function fromRoom(r) {
   const before = all;
   all = cleanAll(r.dice && r.dice.all);
   if (!on) { shut(); clearTable(); }
-  log.forEach(([k, x]) => { if (!seen.has(k)) { seen.add(k); if (!fresh && !x.t && on) toTable(own.has(k) ? { ...x, own: true } : x); } });
+  log.forEach(([k, x]) => { if (!seen.has(k)) { seen.add(k); if (!fresh && !x.t && on) toTable(x); } });
   if (on && all && !fresh) {
     if (!before || before.id !== all.id) { wasDone = false; if (myNext(all)) called(); }
     if (!wasDone && done(all)) { if (ui.open === 'all') reveal = true; else say('Roll Together: ' + result(all).text); }
@@ -125,10 +126,9 @@ function roller() {
   const m = mine();
   return m.find(p => p.id === ui.as) || m.find(p => p.id === window._currentActivePlayerId && p.standin) || m.find(p => p.id === myId) || m[0] || null;
 }
-const own = new Set(); // rolls made on this phone: already thrown over the sheet
 const save = up => update(ref(db), up).catch(e => { console.error('[SK] dice', e); say('Could not send that roll'); });
 
-let flying = null; // the throw over the sheet
+let flying = null; // the throw over the sheet (Roll Together)
 // Where dice lie at the end: the middle and size of each canvas, measured in root
 const placesOf = (root, list) => () => {
   const R = root.getBoundingClientRect(), all = list.map(c => c.getBoundingClientRect());
@@ -140,22 +140,13 @@ function roll(flick) {
   if (hand.d && hand.held.filter(Boolean).length >= hand.n) clearHand(); // everything was kept: a new roll
   const kept = hand.d ? hand.held.filter(Boolean).length : 0, at = 'rooms/' + roomCode + '/dice/log', key = push(ref(db, at)).key;
   hand.d = Array.from({ length: hand.n }, (_, i) => (kept && hand.held[i] ? hand.d[i] : rnd(hand.s)));
-  const up = { [at + '/' + key]: { by: p.id, n: who(p), s: hand.s, d: hand.d, re: kept > 0 } };
+  const x = { by: p.id, n: who(p), s: hand.s, d: hand.d, re: kept > 0 }, up = { [at + '/' + key]: x };
   log.slice(0, Math.max(0, log.length + 1 - KEEP)).forEach(([k]) => { up[at + '/' + k] = null; });
   busy = true;
-  drawSheet(true);
+  seen.add(key); // thrown from here, not when it comes back from the room
   save(up);
-  const box = $('dice-sheet'), list = [...box.querySelectorAll('.dr-hand canvas')].filter((c, i) => !hand.held[i]), W = box.clientWidth, H = box.clientHeight;
-  const landed = () => { flying = null; busy = false; drawSheet(); };
-  own.add(key);
-  if (CALM) { diceSound(0); tumble(list, LAND, landed); return; }
-  const big = list.length < 3 ? 52 : list.length < 5 ? 46 : 41;
-  flying = throwDice({
-    root: box, dice: list.map(c => ({ s: hand.s, v: Number(c.dataset.v) })), r: Math.min(big, W / 7.5), area: { x0: 0, y0: 0, x1: W, y1: H },
-    // Tapped: out of your hand, from under the screen. Flicked: from your finger, the way it went
-    from: flick || { x: W * (0.3 + 0.4 * Math.random()), y: H + 60, a: -Math.PI / 2 + (Math.random() - 0.5) * 0.7, speed: Math.min(1750, 750 + H) },
-    places: placesOf(box, list), onHit: v => haptic(v > 0.6 ? 14 : 7), onStill: () => haptic(18), onDone: landed
-  });
+  shut(true); // the dice roll on the table, so the sheet goes away
+  toTable({ ...x, own: true, kept: hand.held.map(Boolean), flick });
 }
 
 // Roll Together: the results of the last one go to Recent when a new one starts
@@ -193,6 +184,7 @@ function called() {
 // ═══════════════════════════════════════════
 function open(tab) {
   if (!playing()) return;
+  if (busy && !flying) { if (over) over.stop(); busy = false; } // opened during your own throw: the dice lie still at once
   let box = $('dice-sheet');
   if (!box) {
     box = document.createElement('div');
@@ -218,16 +210,22 @@ function open(tab) {
   }
   ui.open = tab;
   drawSheet();
+  clearTimeout(going); box.classList.remove('going');
   box.classList.add('show');
 }
-function shut() {
+// thrown: it slides away. It still catches taps for a moment, so a double tap on Roll can't press Pass under it
+let going = 0;
+function shut(thrown) {
   if (!ui.open) return;
   ui.open = null;
   if (flying) flying.stop();
-  $('dice-sheet').classList.remove('show');
+  const box = $('dice-sheet');
+  box.classList.remove('show');
+  if (thrown) { box.classList.add('going'); going = setTimeout(() => box.classList.remove('going'), 450); }
   if (window.drawTurnTracker) window.drawTurnTracker();
 }
 function tap(e) {
+  if (!ui.open) return;
   if (e.target.id === 'dice-sheet') { if (performance.now() > guard) shut(); return; }
   const b = e.target.closest('[data-do]');
   if (!b || performance.now() < guard || performance.now() < noTap) return;
@@ -257,9 +255,9 @@ function mineHTML() {
   const d = hand.d, kept = d ? hand.held.filter(Boolean).length : 0, left = hand.n - kept, m = mine(), me = roller();
   let h = '';
   if (m.length > 1) h += '<div class="dr-as" role="group" aria-label="Who is rolling">' + m.map(p => '<button type="button" data-do="as" data-v="' + esc(p.id) + '" aria-pressed="' + (p === me) + '">' + face(p) + '<b>' + esc(who(p)) + '</b></button>').join('') + '</div>';
-  h += '<div class="dr-tray"><div class="dr-hand n' + hand.n + '">' + Array.from({ length: hand.n }, (_, i) => '<button type="button" data-do="hold" data-v="' + i + '" class="' + (d ? '' : 'idle') + (d && hand.held[i] ? ' held' : '') + '" aria-pressed="' + !!(d && hand.held[i]) + '" aria-label="' + (d ? 'Die ' + d[i] + (hand.held[i] ? ', kept' : '') : 'Not rolled yet') + '">' + dieHTML(hand.s, d ? d[i] : hand.s, busy && !hand.held[i] && !CALM ? 'away' : '') + '<span>Kept</span></button>').join('') + '</div>'
-    + '<p aria-live="polite"><strong>' + (busy ? 'Rolling…' : d ? (d.length > 1 ? 'Total ' : '') + sum(d) : 'Ready to roll') + '</strong><span>' + (busy ? '' : d ? (kept ? kept + ' kept' : 'Tap a die to keep it') : 'Flick the dice, or tap Roll') + '</span></p></div>';
-  return h + pickerHTML() + '<div class="dr-foot">' + btn('roll', kept && left ? 'Reroll ' + left : 'Roll ' + setName(hand.n, hand.s), '', busy) + '</div>';
+  h += '<div class="dr-tray"><div class="dr-hand n' + hand.n + '">' + Array.from({ length: hand.n }, (_, i) => '<button type="button" data-do="hold" data-v="' + i + '" class="' + (d ? '' : 'idle') + (d && hand.held[i] ? ' held' : '') + '" aria-pressed="' + !!(d && hand.held[i]) + '" aria-label="' + (d ? 'Die ' + d[i] + (hand.held[i] ? ', kept' : '') : 'Not rolled yet') + '">' + dieHTML(hand.s, d ? d[i] : hand.s) + '<span>Kept</span></button>').join('') + '</div>'
+    + '<p aria-live="polite"><strong>' + (d ? (d.length > 1 ? 'Total ' : '') + sum(d) : 'Ready to roll') + '</strong><span>' + (d ? (kept ? kept + ' kept' : 'Tap a die to keep it') : 'Flick the dice, or tap Roll') + '</span></p></div>';
+  return h + pickerHTML() + '<div class="dr-foot">' + btn('roll', kept && left ? 'Reroll ' + left : 'Roll ' + setName(hand.n, hand.s)) + '</div>';
 }
 function allHTML() {
   if (!all || (done(all) && ui.pick === all.id)) {
@@ -288,8 +286,8 @@ function logHTML() {
 function paint(root) {
   root.querySelectorAll('canvas.dr-die').forEach(c => paintDie(c, Number(c.dataset.s), Number(c.dataset.v)));
 }
-function drawSheet(force) {
-  if (!ui.open || (busy && !force)) return; // while dice tumble, nothing is redrawn under them
+function drawSheet() {
+  if (!ui.open || busy) return; // while dice tumble, nothing is redrawn under them
   const el = $('dice-sheet').firstElementChild, tab = (id, label) => '<button type="button" data-do="tab" data-v="' + id + '" aria-pressed="' + (ui.open === id) + '">' + label + '</button>';
   const html = '<button type="button" class="dr-x sk-x" data-do="close" aria-label="Close">' + ic(I.x, 2.4) + '</button><h2>Dice</h2><div class="dr-tabs" role="group" aria-label="Dice">' + tab('mine', 'My roll') + tab('all', 'Roll Together') + tab('log', 'Recent') + '</div>'
     + '<div class="dr-body dr-' + ui.open + '">' + (ui.open === 'mine' ? mineHTML() : ui.open === 'all' ? allHTML() : logHTML()) + '</div>';
@@ -307,7 +305,9 @@ let over = null, card = null, shown = null, queue = [], timer = 0, since = 0;
 function toTable(x) {
   if (!playing()) return;
   // The same player rolling on replaces what still waits from them
-  queue = queue.filter(q => q.by !== x.by).concat(x);
+  queue = queue.filter(q => q.by !== x.by);
+  if (x.own) { queue.unshift(x); nextRoll(); return; } // your own roll never waits
+  queue.push(x);
   const wait = shown && shown.by !== x.by ? since + NEXT - performance.now() : 0;
   clearTimeout(timer);
   if (wait > 0) timer = setTimeout(nextRoll, wait); else nextRoll();
@@ -315,17 +315,17 @@ function toTable(x) {
 function nextRoll() {
   clearTimeout(timer);
   const x = queue.shift();
-  if (!x || !playing()) { clearTable(); return; }
+  if (!x || !playing()) { if (x && x.own) busy = false; clearTable(); return; }
   shown = x; since = performance.now();
   if (!card) { card = document.createElement('div'); card.className = 'dr-card'; card.setAttribute('role', 'status'); }
   card.classList.remove('landed');
-  card.innerHTML = '<span class="dr-by">' + esc(x.n) + (x.re ? ' rerolled' : ' rolled') + '</span><span class="dr-set">' + x.d.map(v => dieHTML(x.s, v)).join('') + '</span>' + (x.d.length > 1 || x.s !== 6 ? '<b>' + sum(x.d) + '</b>' : '<b class="dr-sr">' + x.d[0] + '</b>');
+  card.classList.toggle('own', !!x.own);
+  card.innerHTML = (x.own ? '<button type="button" class="dr-by">Tap to reroll</button>' : '<span class="dr-by">' + esc(x.n) + (x.re ? ' rerolled' : ' rolled') + '</span>') + '<span class="dr-set">' + x.d.map((v, i) => dieHTML(x.s, v, x.re && x.own && x.kept[i] ? 'kept' : '')).join('') + '</span>' + (x.d.length > 1 || x.s !== 6 ? '<b>' + sum(x.d) + '</b>' : '<b class="dr-sr">' + x.d[0] + '</b>');
   window.drawTurnTracker(); // places it: diceDrawn
-  const list = [...card.querySelectorAll('canvas')], root = card.closest('.tt'), mid = root && (root.querySelector('.tb-table') || root.querySelector('.tt-mid'));
-  const lie = () => { if (shown !== x) return; card.classList.remove('rolling'); card.classList.add('landed'); list.forEach(c => paintDie(c, x.s, Number(c.dataset.v))); };
+  const list = [...card.querySelectorAll('canvas:not(.kept)')], root = card.closest('.tt'), mid = root && (root.querySelector('.tb-table') || root.querySelector('.tt-mid'));
+  const lie = () => { if (x.own) { busy = false; drawSheet(); } if (shown !== x) return; card.classList.remove('rolling'); card.classList.add('landed'); list.forEach(c => paintDie(c, x.s, Number(c.dataset.v))); };
   if (over) over.stop();
-  if (x.own) { card.classList.add('rolling'); setTimeout(lie, CALM ? LAND : 1500); } // this phone throws them over the sheet
-  else if (CALM || !mid) { tumble(list, LAND, lie); if (!ui.open) diceSound(LAND); }
+  if (CALM || !mid) { tumble(list, LAND, lie); if (!ui.open) diceSound(LAND); }
   else {
     // From the player's seat to the middle; where there are no seats, in from the top. They stay above the Pass button
     const B = root.getBoundingClientRect(), T = mid.getBoundingClientRect();
@@ -333,9 +333,18 @@ function nextRoll() {
     const cx = T.left + T.width / 2 - B.left, cy = T.top + T.height / 2 - B.top;
     const sx = S ? S.left + S.width / 2 - B.left : B.width * (0.25 + 0.5 * Math.random()), sy = S ? S.top + S.height / 2 - B.top : -50;
     card.classList.add('rolling');
-    over = throwDice({
+    const places = () => placesOf(card.closest('.tt') || root, list)(), onDone = () => { over = null; lie(); };
+    if (x.own) {
+      // Out of your hand: from under the screen, or from your finger the way you flicked. They stay on the table (Simple has none: the top of the screen)
+      const big = list.length < 3 ? 52 : list.length < 5 ? 46 : 41, r = Math.min(big, B.width / 7.5), low = Math.min(B.height, T.bottom - B.top + 6), f = x.flick;
+      over = throwDice({
+        root, dice: list.map(c => ({ s: x.s, v: Number(c.dataset.v) })), r, area: S ? { x0: T.left - B.left + 2, y0: T.top - B.top + 2, x1: T.right - B.left - 2, y1: low } : { x0: 0, y0: 0, x1: B.width, y1: low },
+        from: f ? { ...f, x: f.x - B.left, y: Math.min(f.y - B.top, low - r) } : { x: B.width * (0.3 + 0.4 * Math.random()), y: B.height + 60, a: -Math.PI / 2 + (Math.random() - 0.5) * 0.7, speed: Math.min(1750, 750 + B.height) },
+        places, onHit: v => haptic(v > 0.6 ? 14 : 7), onStill: () => haptic(18), onDone
+      });
+    } else over = throwDice({
       root, dice: x.d.map(v => ({ s: x.s, v })), r: Math.min(list.length < 4 ? 40 : 33, T.width / 8), area: S ? { x0: T.left - B.left + 4, y0: T.top - B.top + 4, x1: T.right - B.left - 4, y1: T.bottom - B.top - 4 } : { x0: 0, y0: 0, x1: B.width, y1: Math.min(B.height, T.bottom - B.top + 6) }, // the rim of the table
-      from: { x: sx, y: sy, a: Math.atan2(cy - sy, cx - sx), speed: S ? 1050 : 1250 }, quiet: !!ui.open, places: () => placesOf(card.closest('.tt') || root, list)(), onDone: () => { over = null; lie(); }
+      from: { x: sx, y: sy, a: Math.atan2(cy - sy, cx - sx), speed: S ? 1050 : 1250 }, quiet: !!ui.open, places, onDone
     });
   }
   timer = setTimeout(nextRoll, queue.length ? NEXT : SHOW);
@@ -343,7 +352,7 @@ function nextRoll() {
 function clearTable() {
   clearTimeout(timer); queue = [];
   if (!shown) return;
-  shown = null;
+  shown = null; busy = busy && !!flying;
   if (over) over.stop();
   if (card) { const root = card.closest('.tt'); card.remove(); if (root) root.classList.remove('dr-on', 'dr-top'); }
 }
@@ -356,7 +365,7 @@ export function diceDrawn(root, s) {
   const table = s.tables && root.querySelector('.tb-table'), R = root.getBoundingClientRect(), n = shown.d.length, by = card.firstElementChild;
   root.classList.add('dr-on');
   card.style.cssText = '--px:20px'; by.style.fontSize = '12px';
-  const least = by.scrollWidth, words = (n > 1 || shown.s !== 6 ? 54 : 26); // the line above the dice and the total under them
+  const least = by.scrollWidth, words = (n > 1 || shown.s !== 6 ? 54 : 26) + (shown.own ? 8 : 0); // the line above the dice and the total under them
   let W = 0, H = 0, x, y;
   if (table) {
     // the biggest box round the middle of the table that no player's face or name is in
@@ -380,7 +389,7 @@ export function diceDrawn(root, s) {
   card.style.cssText = 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;' + (box ? 'width:max-content;max-width:' : 'width:') + W + 'px;--px:' + px + 'px;transform:translate(-50%,' + (table ? '-50%' : '0') + ')';
   let z = 15;
   do by.style.fontSize = z + 'px'; while (by.scrollWidth > W - (box ? 32 : 0) && --z > 11);
-  if (card._px !== px + '|' + since) { card._px = px + '|' + since; if (card.classList.contains('landed')) paint(card); }
+  if (card._px !== px + '|' + since) { card._px = px + '|' + since; if (card.classList.contains('landed')) paint(card); else card.querySelectorAll('.kept').forEach(c => paintDie(c, Number(c.dataset.s), Number(c.dataset.v))); }
 }
 // How big n dice can be in a box
 function size(n, w, h) {
@@ -395,6 +404,7 @@ export function diceDock() {
   return '<button type="button" class="tt-d-dice' + (dot ? ' dot' : '') + '" data-dr="open"' + (dot ? ' aria-label="Dice, waiting for your roll"' : '') + '>' + ic(I.dice, 2.1) + '<span>Dice</span></button>';
 }
 document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('.dr-card.own.landed')) { haptic(5); open('mine'); return; } // your dice on the table: keep some, reroll
   if (!(e.target.closest && e.target.closest('.tt [data-dr="open"]'))) return;
   haptic(5);
   open(myNext(all) ? 'all' : 'mine');
@@ -407,7 +417,7 @@ let code = null, stop = null, loaded = '';
 function watchRoom() {
   if (roomCode === code) return;
   if (stop) { try { stop(); } catch {} stop = null; }
-  code = roomCode; loaded = ''; on = false; log = []; all = null; fresh = true; wasDone = true; busy = false; seen.clear(); ui.as = ui.pick = null; reveal = false; own.clear(); clearHand(); shut(); clearTable();
+  code = roomCode; loaded = ''; on = false; log = []; all = null; fresh = true; wasDone = true; busy = false; seen.clear(); ui.as = ui.pick = null; reveal = false; clearHand(); shut(); clearTable();
   if (!code || !db) { code = db ? code : null; return; }
   stop = onValue(ref(db, 'rooms/' + code), snap => {
     const r = snap.val();

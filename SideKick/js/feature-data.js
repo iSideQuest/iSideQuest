@@ -64,7 +64,7 @@ export const FEATURE_INFO = {
     lead: "Roll dice on your phone and everyone sees them land.",
     points: [
       ["Anyone can roll", "Tap Dice at the bottom of the game screen. Pick d4 to d20 and up to six dice."],
-      ["Keep some, reroll the rest", "Tap the dice you want to keep, then roll again."],
+      ["Keep some, reroll the rest", "Tap your dice on the table, pick the ones to keep, then reroll."],
       ["Roll Together", "Everyone rolls on their own phone. The results stay hidden until all players are in."],
       ["What did you roll?", "Recent shows the last rolls of the game."]
     ]

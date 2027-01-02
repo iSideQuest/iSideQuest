@@ -445,9 +445,9 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 
 ## v641: the dice are really thrown
 - `throwDice()` in dice-roll.js works the whole throw out first (`plan`), then works the turning out backwards from the rolled number, so a die rolls out naturally and ends on it. It draws on its own canvas (`.dr-throw`, no taps) and at the end slides the dice to `places()`, measured at that moment.
-- Three uses in dice.js: your own roll over the sheet (from under the screen, or flicked from the tray: pointer events in `open`), a roll on the table (`nextRoll`: from the seat with `data-seat` of the player, new in turn-table.js, inside the rim; in Simple in from the top), and Roll Together's results (`throwAll`: from all sides, up to 30 dice; names and totals stay hidden, `.hush`, until the dice lie still).
+- Three uses in dice.js: your own roll (from under the screen, or flicked from the tray: pointer events in `open`; over the table since v643), a roll on the table (`nextRoll`: from the seat with `data-seat` of the player, new in turn-table.js, inside the rim; in Simple in from the top), and Roll Together's results (`throwAll`: from all sides, up to 30 dice; names and totals stay hidden, `.hush`, until the dice lie still).
 - A throw takes about 1.8 s. `busy` keeps the sheet from being redrawn meanwhile. Closing the sheet or the end of a game stops it (`stop()` always calls `onDone`).
-- This phone's own rolls (`own`) are not thrown a second time on its table. With reduced motion everything works as in v640 (`tumble`, without movement).
+- With reduced motion everything works as in v640 (`tumble`, without movement).
 - dice-throw.js: the drawing of one die is now `dieAt()`, used by every die in the app; `clack()` plays a knock for every hit.
 
 ## v642: a Creator sets the limits
@@ -457,3 +457,9 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Both levels have every limit now, so `atLimit` can be true for Legendary too. Rivalries and campaigns count what the player started; joined ones no longer count.
 - Profile → Account Levels has two tabs, People and Limits. Limits keeps a draft; only Save writes, so a half typed number never reaches anyone. `drawLimits()` changes the cards in place: redrawing them lost the tap after typing.
 - Limits are checked in the app, not by the database.
+
+## v643: your own roll is on the table too
+- Roll (or a flick) closes the sheet and `roll()` calls `toTable({ own, kept, flick })` itself. The key goes in `seen`, so the roll isn't thrown again when it comes back from the room. Your own roll never waits behind another player's.
+- The sheet leaves with `shut(true)`: `.going` stays on top for 450 ms and swallows taps, so a double tap on Roll can't press Pass under it. Don't shorten it.
+- On this phone the card says "Tap to reroll" (`.dr-card.own`); a tap on it, or the Dice button, opens the sheet with the same dice, to keep some. Kept dice (`.kept`) stay where they are while the others are thrown.
+- Opening the sheet during the throw ends the throw. `busy` is given back in `lie()`, `clearTable()` or `open()`.

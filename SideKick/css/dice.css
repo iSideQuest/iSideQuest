@@ -20,12 +20,21 @@
 /* dice on their way (js/dice-roll.js): their places stay empty */
 .dr-throw { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
 .dr-card.rolling { background: none !important; box-shadow: none !important; }
-.dr-card.rolling .dr-die, .dr-die.away { visibility: hidden; }
+.dr-card.rolling .dr-die:not(.kept) { visibility: hidden; }
+/* your own roll: a tap on it opens the sheet again */
+.dr-card.own.landed { pointer-events: auto; cursor: pointer; }
+.tt .dr-card .dr-by:is(button) { width: auto; min-height: 0; margin: 0; padding: 3px 11px 4px; border: 0; border-radius: 12px; background: #fff; color: #14121c; font-family: inherit; line-height: 1.15; letter-spacing: 0; text-transform: none; box-shadow: none; }
+.dr-card.rolling .dr-by:is(button) { visibility: hidden; }
+.dr-card .dr-by:focus-visible { outline: 3px solid var(--gold, #ffd25e); outline-offset: 2px; }
 @keyframes dr-in { from { opacity: 0; } }
 
 /* ── The sheet ── */
 #dice-sheet { position: fixed; inset: 0; z-index: 9400; display: none; align-items: flex-end; justify-content: center; background: rgba(6,5,14,0.7); font-family: Inter, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
-#dice-sheet.show { display: flex; }
+#dice-sheet.show, #dice-sheet.going { display: flex; }
+#dice-sheet.going { animation: dr-fade 0.2s ease-in forwards; }
+#dice-sheet.going .dr-sheet { animation: dr-down 0.2s ease-in forwards; }
+@keyframes dr-fade { to { background: transparent; } }
+@keyframes dr-down { to { transform: translateY(105%); } }
 .dr-sheet { --gold: #ffd25e; position: relative; width: 100%; max-width: 30rem; height: min(44rem, calc(100% - 3.5rem)); box-sizing: border-box; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 30px 30px 0 0; background: #1b1829; color: #fff; display: flex; flex-direction: column; gap: 12px; animation: dr-up 0.28s cubic-bezier(0.3, 0.9, 0.3, 1); }
 @keyframes dr-up { from { transform: translateY(60px); opacity: 0; } }
 :where(.dr-sheet) button { width: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: none; letter-spacing: 0; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -65,7 +74,6 @@
 
 .dr-mine .dr-tray { touch-action: none; }
 .dr-body > * { transition: opacity 0.18s; }
-.dr-mine:has(.away) > :not(.dr-tray) { opacity: 0.35; }
 
 /* which dice, how many */
 .dr-kinds { flex: none; display: flex; gap: 6px; }
@@ -122,4 +130,4 @@
   .dr-body > .dr-tray, .dr-body > .dr-rows { grid-column: 1; grid-row: 1 / 6; height: calc(100dvh - 100px); }
   .dr-body > :not(.dr-tray):not(.dr-rows) { grid-column: 2; }
 }
-@media (prefers-reduced-motion: reduce) { .dr-sheet, .dr-card, .dr-card.landed > b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #dice-sheet.going .dr-sheet { visibility: hidden; } .dr-sheet, .dr-card, .dr-card.landed > b { animation: none; } }
