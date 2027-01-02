@@ -10,7 +10,7 @@
     { q: '“It’s been five minutes!”', note: 'Nudge · 43 sec', step: 1, src: 'img/five-minutes.mp4', poster: 'img/five-minutes.jpg' },
     { q: '“My battery’s about to die!”', note: 'Create Player · 45 sec', step: 2, src: 'img/dying-battery.mp4', poster: 'img/dying-battery.jpg' },
     { q: '“Who goes first?”', note: 'First player · 44 sec', step: 3, src: 'img/who-goes-first.mp4', poster: 'img/who-goes-first.jpg' },
-    { q: '“Who’s keeping track?”', note: 'Counters · 44 sec', src: 'img/keeping-track.mp4', poster: 'img/keeping-track.jpg' },
+    { q: '“Who’s keeping track?”', note: 'Counters · 44 sec', step: 4, src: 'img/keeping-track.mp4', poster: 'img/keeping-track.jpg' },
   ].filter((c) => c.src);
   // From the app: feature-data.js, account-compare.js and tier.js. Check these again when the app changes.
   const LISTS = {
@@ -19,7 +19,7 @@
       ['Nudge', 'A friendly tap for whoever is taking a while. The host sets how long to wait first.', 1],
       ['Create Player', 'For anyone without a phone. The host adds them and takes their turns from the host’s phone.', 2],
       ['1st Player Duel', 'A quick mini game on every phone. The winner goes first.', 3],
-      ['Counters', 'Health, points, coins or anything else, right on the turn screen. Up to three at once.'],
+      ['Counters', 'Health, points, coins or anything else, right on the turn screen. Up to three at once.', 4],
       ['Timers', 'Time each turn, each round or the whole game, or count down with a buzzer.'],
       ['Scores and awards', 'Final scores go in at the end. Then every phone joins the awards ceremony.'],
       ['Game Night Pick', 'The whole table votes on what to play.'],

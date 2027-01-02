@@ -164,6 +164,27 @@ body{font-size:18px}
 .hom .cd{width:100%;max-width:330px;margin-top:min(3cqh,14px);padding:14px;display:grid;gap:12px;border-radius:24px;background:#131219;box-shadow:inset 0 0 0 1px #2c2b3d}
 .hom .cd>*{min-height:min(17cqh,58px);border-radius:30px;display:grid;place-items:center;font-size:22px;font-weight:900;background:#211f2b;box-shadow:inset 0 0 0 1px #3a3850}
 .hom .cd>button{background:#7c5cbf}
+/* Counters on your turn: three chips, and the one you tap opens in the middle */
+.cns{flex:none;width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.cns>*{height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(5,5,12,.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);font-size:22px;font-weight:900;letter-spacing:-.03em}
+.cns>.on{background:#14121c;box-shadow:inset 0 0 0 2px #fff}
+.cns svg{width:19px;height:19px;stroke:none;fill:currentColor;color:var(--k)}
+.cns .co,.cnp .co{flex:none;border-radius:50%;background:#ffc93c}
+.cns .co{width:19px;height:19px;border:3px solid #ffc93c;box-shadow:inset 0 0 0 2px #7a4d00}
+.cnm{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3cqh,12px)}
+.cnm>.fc{--d:min(32cqh,38cqw,150px)}
+.cnm>b{font-size:min(11cqw,13cqh,42px);font-weight:900;letter-spacing:-.045em}
+.cnp{width:100%;max-height:100%;padding:8px 12px 12px;border-radius:24px;background:#14121c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);display:flex;flex-direction:column;gap:min(2.4cqh,12px)}
+.cnp .h{min-height:46px;display:flex;align-items:center;justify-content:space-between;padding-left:4px;font-size:19px;font-weight:900}
+.cnp .keep{min-height:44px;padding:0 20px;border-radius:30px;background:#ffd25e;color:#2c1a00;font-size:18px;font-weight:900}
+.cnp .v{height:min(28cqh,116px);display:flex;align-items:center;justify-content:center;gap:18px;font-size:min(20cqh,72px);font-weight:900;letter-spacing:-.05em;line-height:1}
+.cnp .pile{align-self:stretch;display:flex;gap:6px}
+.cnp .pile>span{position:relative;width:42px}
+.cnp .co{position:absolute;left:0;bottom:calc(var(--a)*8%);width:42px;height:18%;border:2px solid #a86b00;box-shadow:0 3px 0 -1px #c98a10}
+.cnp .n{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cnp .n>*{height:clamp(46px,13cqh,58px);display:grid;place-items:center;border-radius:17px;background:#2f2b3d;font-size:22px;font-weight:900}
+.cnp .n>.u{background:#fff;color:#14121c}
+.cnp .n>span{opacity:.5}
 /* Duel takes the room under the problem, like the app's full screen */
 #app.duel .say{display:none}
 #app.duel .st{padding-bottom:12px}
@@ -181,6 +202,18 @@ body{font-size:18px}
 .du .pad.tall{min-height:min(calc(270*var(--u)),48cqh)}
 @container (max-height:270px){
 .hd{display:none}
+}
+@container (max-height:400px){
+.pg:has(.cnp)>.ps{display:none}
+}
+@container (max-height:260px){
+.cnm>.fc{display:none}
+.cnm>b{font-size:30px}
+.cnp{padding:5px 10px 9px;gap:5px}
+.cnp .v{height:36px;font-size:36px}
+}
+@container (max-height:220px){
+.cnp .v{display:none}
 }
 @container (max-height:330px){
 .pg{padding-top:10px}
@@ -339,6 +372,11 @@ function scene(box, name, { auto = false, say = () => {}, done = () => {} } = {}
   const draw = (s, html) => { s.el.style.display = 'block'; s.el.innerHTML = html; paint(s.el); };
   // A turn screen as it looks on one player's phone
   const turn = (i, act, btn, cls = '', on = i === act) => scr(`${top(i)}${tb({ seats: i < 2 ? FROM.top : FROM.low, act, me: i, t: on ? 'Your turn' : P[act].n + '’s turn' })}${btn}`, `--bg:${on ? GR[act] : glow(act)};--t:${TB[act]}`, cls + (on ? '' : ' w'));
+  // Marcus's turn with three counters. `open` shows the coins in the middle, `add` are the ones not kept yet
+  const HEART = '<path d="M12 21S3 15.2 3 8.8A4.9 4.9 0 0112 6a4.9 4.9 0 019 2.8C21 15.2 12 21 12 21z"/>', STAR = '<path d="M12 2.5l2.9 6.1 6.7.8-5 4.6 1.4 6.6-6-3.3-6 3.3 1.4-6.6-5-4.6 6.7-.8z"/>';
+  const pile = (n) => `<div class="pile">${[...Array(Math.ceil(n / 10))].map((_, k) => `<span>${[...Array(Math.min(10, n - k * 10))].map((_, j) => `<i class="co" style="--a:${j}"></i>`).join('')}</span>`).join('')}</div>`;
+  const coins = (n, { open, add, tap } = {}) => scr(`${top(0)}<div class="cns"><span style="--k:#ff8f82">${ic(HEART)}14</span><span style="--k:#8fd0ff">${ic(STAR)}23</span>${tap ? '<button data-k aria-label="Coins: ' + n + '">' : `<span class="${open ? 'on' : ''}">`}<i class="co"></i>${n}${tap ? '</button>' : '</span>'}</div>
+    <div class="cnm">${open ? `<div class="cnp"><div class="h">Coins${add ? `<button class="keep" data-k>Keep ${n}</button>` : ''}</div><div class="v">${n}${pile(n)}</div><div class="n"><span>−5</span><span>−1</span><span class="u">+1</span>${add ? '<span class="u">+5</span>' : '<button class="u" data-k>+5</button>'}</div></div>` : `${face(0)}<b>Your turn</b>`}</div><span class="ps">${pass(1)}</span>`, `--bg:${GR[0]}`);
   const lobby = ({ n, fresh, t, tiles, foot }) => scr(`<span class="ttl">Player <i>Lobby</i></span>${tiles ? `<div class="tiles"><span class="${tiles === 'code' ? 'hot' : 'dim'}"><b>4827</b><small>Room code</small></span><span class="dim">${IC.inv}Invite Friends</span>${tiles === 'add' ? `<button data-k>${IC.add}Create Player</button>` : `<span class="dim">${IC.add}Create Player</span>`}</div>` : ''}${tb({ seats: FROM.top, act: -1, me: 0, n, fresh, t })}${foot || ''}`, '', 'w');
 
   // Each problem: who says it, what to tap, then what SideKick did about it.
@@ -387,6 +425,18 @@ function scene(box, name, { auto = false, say = () => {}, done = () => {} } = {}
           for (let i = 0; i <= 8 + win; i++) { t += 80 + i * 14; s.at(t, () => { const end = i === 8 + win; light(i % 4, end); play(end ? 'pass' : 'pop'); if (end) { $('.tb .m', s.el).textContent = P[win].n + '\ngoes first'; this.won = P[win].n + ' goes first!'; s.at(600, s.done); } }); }
         };
       } },
+    { tab: 'Keeping track', q: 'Who’s keeping track?', tap: 'Marcus found 5 coins. Tap the coins.',
+      h: 'No paper. Everyone can see the new number.',
+      run(s) {
+        draw(s, coins(9, { tap: true }));
+        s.mark('[data-k]', () => {
+          play('pop'); draw(s, coins(9, { open: true })); s.say('Tap +5.');
+          s.mark('[data-k]', () => {
+            play('pop'); draw(s, coins(14, { open: true, add: 5 })); s.say('Tap Keep 14.');
+            s.mark('[data-k]', () => { play('pass'); draw(s, coins(14)); $('.cns>:last-child', s.el).classList.add('pop'); s.at(700, s.done); });
+          });
+        });
+      } },
     { tab: 'Setup', q: 'We’re in. How do we start?', tap: 'Tap Host Room.',
       h: 'Friends join with the code. Nothing to install.',
       run(s) {
@@ -413,12 +463,12 @@ function scene(box, name, { auto = false, say = () => {}, done = () => {} } = {}
     ask(x.tap);
     SCENES.now = (s) => { stopDuel = () => s.stop?.(); x.run(s); };
     live = scene($('#st'), 'now', { say: ask, done: () => {
-      const all = solved.size === 5; solved.add(i); rail(); play('yes');
+      const all = solved.size === Q.length; solved.add(i); rail(); play('yes');
       const left = Q.map((_, k) => (i + 1 + k) % Q.length).find((k) => !solved.has(k));
       if (left === undefined) {
         // celebrate first, then show the words, so the two never compete
         const end = () => words(`<h2>${x.h}</h2>${open}`);
-        if (all) end(); else { play('win'); confetti(50); words(`<p class="do">All five solved!</p>`); const at = live; setTimeout(() => { if (live === at) end(); }, 2600); }
+        if (all) end(); else { play('win'); confetti(50); words(`<p class="do">All six solved!</p>`); const at = live; setTimeout(() => { if (live === at) end(); }, 2600); }
         return;
       }
       words(`<h2>${x.h}</h2><button class="bt" data-n>Next problem</button>`);
@@ -428,7 +478,7 @@ function scene(box, name, { auto = false, say = () => {}, done = () => {} } = {}
   tabs.forEach((li, i) => { $('button', li).onclick = () => { if (i !== cur) play('swipe', .4); go(i); }; });
   soundButton($('#snd')); go(0);
 }
-// The homepage can ask for one of the five problems (see learn.js)
+// The homepage can ask for one of the six problems (see learn.js)
 addEventListener('message', (e) => { if (e.source === parent && Number.isInteger(e.data?.step)) $$('#rail button')[e.data.step]?.click(); });
 if (parent !== window) parent.postMessage('tutorial-ready', '*');
 </script>
