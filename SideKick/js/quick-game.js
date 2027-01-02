@@ -30,10 +30,10 @@ import { buildOrderedPlayers } from './lobby-render.js';
 import { runCeremonyAsHost, turnTimeUpdates } from './timers-ceremony.js';
 import { runVPCeremonyAsHost } from './victory-points.js';
 import { getAudioContext, soundModeEnabled } from './sound.js?v=346'; // same ?v= as main.js, so mute is shared
-import { createStep, db, esc, featureAwardsEnabled, featureNudgeEnabled, featureVPEnabled, isCreator, isHost, localPlayers, myId, passDirection, roomCode, serverNow } from './main.js';
+import { createStep, db, esc, featureAwardsEnabled, featureNudgeEnabled, featureTurnsEnabled, featureVPEnabled, isCreator, isHost, localPlayers, myId, passDirection, roomCode, serverNow } from './main.js';
 
 const ROUNDS = 3;
-const GUIDE_STEPS = 7;
+const GUIDE_STEPS = 6;
 const NAME = { hotPotato: 'Hot Potato', bankOrBust: 'Bank or Bust' };
 const PIPS = { 0: [0, 2, 4, 6, 8], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
@@ -128,10 +128,7 @@ const GUIDE = [
   { kick: 'Step 1 · You', text: () => 'Type your name, pick a <b>color</b> and an <b>avatar</b>, then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
     focus: () => document.querySelector('.create-step[data-step="1"] .card'),
     done: () => createStep >= 2 },
-  { kick: 'Step 2 · Turn direction', text: () => 'This game goes one way around the table. Choose <b>Left</b> (Clockwise), then tap <b>' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '</b>.',
-    focus: () => passDirection === 'cw' ? $('create-next-btn-2') : $('tm-inline-cw'),
-    done: () => createStep >= 3 && passDirection === 'cw' },
-  { kick: 'Step 3 · Features', text: () => 'Add <b>Victory Points</b> to keep your score, then tap <b>Create Room</b>. The rest is optional.',
+  { kick: 'Step 2 · Features', text: () => 'Add <b>Victory Points</b> to keep your score, then tap <b>Create Room</b>. The rest is optional.',
     focus: () => featureVPEnabled ? $('create-final-btn') : document.querySelector('#screen-create [data-feature="vp"]'),
     done: () => screenOn('lobby') && !!roomCode && isHost },
   { kick: 'Add players', text: () => 'Friends tap <b>Join Room</b> and type <b>' + esc(roomCode || '') + '</b> or scan the QR. ' + (S.game === 'hotPotato' ? 'Sharing a phone' : 'Alone') + '? Tap <b>Create Player</b>.',
@@ -169,11 +166,11 @@ function endGuide(started) {
 function guideTick() {
   if (!S.guide) return;
   // Left the room (or went home after the room existed): stop guiding
-  if (S.guide >= 5 && !roomCode) { endGuide(); return; }
-  if (S.guide >= 2 && S.guide <= 4 && screenOn('home')) { S.guide = 1; renderCoach(); }
+  if (S.guide >= 4 && !roomCode) { endGuide(); return; }
+  if (S.guide >= 2 && S.guide <= 3 && screenOn('home')) { S.guide = 1; renderCoach(); }
   const step = GUIDE[S.guide - 1];
   if (step && step.done()) {
-    if (S.guide === 4) ensureQuickGameNode();
+    if (S.guide === 3) ensureQuickGameNode();
     if (S.guide >= GUIDE_STEPS) { endGuide(true); return; }
     S.guide++;
     renderCoach();
@@ -181,7 +178,7 @@ function guideTick() {
     return;
   }
   // Keep text (player counts) and the focus ring fresh
-  if (S.guide === 5 || S.guide === 6) { const t = $('qg-coach-text'); if (t) t.innerHTML = step.text(); }
+  if (S.guide === 4 || S.guide === 5) { const t = $('qg-coach-text'); if (t) t.innerHTML = step.text(); }
   setFocus(step && step.focus());
 }
 function renderCoach() {
@@ -231,15 +228,11 @@ function setFocus(el) {
 }
 
 // Enforce this game's settings on the real wizard / lobby while guiding
-const origNext = window.createNextStep;
-window.createNextStep = function () {
-  if (S.guide === 3 && createStep === 2 && passDirection !== 'cw') { nag(NAME[S.game] + ' goes one way. Tap Left (Clockwise), then ' + (document.body.classList.contains('sk-setup-v2') ? 'Next' : 'Confirm') + '.'); return; }
-  return origNext.apply(this, arguments);
-};
 const origFinal = window.onCreateFinalBtn;
 window.onCreateFinalBtn = function () {
-  if (S.guide && S.guide <= 4) {
-    if (passDirection !== 'cw') { nag('Go back to Step 2 and choose Left (Clockwise).'); return; }
+  if (S.guide && S.guide <= 3) {
+    if (!featureTurnsEnabled) { nag('Turn on Turn Tracking: in this game you pass the turn.'); return; }
+    if (passDirection !== 'cw') { nag(NAME[S.game] + ' goes one way. Tap Left under Turn Tracking.'); return; }
     if (!featureVPEnabled) { nag('Tap Victory Points first: it keeps your score.'); return; }
   }
   return origFinal.apply(this, arguments);

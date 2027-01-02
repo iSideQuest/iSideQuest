@@ -124,28 +124,37 @@ export function middle(L, taken, title, font, time, under, max = 34) {
   return { mid, y, size, time };
 }
 
-// s: what turn-tracker.js knows about this turn. next, left, right: players or null. title: "Your turn"
-export function tableHTML(s, W, H, font, next, left, right, title, countdown) {
+// s: what turn-tracker.js knows about this turn. next, left, right: players or null. title: "Your turn".
+// Without turns (s.free) nobody's seat is lit; s.tap(p): that player can be tapped, sub: the line under the title
+export function tableHTML(s, W, H, font, next, left, right, title, countdown, sub) {
   W = Math.max(W, 200); H = Math.max(H, 150);
-  const L = (s.mode === 'table' && square(s.players, s.me, W, H)) || circle(s.players, s.me, W, H), act = s.active.id, dir = passDirection;
+  const L = (s.mode === 'table' && square(s.players, s.me, W, H)) || circle(s.players, s.me, W, H), act = s.free ? null : s.active.id, dir = passDirection;
   const inOrder = L.round || L.order;
   let gold = '';
   if (inOrder && next) gold = line(L, act, next.id, dir === 'cw' ? 1 : -1);
   else if (inOrder && s.mine && dir !== 'cw' && dir !== 'ccw' && left && left.id !== act) gold = line(L, act, left.id, 1) + (right.id !== left.id ? line(L, act, right.id, -1) : '');
   let h = board(L, gold);
   const taken = []; // what each seat covers, so that the words in the middle stay clear of it
-  const T = s.cn ? 'button' : 'span', thin = s.cn ? 0.84 : 1; // counters: a ring round the face, and a player can be tapped
+  const thin = s.cn ? 0.84 : 1; // counters: a ring round the face, and a player can be tapped
   s.players.forEach(p => {
-    const q = L.at[p.id], on = p.id === act, self = p.id === s.me, tag = on || self;
+    const q = L.at[p.id], tap = !s.cn && s.tap && s.tap(p), T = s.cn || tap ? 'button' : 'span', on = p.id === act, self = p.id === s.me, tag = on || self;
     const px = fitText(who(p), q.room - (tag ? 5 : 0), Math.round((s.players.length > 7 ? 15 : 17) * Math.min(1.12, Math.max(L.k, 0.9))), 12, font);
     const size = on ? L.on : L.base, lines = wide(who(p), font) * px > q.room - (tag ? 5 : 0) ? 2 : 1, tallness = size + (on ? 7 : 4) + lines * px * 1.18, off = Math.abs(q.x - L.w / 2);
     taken.push({ x: Math.abs(q.x - L.w / 2), y: q.y, half: Math.max(size, Math.min(q.room, wide(who(p), font) * px + (tag ? 12 : 0))) / 2, tall: tallness / 2 });
-    h += '<' + T + (s.cn ? ' type="button"' + counterPick(p) : '') + ' class="tb-seat' + (on ? ' on' : '') + (self ? ' self' : '') + (p.knockedOut ? ' out' : '') + (!inOrder && next && next.id === p.id ? ' next' : '') + (s.cn ? counterPicked(p) : '')
+    h += '<' + T + (s.cn ? ' type="button"' + counterPick(p) : tap ? ' type="button" data-tt="ft-who" data-p="' + esc(p.id) + '" aria-label="Choose ' + esc(who(p)) + '"' : '') + ' class="tb-seat' + (on ? ' on' : '') + (self ? ' self' : '') + (p.knockedOut ? ' out' : '') + (!inOrder && next && next.id === p.id ? ' next' : '') + (s.cn && counterPicked(p) || (s.picked === p.id ? ' cn-sel' : ''))
       + '" data-seat="' + esc(p.id) + '" style="left:' + f1(q.x) + 'px;top:' + f1(q.y) + 'px;width:' + f1(Math.max(q.room + (tag ? 7 : 0), Math.min(q.room * 1.35, longest(who(p), font) * px + (tag ? 14 : 2)))) + 'px;--ts:' + f1(size * thin) + 'px">'
       + (s.cn ? '<span class="cn-tok">' + face(p) + counterRing(p) + counterTag(p) + '</span>' : face(p))
       + '<b style="font-size:' + px + 'px">' + esc(who(p)) + '</b></' + T + '>';
   });
-  const { mid, y, size, time } = middle(L, taken, title, font, clamp(14, 20 * L.k, 22), countdown ? 2.3 : 1.2);
-  h += '<div class="tb-mid" style="width:' + f1(mid) + 'px;top:' + f1(y) + 'px"><h1 aria-live="polite" style="font-size:' + size + 'px">' + title + '</h1><p style="font-size:' + f1(time) + 'px"><span data-t="turn"></span><span data-t="left"></span></p></div>';
+  let m = middle(L, taken, title, font, clamp(14, 20 * L.k, 22), countdown ? 2.3 : 1.2);
+  if (s.free) { // small words: the players come first. The line under them only where there is room for it
+    let at = sub ? 1 : 0, x = 0;
+    String(sub || '').split(' ').forEach(t => { const w = wide(t + ' ', font) * 15; if (x + w > m.mid + 4 && x) { at++; x = 0; } x += w; });
+    const two = middle(L, taken, title, font, 15, at * 1.25, 27);
+    if (sub && (at > 2 || two.size < 18)) sub = '';
+    m = sub ? two : middle(L, taken, title, font, 15, 0, 27);
+  }
+  const { mid, y, size, time } = m;
+  h += '<div class="tb-mid" style="width:' + f1(mid) + 'px;top:' + f1(y) + 'px"><h1 aria-live="polite" style="font-size:' + size + 'px">' + title + '</h1><p style="font-size:' + f1(time) + 'px">' + (s.free ? '<span class="ft-sub">' + esc(sub || '') + '</span>' : '<span data-t="turn"></span><span data-t="left"></span>') + '</p></div>';
   return '<div class="tb-table" style="width:' + f1(L.w) + 'px;height:' + f1(L.h) + 'px">' + h + '</div>';
 }

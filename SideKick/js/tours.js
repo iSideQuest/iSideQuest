@@ -27,8 +27,8 @@ let manualTitle = '';
 const TOUR_ALLOW = {
   1: ['#screen-home [onclick="showCreateRoom()"]'],
   2: ['.create-step[data-step="1"] *', '#color-picker-overlay *', '#avatar-overlay *', '#room-avatar-overlay *', '.custom-kb *'],
-  3: ['.create-step[data-step="2"] *', '.custom-kb *'],
-  4: ['.create-step[data-step="3"] *', '.feature-settings-overlay *', '#features-help-overlay *', '.custom-kb *'],
+  3: [], // was Turn Direction: part of Game Features since v645, skipped in updateTutorial
+  4: ['.create-step[data-step="2"] *', '.feature-settings-overlay *', '#features-help-overlay *', '.custom-kb *'],
   5: ['#screen-lobby [data-act="create"]', '#standin-player-overlay *', '#color-picker-overlay *', '#avatar-overlay *', '#room-avatar-overlay *', '.custom-kb *'],
   6: ['#screen-lobby [id^="first-opt-"]'],
   7: ['#screen-lobby #start-btn'],
@@ -66,8 +66,7 @@ function tourFocusEl(step) {
     switch (step) {
       case 1: return document.querySelector('#screen-home [onclick="showCreateRoom()"]');
       case 2: return document.querySelector('.create-step[data-step="1"] .card');
-      case 3: return document.querySelector('.create-step[data-step="2"] .card');
-      case 4: return document.querySelector('.create-step[data-step="3"] .card');
+      case 4: return document.querySelector('.create-step[data-step="2"] .card');
       case 5: return document.querySelector('#screen-lobby #lobby-wheel-center');
       case 6: return document.querySelector('#screen-lobby #first-opt-random');
       case 7: return document.querySelector('#screen-lobby #start-btn');
@@ -169,7 +168,7 @@ function tutorialGate(step) {
   if (step >= TUTORIAL_STEPS) return true;
   if (step === 1) return tutorialActiveScreen() === 'screen-create';
   if (step === 2) return (typeof createStep !== 'undefined' && createStep >= 2);
-  if (step === 3) return (typeof createStep !== 'undefined' && createStep >= 3);
+  if (step === 3) return (typeof createStep !== 'undefined' && createStep >= 2);
   if (step === 4) return tutorialActiveScreen() === 'screen-lobby';
   if (step === 5) return tutorialPlayerCount() >= 2;
   if (step === 6) return (typeof firstPlayerOption !== 'undefined' && firstPlayerOption !== null);
@@ -210,6 +209,7 @@ function updateTutorial() {
   if (!tutorialGate(tutorialStep)) return;
   if (tutorialStep >= TUTORIAL_STEPS) return;
   tutorialStep++;
+  if (tutorialStep === 3) tutorialStep++; // no step for the direction anymore (v645)
   if (tutorialStep === 8) _tutorialStartActive = tourActiveId(_tutorialRoom);
   renderTutorialStep();
   window.haptic(10);
@@ -460,8 +460,7 @@ window.quitTour = function() {
 const HOSTING_STEPS = [
   { sel: null, title: 'Hosting a Room', text: 'Hosting walks the Create screen top to bottom. Tap Next.' },
   { sel: '.create-step[data-step="1"] .card', title: 'Step 1: You', text: 'Enter your name, pick a color and avatar, then Continue.' },
-  { sel: '.create-step[data-step="2"] .card', title: 'Step 2: Direction', text: 'Choose which way turns pass around the table.' },
-  { sel: '.create-step[data-step="3"] .card', title: 'Step 3: Features', text: 'Toggle extras like Victory Points, then tap Create Room.' },
+  { sel: '.create-step[data-step="2"] .card', title: 'Step 2: Features', text: 'Choose which way turns pass, or turn them off. Toggle extras like Victory Points, then tap Create Room.' },
   { sel: '#create-final-btn', title: 'Create Room', text: 'This button opens your player lobby.' }
 ];
 // ── JOIN TOUR helpers: drive the real Join UI with a mock player, restore on exit ──
@@ -598,11 +597,10 @@ function quickArm() {
 }
 function quickClear() { try { if (window._quickTimer) { clearTimeout(window._quickTimer); window._quickTimer = null; } } catch {} }
 const QUICK_STEPS = [
-  { sel: '#screen-home [onclick="showCreateRoom()"]', text: 'SideKick runs your game night. Hosting a room takes seconds - tap Host New Room and follow three quick steps.', enter: quickHome },
+  { sel: '#screen-home [onclick="showCreateRoom()"]', text: 'SideKick runs your game night. Hosting a room takes seconds - tap Host New Room and follow two quick steps.', enter: quickHome },
   { sel: '#screen-home [onclick="showJoinRoom()"]', text: 'Friends join from their own phones with a 4-digit code. No accounts, nothing to install.', enter: quickHome },
   { sel: '.create-step[data-step="1"] .card', text: 'Step 1: players grab a name, a color and an avatar.', enter: function() { quickCreate(1); } },
-  { sel: '.create-step[data-step="2"] .card', text: 'Step 2: choose which way turns pass around the table.', enter: function() { quickCreate(2); } },
-  { sel: '.create-step[data-step="3"] .card', text: 'Step 3: add scoring, timers and extras - or keep it classic.', enter: function() { quickCreate(3); } },
+  { sel: '.create-step[data-step="2"] .card', text: 'Step 2: choose which way turns pass, and add scoring, dice and extras - or keep it classic.', enter: function() { quickCreate(2); } },
   { sel: '#join-code', dock: 'bottom', text: 'Joining takes one 4-digit code. Type it or scan the host QR.', enter: quickJoinCode },
   { sel: '#wl-wheel-wrap', dock: 'bottom', text: 'The live table shows everyone. The banner always tells you whose turn it is.', enter: quickLobby },
   { sel: null, dock: 'bottom', text: 'When the host taps Start, SideKick runs the night. Try the Quick Start Tour next!' }
@@ -1067,6 +1065,7 @@ async function createRoomFromPreset(preset, seats) {
     if (preset.turn.passDirection) window.passDirection = preset.turn.passDirection;
     if (preset.turn.speedMode) window.speedMode = preset.turn.speedMode;
   }
+  window.featureTurnsEnabled = !(preset.features && preset.features.turns === false); // presets from before v645: turns
   // Apply features — set window mirrors directly (isFeatureEnabled reads from window)
   // Do NOT use setFeatureEnabled() here — it triggers onNudgeToggle/onRoundsToggle which open overlays
   if (preset.features) {
@@ -1089,6 +1088,7 @@ async function createRoomFromPreset(preset, seats) {
   window.roomCode = claimed.code;
   let roomRef = claimed.roomRef;
   const features = {
+    turns: window.featureTurnsEnabled,
     passDirection: (typeof window.passDirection !== 'undefined' ? window.passDirection : ''),
     nudge: typeof window.featureNudgeEnabled !== 'undefined' ? window.featureNudgeEnabled : false,
     nudgeDelay: typeof window.featureNudgeEnabled !== 'undefined' && window.featureNudgeEnabled ? (parseInt(document.getElementById('nudge-delay')?.value)||30) : 0,

@@ -17,7 +17,8 @@
 // changes are added to whatever the number is by then, so two phones can't undo each other.
 import { onValue, ref, runTransaction, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { haptic } from './haptics.js';
-import { db, featureNudgeEnabled, featureVPEnabled, isHost, localPlayers, myId, roomCode } from './main.js';
+import { db, featureNudgeEnabled, featureVPEnabled, isHost, localPlayers, myId, roomCode, turnsOff } from './main.js';
+import { canNudge, freePick } from './free-table.js';
 import { esc, face, ic, who } from './turn-tracker.js';
 
 const MOST = 3, HIGH = 9999;
@@ -250,7 +251,7 @@ export function keepCounters() {
   });
   draw();
   const p = down.length === 1 && player(down[0]);
-  if (p && !p.knockedOut) askOut(p);
+  if (p && !p.knockedOut && !turnsOff) askOut(p); // without turns there is nothing to skip
 }
 // Health at 0. On the Life ring and the Tank the question sits on the screen itself
 async function askOut(p) {
@@ -294,13 +295,13 @@ export function counterView(s) {
   const simple = s.mode === 'classic' && !table;
   shown = {
     s, focus, single, table, simple, k: ui.open || ui.main, pad: ui.sel.length > 0,
-    hero: single && simple && s.ctx === 'active' && !ui.sel.length,
+    hero: single && simple && (s.ctx === 'active' || s.free) && !ui.sel.length,
     tank: false
   };
   // The Tank fills the screen on your turn in every view (v611); while you wait, it fills your bar
-  shown.tank = single && s.ctx === 'active' && cfg().look === 'tank';
+  shown.tank = single && (s.ctx === 'active' || s.free) && cfg().look === 'tank';
   shown.bar = single && !shown.hero && !shown.pad;
-  shown.inline = shown.bar && (s.ctx === 'active' || !featureNudgeEnabled); // no Nudge button to borrow the place of
+  shown.inline = shown.bar && (s.ctx === 'active' || s.free || !featureNudgeEnabled); // no Nudge button to borrow the place of
   if (now('health' in cfg().list ? 'health' : shown.k, focus) > 0) delete ui.out[focus];
   return shown;
 }
@@ -470,6 +471,8 @@ function bump(by) {
     : [{ transform: 'none' }, { transform: 'translateY(-10px) scale(1.05)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
 }
 
+// The one player whose numbers the pad is open for (free-table.js puts Nudge under it)
+export const counterTarget = () => (shown && shown.pad && ui.sel.length === 1 ? ui.sel[0] : null);
 // The button in the bottom bar of Simple: everyone's numbers, on the dial
 export const counterDock = () => (shown && (shown.simple || shown.table) && shown.s.players.length > 1 ? { label: shown.table ? 'Back' : 'Everyone', on: shown.table } : null);
 
@@ -486,7 +489,11 @@ function tap(b) {
   else if (a === 'pick') {
     const pid = b.dataset.p, p = player(pid);
     if (!p) return;
-    if (!keys().some(x => can(pid, x))) { say('Only ' + who(p) + ' can change that'); return; }
+    if (!keys().some(x => can(pid, x))) { // without turns they can still be nudged
+      if (shown.s.free && canNudge(p)) { haptic(5); ui.sel = []; ui.open = null; keepCounters(); freePick(pid); draw(); return; }
+      say('Only ' + who(p) + ' can change that'); return;
+    }
+    freePick(null);
     if (!can(pid, shown.k)) ui.main = keys().find(x => can(pid, x));
     haptic(5);
     ui.open = null;

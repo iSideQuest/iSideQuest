@@ -86,7 +86,7 @@ export async function commitTurnTime(playerId, elapsed) {
 // Returns the changes to save along with the pass.
 export function turnTimeUpdates(room, doneId, nextId) {
   const f = (room && room.features) || {};
-  if (!f.awards || (f.timers && f.timerTurnOn)) return {};
+  if (!f.awards || f.turns === false || (f.timers && f.timerTurnOn)) return {};
   const now = serverNow(), clock = room.turnClock, u = { turnClock: nextId ? { id: nextId, at: now } : null };
   if (doneId && clock && clock.id === doneId && clock.at) {
     u['playerTimes/' + doneId] = ((room.playerTimes || {})[doneId] || 0) + Math.max(0, Math.round((now - clock.at) / 1000));

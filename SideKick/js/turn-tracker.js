@@ -12,7 +12,7 @@
 //   • on one phone: open SideKick once with ?turns=original at the end of the
 //     address (?turns=new brings this look back)
 import { avatarHTML } from './avatars-profile.js';
-import { currentRound, featureNudgeEnabled, featureRoundsEnabled, localPlayers, myId, nudgeMode, nudgeUnlocked, nudgeUsedThisTurn, passDirection, roomCode, roundsTotal, uiMode } from './main.js';
+import { currentRound, featureNudgeEnabled, featureRoundsEnabled, localPlayers, myId, nudgeMode, nudgeUnlocked, nudgeUsedThisTurn, passDirection, roomCode, roundsTotal, turnsOff, uiMode } from './main.js';
 import { soundMode } from './sound.js?v=346';
 import { autoSquareLayout, squareSeats } from './square-table.js';
 import { tableLayoutWithSeatsFor, tableTurnOrder } from './lobby-table.js';
@@ -21,6 +21,7 @@ import { gameDrawn } from './start-game.js';
 import { tableHTML } from './turn-table.js';
 import { counterAct, counterBar, counterChips, counterDock, counterFace, counterHero, counterPanel, counterPanelOpen, counterPick, counterPicked, counterRing, counterTag, counterView, fillCounters, keepCounters } from './counters.js';
 import { diceDock, diceDrawn } from './dice.js';
+import { canNudge, freeAct, freeNudge, freePick, freePicked, freeTitle, freeUp } from './free-table.js';
 
 const USE_TURN_TRACKER = true;
 const USE_TABLES = true; // v623: Circle and Square as one table (turn-table.js). false = the ones from v566, below
@@ -146,6 +147,12 @@ function press(e) {
     if (!b.classList.contains('ready')) return;
     b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
     Promise.resolve(window.sendNudge()).then(drawNudge, drawNudge);
+  } else if (a === 'ft-who') { freePick(b.dataset.p); window.drawTurnTracker(); }
+  else if (a === 'ft-x') { freePick(null); window.drawTurnTracker(); }
+  else if (a === 'ft-nudge') {
+    if (b.hasAttribute('aria-disabled')) return;
+    b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+    freeNudge(b.dataset.p);
   } else if (a === 'quick') window.quickGamePress(b.dataset.do);
   else if (a === 'exit') window.confirmLeaveRoom();
   else if (a === 'sound') window.openSoundModeMenu(b);
@@ -194,7 +201,8 @@ const titleHTML = s => '<h1 class="tt-title' + (s.mine ? '' : len(who(s.active),
 function simpleHTML(s) {
   // Quick game: its picture where the avatar goes, and one line of text
   if (s.quick) return '<div class="tt-simple">' + s.quick.hero + '<div class="tt-words">' + titleHTML(s) + '<p class="tt-sub">' + esc(s.quick.line) + '</p></div></div>'; // when you are up: upHTML, under Nudge
-  if (s.cn && s.cn.hero) return counterHero(turnTitle(s));
+  if (s.cn && s.cn.hero) return counterHero(s.free ? esc(who(s.active)) : turnTitle(s));
+  if (s.free) return '<div class="tt-simple">' + face(s.active, 'tt-hero') + '<h1 class="tt-title' + len(who(s.active), 7, 12) + '">' + esc(who(s.active)) + '</h1></div>';
   const left = ringShown(s) ? timerValues().countdown : null;
   const R = 43, C = 2 * Math.PI * R;
   const hero = left != null
@@ -231,6 +239,7 @@ function lineupHTML(s) {
 // Circle: this phone's player at the bottom, turn order runs clockwise from there
 // Under Nudge: when you are up. It also keeps Nudge away from the bottom bar
 function upHTML(s) {
+  if (s.free) return freeUp(s);
   if ((s.quick && s.quick.title) || s.ctx === 'active' || (s.cn && s.cn.pad)) return '';
   const line = s.tables || (s.quick && !s.quick.watching) ? '' : lineupHTML(s);
   if (line) return line;
@@ -244,6 +253,12 @@ function upHTML(s) {
   return away ? box(away === 1 ? 'You’re up next' : 'You’re up in ' + away + ' turns') : '';
 }
 function drawTable(root, s) {
+  if (s.free) {
+    const m = root.querySelector('.tt-mid'), [title, sub] = freeTitle(s);
+    put(root, '.tt-mid', tableHTML({ ...s, picked: freePicked(), tap: canNudge }, m.clientWidth, m.clientHeight, getComputedStyle(m).fontFamily, null, null, null, title, false, sub));
+    fillTimes(root);
+    return;
+  }
   const mid = root.querySelector('.tt-mid'), nb = neighbours(s.players, s.active);
   put(root, '.tt-mid', tableHTML(s, mid.clientWidth, mid.clientHeight, getComputedStyle(mid).fontFamily, nextUp(s.players, s.active, s.dir), nb.left, nb.right, turnTitle(s), timerValues().countdown != null));
   fillTimes(root);
@@ -331,7 +346,7 @@ function dockHTML(ctx) {
   let h = '';
   if (host && host.classList.contains('visible')) h += it('host', 'Host Menu', I.host);
   if (!document.body.classList.contains('qg-on')) h += it('view', VIEW[uiMode] || 'View', I[uiMode] || I.classic);
-  h += diceDock();
+  if (!(last.s && last.s.free)) h += diceDock(); // without turns the dice have a button of their own
   if (skip && skip.style.display !== 'none' && !(last.s && last.s.quick && last.s.quick.noSkip)) h += it('skip', skip.textContent || 'Skip', I.skip);
   const all = last.s && last.s.cn && counterDock();
   if (all) h += '<button type="button" class="tt-d-all" data-cn="table" aria-pressed="' + all.on + '">' + ic(I[all.on ? 'classic' : 'all'], 2.1) + '<span>' + all.label + '</span></button>';
@@ -348,11 +363,12 @@ window.drawTurnTracker = function() {
   const shown = id => $(id).classList.contains('active');
   const ctx = shown('screen-active') ? 'active' : shown('screen-waiting') ? 'waiting' : null;
   const players = localPlayers || [], quick = document.body.classList.contains('qg-on') && window.quickGameView ? window.quickGameView() : null;
-  const a = (quick && quick.who && players.find(p => p.id === quick.who)) || players.find(p => p.id === window._currentActivePlayerId); // set by main.js
+  // No turns: this phone's own player is in the middle of things
+  const free = turnsOff && !quick, a = free ? players.find(p => p.id === myId) || players[0] : (quick && quick.who && players.find(p => p.id === quick.who)) || players.find(p => p.id === window._currentActivePlayerId); // set by main.js
   if (!ctx || !a) return;
   // screen-active is also the host's phone playing for a created player: that is not "Your turn"
   const practice = document.body.classList.contains('qg-on');
-  const s = { ctx, active: a, mine: ctx === 'active' && a.id === myId, players, me: myId, dir: passDirection || 'both', mode: practice ? 'classic' : uiMode, practice, quick };
+  const s = { ctx, active: a, mine: ctx === 'active' && a.id === myId, players, me: myId, free, dir: free ? 'none' : passDirection || 'both', mode: practice ? 'classic' : uiMode, practice, quick };
   s.cn = counterView(s);
   if (s.cn && s.cn.table) s.mode = 'wheel'; // Everyone: the dial, for as long as it is open
   s.tables = USE_TABLES && (s.mode === 'wheel' || s.mode === 'table');
@@ -361,7 +377,7 @@ window.drawTurnTracker = function() {
   last.s = s;
   const root = frame(s.ctx), c = rgb(a.color), L = lum(c);
   const view = s.mode === 'wheel' ? 'wheel' : s.mode === 'table' ? 'table' : 'classic';
-  root.className = 'tt tt-' + view + (s.ctx === 'active' ? ' mine' : ' waits') + (s.ctx === 'active' && L > 0.3 && !(s.cn && s.cn.tank) ? ' lite' : '') + (s.practice ? ' practice' : '') + (s.tables || s.quick ? ' tb' : ''); // the quick games look like Circle and Square too (v632)
+  root.className = 'tt tt-' + view + (s.ctx === 'active' ? ' mine' : ' waits') + (s.free ? ' free' : '') + (s.ctx === 'active' && L > 0.3 && !(s.cn && s.cn.tank) ? ' lite' : '') + (s.practice ? ' practice' : '') + (s.tables || s.quick ? ' tb' : ''); // the quick games look like Circle and Square too (v632)
   root.classList.toggle('has-chips', !!(s.cn && !s.cn.single));
   root.classList.toggle('has-bar', !!(s.cn && s.cn.bar));
   root.setAttribute('style', vars(a) + ';--shade:' + mix(c, [5, 5, 12], L > 0.3 ? 0.2 : 0.62) + ';--ground:' + ground(c) + ';--table:' + mix(c, NIGHT, 0.78));
@@ -375,6 +391,7 @@ window.drawTurnTracker = function() {
   const cnAct = s.cn ? counterAct() : '';
   if (s.quick && s.quick.act) put(root, '.tt-act', s.quick.act);
   else if (cnAct) put(root, '.tt-act', cnAct);
+  else if (s.free) put(root, '.tt-act', freeAct());
   else if (s.ctx === 'active') { put(root, '.tt-act', passHTML(s)); fitNames(); } else drawNudge();
   put(root, '.tt-up', upHTML(s));
   put(root, '.tt-dock', dockHTML(s.ctx));
@@ -431,7 +448,7 @@ export function drawTimes() {
 }
 export function drawNudge() {
   const s = last.s;
-  if (!s || s.ctx === 'active' || !ttOn() || (s.quick && s.quick.act) || (s.cn && counterAct())) return;
+  if (!s || s.free || s.ctx === 'active' || !ttOn() || (s.quick && s.quick.act) || (s.cn && counterAct())) return;
   let h = '';
   if (featureNudgeEnabled) {
     const n = who(s.active), lim = $('nudge-limit-msg'), full = lim && lim.style.display !== 'none';

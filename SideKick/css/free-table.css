@@ -1,0 +1,29 @@
+/* free-table.css — the game without turns (v645). See js/free-table.js. */
+.ft-row { display: flex; gap: 10px; height: 76px; }
+.tt .ft-roll, .tt .ft-nudge { flex: 1; min-width: 0; padding: 0 12px; border-radius: 26px; background: #fff; color: #14121c; font-size: 25px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; overflow-wrap: anywhere; transition: transform 0.1s; }
+.tt .ft-roll:active, .tt .ft-nudge:active { transform: translateY(2px); }
+.tt .ft-more, .tt .ft-x { position: relative; flex: none; width: 92px; border-radius: 26px; background: rgba(255,255,255,0.15); color: #fff; font-size: 13px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.ft-more svg { width: 26px; height: 26px; } .ft-x svg { width: 24px; height: 24px; }
+.tt .ft-x { width: 76px; }
+.ft-more.dot::after { content: ''; position: absolute; top: 9px; right: 22px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); }
+.tt .ft-nudge { background: var(--gold); color: #2c1a00; font-size: 22px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ft-nudge svg { flex: none; width: 28px; height: 28px; }
+.ft-nudge > span { min-width: 0; text-align: left; }
+.ft-nudge small { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.tt .ft-nudge[aria-disabled] { background: rgba(255,255,255,0.15); color: #fff; cursor: default; transform: none; }
+/* Simple: everyone else in a row */
+.ft-people { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 0; }
+.tt .ft-people button { width: 66px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.ft-people .tt-face { --s: 46px; }
+.ft-people [aria-pressed="true"] .tt-face { box-shadow: 0 0 0 4px var(--gold); }
+.ft-people b { max-width: 100%; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.tt.free .tb-seat.cn-sel > .tt-face { box-shadow: 0 0 0 4px var(--gold); }
+.tt.free button.tb-seat { cursor: pointer; }
+.tt.free.waits .tt-hero { box-shadow: 0 14px 40px rgba(0,0,0,0.35); }
+.tb-mid .ft-sub { display: block; text-wrap: balance; }
+/* somebody nudged you */
+.ft-note { position: absolute; z-index: 30; left: 50%; top: calc(66px + env(safe-area-inset-top, 0px)); transform: translate(-50%, 0); width: max-content; max-width: calc(100% - 28px); box-sizing: border-box; min-height: 54px; padding: 6px 20px 6px 7px; border-radius: 27px; background: var(--gold); color: #2c1a00; box-shadow: 0 12px 30px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 900; letter-spacing: -0.01em; line-height: 1.15; pointer-events: none; }
+.ft-note > span:last-child { overflow-wrap: anywhere; }
+.ft-note .tt-face { --s: 42px; }
+@media (max-height: 620px) { .ft-row { height: 60px; } .tt .ft-roll { font-size: 21px; } .tt .ft-nudge { font-size: 19px; } .ft-people .tt-face { --s: 36px; } }
+@media (orientation: landscape) and (max-height: 520px) { .tt.free .tt-up { grid-column: 2; } }

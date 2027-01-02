@@ -12,7 +12,7 @@
 // (#voice-presets-overlay, #voice-preset-edit-overlay) is no longer opened.
 import { ref, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { avatarHTML, isImageAvatar } from './avatars-profile.js';
-import { FEATURE_DEFS_GRID, HIDDEN_FEATURES } from './feature-data.js?v=352';
+import { FEATURE_DEFS_GRID, HIDDEN_FEATURES, enoughOn } from './feature-data.js?v=352';
 import { haptic } from './haptics.js';
 import { seatGroup } from './host-presets.js';
 import { _standinAvatar, _standinColor, set__standinAvatar, set__standinColor, standinSub, updateStandinAvatarBtn, updateStandinColorBtn } from './info-overlays.js';
@@ -51,8 +51,8 @@ export function counterText(c) {
   const [k, v] = list[0];
   return (k === 'own' ? v.name : { health: 'Health', points: 'Points', coins: 'Coins' }[k]) + ' ' + v.start;
 }
-const featureChips = p => shownFeatures().filter(f => p.features && p.features[f.key]).map(f => (f.key === 'counters' ? '<span class="on">' + esc(counterText(p.features.counters) || 'Counters') + '</span>' : '<span>' + esc(f.name) + '</span>')).join('');
-export const turnText = p => ({ cw: 'Turns go left', ccw: 'Turns go right', both: 'Turns go both ways' }[p.turn && p.turn.passDirection] || 'No turn direction');
+const featureChips = p => shownFeatures().filter(f => f.key !== 'turns' && p.features && p.features[f.key]).map(f => (f.key === 'counters' ? '<span class="on">' + esc(counterText(p.features.counters) || 'Counters') + '</span>' : '<span>' + esc(f.name) + '</span>')).join('');
+export const turnText = p => (p.features && p.features.turns === false ? 'Everyone plays at once' : {  cw: 'Turns go left', ccw: 'Turns go right', both: 'Turns go both ways' }[p.turn && p.turn.passDirection] || 'No turn direction');
 
 // ═══════════════════════════════════════════
 //  1. THE SCREEN
@@ -109,8 +109,8 @@ function homeView() {
 // ── Game preset ──────────────────────────────
 function gameDraft(id, from) {
   const p = id ? presetById(id) : null;
-  if (p) return { id, old: p, name: p.name, game: p.boardGame && p.boardGame.name ? p.boardGame : null, dir: (p.turn && p.turn.passDirection) || 'cw', f: { ...(p.features || {}), counters: window.skCleanCounters(p.features && p.features.counters) } };
-  return { id: '', old: null, name: from ? from.name.slice(0, 40) : '', game: from || null, dir: 'cw', f: { awards: false, counters: false } };
+  if (p) return { id, old: p, name: p.name, game: p.boardGame && p.boardGame.name ? p.boardGame : null, dir: (p.turn && p.turn.passDirection) || 'cw', f: { ...(p.features || {}), turns: !(p.features && p.features.turns === false), counters: window.skCleanCounters(p.features && p.features.counters) } };
+  return { id: '', old: null, name: from ? from.name.slice(0, 40) : '', game: from || null, dir: 'cw', f: { turns: true, awards: false, counters: false } };
 }
 function gameView(v) {
   const d = v.d, g = d.game;
@@ -118,19 +118,19 @@ function gameView(v) {
     + '<div class="ps-card ps-row ps-pick"><button type="button" data-ps="pick-game">' + (g ? presetArt({ boardGame: g }, 44) : '<span class="ps-plus ps-plus-sm">' + ic(P.plus, 22, 2.8) + '</span>')
     + '<span class="ps-text"><strong>' + (g ? esc(g.name) : 'Add a game') + '</strong><span>' + (g ? 'Set in the lobby for you' : 'Or pick one in the lobby') + '</span></span><b class="ps-act">' + (g ? 'Change' : ic(P.go, 18)) + '</b></button></div>'
     + '<div><label class="ps-label" for="ps-game-name">Preset name</label><input id="ps-game-name" class="ps-field" type="text" maxlength="40" placeholder="Name this preset" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="' + esc(d.name) + '"></div>'
-    + '<div role="group" aria-labelledby="ps-l-dir"><div class="ps-label" id="ps-l-dir">Turns go</div><div class="ps-dirs">' + DIRS.map(([k, n]) => '<button type="button" class="ps-opt" data-ps="dir" data-id="' + k + '" aria-pressed="' + (d.dir === k) + '">' + n + '</button>').join('') + '</div></div>'
     + '<div role="group" aria-labelledby="ps-l-feat"><div class="ps-label" id="ps-l-feat">Features</div><div class="ps-feats">' + shownFeatures().map(f => {
       const on = !!d.f[f.key], sub = f.key === 'counters' && on ? counterText(d.f.counters) : '';
       return '<button type="button" class="ps-opt ps-feat" data-ps="feat" data-id="' + f.key + '" aria-pressed="' + on + '"><span>' + esc(f.name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (on ? ic(P.ok, 20, 3.2) : '') + '</button>';
     }).join('') + '</div></div>'
+    + (!d.f.turns ? '' : '<div role="group" aria-labelledby="ps-l-dir"><div class="ps-label" id="ps-l-dir">Turns go</div><div class="ps-dirs">' + DIRS.map(([k, n]) => '<button type="button" class="ps-opt" data-ps="dir" data-id="' + k + '" aria-pressed="' + (d.dir === k) + '">' + n + '</button>').join('') + '</div></div>')
     + (d.id ? '<button type="button" class="ps-delete" data-ps="game-delete">Delete this preset</button>' : '')
     + '</div><footer class="ps-foot"><button type="button" class="ps-main ps-save" data-ps="game-save"' + saveState(gameWhy(d)) + '</button></footer>';
 }
-const gameWhy = d => (d.name.trim() ? '' : 'Name it to save');
+const gameWhy = d => (!d.name.trim() ? 'Name it to save' : enoughOn(d.f) ? '' : 'Turn on a feature to save');
 const saveState = why => (why ? ' aria-disabled="true">' + why : '>Save');
 async function saveGame(v) {
   const d = v.d;
-  if (gameWhy(d)) { const f = $('ps-game-name'); if (f) f.focus(); return; }
+  if (gameWhy(d)) { const f = $('ps-game-name'); if (f && !d.name.trim()) f.focus(); return; }
   if (!d.id && limitMet('preset', gamePresets().length)) return;
   const name = d.name.trim(), f = {};
   FEATURE_DEFS_GRID.forEach(x => { f[x.key] = x.key === 'counters' ? window.skCleanCounters(d.f.counters) : !!d.f[x.key]; });

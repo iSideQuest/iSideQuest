@@ -1,6 +1,7 @@
 ﻿// Static feature catalog and explanatory copy; handlers remain in index.html.
 
 export const FEATURE_DEFS_GRID = [
+  { key: 'turns',   icon: '🔄', name: 'Turn Tracking',  hasSettings: false, var: 'featureTurnsEnabled' }, // on from the start (v645)
   { key: 'awards',  icon: '🏆', name: 'Awards',         hasSettings: false, var: 'featureAwardsEnabled' },
   { key: 'nudge',   icon: '👉', name: 'Nudge',          hasSettings: true,  settingKey: 'nudge',   var: 'featureNudgeEnabled' },
   { key: 'vp',      icon: '🏅', name: 'Victory Points',  hasSettings: false, var: 'featureVPEnabled' },
@@ -14,15 +15,27 @@ export const FEATURE_DEFS_GRID = [
 // Shelved for now — hidden from Step 3 and presets for every account
 // undo + playerSkip are built in since v524: always on, no tile in Step 3 / mid-game / presets
 export const HIDDEN_FEATURES = ['timers', 'undo', 'playerSkip'];
+// Without turns, one of these has to be on: otherwise the game screen is empty. f: { turns, nudge, vp, ... }
+export const enoughOn = f => f.turns !== false || !!(f.counters || f.dice || f.nudge || f.vp || f.rounds);
 
 // lead = what it is, points = [short title, text]. Shown by feature-help.js
 export const FEATURE_INFO = {
+  turns: {
+    lead: "SideKick keeps track of whose turn it is. It's on unless you turn it off.",
+    points: [
+      ["Pass from phone to phone", "Tap Pass when you're done, and the next player's phone lights up."],
+      ["Choose the way", "Left is clockwise, Right is counter-clockwise. Pick Both for games where the direction can change, like UNO."],
+      ["Off: everyone plays at once", "There's no Pass button. Everyone sits around the table with Counters, Dice, Nudge and Victory Points."],
+      ["Change it any time", "The host finds it in Room Settings during the game."]
+    ]
+  },
   nudge: {
     lead: "When it's not your turn, tap Nudge to let the active player know you're waiting.",
     points: [
       ["It unlocks after a wait", "You choose how many seconds before the game starts."],
       ["Tap as much as you like", "Every tap adds to the nudge count on the active player's screen. The count starts over when the turn passes."],
-      ["There's an award for it", "At the end of the game, the player who was nudged the most gets a special award."]
+      ["There's an award for it", "At the end of the game, the player who was nudged the most gets a special award."],
+      ["With Turn Tracking off", "Tap any player at the table to nudge them, whenever you like."]
     ]
   },
   timers: {

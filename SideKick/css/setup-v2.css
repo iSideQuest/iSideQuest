@@ -69,6 +69,7 @@ body.sk-setup-v2 .sv2-pick {
 .sv2-pick .sv2-pl > span[id] { display: none !important; }
 .sv2-pick .sv2-main { font-size: 0.9375rem; font-weight: 800; color: var(--text, #f0eeff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .sv2-pick .sv2-cap { font-size: 0.6875rem; font-weight: 600; color: var(--muted, #a3a1bd); }
+@media (max-width: 345px) { body.sk-setup-v2 .sv2-pick { padding: 0 0.625rem !important; gap: 0.4375rem; } .sv2-pick .sv2-main { font-size: 0.875rem; text-overflow: clip; } }
 .sv2-sw { width: 1.5rem; height: 1.5rem; flex: none; border-radius: 50%; box-sizing: border-box; border: 2px solid rgba(255,255,255,0.75); }
 .sv2-sw.empty { border: 2px dashed var(--sv2-tline); background: transparent !important; }
 .sv2-avimg { width: 1.75rem; height: 1.75rem; flex: none; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
@@ -111,25 +112,11 @@ body.sk-setup-v2 .step-collapse-btn [id$="collapse-color-text"]::before, body.sk
 body.sk-setup-v2 .step-collapse-btn .step-collapse-swatch-inline, body.sk-setup-v2 .step-collapse-btn .step-collapse-sep { display: none !important; }
 .sv2-edit { flex: none; margin-left: auto; height: 2.25rem; padding: 0 0.875rem; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--sv2-line); font-size: 0.8125rem; font-weight: 800; color: var(--sv2-acc); }
 
-/* ── Host step 2: turn direction rows ─────────────────────────────────── */
-body.sk-setup-v2 .create-step[data-step="2"] .dir-row { display: flex !important; flex-direction: column; gap: 0.5rem; width: 100%; }
-body.sk-setup-v2 .create-step[data-step="2"] .card > div:has(> .dir-row) { gap: 0.5rem !important; }
-body.sk-setup-v2 .create-step[data-step="2"] .dir-option {
-  box-sizing: border-box; width: 100% !important; max-width: none !important; min-height: 3.875rem; margin: 0 !important; padding: 0 1.125rem 0 0.875rem !important;
-  display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 0.875rem;
-  border-radius: 999px !important; background: var(--sv2-soft) !important; border: 1px solid var(--sv2-line) !important; box-shadow: none !important; transform: none !important;
-}
-body.sk-setup-v2 .create-step[data-step="2"] .dir-option.selected { background: var(--sv2-tint) !important; border: 1.5px solid var(--sv2-tline) !important; }
-body.sk-setup-v2 .create-step[data-step="2"] .dir-icon { width: 2.375rem; height: 2.375rem; flex: none; border-radius: 50%; background: var(--sv2-soft); display: flex !important; align-items: center; justify-content: center; gap: 0 !important; margin: 0 !important; }
-body.sk-setup-v2 .create-step[data-step="2"] .dir-icon img { width: 1.25rem !important; height: 1.25rem !important; }
-body.sk-setup-v2 .create-step[data-step="2"] .dir-icon img + img { margin-left: -0.375rem; }
 .sv2-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start !important; gap: 0.125rem; line-height: 1.15; text-align: left; }
-body.sk-setup-v2 .create-step[data-step="2"] .dir-name { font-size: 1.0625rem !important; font-weight: 900 !important; color: var(--text, #f0eeff) !important; margin: 0 !important; }
-body.sk-setup-v2 .create-step[data-step="2"] .dir-desc { font-size: 0.8125rem !important; font-weight: 600 !important; color: var(--muted, #a3a1bd) !important; margin: 0 !important; text-align: left !important; }
 .sv2-radio { width: 1.5rem; height: 1.5rem; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--sv2-line); }
 .dir-option.selected .sv2-radio { border: 0; background: var(--accent, #7c5cbf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 0.875rem no-repeat; }
 
-/* ── Host step 3: feature rows with switches ──────────────────────────── */
+/* ── Host step 2: feature rows with switches ──────────────────────────── */
 body.sk-setup-v2 #features-available-grid { display: flex !important; flex-direction: column; gap: 0.5rem !important; width: 100%; }
 body.sk-setup-v2 #features-available-grid .feature-card {
   box-sizing: border-box; width: 100% !important; min-height: 4rem; margin: 0 !important; padding: 0 0.875rem 0 0.75rem !important;
@@ -151,6 +138,15 @@ body.sk-setup-v2 #features-available-grid .fc-divider { display: none !important
 body.sk-setup-v2 #features-available-grid .fc-right { flex: none !important; height: 2.25rem !important; padding: 0 0.75rem; border-radius: 999px; border: 1px solid var(--sv2-line); align-items: center !important; justify-content: center; background: none !important; }
 body.sk-setup-v2 #features-available-grid .fc-right .fc-edit-label { font-size: 0.75rem !important; font-weight: 800 !important; color: var(--sv2-acc) !important; }
 body.sk-setup-v2 #features-available-grid .fc-right .fc-settings { font-size: 0.625rem !important; }
+/* Turn Tracking: the direction is in its card (v645) */
+body.sk-setup-v2 #features-available-grid .feature-card[data-feature="turns"].added { flex-wrap: wrap; padding-top: 0.6875rem !important; padding-bottom: 0.75rem !important; row-gap: 0.625rem; }
+body.sk-setup-v2 #features-available-grid .feature-card[data-feature="turns"] .fc-left { flex: 1 1 0 !important; min-width: 0; }
+.fc-ways { order: 9; flex: 0 0 100%; display: flex; gap: 0.375rem; }
+.fc-ways button { flex: 1 1 0; min-width: 0; width: auto; height: 2.875rem; margin: 0; padding: 0 0.25rem; border: 0; border-radius: 0.9375rem; background: rgba(var(--ink, 255,255,255), 0.08); color: var(--text, #f0eeff); box-shadow: none; font: 800 0.9375rem Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; display: flex; align-items: center; justify-content: center; gap: 0.375rem; cursor: pointer; }
+.fc-ways svg { flex: none; width: 1.125rem; height: 1.125rem; }
+.fc-ways [aria-checked="true"] { background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
+.sv2-need { text-align: center; text-wrap: balance; font-size: 0.875rem; font-weight: 700; line-height: 1.4; color: var(--text, #f0eeff); }
+#create-final-btn[aria-disabled] { opacity: 0.45; }
 .sv2-switch { cursor: pointer; }
 .sv2-switch { position: relative; width: 2.875rem; height: 1.75rem; flex: none; border-radius: 999px; background: rgba(var(--ink, 255,255,255), 0.14); }
 .sv2-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: #cfcce0; transition: left 0.15s ease; }

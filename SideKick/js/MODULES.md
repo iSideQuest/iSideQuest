@@ -26,6 +26,7 @@ When something breaks, find the feature below and open only that file.
 | `turn-table.js` (+ `css/turn-table.css`) | Circle and Square on the turn screens (v623): one table seen from your own seat, the gold line to the next player, names that always fit. Called by `turn-tracker.js` (`drawTable`). Back to the ones from v566: `USE_TABLES = false` in turn-tracker.js |
 | `counters.js` (+ `css/counters.css`) | Counters (v610): health, points, coins or your own on the turn screens, the settings pop-up (Step 3, Room Settings, presets), the ghost with Back / Keep. Pieces are drawn for turn-tracker.js |
 | `dice.js` (+ `css/dice.css`) | Dice (v640): a game feature, off by default. The Dice button in the bottom bar, the sheet (My roll, Roll Together, Recent) and the roll that lands on everyone's table |
+| `free-table.js` (+ `css/free-table.css`) | The game without turns (v645): nudging anyone, and the buttons and words that are only there when Turn Tracking is off. See "v645" |
 | `dice-roll.js` | A real throw over the screen for dice.js (v641): gravity, bounces off the edges and each other, knocks, and the slide to their places |
 | `rivalries.js` | Rivalries (v561): 1 on 1, teams or group scores shared by everyone in them, seasons and cups. Second tab of Friends. Needs the `rivalries` and `userRivalries` database rules |
 | `display-case.js` | Display Case (v560): awards and milestones as trophies, levels, arrange, share, the card after a game. Replaces the My Awards pop-up |
@@ -466,3 +467,13 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 
 ## v644: "Create Your Player"
 - Title of Host Room's first step (`sv2CreateYours`). `setTitle()` in setup-v2.js gives the last word the accent color, or what stands between two `|`. The lobby's card for players on your phone is still "Create Player" (`createPlayer`).
+
+## v645: Turn Tracking is a game feature
+- Mockup: canvas "SideKick: play without turns, and shared dice". `turns` is the first entry of `FEATURE_DEFS_GRID`, on by default, and holds the direction (Left, Right, Both: `waysHTML` in room-settings.js, `selectInlineDir`). The Turn Direction step is gone: **Host Room has two steps**, `.create-step[data-step="2"]` is Game Features. The direction starts as Left.
+- Room: `features/turns`, `false` = no turns. Missing means on, so older rooms and presets (`features.turns`) keep their turns. No database rules needed.
+- main.js: `featureTurnsEnabled` is the host's switch (setup, lobby, Room Settings), `turnsOff` the game being played. Don't mix them up: the switch can be changed in Room Settings before it is saved.
+- While `turnsOff`, main.js keeps every phone on `#screen-waiting`, `activePlayerIndex` stays valid but means nothing, `_currentActivePlayerId` is null and `turnClock` empty (no turn times for the awards). turn-tracker.js draws it with `s.free`, `s.active` = this phone's player.
+- `enoughOn(f)` (feature-data.js): without turns, Counters, Dice, Nudge, Victory Points or Rounds has to be on. Asked by `roomReady()` (Create Room, Back to Lobby), Room Settings and the preset editor.
+- Nudge without turns: no wait and no settings. `rooms/<code>/nudgePing/<player>` = `{ by, at }`, five in a row, then 20 s rest. The totals are the same as with turns. Not `nudges/`: its database rule stops at 200.
+- Direction `'none'` in the lobby tables and `dirInfo()`: no gold line, no numbers, nobody goes first. Start Game only needs two players.
+- Quick games always have turns; their guide has 6 steps now.

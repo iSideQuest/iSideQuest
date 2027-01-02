@@ -105,7 +105,7 @@ function syncPick(btn, kind) {
       if (box) {
         box.innerHTML = '';
         if (img) { const i = el('img'); i.src = img.getAttribute('src'); i.alt = ''; box.append(i); box.classList.remove('empty'); }
-        else if (label && label.textContent.trim() && !/choose/i.test(label.textContent)) { box.textContent = label.textContent.trim(); box.classList.remove('empty'); }
+        else if (label && label.textContent.trim() && !/\p{L}/u.test(label.textContent)) /* an emoji; words are "Choose Avatar" in some language */ { box.textContent = label.textContent.trim(); box.classList.remove('empty'); }
         else box.classList.add('empty');
       }
       const name = img ? avatarName(label) : '';
@@ -168,6 +168,7 @@ function trackSteps(area, stepSel, head, titles) {
 
 // ── Host Room ────────────────────────────────────────────────────────────
 export const FEATURE_ICONS = {
+  turns: '<path d="M4 11a8 8 0 0 1 14-4.500M18 2.500v4h-4M20 13a8 8 0 0 1-14 4.500M6 21.500v-4h4"/>',
   awards: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/>',
   nudge: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   vp: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -184,36 +185,16 @@ function dressHost() {
   const area = $('create-cards-area');
   if (!area || area.querySelector('.sv2-head')) return;
   const screen = $('screen-create'); if (screen) screen.classList.add('sv2-screen');
-  const head = makeHead('sv2TagHost', 'Three quick steps, then invite friends.', 3);
+  const head = makeHead('sv2TagHost', 'Two quick steps, then invite friends.', 2);
   area.prepend(head);
   const s1 = area.querySelector('.create-step[data-step="1"] > .card');
   const s2 = area.querySelector('.create-step[data-step="2"] > .card');
-  const s3 = area.querySelector('.create-step[data-step="3"] > .card');
-  [s1, s2, s3].forEach(c => c && hideOldHeading(c));
+  [s1, s2].forEach(c => c && hideOldHeading(c));
   if (s1) dressPlayerCard(s1, 'host');
   if (s2) {
-    const sub = s2.querySelector('[data-i18n="turnDirTitle"]'); if (sub) sub.classList.add('sv2-hide');
-    s2.querySelectorAll('[data-i18n="confirm"]').forEach(b => { b.setAttribute('data-i18n', 'sv2Next'); b.innerHTML = tr('sv2Next', 'Next'); b.classList.add('sv2-next'); });
-    const both = $('tm-inline-both');
-    if (both) {
-      const n = both.querySelector('.dir-name'); if (n) { n.setAttribute('data-i18n', 'sv2Both'); n.textContent = tr('sv2Both', 'Both'); }
-      const d = both.querySelector('.dir-desc'); if (d) { d.setAttribute('data-i18n', 'leftRight'); d.textContent = tr('leftRight', 'Left & Right'); }
-    }
-    s2.querySelectorAll('.dir-option').forEach(o => {
-      if (o.querySelector('.sv2-txt')) return;
-      const txt = el('span', 'sv2-txt'); const n = o.querySelector('.dir-name'); const d = o.querySelector('.dir-desc');
-      if (n) txt.append(n); if (d) txt.append(d);
-      o.append(txt, el('span', 'sv2-radio'));
-      o.setAttribute('role', 'radio'); o.tabIndex = 0;
-    });
-    const sync = () => s2.querySelectorAll('.dir-option').forEach(o => o.setAttribute('aria-checked', o.classList.contains('selected') ? 'true' : 'false'));
-    s2.querySelectorAll('.dir-option').forEach(o => new MutationObserver(sync).observe(o, { attributes: true, attributeFilter: ['class'] }));
-    sync();
-  }
-  if (s3) {
-    const sub = s3.querySelector('[data-i18n="tapToAdd"]'); if (sub) sub.classList.add('sv2-hide');
-    const help = s3.querySelector('.features-help-btn');
-    if (help && !s3.querySelector('.sv2-help')) {
+    const sub = s2.querySelector('[data-i18n="tapToAdd"]'); if (sub) sub.classList.add('sv2-hide');
+    const help = s2.querySelector('.features-help-btn');
+    if (help && !s2.querySelector('.sv2-help')) {
       help.classList.add('sv2-hide');
       const link = el('button', 'sv2-help'); link.type = 'button'; link.setAttribute('data-i18n', 'sv2WhatFeatures'); link.textContent = tr('sv2WhatFeatures', 'What do these do?');
       link.addEventListener('click', () => { try { window.openFeaturesHelpOverlay(); } catch {} });
@@ -223,7 +204,7 @@ function dressHost() {
     const fin = $('create-final-btn'); if (fin) fin.classList.add('sv2-create');
   }
   area.querySelectorAll('.create-step > .step-collapse-btn').forEach(dressCollapse);
-  trackSteps(area, '.create-step', head, [['sv2CreateYours', 'Create |Your Player|'], ['sv2TurnDirection', 'Turn Direction'], ['sv2GameFeatures', 'Game Features']]);
+  trackSteps(area, '.create-step', head, [['sv2CreateYours', 'Create |Your Player|'], ['sv2GameFeatures', 'Game Features']]);
 }
 
 function dressFeatureGrid(grid) {

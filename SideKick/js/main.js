@@ -31,7 +31,8 @@ import { commitTurnTime, handleCeremonyState, hideAllAwardOverlays, initTimersFo
 import { applyCustomKbMode, renderKb, syncKbStaging } from './keyboard.js';
 import { TEAM_COLORS, backToToolsIfHome, broadcastSharedReveal, getPickerNames, shuffleArray } from './tools.js';
 import { generateLobbyQR } from './qr.js';
-import { isFeatureEnabled, renderFeatureGrid, renderRoundIndicator, updateFeaturesSummary } from './room-settings.js';
+import { freeRoom } from './free-table.js'; // the game without turns
+import { isFeatureEnabled, renderFeatureGrid, roomReady, renderRoundIndicator, updateFeaturesSummary } from './room-settings.js';
 import { clearNudgeTimer, resetNudgesForNewTurn, startNudgeCountdown, syncNudgeToActiveScreen } from './nudge.js';
 import './effects.js';
 import { PLAYER_COLORS } from './colors-settings.js';
@@ -208,12 +209,11 @@ let _speedRoundFromTool = false;
 // ── Inline direction picker on Step 2
 window.selectInlineDir = function(dir) {
   _selectedClassicDir = dir;
-  document.querySelectorAll('#tm-inline-cw, #tm-inline-ccw, #tm-inline-both').forEach(el => el.classList.remove('selected'));
-  const opt = document.getElementById('tm-inline-' + dir);
-  if (opt) opt.classList.add('selected');
-  document.getElementById('tm-required-note').style.display = 'none';
   turnMode = 'classic';
   passDirection = dir;
+  haptic(5);
+  renderFeatureGrid(); // the buttons are in Turn Tracking's card
+  updateCreateCollapseSummary();
   const labels = { cw: '↻ Left', both: '↔ Left & Right', ccw: '↺ Right' };
   const selTxt = document.getElementById('tm-summary');
   if (selTxt) selTxt.innerHTML = 'Turn Direction — <span>' + (labels[dir] || dir) + '</span>';
@@ -357,6 +357,8 @@ export let featureRoundsEnabled = false;
 export let featureUndoEnabled = true;   // built in since v524 (no longer a Step 3 feature)
 export let roundsTotal = 3;    // total rounds configured by host
 export let currentRound = 1;    // current round, stored in Firebase as rooms/{code}/currentRound
+export let featureTurnsEnabled = true; // Turn Tracking (v645): the host's switch
+export let turnsOff = false;           // the game being played has no turns (rooms/<code>/features/turns === false)
 export let passDirection = '';         // 'ccw' | 'both' | 'cw' — mandatory before room creation
 export let ceremonyAborted = false;    // set by host Skip Awards button
 export let featureTimersEnabled = false;
@@ -989,8 +991,8 @@ window.resumeGoHome = function() {
 // ── NAV ──────────────────────────────────────
 // Fully resets all create-wizard state (turn mode, direction/speed overlays, features).
 function resetCreateWizardState() {
-  turnMode = '';
-  passDirection = '';
+  turnMode = 'classic';
+  passDirection = 'cw'; // v645: Turn Tracking starts on, going left
   speedMode = 'firstToTap';
   speedRoundsTotal = 10;
   _selectedClassicDir = '';
@@ -1008,12 +1010,9 @@ function resetCreateWizardState() {
   featurePlayerSkipEnabled = true;
   // isFeatureEnabled() reads these from window — clear the window mirrors too
   // (Undo Pass and Skip Player stay on: these window names write the real switches)
-  FEATURE_DEFS_GRID.forEach(def => { window[def.var] = def.key === 'undo' || def.key === 'playerSkip'; });
+  FEATURE_DEFS_GRID.forEach(def => { window[def.var] = ['turns', 'undo', 'playerSkip'].includes(def.key); });
   const tmTxt = document.getElementById('tm-summary');
   if (tmTxt) tmTxt.innerHTML = 'No direction selected';
-  const tmNote = document.getElementById('tm-required-note');
-  if (tmNote) tmNote.style.display = 'none';
-  document.querySelectorAll('#tm-inline-cw, #tm-inline-ccw, #tm-inline-both').forEach(el => el.classList.remove('selected'));
   document.querySelectorAll('#speed-mode-overlay .dir-option').forEach(el => el.classList.remove('selected'));
   const cdOv = document.getElementById('classic-dir-overlay');
   if (cdOv) cdOv.classList.remove('show');
@@ -1344,7 +1343,7 @@ function renderCreateStep() {
   } else {
     area.className = 'stack-mode';
   }
-  if (createStep === 3) renderFeatureGrid();
+  if (createStep === 2) renderFeatureGrid();
   renderEditRoomButtons();
   syncKbStaging();
   requestAnimationFrame(rescaleCurrentScreen);
@@ -1360,15 +1359,8 @@ window.createNextStep = function() {
   if (createStep === 1) {
     if (!stepOneReady('host')) return;
   }
-  if (createStep === 2) {
-    if (!turnMode || (turnMode === 'classic' && !passDirection)) {
-      document.getElementById('tm-required-note').style.display = 'block';
-      return;
-    }
-    document.getElementById('tm-required-note').style.display = 'none';
-  }
   status('create-status', '', '');
-  if (createStep < 3) {
+  if (createStep < 2) {
     createStep++;
     renderCreateStep();
     haptic(5);
@@ -1452,13 +1444,8 @@ window.createRoom = async function() {
   const name = document.getElementById('host-name').value.trim();
   if (!name) { status('create-status','Enter your name.','error'); return; }
 
-  // Validate turn mode — mandatory
-  if (!turnMode || (turnMode === 'classic' && !passDirection)) {
-    document.getElementById('tm-required-note').style.display = 'block';
-    status('create-status','Choose a turn mode to continue.','error');
-    return;
-  }
-  document.getElementById('tm-required-note').style.display = 'none';
+  if (!passDirection) passDirection = 'cw';
+  if (!roomReady()) return; // no turns and nothing else either
 
   isHost = true;
   myId = uid();
@@ -1479,6 +1466,7 @@ window.createRoom = async function() {
     activePlayerIndex: 0,
     lastActivity: Date.now(),
     features: {
+      turns: featureTurnsEnabled,
       passDirection,
       nudge: featureNudgeEnabled,
       nudgeDelay: featureNudgeEnabled ? (parseInt(document.getElementById('nudge-delay').value) || 30) : 0,
@@ -1829,6 +1817,7 @@ export async function enterGuestRoom() {
 function loadRoomSettings(f) {
   turnMode = f.turnMode || 'classic';
   passDirection = f.passDirection || 'both';
+  featureTurnsEnabled = f.turns !== false;
   speedMode = f.speedMode || 'firstToTap';
   speedRoundsTotal = f.speedRoundsTotal || 10;
   featureNudgeEnabled = !!f.nudge;
@@ -1909,7 +1898,7 @@ export function updateStartButton() {
   if (!btn) return;
   const overCapacity = updateTableCapacityWarning();
   let allowed = (localPlayers || []).length >= 2 && !overCapacity;
-  if (allowed) {
+  if (allowed && featureTurnsEnabled) { // without turns nobody goes first
     if (firstPlayerOption === 'random') allowed = true;
     else if (firstPlayerOption === 'spot1') allowed = !!tapFirstId;
     else if (firstPlayerOption === 'duel') allowed = !!duelWinnerId;
@@ -1938,7 +1927,7 @@ function resetFirstPlayerOption() {
 // ── START GAME ──────────────────────────────
 window.startGame = async function() {
   if (!db || !roomCode) { console.error('[SK] startGame: no db/roomCode', !!db, roomCode); return; }
-  if (!firstPlayerOption) { if (window.showAlert) window.showAlert('1st Player option must be chosen before starting.'); return; }
+  if (featureTurnsEnabled && !firstPlayerOption) { if (window.showAlert) window.showAlert('1st Player option must be chosen before starting.'); return; }
   try {
   const roomRef = ref(db, `rooms/${roomCode}`);
   const snap = await get(roomRef);
@@ -1970,6 +1959,8 @@ window.startGame = async function() {
 
   const roomFeatures = roomData.features || {};
   const isBuzz = (roomFeatures.turnMode || 'classic') === 'speedRound';
+  const free = roomFeatures.turns === false; // everyone plays at once: nobody goes first, no turn is timed
+  if (free) actualFirstIdx = 0;
 
   // Save final order
   const updates = {};
@@ -1979,12 +1970,13 @@ window.startGame = async function() {
   Object.assign(updates, startUpdates(roomCode)); // play history: fresh start time, no old result
   updates[`rooms/${roomCode}/activePlayerIndex`] = actualFirstIdx;
   // Who went first: anchors the turn numbers shown on the Square table
-  updates[`rooms/${roomCode}/firstPlayerId`] = localPlayers[actualFirstIdx] ? localPlayers[actualFirstIdx].id : null;
+  updates[`rooms/${roomCode}/nudgePing`] = null; // free-table.js
+  updates[`rooms/${roomCode}/firstPlayerId`] = !free && localPlayers[actualFirstIdx] ? localPlayers[actualFirstIdx].id : null;
   updates[`rooms/${roomCode}/previousPlayerId`] = null;
   updates[`rooms/${roomCode}/previousPlayerIndex`] = null;
   // Turn times for the awards (turnTimeUpdates in timers-ceremony.js)
   updates[`rooms/${roomCode}/playerTimes`] = null;
-  updates[`rooms/${roomCode}/turnClock`] = localPlayers[actualFirstIdx] ? { id: localPlayers[actualFirstIdx].id, at: serverNow() } : null;
+  updates[`rooms/${roomCode}/turnClock`] = !free && localPlayers[actualFirstIdx] ? { id: localPlayers[actualFirstIdx].id, at: serverNow() } : null;
 
   // Initialize Speed Round buzz node
   if (isBuzz) {
@@ -2035,10 +2027,6 @@ window.startNewGameSetup = async function() {
     setAvatarLabel(avLabel, savedAv);
   }
   if (turnMode) {
-    if (turnMode === 'classic' && passDirection) {
-      const dirEl = document.getElementById('tm-inline-' + passDirection);
-      if (dirEl) dirEl.classList.add('selected');
-    }
     const selTxt = document.getElementById('tm-summary');
     const dirLabels = { cw: '↻ Left', both: '↔ Left & Right', ccw: '↺ Right' };
     if (selTxt) {
@@ -2048,7 +2036,6 @@ window.startNewGameSetup = async function() {
         selTxt.innerHTML = '⚡ Speed Round — <span>' + (speedMode === 'firstToTap' ? '1st To Tap' : 'Down The Line') + '</span> · ' + speedRoundsTotal + ' rounds';
       }
     }
-    document.getElementById('tm-required-note').style.display = 'none';
   }
   const toggleMap = {
     'feature-nudge-toggle': featureNudgeEnabled,
@@ -2081,12 +2068,7 @@ window.startNewGame = async function() {
   if (!db || !roomCode) return;
   const name = document.getElementById('host-name').value.trim();
   if (!name) { status('create-status', 'Enter your name.', 'error'); return; }
-  if (!turnMode || (turnMode === 'classic' && !passDirection)) {
-    document.getElementById('tm-required-note').style.display = 'block';
-    status('create-status', 'Choose a turn mode to continue.', 'error');
-    return;
-  }
-  document.getElementById('tm-required-note').style.display = 'none';
+  if (!passDirection) passDirection = 'cw';
   myName = name;
   const av = roomAvatarSelection || '👤';
   const updates = {};
@@ -2096,6 +2078,7 @@ window.startNewGame = async function() {
   updates[`rooms/${roomCode}/players/${myId}/avatar`] = av;
   // Update all features
   updates[`rooms/${roomCode}/features/passDirection`] = passDirection;
+  updates[`rooms/${roomCode}/features/turns`] = featureTurnsEnabled;
   updates[`rooms/${roomCode}/features/turnMode`] = turnMode;
   updates[`rooms/${roomCode}/features/speedMode`] = turnMode === 'speedRound' ? speedMode : '';
   updates[`rooms/${roomCode}/features/speedRoundsTotal`] = turnMode === 'speedRound' ? speedRoundsTotal : 0;
@@ -2229,6 +2212,9 @@ export function listenGameState() {
     featurePlayerSkipEnabled      = true;
     currentRound                  = room.currentRound || 1;
     passDirection = roomFeatures.passDirection || 'both';
+    turnsOff = roomFeatures.turns === false && !document.body.classList.contains('qg-on');
+    // Not while the host is choosing it in Room Settings
+    if (!document.getElementById('midgame-settings-overlay').classList.contains('show')) featureTurnsEnabled = !turnsOff;
     turnMode      = roomFeatures.turnMode      || 'classic';
     speedMode     = roomFeatures.speedMode     || 'firstToTap';
     speedRoundsTotal = roomFeatures.speedRoundsTotal || 10;
@@ -2282,14 +2268,17 @@ export function listenGameState() {
     }
 
     // Detect turn change (or first turn)
-    const turnChanged = lastActivePlayerId !== null && lastActivePlayerId !== activePlayer.id;
+    // Without turns every phone stays on the waiting screen, drawn by turn-tracker.js as the table
+    const turnKey = turnsOff ? '~all' : activePlayer.id;
+    const turnChanged = lastActivePlayerId !== null && lastActivePlayerId !== turnKey;
     const firstTurn = lastActivePlayerId === null;
     if (turnChanged) {
       resetNudgesForNewTurn();
     }
-    lastActivePlayerId = activePlayer.id;
+    lastActivePlayerId = turnKey;
+    if (turnsOff) { clearNudgeTimer(); try { freeRoom(room); } catch (e) { console.error('[SK] table', e); } }
 
-    const isMe = activePlayer.id === myId || (isHost && !!activePlayer.standin);
+    const isMe = !turnsOff && (activePlayer.id === myId || (isHost && !!activePlayer.standin));
 
     // Show/hide host manage button and host game menu
     const hmb = document.getElementById('host-manage-btn');
@@ -2418,13 +2407,13 @@ export function listenGameState() {
       // Nudge area
       const nudgeArea = document.getElementById('nudge-area');
       if (nudgeArea) nudgeArea.classList.toggle('visible', featureNudgeEnabled);
-      if (featureNudgeEnabled && (turnChanged || firstTurn)) startNudgeCountdown(nudgeDelaySeconds);
+      if (featureNudgeEnabled && !turnsOff && (turnChanged || firstTurn)) startNudgeCountdown(nudgeDelaySeconds);
       // Undo Turn — visible only to whoever was active immediately before
       // the current player. Disappears the moment anyone else's turn ends
       // too, since previousPlayerId moves on at that point.
       const undoBtn = document.getElementById('undo-turn-btn');
       if (undoBtn) {
-        const canUndo = canUndoFor(room);
+        const canUndo = !turnsOff && canUndoFor(room);
         undoBtn.classList.toggle('visible', canUndo);
         const hostBtnVisible = isHost && document.getElementById('host-manage-btn-wait')?.classList.contains('visible');
         undoBtn.classList.toggle('stacked', canUndo && hostBtnVisible);
@@ -2432,13 +2421,13 @@ export function listenGameState() {
       // Player Skip button — visible for ALL players when feature is enabled
       const skipBtnW = document.getElementById('active-skip-btn-wait');
       if (skipBtnW) {
-        skipBtnW.style.display = featurePlayerSkipEnabled ? '' : 'none';
+        skipBtnW.style.display = featurePlayerSkipEnabled && !turnsOff ? '' : 'none';
         const skipFor2 = isHost && activePlayer && activePlayer.id !== myId && room.players && room.players[activePlayer.id] && room.players[activePlayer.id].standin ? activePlayer.id : myId;
         const myKnockedOut2 = !!(room.players && room.players[skipFor2] && room.players[skipFor2].knockedOut);
         skipBtnW.textContent = myKnockedOut2 ? t('unskip') : t('skip');
       }
       // Timers: sync from Firebase (don't tick locally on waiting screen)
-      if (turnChanged || firstTurn) initTimersForTurn(room, false);
+      if (turnChanged || firstTurn) initTimersForTurn(room, turnsOff && isHost); // no turns: the host's phone keeps the time
       else syncTimersFromRoom(room);
       showScreen('waiting');
       const waitRC = document.getElementById('active-room-code-wait-val');
@@ -2446,7 +2435,7 @@ export function listenGameState() {
       const waitSB = document.getElementById('active-sound-btn-wait');
       if (waitSB) waitSB.textContent = soundModeIcon();
       // Wheel UI: apply mode if needed
-      window._currentActivePlayerId = activePlayer.id;
+      window._currentActivePlayerId = turnsOff ? null : activePlayer.id;
       if (uiMode !== 'classic') { clearWheelTapZones('wait'); applyUIMode(); renderCurrentUI('wait', localPlayers, activePlayer.id, myId, passDirection, false); }
       // Reset the active screen background so it doesn't persist for next turn
       document.getElementById('screen-active').style.background = '';
@@ -2826,10 +2815,6 @@ window.goBackToCreate = async function() {
   }
   // Turn mode
   if (turnMode) {
-    if (turnMode === 'classic' && passDirection) {
-      const dirEl = document.getElementById('tm-inline-' + passDirection);
-      if (dirEl) dirEl.classList.add('selected');
-    }
     const selTxt = document.getElementById('tm-summary');
     const dirLabels = { cw: '↻ Left', both: '↔ Left & Right', ccw: '↺ Right' };
     if (selTxt) {
@@ -2839,7 +2824,6 @@ window.goBackToCreate = async function() {
         selTxt.innerHTML = '⚡ Speed Round — <span>' + (speedMode === 'firstToTap' ? '1st To Tap' : 'Down The Line') + '</span> · ' + speedRoundsTotal + ' rounds';
       }
     }
-    document.getElementById('tm-required-note').style.display = 'none';
   }
   // Sync feature toggle checkboxes with the JS variables
   const toggleMap = {
@@ -2870,7 +2854,7 @@ window.goBackToCreate = async function() {
   document.getElementById('nudge-delay').value = nudgeDelaySeconds;
   document.getElementById('rounds-total').value = roundsTotal || 3;
   updateFeaturesSummary();
-  createStep = 3;
+  createStep = 2;
   renderCreateStep();
   renderEditRoomButtons();
   showScreen('create');
@@ -2878,6 +2862,7 @@ window.goBackToCreate = async function() {
 
 
 window.onCreateFinalBtn = function() {
+  if (!roomReady()) return; // room-settings.js says what is missing
   if (startingNewGame) { startNewGame(); } else if (editingRoom) { returnToLobby(); } else { createRoom(); }
 };
 
@@ -2886,12 +2871,7 @@ window.saveRoomChanges = async function() {
   if (!db || !roomCode) return;
   const name = document.getElementById('host-name').value.trim();
   if (!name) { status('create-status', 'Enter your name.', 'error'); return; }
-  if (!turnMode || (turnMode === 'classic' && !passDirection)) {
-    document.getElementById('tm-required-note').style.display = 'block';
-    status('create-status', 'Choose a turn mode to continue.', 'error');
-    return;
-  }
-  document.getElementById('tm-required-note').style.display = 'none';
+  if (!passDirection) passDirection = 'cw';
   myName = name;
   const av = roomAvatarSelection || '👤';
   const updates = {};
@@ -2899,6 +2879,7 @@ window.saveRoomChanges = async function() {
   updates[`rooms/${roomCode}/players/${myId}/color`] = myColor;
   updates[`rooms/${roomCode}/players/${myId}/avatar`] = av;
   updates[`rooms/${roomCode}/features/passDirection`] = passDirection;
+  updates[`rooms/${roomCode}/features/turns`] = featureTurnsEnabled;
   updates[`rooms/${roomCode}/features/turnMode`] = turnMode;
   updates[`rooms/${roomCode}/features/speedMode`] = turnMode === 'speedRound' ? speedMode : '';
   updates[`rooms/${roomCode}/features/speedRoundsTotal`] = turnMode === 'speedRound' ? speedRoundsTotal : 0;
@@ -3049,7 +3030,7 @@ const _tourStateGetters = {
   currentRound: () => currentRound, roundsTotal: () => roundsTotal,
   featureAwardsEnabled: () => featureAwardsEnabled, featureUndoEnabled: () => featureUndoEnabled,
   featurePlayerSkipEnabled: () => featurePlayerSkipEnabled, featureNudgeEnabled: () => featureNudgeEnabled,
-  featureTimersEnabled: () => featureTimersEnabled, turnMode: () => turnMode,
+  featureTimersEnabled: () => featureTimersEnabled, featureTurnsEnabled: () => featureTurnsEnabled, turnMode: () => turnMode,
   speedMode: () => speedMode, db: () => db, ref: () => ref, set: () => set,
   update: () => update, get: () => get, activePlayerId: () => activePlayerId,
   myName: () => myName, myColor: () => myColor,
@@ -3081,6 +3062,7 @@ export function set_unsubscribers(v) { return (unsubscribers = v); }
 export function set_localPlayers(v) { return (localPlayers = v); }
 export function set_myName(v) { return (myName = v); }
 export function set_isCreator(v) { return (isCreator = v); }
+export function set_featureTurnsEnabled(v) { return (featureTurnsEnabled = v); }
 export function set_featureNudgeEnabled(v) { return (featureNudgeEnabled = v); }
 export function set_featureAwardsEnabled(v) { return (featureAwardsEnabled = v); }
 export function set_featureVPEnabled(v) { return (featureVPEnabled = v); }

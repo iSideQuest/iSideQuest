@@ -1033,7 +1033,7 @@ function presetsHTML(g) {
   if (!list.length) return ''; // made from the ⋯ menu
   const DIR = { cw: 'Left', ccw: 'Right', both: 'Both ways' }, FEAT = { nudge: 'Nudge', awards: 'Awards', vp: 'Victory Points' };
   return '<section class="lib-presets" aria-label="Game presets for ' + esc(g.name) + '">' + list.map(p => {
-    const sub = [p.turn && DIR[p.turn.passDirection]].concat(Object.keys(FEAT).filter(k => p.features && p.features[k]).map(k => FEAT[k])).filter(Boolean).join(' · ');
+    const sub = [p.features && p.features.turns === false ? 'No turns' : p.turn && DIR[p.turn.passDirection]].concat(Object.keys(FEAT).filter(k => p.features && p.features[k]).map(k => FEAT[k])).filter(Boolean).join(' · ');
     return '<div class="lib-preset-row"><button class="lib-preset-main" data-act="preset-edit" data-v="' + esc(p.id) + '" aria-label="Edit preset ' + esc(p.name) + '"><span class="lib-preset-face">' + ICON.bolt + '</span><span class="lib-lists-text"><strong>' + esc(p.name) + '</strong><span>' + esc(sub) + '</span></span></button>'
       + '<button class="lib-preset-host" data-act="preset-host" data-v="' + esc(p.id) + '" aria-label="Host ' + esc(p.name) + '">Host</button></div>';
   }).join('') + '</section>';

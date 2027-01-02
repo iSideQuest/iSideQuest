@@ -8,7 +8,7 @@ import { buildOrderedPlayers, renderLobbyWheel } from './lobby-render.js';
 import { makeDraggable } from './drag-reorder.js';
 import { drawLobbyTable, lobbyTablesOn } from './lobby-tables.js';
 import { bindSeatDrag, onSeatClick, seatMoving } from './lobby-v2.js';
-import { db, esc, featurePlayerSkipEnabled, isHost, isLightColor, localPlayers, myId, myName, passDirection, roomCode } from './main.js';
+import { db, esc, featurePlayerSkipEnabled, isHost, isLightColor, localPlayers, myId, myName, passDirection, roomCode, turnsOff } from './main.js';
 
 // ── HOST MANAGE PLAYERS PANEL ──────────────────
 let manageUnsub = null;
@@ -129,6 +129,8 @@ const EDIT_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" strok
 function renderManageSkipList(players) {
   const el = document.getElementById('mg-skip-list');
   if (!el) return;
+  const note = document.getElementById('mg-skip-note');
+  if (note) note.hidden = turnsOff;
   el.innerHTML = '';
   (players || []).forEach(p => {
     // v574: rows in the card style (host-menus.css)
@@ -147,7 +149,7 @@ function renderManageSkipList(players) {
     sb.textContent = p.knockedOut ? 'Bring back' : 'Skip';
     sb.addEventListener('click', () => togglePlayerSkip(p.id, p.name, p.knockedOut));
     row.appendChild(who);
-    row.appendChild(sb);
+    if (!turnsOff || p.knockedOut) row.appendChild(sb); // no turns, nothing to skip
     el.appendChild(row);
   });
 }
@@ -227,7 +229,7 @@ window.togglePlayerSkip = async function(playerId, playerName, currentlySkipped)
       const allPlayers = buildOrderedPlayers(room.players || {});
       const activeIdx = room.activePlayerIndex ?? 0;
       const activePlayer = allPlayers[activeIdx];
-      if (activePlayer && activePlayer.id === playerId) {
+      if (activePlayer && activePlayer.id === playerId && !turnsOff) {
         const dir = (room.features?.passDirection || passDirection || 'both') === 'ccw' ? 'right' : 'left';
         await passTurn(dir);
       }

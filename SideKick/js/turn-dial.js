@@ -13,7 +13,7 @@
 // (renderLobbyWheel, renderWheel, the Circle "Seats" look) is untouched.
 import { avatarHTML } from './avatars-profile.js';
 import { duelWinnerId } from './duel.js';
-import { firstPlayerOption, myId, passDirection, roomTapFirstId, tapArmed, tapFirstId } from './main.js';
+import { featureTurnsEnabled, firstPlayerOption, myId, passDirection, roomTapFirstId, tapArmed, tapFirstId } from './main.js';
 
 const USE_TURN_DIAL = true;
 export const dialOn = () => { try { if (localStorage.getItem('sk_dial_off') === '1') return false; } catch {} return USE_TURN_DIAL; };
@@ -27,6 +27,7 @@ const CROWN = '<svg aria-hidden="true" viewBox="0 0 18 13"><path d="M1 12h16l1-9
 // v553: long names get a smaller font in the centre so they fit
 const longCls = nm => { const l = String(nm || '').length; return l > 11 ? ' xlong' : l > 7 ? ' long' : ''; };
 export function dirInfo(dir) {
+  if (dir === 'none') return { label: '', icon: '' }; // no turns (v645)
   if (dir === 'cw') return { label: 'Clockwise', icon: CW_ICON };
   if (dir === 'ccw') return { label: 'Counter-clockwise', icon: CCW_ICON };
   return { label: 'Either way', icon: BOTH_ICON };
@@ -117,6 +118,7 @@ function dialHTML(o) {
 
 // ── Lobby (host and guest) ──
 export function lobbyFirstId() {
+  if (!featureTurnsEnabled) return null; // the host's switch: nobody goes first
   if (firstPlayerOption === 'spot1') return tapFirstId || roomTapFirstId || null;
   if (firstPlayerOption === 'duel') return duelWinnerId || null;
   return tapFirstId || roomTapFirstId || duelWinnerId || null;
@@ -124,14 +126,14 @@ export function lobbyFirstId() {
 export function lobbyDialHTML(ps, opt) {
   opt = opt || {};
   const host = !!opt.host;
-  const dir = opt.dir || passDirection || 'both';
-  const first = lobbyFirstId() || opt.firstId || null;
+  const dir = opt.dir || (host && !featureTurnsEnabled ? 'none' : passDirection || 'both');
+  const first = dir === 'none' ? null : lobbyFirstId() || opt.firstId || null;
   const fp = first && ps.find(p => p.id === first);
   const d = dirInfo(dir);
   const tapping = host && tapArmed && firstPlayerOption === 'spot1';
   const random = firstPlayerOption === 'random' && !fp;
-  let c = '<span class="tdial-lab">' + (fp ? 'Goes first' : tapping ? 'Tap a player' : random ? 'Random' : 'Who goes first?') + '</span>';
-  c += '<span class="tdial-big' + longCls(fp ? fp.name : '') + '">' + esc(fp ? fp.name || 'Player' : tapping ? 'Who’s 1st?' : random ? 'At start' : '—') + '</span>';
+  let c = dir === 'none' ? '<span class="tdial-big">All at once</span>' : '<span class="tdial-lab">' + (fp ? 'Goes first' : tapping ? 'Tap a player' : random ? 'Random' : 'Who goes first?') + '</span>';
+  if (dir !== 'none') c += '<span class="tdial-big' + longCls(fp ? fp.name : '') + '">' + esc(fp ? fp.name || 'Player' : tapping ? 'Who’s 1st?' : random ? 'At start' : '—') + '</span>';
   c += '<span class="tdial-dir' + longCls(d.label) + '">' + d.icon + '<span>' + d.label + '</span></span>';
   return dialHTML({
     players: ps, viewerId: myId, focusId: fp ? fp.id : null, dir,

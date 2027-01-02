@@ -10,7 +10,7 @@
 // TO GO BACK TO THE EARLIER LOBBY (the wheel from v551 and the seat cards from v553, still in turn-dial.js and square-table.js)
 //   • for everyone: set USE_LOBBY_TABLES to false below
 //   • on one phone: open SideKick once with ?lobby=original at the end of the address (?lobby=new brings this look back)
-import { firstPlayerOption, myId, passDirection, tapArmed } from './main.js';
+import { featureTurnsEnabled, firstPlayerOption, myId, passDirection, tapArmed, turnsOff } from './main.js';
 import { dirInfo, lobbyFirstId } from './turn-dial.js';
 import { board, circle, f1, fitText, line, longest, middle, square, wide } from './turn-table.js';
 import { esc, face, who } from './turn-tracker.js';
@@ -28,7 +28,8 @@ export const lobbyTablesOn = () => on; // decided once: the guest's screen is re
 const $ = id => document.getElementById(id);
 const oneWay = d => d === 'cw' || d === 'ccw';
 
-function wording(host, first, count) {
+function wording(host, first, count, dir) {
+  if (dir === 'none') return host && count < 2 ? 'Waiting for players' : 'Everyone plays at once'; // no turns (v645)
   if (first) return who(first) + ' goes first';
   if (host && count < 2) return 'Waiting for players';
   if (host && firstPlayerOption === 'spot1' && tapArmed) return 'Tap who goes first';
@@ -79,8 +80,8 @@ function html(box, o) {
       + '<span class="lv2-seat-dot">' + face(p) + (n ? '<i class="lt-num' + (n === 1 ? ' one' : '') + '">' + n + '</i>' : '')
       + (manage && !self ? '<button type="button" class="lt-x" data-kick="' + esc(p.id) + '" aria-label="Remove ' + esc(who(p)) + '"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>' : '') + '</span><b style="font-size:' + px + 'px">' + esc(who(p)) + '</b></' + T + '>';
   });
-  const title = !manage ? wording(host, first, players.length) : first ? who(first) + '’s turn' : 'Players', m = middle(L, taken, title, font, 15, 1.3, L.round && players.length < 7 ? 26 : 30), way = dirInfo(dir);
-  h += '<div class="tb-mid" style="width:' + f1(m.mid) + 'px;top:' + f1(m.y) + 'px"><h1 aria-live="polite" style="font-size:' + m.size + 'px">' + esc(title) + '</h1><p>' + way.icon + (Math.min(L.w, L.h) < 270 || wide(way.label, font) * 15 + 22 > m.mid + 8 ? '' : '<span>' + way.label + '</span>') + '</p></div>';
+  const title = !manage ? wording(host, first, players.length, dir) : first ? who(first) + '’s turn' : 'Players', m = middle(L, taken, title, font, 15, 1.3, L.round && players.length < 7 ? 26 : 30), way = dirInfo(dir);
+  h += '<div class="tb-mid" style="width:' + f1(m.mid) + 'px;top:' + f1(m.y) + 'px"><h1 aria-live="polite" style="font-size:' + m.size + 'px">' + esc(title) + '</h1><p>' + way.icon + (!way.label || Math.min(L.w, L.h) < 270 || wide(way.label, font) * 15 + 22 > m.mid + 8 ? '' : '<span>' + way.label + '</span>') + '</p></div>';
   return '<div class="tb-table lt-table' + (host && !manage && firstPlayerOption === 'spot1' && tapArmed ? ' ask' : '') + (players.length > 7 ? ' many' : '') + '" style="width:' + f1(L.w) + 'px;height:' + f1(L.h) + 'px">' + h + '</div>';
 }
 
@@ -89,7 +90,8 @@ function html(box, o) {
 let last = { host: null, guest: null, manage: null };
 export function drawLobbyTable(box, o) {
   if (!o.players.length) return;
-  o = { ...o, first: o.host && !o.manage ? lobbyFirstId() : o.first, dir: o.dir || passDirection || 'both' };
+  o = { ...o, first: o.host && !o.manage ? lobbyFirstId() : o.first, dir: o.dir || (o.host && (o.manage ? turnsOff : !featureTurnsEnabled) ? 'none' : passDirection || 'both') };
+  if (o.dir === 'none') o.first = null;
   last[o.manage ? 'manage' : o.host ? 'host' : 'guest'] = { box, o };
   if (!box._seen && window.ResizeObserver) { box._seen = new ResizeObserver(() => { const l = Object.values(last).find(x => x && x.box === box); if (l) paint(l.box, l.o); }); box._seen.observe(box); }
   if (document.fonts && document.fonts.status === 'loading') document.fonts.ready.then(() => { box._html = ''; paint(box, o); });
@@ -149,6 +151,6 @@ export function drawGuestLobby(players, isSquare, info) {
   if (!players.length) return true;
   drawLobbyTable(box, { host: false, square: isSquare, players, first: info.firstId, dir: info.dir });
   const seen = box.querySelector('.tb-seat.self .lt-num'), n = seen ? Number(seen.textContent) : 0, one = players.find(p => p.id === info.firstId);
-  $('lt-when').textContent = n === 1 ? 'You go first' : n ? 'You go ' + nth(n) : one ? who(one) + ' goes first' : 'You’re in!';
+  $('lt-when').textContent = info.dir === 'none' ? 'You’re in!' : n === 1 ? 'You go first' : n ? 'You go ' + nth(n) : one ? who(one) + ' goes first' : 'You’re in!';
   return true;
 }

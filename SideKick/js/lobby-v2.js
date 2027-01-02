@@ -24,7 +24,7 @@ import { avatarHTML } from './avatars-profile.js';
 import { duelWinnerId } from './duel.js';
 import { buildOrderedPlayers } from './lobby-render.js';
 import { normalizeTableGrid, resizeTableSlots, swapTableSeats, tableLayoutEndSeatSides, tableTurnOrder } from './lobby-table.js';
-import { currentUser, db, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, tapArmed, tapFirstId } from './main.js';
+import { currentUser, db, featureTurnsEnabled, firstPlayerOption, isHost, localPlayers, myId, roomCode, roomTapFirstId, set_tapArmed, tapArmed, tapFirstId } from './main.js';
 import { dialOn, lobbyDialHTML, spinDial } from './turn-dial.js';
 import { lobbySquareHTML, sqOn, squareSeats } from './square-table.js';
 import { drawLobbyTable, lobbyTablesOn, lobbyTitle } from './lobby-tables.js';
@@ -565,8 +565,10 @@ function drawChecklist(ps) {
   const skipped = !game && room && room.gameSkipped;
   const picking = !game && room && room.pick;
   const done = firstDone();
-  const tapWait = firstPlayerOption === 'spot1' && !tapFirstId;
-  const duelWait = firstPlayerOption === 'duel' && !duelWinnerId;
+  // Without turns nobody goes first: no row for it
+  const turns = featureTurnsEnabled, tapWait = turns && firstPlayerOption === 'spot1' && !tapFirstId;
+  const duelWait = turns && firstPlayerOption === 'duel' && !duelWinnerId, firstRow = document.getElementById('lv2-row-first');
+  if (firstRow) firstRow.hidden = !turns;
   // Game (optional): Pick / Vote / Skip, the chosen one lit
   const go = document.getElementById('lv2-opts-game');
   if (go) {

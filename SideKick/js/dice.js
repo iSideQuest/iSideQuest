@@ -397,6 +397,13 @@ function size(n, w, h) {
   for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c); best = Math.max(best, Math.min((w - 6 * (c - 1)) / c, (h - 6 * (r - 1)) / r)); }
   return Math.max(16, Math.min(58, Math.floor(best)));
 }
+// Without turns (free-table.js): a big Roll button for the dice you used last, and the sheet next to it
+export function diceRow() {
+  if (!on || document.body.classList.contains('qg-on')) return '';
+  const dot = !!myNext(all), p = roller(), other = p && p.id !== myId;
+  return '<div class="ft-row"><button type="button" class="ft-roll" data-dr="roll">Roll ' + setName(hand.n, hand.s) + (other ? ' for ' + esc(who(p)) : '') + '</button>'
+    + '<button type="button" class="ft-more' + (dot ? ' dot' : '') + '" data-dr="open"' + (dot ? ' aria-label="Dice, waiting for your roll"' : '') + '>' + ic(I.dice, 2.1) + '<span>Dice</span></button></div>';
+}
 // The button in the bottom bar; a dot while Roll Together waits for you
 export function diceDock() {
   if (!on || document.body.classList.contains('qg-on')) return '';
@@ -405,6 +412,7 @@ export function diceDock() {
 }
 document.addEventListener('click', e => {
   if (e.target.closest && e.target.closest('.dr-card.own.landed')) { haptic(5); open('mine'); return; } // your dice on the table: keep some, reroll
+  if (e.target.closest && e.target.closest('.tt [data-dr="roll"]')) { if (!busy) { clearHand(); roll(); } return; } // always all of them; some of them: tap the dice on the table
   if (!(e.target.closest && e.target.closest('.tt [data-dr="open"]'))) return;
   haptic(5);
   open(myNext(all) ? 'all' : 'mine');

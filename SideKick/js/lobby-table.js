@@ -263,7 +263,7 @@ function verticalSeatBoxesForLayout(layout) {
 let roomStatusNow = null, roomFirstPlayerId = null, roomPassDirection = null, roomTapFirstNow = null;
 // v554: who goes first and which way, as the room says (guests' waiting lobby)
 function guestTurnInfo() {
-  return { firstId: roomTapFirstNow || roomTapFirstId || duelWinnerId || null, dir: roomPassDirection || passDirection || 'both' };
+  return { firstId: roomPassDirection === 'none' ? null : roomTapFirstNow || roomTapFirstId || duelWinnerId || null, dir: roomPassDirection || passDirection || 'both' };
 }
 function currentFirstPlayerId() {
   if (roomStatusNow && roomStatusNow !== 'lobby' && roomFirstPlayerId) return roomFirstPlayerId;
@@ -957,7 +957,7 @@ export function syncTableLayoutFromRoom(room) {
   applyRoomTableMode(mode);
   roomStatusNow = room ? (room.status || null) : null;
   roomFirstPlayerId = room ? (room.firstPlayerId || null) : null;
-  roomPassDirection = room && room.features ? (room.features.passDirection || null) : null;
+  roomPassDirection = room && room.features ? (room.features.turns === false ? 'none' : room.features.passDirection || null) : null;
   roomTapFirstNow = room ? (room.tapFirstId || null) : null;
   try { applyHostDefaultUIMode(mode); } catch (e) { console.error('[SK] default view', e); }
   maybeDefaultSquare(room, mode);
