@@ -1,0 +1,41 @@
+/* add-home.css (v639): "Keep SideKick one tap away" on Game Over, and the iPhone steps (js/add-home.js) */
+#go-add { width: 100%; max-width: 340px; }
+#go-add:empty { display: none; }
+.go-add { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 4px 14px; padding: 16px; border-radius: 22px; text-align: left; border: 1.5px solid color-mix(in srgb, var(--accent-light, #a58be8) 55%, transparent); background: color-mix(in srgb, var(--accent, #7c5cbf) 16%, transparent); }
+.go-add img { width: 52px; height: 52px; border-radius: 13px; display: block; }
+.go-add strong { display: block; font-size: 17px; font-weight: 900; line-height: 1.2; letter-spacing: -0.01em; }
+.go-add span { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--go-soft); }
+.go-screen .go-add button { grid-column: 1 / -1; width: 100%; height: 48px; border-radius: 24px; font-size: 15.5px; font-weight: 900; cursor: pointer; }
+.go-screen .go-add [data-add="go"] { margin-top: 10px; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
+.go-screen .go-add [data-add="later"] { height: 44px; margin-bottom: -8px; font-size: 14.5px; font-weight: 800; color: var(--go-soft); }
+
+/* The steps */
+.ah-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: ah; }
+.ah-steps li { counter-increment: ah; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 12px; border-radius: 18px; background: var(--skc-soft); border: 1px solid var(--skc-line); }
+.ah-steps li::before { content: counter(ah); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); font-size: 14px; font-weight: 900; }
+.ah-steps p { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.ah-steps p b { font-weight: 900; }
+.ah-steps small { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); }
+/* A small picture sits beside its words */
+.ah-steps .ah-side { grid-template-columns: 28px minmax(0, 1fr) auto; }
+.ah-side .ah-art { grid-column: 3; }
+/* Pictures of Apple's own buttons, in the phone's own light gray */
+.ah-art { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; color: #1c1c1e; }
+.ah-art i { font-style: normal; font-size: 13px; font-weight: 600; }
+.ah-art svg { display: block; }
+.ah-bar, .ah-row { display: inline-flex; align-items: center; gap: 7px; height: 36px; box-sizing: border-box; padding: 0 11px 0 4px; border-radius: 18px; background: #f2f2f7; }
+.ah-bar { width: 100%; padding: 0 5px; }
+.ah-bar i { flex: 1; text-align: center; color: #55555c; }
+.ah-hit { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #0a66d8; color: #fff; }
+.ah-hit svg { width: 18px; height: 18px; }
+.ah-word { width: auto; padding: 0 14px; border-radius: 15px; font-size: 14px; font-weight: 800; }
+.ah-end { padding: 0 5px; }
+.ah-note { margin: 0; padding: 0 6px; font-size: 13.5px; font-weight: 600; line-height: 1.4; text-align: center; color: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); }
+.ah-card > * { flex: none; }
+.ah-card:focus-visible, .ah-card button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
+@media (max-height: 700px) {
+  .ah-card.skc-card { gap: 8px; padding-bottom: 12px; }
+  .ah-steps { gap: 6px; }
+  .ah-steps li { padding: 8px 10px; row-gap: 6px; }
+  .ah-card .ah-note { font-size: 13px; }
+}

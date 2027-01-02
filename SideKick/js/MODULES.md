@@ -422,3 +422,10 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 
 ## v637: the host edits everybody
 - The card is the same for all players now; `.skc-guest` is gone. A guest's phone takes over its new name, color and avatar (`followMe` in main.js, called by `removedFrom` on every room update) and says so in a toast. `myName`, `myColor` and `roomAvatarSelection` must follow: they are saved in the session, and written back to the room if that phone becomes the host and starts a new game.
+
+## v639: Add SideKick to the home screen
+- `add-home.js` (css/add-home.css): Game Over shows the host "Keep SideKick one tap away", once the winner is settled and never beside guest-keep.js's card. Android uses the browser's own question (`beforeinstallprompt`, saved until the button is tapped); iPhone and iPad get picture steps, because Apple has no such question.
+- Not shown: inside the home screen app, on a computer, in other apps' browsers, in Chrome when it sends no event (usually already added).
+- `sk_add_home` = `{ n, until, seen }`: "Not now" waits 30 days, then 90, then stops (`until: -1`). Three games without a tap count as "Not now".
+- Safari's steps depend on `Version/NN` in the user agent (27: lines on the left, 26: dots on the right, older: Share). Check them when a new iOS comes out.
+- Say "Add SideKick to your home screen", never "install" or "PWA".
