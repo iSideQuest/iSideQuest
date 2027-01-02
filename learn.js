@@ -7,9 +7,9 @@
   const CLIPS = [
     { q: 'Meet SideKick', note: '1 min 15 sec', step: 0, src: 'img/intro.mp4', poster: 'img/intro.jpg' },
     { q: '“Whose turn is it?”', note: 'Turn tracker · 26 sec', step: 0, src: 'img/whose-turn.mp4', poster: 'img/whose-turn.jpg' },
-    { q: '“Owen has been thinking for ten minutes.”', note: 'Nudge', step: 1 },
-    { q: '“I left my phone at home.”', note: 'Create Player', step: 2 },
-    { q: '“Who goes first?”', note: '1st Player Duel', step: 3 },
+    { q: '“It’s been five minutes!”', note: 'Nudge · 28 sec', step: 1, src: 'img/five-minutes.mp4', poster: 'img/five-minutes.jpg' },
+    { q: '“My battery’s about to die!”', note: 'Create Player · 30 sec', step: 2, src: 'img/dying-battery.mp4', poster: 'img/dying-battery.jpg' },
+    { q: '“Who goes first?”', note: 'First player · 31 sec', step: 3, src: 'img/who-goes-first.mp4', poster: 'img/who-goes-first.jpg' },
   ].filter((c) => c.src);
   // From the app: feature-data.js, account-compare.js and tier.js. Check these again when the app changes.
   const LISTS = {

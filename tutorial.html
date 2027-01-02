@@ -350,7 +350,7 @@ function scene(box, name, { auto = false, say = () => {}, done = () => {} } = {}
         draw(s, turn(0, 0, `<button class="ps" data-k>${pass(1)}</button>`));
         s.mark('[data-k]', () => { play('pass'); draw(s, turn(0, 1, '<span class="ps up">Up in 3 turns</span>')); s.at(900, s.done); });
       } },
-    { tab: 'Waiting', q: 'Owen has been thinking for ten minutes.', tap: 'Tap Nudge Owen.',
+    { tab: 'Waiting', q: 'Owen has been thinking for five minutes.', tap: 'Tap Nudge Owen.',
       h: 'Owen feels the nudge. Nobody had to say it.',
       run(s) {
         draw(s, turn(0, 2, `<button class="ps ye" data-k>${IC.hand}Nudge Owen</button>`));
@@ -359,7 +359,7 @@ function scene(box, name, { auto = false, say = () => {}, done = () => {} } = {}
           s.at(550, () => { play('nudge'); const o = $('.scr', s.el); o.insertAdjacentHTML('beforeend', '<span class="pt">👉</span>'); o.classList.add('shk'); s.at(1500, s.done); });
         });
       } },
-    { tab: 'No phone', q: 'I left my phone at home.', tap: 'Tap Create Player.',
+    { tab: 'Low battery', q: 'My battery’s about to die.', tap: 'Tap Create Player.',
       h: 'Chloe plays from the host’s phone.',
       run(s) {
         draw(s, lobby({ n: 3, t: '3 players', tiles: 'add' }));
