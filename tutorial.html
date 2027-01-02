@@ -359,7 +359,7 @@ function scene(box, name, { auto = false, say = () => {}, done = () => {} } = {}
           s.at(550, () => { play('nudge'); const o = $('.scr', s.el); o.insertAdjacentHTML('beforeend', '<span class="pt">👉</span>'); o.classList.add('shk'); s.at(1500, s.done); });
         });
       } },
-    { tab: 'No phone', q: 'I left my phone at home.', tap: 'Tap Create Player.',
+    { tab: 'Low battery', q: 'My battery’s about to die.', tap: 'Tap Create Player.',
       h: 'Chloe plays from the host’s phone.',
       run(s) {
         draw(s, lobby({ n: 3, t: '3 players', tiles: 'add' }));
