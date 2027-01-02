@@ -4,7 +4,7 @@
   // Turn on to list Legendary SideKick under Accounts, once people can get it
   const LEGENDARY = false;
   // A video shows up once its row has a `file`: img/<file>.mp4, .jpg (a still) and -cover.jpg (a square close-up for the grid).
-  // Six covers fit a phone without scrolling. Keep each name to two or three short words.
+  // The intro and seven covers fill a 3 by 3 grid that fits a phone without scrolling. Keep each name to two or three short words.
   const CLIPS = [
     { q: 'What is SideKick?', step: 0, file: 'intro' },
     { q: 'Whose turn?', step: 0, file: 'whose-turn' },
@@ -13,6 +13,7 @@
     { q: 'Who’s first?', step: 3, file: 'who-goes-first' },
     { q: 'Keeping track', step: 4, file: 'keeping-track' },
     { q: 'Family night', step: 2, file: 'family' },
+    { q: 'Make it yours', file: 'make-it-yours' }, // free accounts: no matching tutorial step
   ].filter((c) => c.file);
   // From the app: feature-data.js, account-compare.js and tier.js. Check these again when the app changes.
   const LISTS = {
@@ -34,7 +35,7 @@
     ],
     Accounts: [
       ['No account', { a: ['Host and join rooms', 'The full turn tracker, with Nudge, Counters and Awards', 'Game Night Pick', '16 avatars'] }],
-      ['Free SideKick account', { a: ['Everything with no account', 'A saved profile on any device', 'Up to 50 friends', 'A collection of up to 10 games', 'Game stats and trophies'] }],
+      ['Free SideKick account', { a: ['Everything with no account', 'A saved profile on any device', 'Up to 50 friends', 'A collection of up to 10 games', 'Game stats and trophies'] }, undefined, 'make-it-yours'],
       LEGENDARY && ['Legendary SideKick', { a: ['Everything in the free account', 'Every game night saved', 'A collection with no limit', 'Up to 100 friends', 'All 32 avatars and special themes'] }],
     ].filter(Boolean),
     Questions: [
@@ -63,7 +64,7 @@
   const body = (d) => typeof d === 'string' ? `<p>${d}</p>` : Array.isArray(d) ? `<ol>${d.map((x) => `<li>${x}</li>`).join('')}</ol>` : `<ul>${d.a.map((x) => `<li>${I.ok}<span>${x}</span></li>`).join('')}</ul>`;
   function list(k) {
     $$('[data-seg]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.seg === k));
-    $('.rows').innerHTML = LISTS[k].map(([t, d, step], i) => `<details name="row"${k === 'Setup' && !i ? ' open' : ''}><summary><span>${name(t)}</span>${I.down}</summary><div>${body(d)}${step === undefined ? '' : `<button type="button" class="ty" data-step="${step}">Try it</button>`}</div></details>`).join('');
+    $('.rows').innerHTML = LISTS[k].map(([t, d, step, film], i) => `<details name="row"${k === 'Setup' && !i ? ' open' : ''}><summary><span>${name(t)}</span>${I.down}</summary><div>${body(d)}${step === undefined ? '' : `<button type="button" class="ty" data-step="${step}">Try it</button>`}${film ? `<button type="button" class="ty" data-clip="${CLIPS.findIndex((c) => c.file === film)}">Watch the video</button>` : ''}</div></details>`).join('');
     $('#p-explore').scrollTop = 0;
   }
   // The tutorial loads the first time it is opened, then stays as the visitor left it
