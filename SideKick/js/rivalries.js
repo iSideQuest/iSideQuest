@@ -24,7 +24,7 @@ import { currentUser, db } from './main.js';
 import { collectionState, ensureCollection } from './collection-store.js?v=353';
 import { page } from './pages.js';
 
-const MAX_RIVALRIES = 20, MAX_PEOPLE = 10, NAME_MAX = 30, GAME_MAX = 80;
+const MAX_PEOPLE = 10, NAME_MAX = 30, GAME_MAX = 80;
 // v576: a rivalry can be about one game. Names match without case, spaces or punctuation ("Ticket to Ride" = "ticket-to-ride").
 const gameKey = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
 const rightGame = (r, name) => !r.game || gameKey(r.game) === gameKey(name);
@@ -389,7 +389,7 @@ function root() {
   box.addEventListener('focusout', e => { if (e.target.id === 'rv-goal' && st.draft) render(true); });
   return box;
 }
-// v584: a free account can start one rivalry (tier.js); false = the limit is met and the player was told
+// v584, v642: how many rivalries an account can start (LIMITS in tier.js); false = the limit is met and the player was told
 function canStart() {
   const mine = Object.values(data.list).filter(r => r && r.createdBy === myUid()).length;
   if (!window.skAtLimit || !window.skAtLimit('rivalry', mine)) return true;
@@ -612,7 +612,6 @@ const ask = msg => (window.showConfirm ? window.showConfirm(msg) : Promise.resol
 async function create() {
   const d = st.draft, uid = myUid();
   if (st.busy || draftProblem(d) || !uid || !canStart()) return;
-  if (Object.keys(data.list).length >= MAX_RIVALRIES) { window.showAlert('You can have up to ' + MAX_RIVALRIES + ' rivalries. Delete or leave one first.'); return; }
   const id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), now = Date.now();
   const side = k => (d.kind === 'teams' ? k : 's');
   const members = { [uid]: Object.assign({ side: side('a') }, meNow()) };

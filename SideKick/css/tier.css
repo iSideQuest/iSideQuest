@@ -72,4 +72,32 @@ body.light-mode:not(.tier-legendary):not(.in-game) .theme-lock { color: #8a5f00;
 #tier-screen .tl-seg button.gold[aria-checked="true"] { background: #c9962e; color: #1c1408; }
 #tier-screen button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
 .rp-grid2.rp-grid1 { grid-template-columns: minmax(0, 1fr) !important; }
+/* Limits (v642) */
+#tier-screen .tl-tabs button[aria-pressed="true"] { background: var(--accent, #7c5cbf); color: var(--on-accent, #fff); }
+#tl-limits { display: flex; flex-direction: column; gap: 10px; }
+.tl-left { text-align: left; }
+.tl-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tl-lim { display: flex; flex-direction: column; gap: 7px; }
+.tl-lv { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 13.5px; font-weight: 800; color: var(--tl-soft); }
+.tl-lim.gold .tl-lv { color: #f0c76a; }
+body.light-mode:not(.in-game) .tl-lim.gold .tl-lv { color: #7d5600; }
+.tl-lv small { font-size: 12px; font-weight: 700; color: var(--text, #f0eeff); white-space: nowrap; }
+.tl-num { display: flex; align-items: center; height: 48px; border-radius: 14px; border: 1.5px solid var(--tl-line); background: rgba(var(--ink, 255,255,255),0.05); overflow: hidden; }
+.tl-lim.changed .tl-num { border-color: #f0c76a; }
+#tier-screen .tl-num button { flex: none; width: 42px; height: 100%; font-size: 22px; font-weight: 800; }
+#tier-screen .tl-num button:disabled { opacity: 0.3; cursor: default; }
+#tier-screen .tl-num input { flex: 1; width: 0; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text, #f0eeff); text-align: center; font: 900 20px Inter, sans-serif; letter-spacing: normal; }
+#tier-screen .tl-num input:focus { outline: none; background: rgba(var(--ink, 255,255,255),0.1); }
+#tier-screen .tl-num input::placeholder { color: var(--text, #f0eeff); opacity: 1; font-size: 26px; }
+#tier-screen .tl-none { height: 38px; border-radius: 12px; border: 1px solid var(--tl-line); font-size: 13px; font-weight: 800; color: var(--tl-soft); }
+#tier-screen .tl-none[aria-pressed="true"] { background: var(--accent, #7c5cbf); border-color: transparent; color: var(--on-accent, #fff); }
+.tl-card > .tl-warn { color: #f0c76a; font-weight: 700; }
+body.light-mode:not(.in-game) .tl-card > .tl-warn { color: #7d5600; }
+.tl-bar { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--tl-line); background: var(--surface, #20202c); }
+.tl-bar span { flex: 1; font-size: 14px; font-weight: 800; white-space: nowrap; }
+/* the number pad is open: the bar would cover the field */
+#tier-screen:has(.tl-num input:read-only:focus) #tl-bar { display: none; }
+#tier-screen .tl-bar .fr-primary { padding: 0 16px; font-size: 15px; }
+#tier-screen .tl-bar button:not(.fr-primary) { height: 48px; padding: 0 8px; font-size: 15px; font-weight: 800; }
+#tier-screen .tl-bar button:disabled { opacity: 0.5; }
 #screen-profile .pm-tier-row .pm-icon { color: #f0c76a; }

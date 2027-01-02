@@ -65,7 +65,7 @@ export const COVERS = [
   'linear-gradient(160deg,#5b5f66,#22252a 70%)',
   'radial-gradient(circle at 30% 80%,#d94c4c,#5a1515 55%,#1a0606)',
 ];
-export const MAX_CHARS = 20, MAX_CAMPS = 20, NAME_MAX = 30;
+export const NAME_MAX = 30; // how many characters and campaigns: LIMITS in tier.js
 
 export const statsOf = c => (c && Array.isArray(c.stats) && c.stats.length === 6 ? c.stats : RULESETS[(c && c.rs) || 'fantasy'].stats).map(s => String(s || '').slice(0, 16));
 export const mod = v => Math.floor(((+v || 10) - 10) / 2);

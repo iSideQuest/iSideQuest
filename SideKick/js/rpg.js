@@ -8,22 +8,25 @@
 // recapNew (GM writes the recap) · recap. Bottom sheets (st.sheet): dice, names, join, qr, pick,
 // creature, handout, hidden, notes, limits, order, conds, readHandout.
 import {
-  RULESETS, RS_ORDER, CONDITIONS, GOOD_CONDITIONS, CHAR_COLORS, COVERS, MAX_CHARS, MAX_CAMPS, NAME_MAX,
+  RULESETS, RS_ORDER, CONDITIONS, GOOD_CONDITIONS, CHAR_COLORS, COVERS, NAME_MAX,
   statsOf, mod, signed, POINTS, cost, spent, QUICK_SET, maxHealth, defense, rollDice, roll4d6, statCheck, makeName,
   myUid, newId, clean, D, onData, listen, saveChar, deleteChar, charSummary,
   createCampaign, joinCampaign, campUpdate, linkChar, leaveCampaign, deleteCampaign, removeMember, addRoll,
   getNotes, setNotes, getMyLimits, setMyLimits, getAllLimits, sendInvite, cancelInvite, declineInvite, inviteSent,
 } from './rpg-data.js';
 import { getFriendsData, friendName, friendAvatar } from './friends.js';
-// v578: running campaigns is Legendary; free accounts keep up to 3 characters
-// v584: a free account can run one campaign (tier.js); false = the limit is met and the player was told
+// v584, v642: how many campaigns an account can run, and characters it can have (LIMITS in tier.js); false = the limit is met and the player was told
 function canGM() {
   const mine = Object.values(D.camps).filter(isGM).length;
   if (!window.skAtLimit || !window.skAtLimit('campaign', mine)) return true;
   window.skShowLimit('campaign');
   return false;
 }
-const charMax = () => (!window.skIsLegendary || window.skIsLegendary() ? MAX_CHARS : 3);
+function canChar() {
+  if (!window.skAtLimit || !window.skAtLimit('chars', Object.keys(D.chars).length)) return true;
+  window.skShowLimit('chars');
+  return false;
+}
 import { gameIsQuiet } from './display-case.js';
 import { getSavedName, getSavedAvatar } from './account.js';
 import { avatarHTML } from './avatars-profile.js';
@@ -192,7 +195,7 @@ function wizardView(t) {
   return h;
 }
 async function finishWizard(d) {
-  if (Object.keys(D.chars).length >= charMax()) { say('You can have up to ' + charMax() + ' characters' + (charMax() < MAX_CHARS ? ' on a free account' : '') + '. Delete one first.'); return; }
+  if (!canChar()) return;
   const rs = RULESETS[d.rs] || RULESETS.fantasy, mx = maxHealth(d.vals, 1);
   const ch = { id: newId(), name: clean(d.name), color: d.color, rs: d.rs, stats: d.stats.slice(), vals: d.vals.slice(), origin: clean(d.origin, 24), calling: clean(d.calling, 24),
     level: 1, xp: 0, hp: mx, max: mx, def: defense(d.vals), conds: [], resources: rs.resources.map(r => ({ name: r.name, max: r.max, used: 0 })), abilities: [],
@@ -782,7 +785,6 @@ async function onClick(e) {
     case 'camp-new':
       if (!canGM()) return;
       if (D.offline) { say('Campaigns need the new database rules, and they may not be published yet.'); return; }
-      if (Object.keys(D.camps).length >= MAX_CAMPS) { say('You can be in up to ' + MAX_CAMPS + ' campaigns.'); return; }
       push({ v: 'campNew', d: { name: '', cover: 0, rs: 'fantasy', stats: RULESETS.fantasy.stats.slice(), maxPlayers: 5, sched: '', limits: true, showHp: false } }); return;
     case 'join': st.sheet = { k: 'join', code: '' }; render(true); setTimeout(() => { const i = box.querySelector('.rp-codein'); if (i) i.focus(); }, 50); return;
     case 'join-go': {
@@ -801,7 +803,7 @@ async function onClick(e) {
     case 'open-live': push({ v: 'live', id: arg }); return;
     case 'open-char': st.tab = 'overview'; st.lastRoll = null; push({ v: 'sheet', id: arg }); return;
     case 'char-new':
-      if (Object.keys(D.chars).length >= charMax()) { say('You can have up to ' + charMax() + ' characters' + (charMax() < MAX_CHARS ? ' on a free account' : '') + '. Delete one first.'); return; }
+      if (!canChar()) return;
       push({ v: 'wizard', d: newDraft(arg && camp(arg) ? arg : '') }); return;
     case 'dice': st.dice.last = null; st.dice.share = true; st.sheet = { k: 'dice', camp: arg || '' }; render(true); return;
     case 'names': st.names.list = Array.from({ length: 6 }, () => makeName(st.names.kind)); st.sheet = { k: 'names' }; render(true); return;

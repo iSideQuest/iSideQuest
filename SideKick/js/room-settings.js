@@ -6,6 +6,7 @@ import { haptic } from './haptics.js';
 import { renderTimers, set_timerRound, timerRound, triggerEndGame } from './timers-ceremony.js';
 import { ndDialInit, rdDialInit } from './victory-points.js';
 import { counterSummary, counterUpdates, loadCounters } from './counters.js';
+import { diceUpdates, loadDice } from './dice.js';
 import { currentRound, db, featureAwardsEnabled, featureNudgeEnabled, featurePlayerSkipEnabled, featureRoundsEnabled, featureTimersEnabled, featureUndoEnabled, featureVPEnabled, isCreator, nudgeDelaySeconds, nudgeMode, passDirection, roomCode, roundsTotal, set_currentRound, set_featureAwardsEnabled, set_featureNudgeEnabled, set_featurePlayerSkipEnabled, set_featureRoundsEnabled, set_featureTimersEnabled, set_featureUndoEnabled, set_featureVPEnabled, set_nudgeDelaySeconds, set_nudgeMode, set_passDirection, set_roundsTotal, set_suppressNextTurnSound, set_vpHighestWins, suppressNextTurnSound, t, timerCfg, vpHighestWins } from './main.js';
 
 // ── HOST GAME MENU ──────────────────────────────
@@ -89,6 +90,7 @@ window.openMidGameSettings = function() {
   // Track countdown state for detecting newly enabled
   mgCountdownWasActive = timerCfg.countdown;
   loadCounters(); // the counters this game has now
+  loadDice();
 
   // Highlight current direction
   mgHighlightDirection(passDirection);
@@ -115,7 +117,7 @@ const MG_VAR_MAP = {
   nudge: 'featureNudgeEnabled', awards: 'featureAwardsEnabled', vp: 'featureVPEnabled',
   timers: 'featureTimersEnabled', rounds: 'featureRoundsEnabled',
   undo: 'featureUndoEnabled', playerSkip: 'featurePlayerSkipEnabled',
-  counters: 'featureCountersEnabled'
+  counters: 'featureCountersEnabled', dice: 'featureDiceEnabled'
 };
 
 function isMGFeatureEnabled(key) {
@@ -128,6 +130,7 @@ function isMGFeatureEnabled(key) {
     case 'undo':   return featureUndoEnabled;
     case 'playerSkip': return featurePlayerSkipEnabled;
     case 'counters': return window.featureCountersEnabled;
+    case 'dice':   return window.featureDiceEnabled;
   }
   return !!window[MG_VAR_MAP[key]];
 }
@@ -304,7 +307,7 @@ window.saveMidGameSettings = async function() {
   };
 
   try {
-    const updates = { [`rooms/${roomCode}/features`]: newFeatures, ...counterUpdates() };
+    const updates = { [`rooms/${roomCode}/features`]: newFeatures, ...counterUpdates(), ...diceUpdates() };
     if (countdownNewlyEnabled) {
       updates[`rooms/${roomCode}/timerCountdown`] = newFeatures.timerCountdownSecs;
     }
@@ -478,6 +481,7 @@ export function updateFeaturesSummary() {
   if (featureVPEnabled)            active.push(t('featVP'));
   if (featureRoundsEnabled)        active.push(t('featRounds'));
   if (window.featureCountersEnabled) active.push(t('featCounters'));
+  if (window.featureDiceEnabled)   active.push(t('featDice'));
   el.textContent = active.length ? active.join(' · ') : t('allFeaturesOff');
   // Also update the Step 3 grid if it exists
   if (document.getElementById('features-available-grid')) renderFeatureGrid();

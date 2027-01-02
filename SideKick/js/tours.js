@@ -805,7 +805,7 @@ function renderVoicePresets() {
     // v545: cards in the Homepage look (css/setup-v2.css)
     const esc = window.escapeHtml;
     const hidden = window.HIDDEN_FEATURES || [];
-    const FEAT = { awards: 'Awards', nudge: 'Nudge', vp: 'Victory Points', rounds: 'Rounds', timers: 'Timers', undo: 'Undo Pass', playerSkip: 'Player Skip', counters: 'Counters' };
+    const FEAT = { awards: 'Awards', nudge: 'Nudge', vp: 'Victory Points', rounds: 'Rounds', timers: 'Timers', undo: 'Undo Pass', playerSkip: 'Player Skip', counters: 'Counters', dice: 'Dice' };
     const DIR = { cw: 'Left', ccw: 'Right', both: 'Both ways' };
     const isImg = (a) => typeof a === 'string' && /(\.(png|jpe?g|svg|webp|gif)(\?|$))|^data:image|^https?:/i.test(a);
     const pen = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>';
@@ -884,7 +884,7 @@ window.openPresetForGame = function(game) {
   if (tag) tag.textContent = 'From My Collection';
   renderPresetGame();
 };
-// v584: a free account saves one preset (tier.js). True = the limit is met and the player was told
+// v584, v642: how many presets an account can save (LIMITS in tier.js). True = the limit is met and the player was told
 function presetLimitMet() {
   if (!window.skAtLimit || !window.skAtLimit('preset', window.getVoicePresets().length)) return false;
   window.skShowLimit('preset');
@@ -922,7 +922,7 @@ window.openVoicePresetEdit = function(id) {
     _editingPresetDir = '';
   }
   if (preset && preset.features) {
-    _editingPresetFeatures = { nudge: !!preset.features.nudge, awards: !!preset.features.awards, timers: !!preset.features.timers, vp: !!preset.features.vp, rounds: !!preset.features.rounds, undo: !!preset.features.undo, playerSkip: !!preset.features.playerSkip, counters: window.skCleanCounters(preset.features.counters) };
+    _editingPresetFeatures = { nudge: !!preset.features.nudge, awards: !!preset.features.awards, timers: !!preset.features.timers, vp: !!preset.features.vp, rounds: !!preset.features.rounds, undo: !!preset.features.undo, playerSkip: !!preset.features.playerSkip, counters: window.skCleanCounters(preset.features.counters), dice: !!preset.features.dice };
   } else if (preset) {
     _editingPresetFeatures = { nudge: false, awards: false, timers: false, vp: false, rounds: false, undo: false, playerSkip: false };
   } else {
@@ -1028,7 +1028,8 @@ window.saveCurrentVoicePreset = async function() {
       rounds: !!_editingPresetFeatures.rounds,
       undo: !!_editingPresetFeatures.undo,
       playerSkip: !!_editingPresetFeatures.playerSkip,
-      counters: _editingPresetFeatures.counters || false
+      counters: _editingPresetFeatures.counters || false,
+      dice: !!_editingPresetFeatures.dice
     },
     createdAt: Date.now()
   };
@@ -1078,6 +1079,7 @@ async function createRoomFromPreset(preset, seats) {
     window.featurePlayerSkipEnabled = true;
   }
   window.skUseCounters(preset.features && preset.features.counters);
+  window.skUseDice(preset.features && preset.features.dice);
   // Use existing create-room flow but skip wizard — directly create lobby
   // Reuse the same logic as showCreateRoom's final step: generate code and set room
   window.isHost = true;
@@ -1121,6 +1123,7 @@ async function createRoomFromPreset(preset, seats) {
     ...(table.room || {}),
     currentRound: 0,
     counters: window.skCountersForRoom(),
+    dice: window.skDiceForRoom(),
     buzzCurrentRound: 0, buzzPhase: '', buzzScores: {}, buzzTapOrder: {},
     players: { ...table.players, [window.myId]: { name: window.myName, order: table.me, joinedAt: Date.now(), color: window.myColor, avatar: me.avatar, authUid: currentUser ? currentUser.uid : null } }
   });

@@ -1,0 +1,125 @@
+/* dice.css — Dice (v640): the sheet and a roll on the table. See js/dice.js. */
+
+/* ── Bottom bar ── */
+.tt .tt-dock .tt-d-dice { position: relative; }
+.tt-d-dice.dot::after { content: ''; position: absolute; top: 5px; left: calc(50% + 9px); width: 11px; height: 11px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px #14121c; }
+.tt .tt-dock button:nth-last-child(n + 6):first-child, .tt .tt-dock button:nth-last-child(n + 6):first-child ~ button { font-size: 10.5px; letter-spacing: -0.01em; }
+
+/* ── A roll in the middle of the table ── */
+.tt.dr-on .tb-mid { visibility: hidden; }
+.dr-card { position: absolute; z-index: 4; transform: translate(-50%, -50%); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #fff; text-align: center; pointer-events: none; animation: dr-in 0.2s ease-out; }
+.dr-by { white-space: nowrap; font-size: 15px; font-weight: 800; line-height: 1.15; color: #dcd8ee; }
+.dr-set { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.dr-set { align-self: center; max-width: 100%; }
+.dr-set .dr-die { width: var(--px); height: var(--px); }
+.dr-card > b { font-size: 25px; font-weight: 900; line-height: 1; letter-spacing: -0.04em; opacity: 0; }
+.dr-card.landed > b { opacity: 1; animation: dt-pop 0.3s ease-out; }
+.dr-card > .dr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dr-top .dr-card { padding: 10px 16px 12px; border-radius: 24px; background: #14121c; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.16), 0 14px 34px rgba(0,0,0,0.45); }
+.dr-die { display: block; flex: none; }
+/* dice on their way (js/dice-roll.js): their places stay empty */
+.dr-throw { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+.dr-card.rolling { background: none !important; box-shadow: none !important; }
+.dr-card.rolling .dr-die, .dr-die.away { visibility: hidden; }
+@keyframes dr-in { from { opacity: 0; } }
+
+/* ── The sheet ── */
+#dice-sheet { position: fixed; inset: 0; z-index: 9400; display: none; align-items: flex-end; justify-content: center; background: rgba(6,5,14,0.7); font-family: Inter, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+#dice-sheet.show { display: flex; }
+.dr-sheet { --gold: #ffd25e; position: relative; width: 100%; max-width: 30rem; height: min(44rem, calc(100% - 3.5rem)); box-sizing: border-box; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 30px 30px 0 0; background: #1b1829; color: #fff; display: flex; flex-direction: column; gap: 12px; animation: dr-up 0.28s cubic-bezier(0.3, 0.9, 0.3, 1); }
+@keyframes dr-up { from { transform: translateY(60px); opacity: 0; } }
+:where(.dr-sheet) button { width: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: none; letter-spacing: 0; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.dr-sheet button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.dr-sheet svg { display: block; width: 24px; height: 24px; }
+.dr-sheet h2, .dr-sheet h3, .dr-sheet p { margin: 0; color: inherit; }
+.dr-sheet h2 { flex: none; height: 44px; line-height: 44px; text-align: center; font-size: 22px; font-weight: 900; letter-spacing: -0.03em; }
+.dr-sheet h3 { font-size: 24px; font-weight: 900; line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
+.dr-tabs, .dr-count { flex: none; display: flex; border-radius: 18px; background: rgba(255,255,255,0.07); }
+.dr-tabs { gap: 4px; padding: 4px; }
+.dr-sheet .dr-tabs button { flex: 1 1 auto; height: 44px; padding: 0 6px; border-radius: 14px; font-size: 15px; font-weight: 800; }
+.dr-sheet .dr-tabs button[aria-pressed="true"], .dr-sheet .dr-kinds button[aria-pressed="true"] { background: #fff; color: #14121c; }
+.dr-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+
+.dr-tray { flex: 1; min-height: 0; overflow: hidden; border-radius: 24px; background: #0f0d19; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.dr-tray p { font-size: 15px; font-weight: 600; line-height: 1.45; color: #cfcbe2; text-wrap: balance; }
+.dr-intro { gap: 14px; padding: 0 24px; }
+.dr-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; }
+.dr-faces .tt-face { --s: 48px; margin: 0 -4px; box-shadow: 0 0 0 3px #0f0d19; background: var(--pc); }
+
+/* my dice */
+.dr-hand { --d: 74px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: calc(3 * var(--d) + 64px); }
+.dr-hand.n1 { --d: 128px; } .dr-hand.n2 { --d: 108px; } .dr-hand.n4 { max-width: calc(2 * var(--d) + 40px); }
+.dr-sheet .dr-hand button { padding: 7px 7px 3px; border-radius: 20px; color: #2c1a00; font-size: 12px; font-weight: 800; line-height: 16px; display: flex; flex-direction: column; align-items: center; }
+.dr-hand .dr-die { width: var(--d); height: var(--d); }
+.dr-hand button > span { visibility: hidden; }
+.dr-sheet .dr-hand .held { background: var(--gold); }
+.dr-hand .held > span { visibility: visible; }
+.dr-hand .idle .dr-die { opacity: 0.45; }
+.dr-mine .dr-tray p { display: flex; flex-direction: column; min-height: 58px; }
+.dr-mine .dr-tray p strong { font-size: 30px; font-weight: 900; line-height: 1.15; letter-spacing: -0.04em; color: #fff; }
+.dr-mine .dr-tray p span { font-size: 14px; }
+.dr-as { flex: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.dr-sheet .dr-as button { flex: none; height: 44px; padding: 0 14px 0 6px; border-radius: 22px; background: rgba(255,255,255,0.07); display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.dr-sheet .dr-as button[aria-pressed="true"] { background: #fff; color: #14121c; }
+.dr-as .tt-face { --s: 32px; background: var(--pc); box-shadow: none; }
+
+.dr-mine .dr-tray { touch-action: none; }
+.dr-body > * { transition: opacity 0.18s; }
+.dr-mine:has(.away) > :not(.dr-tray) { opacity: 0.35; }
+
+/* which dice, how many */
+.dr-kinds { flex: none; display: flex; gap: 6px; }
+.dr-sheet .dr-kinds button { flex: 1; height: 46px; border-radius: 16px; background: rgba(255,255,255,0.07); font-size: 16px; font-weight: 800; }
+.dr-count { align-items: center; height: 50px; }
+.dr-count strong { flex: 1; text-align: center; font-size: 18px; font-weight: 800; }
+.dr-sheet .dr-count button { width: 76px; height: 50px; display: flex; align-items: center; justify-content: center; }
+.dr-sheet button:disabled { opacity: 0.4; cursor: default; }
+
+.dr-foot { flex: none; display: flex; gap: 10px; height: 68px; }
+.dr-sheet .dr-go { flex: 1; min-width: 0; padding: 0 10px; border-radius: 24px; background: #fff; color: #14121c; font-size: 23px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; overflow-wrap: anywhere; }
+.dr-sheet .dr-go:active { transform: translateY(2px); }
+.dr-sheet .dr-side { flex: 0 0 34%; background: rgba(255,255,255,0.12); color: #fff; font-size: 16px; font-weight: 800; letter-spacing: 0; }
+
+/* Roll Together */
+.dr-wait { gap: 18px; padding: 10px; overflow-y: auto; justify-content: safe center; }
+.dr-party { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 4px; }
+.dr-party > span { width: 31%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dr-party i { position: relative; margin-bottom: 4px; opacity: 0.55; font-style: normal; }
+.dr-party .in i { opacity: 1; }
+.dr-party .tt-face { --s: 58px; background: var(--pc); box-shadow: none; }
+.dr-party .in .tt-face { box-shadow: 0 0 0 3px var(--gold); }
+.dr-party em { position: absolute; right: -5px; bottom: -5px; width: 25px; height: 25px; border-radius: 50%; background: var(--gold); color: #2c1a00; display: flex; align-items: center; justify-content: center; }
+.dr-party em svg { width: 15px; height: 15px; }
+.dr-party b { max-width: 100%; font-size: 15px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.dr-party small { font-size: 12px; font-weight: 600; color: #cfcbe2; }
+.dr-party:has(> :nth-child(7)) .tt-face { --s: 46px; }
+
+.dr-won { flex: none; text-align: center; }
+.dr-rows { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 6px; }
+.dr-row { flex: none; min-height: 58px; box-sizing: border-box; padding: 6px 16px 6px 9px; border-radius: 20px; background: rgba(255,255,255,0.07); display: flex; align-items: center; gap: 10px; }
+.dr-row.top { background: var(--gold); color: #2c1a00; }
+.dr-row .tt-face { --s: 42px; flex: none; background: var(--pc); box-shadow: none; }
+.dr-row > b { flex: 1; min-width: 0; font-size: 16px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.dr-row small { display: block; font-size: 13px; font-weight: 600; color: #cfcbe2; }
+.dr-mini { flex: none; max-width: 46%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
+.dr-mini .dr-die { width: 25px; height: 25px; }
+.dr-row > strong { min-width: 34px; text-align: right; font-size: 24px; font-weight: 900; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+
+/* everybody's dice are still rolling: who won is not given away yet */
+.hush .dr-won, .hush .dr-rows, .hush .dr-foot { opacity: 0; pointer-events: none; }
+.hush-dice .dr-mini { visibility: hidden; }
+
+/* little height: small phones, and a phone on its side */
+@media (max-height: 700px) {
+  .dr-sheet { height: calc(100% - 1rem); gap: 8px; padding-top: 10px; } .dr-body { gap: 8px; }
+  .dr-hand { --d: 58px; } .dr-hand.n1 { --d: 96px; } .dr-hand.n2 { --d: 84px; }
+  .dr-foot { height: 58px; } .dr-sheet .dr-kinds button, .dr-count, .dr-sheet .dr-count button { height: 44px; } .dr-tray { gap: 4px; } .dr-mine .dr-tray p { min-height: 50px; } .dr-mine .dr-tray p strong { font-size: 24px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .dr-sheet { max-width: 46rem; }
+  .dr-sheet h2 { position: absolute; left: 70px; top: 10px; } .dr-tabs { margin-left: 130px; }
+  .dr-body:not(.dr-log) { display: grid; grid-template-columns: 1fr 1fr; align-content: center; }
+  .dr-body > .dr-tray, .dr-body > .dr-rows { grid-column: 1; grid-row: 1 / 6; height: calc(100dvh - 100px); }
+  .dr-body > :not(.dr-tray):not(.dr-rows) { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .dr-sheet, .dr-card, .dr-card.landed > b { animation: none; } }

@@ -5,6 +5,7 @@ export const FEATURE_DEFS_GRID = [
   { key: 'nudge',   icon: '👉', name: 'Nudge',          hasSettings: true,  settingKey: 'nudge',   var: 'featureNudgeEnabled' },
   { key: 'vp',      icon: '🏅', name: 'Victory Points',  hasSettings: false, var: 'featureVPEnabled' },
   { key: 'counters', icon: '❤️', name: 'Counters',      hasSettings: true,  settingKey: 'counters', var: 'featureCountersEnabled' },
+  { key: 'dice',    icon: '🎲', name: 'Dice',           hasSettings: false, var: 'featureDiceEnabled' },
   { key: 'rounds',  icon: '🔢', name: 'Rounds',         hasSettings: true,  settingKey: 'rounds',  var: 'featureRoundsEnabled' , creatorOnly: true },
   { key: 'undo',    icon: '↩', name: 'Undo Pass',      hasSettings: false, var: 'featureUndoEnabled' },
   { key: 'timers',  icon: '⏱️', name: 'Timers',         hasSettings: true,  settingKey: 'timers',  var: 'featureTimersEnabled' },
@@ -57,6 +58,15 @@ export const FEATURE_INFO = {
       ["Miscounted?", "The old number stays on the screen until you tap Keep, so you can always go back. Passing your turn keeps the new one too."],
       ["Everyone sees the numbers", "You choose if players change only their own or anyone's, and if each player has a number or the whole table shares one."],
       ["With Victory Points on", "A Points counter is filled in as your final score."]
+    ]
+  },
+  dice: {
+    lead: "Roll dice on your phone and everyone sees them land.",
+    points: [
+      ["Anyone can roll", "Tap Dice at the bottom of the game screen. Pick d4 to d20 and up to six dice."],
+      ["Keep some, reroll the rest", "Tap the dice you want to keep, then roll again."],
+      ["Roll Together", "Everyone rolls on their own phone. The results stay hidden until all players are in."],
+      ["What did you roll?", "Recent shows the last rolls of the game."]
     ]
   },
   rounds: {

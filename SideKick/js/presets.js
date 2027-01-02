@@ -18,7 +18,7 @@ import { seatGroup } from './host-presets.js';
 import { _standinAvatar, _standinColor, set__standinAvatar, set__standinColor, standinSub, updateStandinAvatarBtn, updateStandinColorBtn } from './info-overlays.js';
 import { db, isCreator, isHost, localPlayers, roomCode, uid } from './main.js';
 import { MOST_IN_GROUP, deleteGroup, deletePlayer, friendUids, groups, inRoom, lastPlayed, loadPeople, peopleOf, person, playerNamed, rememberPlayed, roomPlayer, saveGroup, savePlayer, savedPlayers, signedIn } from './people.js';
-import { atLimit, showLimit } from './tier.js';
+import { atLimit, limitNow, showLimit } from './tier.js';
 import { page } from './pages.js';
 
 export const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -312,7 +312,7 @@ function dressCard() {
     form.keep = !sw.hidden && !full;
     sw.setAttribute('aria-checked', String(form.keep));
     sw.setAttribute('aria-disabled', String(full));
-    $('standin-keep-note').textContent = full ? 'You have 4 saved players, the most for this account' : 'Only you can see your saved players';
+    $('standin-keep-note').textContent = full ? (limitNow('player') ? 'You have ' + savedPlayers().length + ' saved ' + (savedPlayers().length === 1 ? 'player' : 'players') + ', the most for this account' : 'This account can’t save players') : 'Only you can see your saved players';
   }
   $('standin-delete').hidden = !(saved && form.id);
   $('standin-player-overlay').classList.toggle('ps-over', st.open || addOpen);

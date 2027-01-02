@@ -20,6 +20,7 @@ import { timerValues } from './timers-ceremony.js';
 import { gameDrawn } from './start-game.js';
 import { tableHTML } from './turn-table.js';
 import { counterAct, counterBar, counterChips, counterDock, counterFace, counterHero, counterPanel, counterPanelOpen, counterPick, counterPicked, counterRing, counterTag, counterView, fillCounters, keepCounters } from './counters.js';
+import { diceDock, diceDrawn } from './dice.js';
 
 const USE_TURN_TRACKER = true;
 const USE_TABLES = true; // v623: Circle and Square as one table (turn-table.js). false = the ones from v566, below
@@ -330,6 +331,7 @@ function dockHTML(ctx) {
   let h = '';
   if (host && host.classList.contains('visible')) h += it('host', 'Host Menu', I.host);
   if (!document.body.classList.contains('qg-on')) h += it('view', VIEW[uiMode] || 'View', I[uiMode] || I.classic);
+  h += diceDock();
   if (skip && skip.style.display !== 'none' && !(last.s && last.s.quick && last.s.quick.noSkip)) h += it('skip', skip.textContent || 'Skip', I.skip);
   const all = last.s && last.s.cn && counterDock();
   if (all) h += '<button type="button" class="tt-d-all" data-cn="table" aria-pressed="' + all.on + '">' + ic(I[all.on ? 'classic' : 'all'], 2.1) + '<span>' + all.label + '</span></button>';
@@ -380,6 +382,7 @@ window.drawTurnTracker = function() {
   sleepLook();
   watchSize(root);
   fillCounters(root);
+  diceDrawn(root, s); // a roll lying on the table
   gameDrawn(root, a.id); // the game just started: the lobby's players move here
 };
 // The name on a Pass card is never cut off (v581): it starts at the size in the CSS and
@@ -388,7 +391,7 @@ window.drawTurnTracker = function() {
 let sizes = null;
 function watchSize(root) {
   if (!window.ResizeObserver) return;
-  if (!sizes) sizes = new ResizeObserver(list => list.forEach(x => { const s = last.s, r = x.target.closest('.tt'); if (s && s.tables && ttOn() && r === frame(s.ctx) && x.target.clientWidth && !(s.cn && counterPanelOpen())) { drawTable(r, s); fillCounters(r); } }));
+  if (!sizes) sizes = new ResizeObserver(list => list.forEach(x => { const s = last.s, r = x.target.closest('.tt'); if (s && s.tables && ttOn() && r === frame(s.ctx) && x.target.clientWidth && !(s.cn && counterPanelOpen())) { drawTable(r, s); fillCounters(r); diceDrawn(r, s); } }));
   sizes.observe(root.querySelector('.tt-mid'));
 }
 function fitNames() {

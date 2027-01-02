@@ -4,6 +4,8 @@
 //   • one person: tiers/users/<uid>. Search by name or friend code, your friends, or
 //     every account (opens under your friends).
 //   • everyone else: tiers/default, the level of every account without its own.
+//   • Limits (v642): how much each level can have, tiers/limits. Written only with Save; the
+//     list of limits and what they start at is LIMITS in tier.js.
 // All accounts come from friendCodeIndex (each account gets a code when it signs in), then
 // name, avatar and color from users/<uid>. The database rules let only a Creator read those
 // lists and write the levels. Without the v582 rules the page still has friends and codes.
@@ -11,7 +13,7 @@ import { get, ref } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-da
 import { db, currentUser } from './main.js';
 import { getFriendsData, friendName, friendAvatar, getFriendProfile } from './friends.js';
 import { avatarHTML } from './avatars-profile.js';
-import { setTierFor, setDefaultTier, defaultTier, tier } from './tier.js';
+import { LIMITS, LEVELS, setTierFor, setDefaultTier, defaultTier, limitFor, limitsState, saveLimits, tier, watchLimits } from './tier.js';
 
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icon = p => '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
@@ -33,7 +35,9 @@ function root() {
   box.setAttribute('aria-label', 'Account Levels');
   document.body.appendChild(box);
   box.addEventListener('click', onClick);
-  box.addEventListener('input', e => { if (e.target.id === 'tl-code') onSearch(e.target.value); });
+  box.addEventListener('input', e => { if (e.target.id === 'tl-code') onSearch(e.target.value); else if (e.target.dataset.lim) typed(e.target); });
+  box.addEventListener('focusin', e => { if (e.target.dataset.lim) e.target.select(); });
+  box.addEventListener('focusout', e => { if (e.target.dataset.lim) { drawLimits(); } });
   box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'tl-code') { e.preventDefault(); e.target.blur(); } });
   return box;
 }
@@ -90,13 +94,88 @@ function people() {
   }
   return h;
 }
+// ── Limits ──
+// draft: what the page shows and Save writes. Nobody gets half a number: typing 50 never makes it 5 for everyone
+let draft = null, saving = false;
+const KINDS = Object.keys(LIMITS);
+const current = () => Object.fromEntries(LEVELS.map(l => [l, Object.fromEntries(KINDS.map(k => [k, limitFor(k, l)]))]));
+const start = () => Object.fromEntries(LEVELS.map(l => [l, Object.fromEntries(KINDS.map(k => [k, LIMITS[k][l]]))]));
+const changes = () => (draft ? LEVELS.reduce((n, l) => n + KINDS.filter(k => draft[l][k] !== limitFor(k, l)).length, 0) : 0);
+const say = v => (v === Infinity ? 'no limit' : String(v));
+function limitCell(k, l) {
+  const L = LIMITS[k], v = draft[l][k], now = limitFor(k, l), name = L.name + ', ' + NAMES[l], at = ' data-k="' + k + '" data-l="' + l + '"';
+  return '<div class="tl-lim' + (v !== now ? ' changed' : '') + (l === 'legendary' ? ' gold' : '') + '"' + at + ' role="group" aria-label="' + name + '"><span class="tl-lv">' + NAMES[l] + '<small>' + (v !== now ? 'was ' + say(now) : '') + '</small></span>'
+    + '<div class="tl-num"><button type="button" data-act="step" data-v="-1"' + at + ' aria-label="One fewer"' + (v === Infinity || v <= L.min ? ' disabled' : '') + '>−</button>'
+    + '<input id="tl-n-' + k + '-' + l + '" data-lim="1"' + at + ' type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" aria-label="' + name + '" value="' + (v === Infinity ? '' : v) + '" placeholder="' + (v === Infinity ? '∞' : '') + '">'
+    + '<button type="button" data-act="step" data-v="1"' + at + ' aria-label="One more"' + (v === Infinity || v >= L.max ? ' disabled' : '') + '>+</button></div>'
+    + (L.none ? '<button type="button" class="tl-none" data-act="none"' + at + ' aria-pressed="' + (v === Infinity) + '">No limit</button>' : '') + '</div>';
+}
+function limits() {
+  if (!draft) draft = current();
+  return (limitsState() === 'off' ? '<div class="tl-card tl-note"><strong>Not switched on yet</strong><p>Publish the new database rules in Firebase, then open this page again. Until then everyone has the numbers below and changes can’t be saved.</p></div>' : '')
+    + '<p class="tl-soft tl-left">Lowering a limit deletes nothing. People keep what they have and just can’t add more. 0 switches it off.</p>'
+    + KINDS.map(k => '<section class="tl-card tl-limit"><strong>' + LIMITS[k].name + '</strong><div class="tl-two">' + LEVELS.map(l => limitCell(k, l)).join('') + '</div>'
+      + '<p class="tl-warn" data-warn="' + k + '"' + (draft.sidekick[k] > draft.legendary[k] ? '' : ' hidden') + '>SideKick gets more than Legendary here.</p></section>').join('')
+    + '<button type="button" class="tl-more" data-act="orig">Back to the original numbers</button>';
+}
+const bar = () => { const n = changes(); return n ? '<div class="tl-bar"><span role="status">' + n + (n === 1 ? ' change' : ' changes') + '</span><button type="button" data-act="undo"' + (saving ? ' disabled' : '') + '>Undo</button><button type="button" class="fr-primary" data-act="save"' + (saving ? ' disabled' : '') + '>' + (saving ? 'Saving…' : 'Save for everyone') + '</button></div>' : ''; };
+// Puts the numbers and the Save bar right without drawing the cards again: a tap on + right after typing
+// would otherwise land on a button that is just being replaced
+function drawLimits() {
+  if (!st.open || st.tab !== 'limits') return;
+  const p = box.querySelector('#tl-limits'), b = box.querySelector('#tl-bar');
+  if (!p || !b) return;
+  if (!draft || p.dataset.state !== limitsState()) { p.innerHTML = limits(); p.dataset.state = limitsState(); }
+  p.querySelectorAll('.tl-lim').forEach(c => {
+    const { k, l } = c.dataset, L = LIMITS[k], v = draft[l][k], now = limitFor(k, l), input = c.querySelector('input'), [less, more] = c.querySelectorAll('[data-act="step"]'), none = c.querySelector('[data-act="none"]');
+    c.classList.toggle('changed', v !== now);
+    c.querySelector('small').textContent = v !== now ? 'was ' + say(now) : '';
+    if (document.activeElement !== input) input.value = v === Infinity ? '' : v;
+    input.placeholder = v === Infinity ? '∞' : '';
+    less.disabled = v === Infinity || v <= L.min; more.disabled = v === Infinity || v >= L.max;
+    if (none) none.setAttribute('aria-pressed', String(v === Infinity));
+  });
+  p.querySelectorAll('[data-warn]').forEach(w => { w.hidden = !(draft.sidekick[w.dataset.warn] > draft.legendary[w.dataset.warn]); });
+  const h = bar(); if (b._h !== h) { b._h = h; b.innerHTML = h; }
+}
+function typed(el) {
+  const clean = el.value.replace(/\D/g, '').slice(0, 3), { k, l } = el.dataset;
+  if (clean !== el.value) el.value = clean;
+  if (clean === '') return; // an empty field keeps the number it had
+  draft[l][k] = Math.max(LIMITS[k].min, Math.min(LIMITS[k].max, Number(clean)));
+  drawLimits();
+}
+async function limitTap(b) {
+  const { act, k, l, v } = b.dataset;
+  if (act === 'step') draft[l][k] = Math.max(LIMITS[k].min, Math.min(LIMITS[k].max, draft[l][k] + Number(v)));
+  if (act === 'none') draft[l][k] = draft[l][k] !== Infinity ? Infinity : limitFor(k, l) !== Infinity ? limitFor(k, l) : LIMITS[k][l] !== Infinity ? LIMITS[k][l] : Math.min(LIMITS[k].max, draft.sidekick[k] === Infinity ? 100 : Math.max(20, draft.sidekick[k] * 2));
+  if (act === 'undo') draft = current();
+  if (act === 'orig') draft = start();
+  if (act === 'save') {
+    saving = true; drawLimits();
+    try { await saveLimits(draft); draft = null; if (window.showToast) window.showToast('Limits saved'); }
+    catch (err) { if (window.showAlert) window.showAlert(denied(err) ? 'The database said no. Publish the new rules, and check you’re signed in as the Creator.' : 'Check your connection and try again.', { title: 'That Didn’t Save' }); }
+    saving = false;
+  }
+  drawLimits();
+}
+// Somebody else saved, or the numbers have just been read: an untouched page follows
+let base = null;
+['sk-limits-changed', 'sk-limits-read'].forEach(n => window.addEventListener(n, () => {
+  if (draft && !saving && base && LEVELS.every(l => KINDS.every(k => draft[l][k] === base[l][k]))) draft = null;
+  base = current();
+  drawLimits();
+}));
+
 function view() {
-  const def = defaultTier() || 'legendary';
-  return '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="back" aria-label="Back">' + BACK + '</button><div class="fr-title"><h1>Account Levels</h1><span>Only Creators see this</span></div><span class="tl-gap"></span></header><div class="fr-scroll">'
+  const def = defaultTier() || 'legendary', onLimits = st.tab === 'limits';
+  const tabs = '<div class="tl-seg tl-tabs" role="group" aria-label="Show">' + [['people', 'People'], ['limits', 'Limits']].map(([v, n]) => '<button type="button" data-act="tab" data-v="' + v + '" aria-pressed="' + (st.tab === v) + '">' + n + '</button>').join('') + '</div>';
+  if (onLimits) return '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="back" aria-label="Back">' + BACK + '</button><div class="fr-title"><h1>Account Levels</h1><span>Only Creators see this</span></div><span class="tl-gap"></span></header><div class="fr-scroll">' + tabs + '<div id="tl-limits" data-state="' + limitsState() + '">' + limits() + '</div></div><div id="tl-bar">' + bar() + '</div></div>';
+  return '<div class="fr-screen"><header class="fr-head"><button type="button" class="fr-icon" data-act="back" aria-label="Back">' + BACK + '</button><div class="fr-title"><h1>Account Levels</h1><span>Only Creators see this</span></div><span class="tl-gap"></span></header><div class="fr-scroll">' + tabs
     + '<div class="tl-find"><input id="tl-code" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Name or friend code" aria-label="Search by name or friend code" value="' + esc(st.code) + '"></div>'
     + '<div id="tl-people">' + people() + '</div>'
     + '<div class="tl-label">Everyone else</div><section class="tl-card"><strong>Starting level</strong><p>New accounts, and everyone set to Default, get this level. Setting a person above always wins over it.</p>' + seg('', def, false) + '</section>'
-    + '<p class="tl-soft">Changes save when you tap and reach their phone within a few seconds. Nothing is deleted when someone moves to SideKick: their games, rivalries, campaigns and presets all stay, they just can’t add more past the free limits (10 games, 1 of each of the others). Their Top 10 and lists are hidden, and come back if they’re made Legendary again.</p></div></div>';
+    + '<p class="tl-soft">Changes save when you tap and reach their phone within a few seconds. Nothing is deleted when someone moves to SideKick: their games, rivalries, campaigns and presets all stay, they just can’t add more past their limits. Their Top 10 and lists are hidden, and come back if they’re made Legendary again.</p></div></div>';
 }
 function render() {
   if (!st.open) return;
@@ -154,7 +233,9 @@ async function onClick(e) {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act, v = b.dataset.v, uid = b.dataset.uid;
-  if (act === 'back') { close(); return; }
+  if (act === 'back') { leave(); return; }
+  if (act === 'tab') { st.tab = v; render(); return; }
+  if (['step', 'none', 'undo', 'orig', 'save'].includes(act)) { if (!saving) await limitTap(b); return; }
   if (act === 'toggle') { st.expanded = !st.expanded; st.shown = PAGE; drawPeople(); return; }
   if (act === 'more') { st.shown += PAGE; drawPeople(); return; }
   try {
@@ -169,10 +250,16 @@ async function onClick(e) {
     render();
   }
 }
+// Changes that were not saved: ask first
+async function leave() {
+  if (changes() && window.showConfirm && !(await window.showConfirm('Your changes to the limits are not saved yet.', { title: 'Leave Without Saving?', ok: 'Leave', cancel: 'Stay', danger: true }))) return;
+  close();
+}
 function close() { st.open = false; if (box) { box.classList.remove('show'); box.innerHTML = ''; } }
 window.openAccountLevels = function() {
   if (tier() !== 'creator') return;
-  Object.assign(st, { open: true, found: null, code: '', msg: '', expanded: false, shown: PAGE, state: st.all ? 'ok' : 'loading' });
+  Object.assign(st, { open: true, found: null, code: '', msg: '', expanded: false, shown: PAGE, tab: 'people', state: st.all ? 'ok' : 'loading' });
+  draft = null; base = current(); watchLimits();
   root().classList.add('show');
   render();
   load();
@@ -181,5 +268,5 @@ window.openAccountLevels = function() {
 window.addEventListener('sk-tier-changed', () => { if (st.open) render(); });
 document.addEventListener('keydown', e => {
   if (!st.open || e.key !== 'Escape' || document.querySelector('#app-dialog-overlay.show')) return;
-  e.preventDefault(); e.stopImmediatePropagation(); close();
+  e.preventDefault(); e.stopImmediatePropagation(); leave();
 }, true);

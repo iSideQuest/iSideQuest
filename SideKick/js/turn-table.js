@@ -141,7 +141,7 @@ export function tableHTML(s, W, H, font, next, left, right, title, countdown) {
     const size = on ? L.on : L.base, lines = wide(who(p), font) * px > q.room - (tag ? 5 : 0) ? 2 : 1, tallness = size + (on ? 7 : 4) + lines * px * 1.18, off = Math.abs(q.x - L.w / 2);
     taken.push({ x: Math.abs(q.x - L.w / 2), y: q.y, half: Math.max(size, Math.min(q.room, wide(who(p), font) * px + (tag ? 12 : 0))) / 2, tall: tallness / 2 });
     h += '<' + T + (s.cn ? ' type="button"' + counterPick(p) : '') + ' class="tb-seat' + (on ? ' on' : '') + (self ? ' self' : '') + (p.knockedOut ? ' out' : '') + (!inOrder && next && next.id === p.id ? ' next' : '') + (s.cn ? counterPicked(p) : '')
-      + '" style="left:' + f1(q.x) + 'px;top:' + f1(q.y) + 'px;width:' + f1(Math.max(q.room + (tag ? 7 : 0), Math.min(q.room * 1.35, longest(who(p), font) * px + (tag ? 14 : 2)))) + 'px;--ts:' + f1(size * thin) + 'px">'
+      + '" data-seat="' + esc(p.id) + '" style="left:' + f1(q.x) + 'px;top:' + f1(q.y) + 'px;width:' + f1(Math.max(q.room + (tag ? 7 : 0), Math.min(q.room * 1.35, longest(who(p), font) * px + (tag ? 14 : 2)))) + 'px;--ts:' + f1(size * thin) + 'px">'
       + (s.cn ? '<span class="cn-tok">' + face(p) + counterRing(p) + counterTag(p) + '</span>' : face(p))
       + '<b style="font-size:' + px + 'px">' + esc(who(p)) + '</b></' + T + '>';
   });

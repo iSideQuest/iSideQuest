@@ -238,7 +238,7 @@ function rankOf(g) { const L = currentList(); return L && L.ranked ? L.games.ind
 
 function games() { return collectionState.games || []; }
 
-// ── Free SideKick accounts (v583): 10 games, designed covers, Favorites. Photos, Top 10
+// ── Free SideKick accounts (v583): a number of games (v642: LIMITS in tier.js), designed covers, Favorites. Photos, Top 10
 // and lists are Legendary, and are left out of the screens rather than shown locked.
 const legendary = () => !window.skIsLegendary || window.skIsLegendary();
 const limit = () => (window.skCollectionLimit ? window.skCollectionLimit() : Infinity);
@@ -246,13 +246,7 @@ const shelfFull = () => games().length >= limit();
 const myLists = () => inOrder((legendary() ? listsState.lists : listsState.lists.filter(l => l.kind === 'fav')).concat(groupLists())); // a friend's group tier list is open to every account
 // "7 of 10 games" while there is a limit; more than the limit (once Legendary) is just a number
 function countLabel(n) { return n <= limit() && limit() !== Infinity ? n + ' of ' + limit() + ' games' : n + (n === 1 ? ' game' : ' games'); }
-function showFull() {
-  if (!window.showAlert) return;
-  const n = games().length;
-  window.showAlert(n > limit()
-    ? 'All ' + n + ' of your games stay in your collection. A SideKick account can’t add new ones past ' + limit() + '. Legendary accounts have no limit.'
-    : 'A SideKick account holds ' + limit() + ' games. Remove one to make room for another. Legendary accounts have no limit.', { title: 'Your Collection Is Full', ok: 'Got it', icon: 'info' });
-}
+function showFull() { if (window.skShowLimit && window.skAtLimit('games', games().length)) window.skShowLimit('games'); }
 // Every new game goes through here. False: the shelf is full, and the player has been told.
 async function saveNew(game, photo) {
   if (shelfFull()) { showFull(); return false; }

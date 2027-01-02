@@ -25,6 +25,8 @@ When something breaks, find the feature below and open only that file.
 | `turn-tracker.js` | The turn screens (v566): Simple, Circle and Square, your turn and waiting. Drawn on top of the original `#screen-active` / `#screen-waiting`, which main.js still fills in. Back to the original: `USE_TURN_TRACKER = false`, or open the app once with `?turns=original` on one phone. Styles in `css/turn-tracker.css` |
 | `turn-table.js` (+ `css/turn-table.css`) | Circle and Square on the turn screens (v623): one table seen from your own seat, the gold line to the next player, names that always fit. Called by `turn-tracker.js` (`drawTable`). Back to the ones from v566: `USE_TABLES = false` in turn-tracker.js |
 | `counters.js` (+ `css/counters.css`) | Counters (v610): health, points, coins or your own on the turn screens, the settings pop-up (Step 3, Room Settings, presets), the ghost with Back / Keep. Pieces are drawn for turn-tracker.js |
+| `dice.js` (+ `css/dice.css`) | Dice (v640): a game feature, off by default. The Dice button in the bottom bar, the sheet (My roll, Roll Together, Recent) and the roll that lands on everyone's table |
+| `dice-roll.js` | A real throw over the screen for dice.js (v641): gravity, bounces off the edges and each other, knocks, and the slide to their places |
 | `rivalries.js` | Rivalries (v561): 1 on 1, teams or group scores shared by everyone in them, seasons and cups. Second tab of Friends. Needs the `rivalries` and `userRivalries` database rules |
 | `display-case.js` | Display Case (v560): awards and milestones as trophies, levels, arrange, share, the card after a game. Replaces the My Awards pop-up |
 | `timers-ceremony.js` | Turn/round/game timers, end game, awards ceremony, winner reveal, game over |
@@ -430,3 +432,28 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Safari's steps depend on `Version/NN` in the user agent (27: lines on the left, 26: dots on the right, older: Share). Check them when a new iOS comes out.
 - While `#password-gate` exists, the iPhone steps show the access code (`sk_password`, read from the phone, never in the files), because the home screen app asks for it again. Removing the gate at release removes it.
 - Say "Add SideKick to your home screen", never "install" or "PWA".
+
+## v640: Dice
+- Mockup: canvas "SideKick: play without turns, and shared dice" (the Table screen on it, for games without turns, is not built yet).
+- Room data: `rooms/<code>/dice` = `on`, `log/<key>` (the last 20 rolls), `all` (Roll Together). Described at the top of dice.js. No database rules needed. `cleanRoll()` and `cleanAll()` check everything read from a room.
+- The switch: `draft` in dice.js behind `window.featureDiceEnabled`. `diceForRoom()` when a room is made or set up again, `diceUpdates()` and `loadDice()` for Room Settings in a game. Presets carry `features.dice` (true or false). main.js is not changed: `wire()` and `watchRoom()` like counters.js.
+- A roll is written at once; every phone throws it when it sees the new key in `log` (`toTable`). Rolls of different players close together are shown one after the other (`NEXT`), and a roll stays for `SHOW` ms.
+- `diceDrawn(root, s)` is called at the end of `drawTurnTracker` and places the card: in the middle of the table in the biggest box no face or name is in, or, with less than 28 px per die (40 px for dice with numbers) and in Simple, on a card of its own (`.dr-top`).
+- Roll Together: `all.who` are the players asked, `all.in` what they rolled. Done when nobody still in the room is missing, or with `show` (the one who started it, or the host). The sheet opens by itself on the phones asked, with taps ignored for 0.8 s; closed, the Dice button gets a dot. The results move to `log` (marked `t`) when the next one starts.
+- The host's phone rolls for created players: the row of faces in My roll, "Roll for <name>" in Roll Together.
+- dice-throw.js: `paintDie`, `tumble` and `diceSound` are new, for several dice at once. Tools > Dice and Numbers is unchanged.
+
+## v641: the dice are really thrown
+- `throwDice()` in dice-roll.js works the whole throw out first (`plan`), then works the turning out backwards from the rolled number, so a die rolls out naturally and ends on it. It draws on its own canvas (`.dr-throw`, no taps) and at the end slides the dice to `places()`, measured at that moment.
+- Three uses in dice.js: your own roll over the sheet (from under the screen, or flicked from the tray: pointer events in `open`), a roll on the table (`nextRoll`: from the seat with `data-seat` of the player, new in turn-table.js, inside the rim; in Simple in from the top), and Roll Together's results (`throwAll`: from all sides, up to 30 dice; names and totals stay hidden, `.hush`, until the dice lie still).
+- A throw takes about 1.8 s. `busy` keeps the sheet from being redrawn meanwhile. Closing the sheet or the end of a game stops it (`stop()` always calls `onDone`).
+- This phone's own rolls (`own`) are not thrown a second time on its table. With reduced motion everything works as in v640 (`tumble`, without movement).
+- dice-throw.js: the drawing of one die is now `dieAt()`, used by every die in the app; `clack()` plays a knock for every hit.
+
+## v642: a Creator sets the limits
+- `LIMITS` in tier.js is the one list of limits: words, starting numbers and what a Creator may fill in. It replaces `FREE_GAMES`, `FREE_ONE` (v583, v584, v612), `MAX_RIVALRIES`, `MAX_CAMPS`, `MAX_CHARS` and `charMax`. A new limit: add it there, check `atLimit(kind, count)` where something is added and call `showLimit(kind)`, and put it in `rows()` of account-compare.js.
+- What the Creator changed is in `tiers/limits/<sidekick|legendary>/<kind>` (-1 = no limit; only what differs). Needs the v642 database rule. Without it everyone has the starting numbers, and the page says so.
+- `limitFor(kind, level)` for a level, `limitNow(kind)` for this phone (a Creator: none). Kept on the phone in `sk_limits`. 'sk-limits-changed' fires when the numbers change.
+- Both levels have every limit now, so `atLimit` can be true for Legendary too. Rivalries and campaigns count what the player started; joined ones no longer count.
+- Profile → Account Levels has two tabs, People and Limits. Limits keeps a draft; only Save writes, so a half typed number never reaches anyone. `drawLimits()` changes the cards in place: redrawing them lost the tap after typing.
+- Limits are checked in the app, not by the database.

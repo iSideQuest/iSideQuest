@@ -124,7 +124,7 @@ function renderList() {
   const outgoing = entries('pending:out').sort(byName);
   let h = '<div class="fr-screen">';
   h += '<header class="fr-head"><button class="fr-icon" data-act="close" aria-label="Back">' + ICON.back + '</button>'
-    + '<div class="fr-title"><h1>Friends</h1><span>' + (friends.length ? friends.length + ' of ' + MAX_FRIENDS : 'Play with people you know') + '</span></div>'
+    + '<div class="fr-title"><h1>Friends</h1><span>' + (friends.length ? (MAX_FRIENDS === Infinity ? friends.length + (friends.length === 1 ? ' friend' : ' friends') : friends.length + ' of ' + MAX_FRIENDS) : 'Play with people you know') + '</span></div>'
     + '<button class="fr-icon" data-act="code" aria-label="My friend code">' + ICON.qr + '</button>'
     + '<button class="fr-icon fr-icon-accent" data-act="add" aria-label="Add a friend">' + ICON.plus + '</button></header>';
   // v573: Rivalries moved to its own Profile button (no Friends | Rivalries switch here)

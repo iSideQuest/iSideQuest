@@ -22,10 +22,12 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const unit = a => scale(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
 // Matrices are three rows
 const apply = (m, v) => [dot(m[0], v), dot(m[1], v), dot(m[2], v)];
-const mul = (a, b) => { const c = [0, 1, 2].map(i => [b[0][i], b[1][i], b[2][i]]); return a.map(r => c.map(k => dot(r, k))); };
+export const mul = (a, b) => { const c = [0, 1, 2].map(i => [b[0][i], b[1][i], b[2][i]]); return a.map(r => c.map(k => dot(r, k))); };
 const rotX = a => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; };
 const rotY = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; };
 const RAD = Math.PI / 180;
+// A turn round any (unit) line, for js/dice-roll.js
+export function rotAbout([x, y, z], a) { const c = Math.cos(a), s = Math.sin(a), k = 1 - c; return [[c + x * x * k, x * y * k - z * s, x * z * k + y * s], [y * x * k + z * s, c + y * y * k, y * z * k - x * s], [z * x * k - y * s, z * y * k + x * s, c + z * z * k]]; }
 
 // ── The solids ──
 function corners(sides) {
@@ -84,7 +86,7 @@ function solid(sides) {
 
 // The turn that shows `value`: its face straight at you and upright (v631). A d4 is read at
 // its top corner, so that corner points up instead. `turned`: a little to the side, for the still dice on buttons.
-function restFor(sides, value, turned) {
+export function restFor(sides, value, turned) {
   const S = solid(sides);
   if (sides === 4) {
     const up = unit(S.V[value - 1]);
@@ -103,13 +105,19 @@ function restFor(sides, value, turned) {
 const PIPS = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, 1], [1, 1], [-1, -1], [1, -1]], 5: [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]], 6: [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]] };
 const LIGHT = unit([-0.45, 0.75, 0.8]);
 const NUM_SIZE = { 4: 0.46, 8: 0.62, 10: 0.5, 12: 0.5, 20: 0.4 };
-function draw(canvas, sides, R) {
-  const S = solid(sides), W = canvas.width, ctx = canvas.getContext('2d');
-  const r = W * 0.36, far = 7.5;
-  const proj = p => { const k = far / (far - p[2]); return [W / 2 + p[0] * r * k, W / 2 - p[1] * r * k]; };
-  const V = S.V.map(p => apply(R, p)), P = V.map(proj);
+function draw(canvas, sides, R, zoom = 1) {
+  const W = canvas.width, ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, W);
+  dieAt(ctx, sides, R, W / 2, W / 2, W * 0.36 * zoom);
+}
+// How far (radians) the side facing you is from lying flat
+export const facing = (sides, R) => Math.acos(Math.min(1, Math.max(...solid(sides).faces.map(f => dot(R[2], f.n)))));
+// One die on any canvas, its middle at cx, cy
+export function dieAt(ctx, sides, R, cx, cy, r) {
+  const S = solid(sides), far = 7.5;
+  const proj = p => { const k = far / (far - p[2]); return [cx + p[0] * r * k, cy - p[1] * r * k]; };
+  const V = S.V.map(p => apply(R, p)), P = V.map(proj);
   ctx.lineJoin = 'round';
   const path = ids => { ctx.beginPath(); ids.forEach((x, i) => ctx[i ? 'lineTo' : 'moveTo'](P[x][0], P[x][1])); ctx.closePath(); };
   const seen = S.faces.filter(f => { const n = apply(R, f.n), c = apply(R, f.c); return dot(n, [-c[0], -c[1], far - c[2]]) > 0; });
@@ -147,6 +155,29 @@ function draw(canvas, sides, R) {
 
 // A still die for a button: shows its highest number
 export function drawDie(canvas, sides, value) { draw(canvas, sides, restFor(sides, value || sides, true)); }
+
+// ── Several dice at once (js/dice.js, v640) ──
+// A die that lies still fills its canvas; while it turns it needs room for its corners
+export const FULL = { 4: 1.02, 6: 1.72, 8: 1.06, 10: 1.1, 12: 1.16, 20: 1.1 };
+function fitCanvas(c) { const px = Math.round((c.clientWidth || 40) * Math.min(3, window.devicePixelRatio || 1)); if (c.width !== px || c.height !== px) c.width = c.height = px; }
+export function paintDie(canvas, sides, value) { if (!isDie(sides, value)) return; fitCanvas(canvas); draw(canvas, sides, restFor(sides, value), FULL[sides]); }
+// Turns every canvas (data-s = sides, data-v = value) until it lies on its value
+export function tumble(list, ms, onLand) {
+  const all = list.filter(c => isDie(Number(c.dataset.s), Number(c.dataset.v))).map((c, i) => ({ c, s: Number(c.dataset.s), rest: restFor(Number(c.dataset.s), Number(c.dataset.v)), ax: (i % 2 ? 1 : -1) * (540 + 360 * Math.random()) * RAD, ay: (i % 3 ? -1 : 1) * (720 + 360 * Math.random()) * RAD }));
+  const end = () => { all.forEach(d => { fitCanvas(d.c); draw(d.c, d.s, d.rest, FULL[d.s]); }); };
+  end();
+  if (!REDUCED) {
+    const t0 = performance.now();
+    const frame = now => {
+      const t = Math.min(1, Math.max(0, (now - t0) / ms)), left = Math.pow(1 - t, 2.4);
+      if (t >= 1) { end(); return; }
+      all.forEach(d => draw(d.c, d.s, mul(mul(rotX(d.ax * left), rotY(d.ay * left)), d.rest), 0.95 + (FULL[d.s] - 0.95) * Math.pow(t, 6)));
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  setTimeout(() => { end(); if (onLand) onLand(); }, REDUCED ? 60 : ms); // also when the page draws no frames
+}
 
 // ── The throw ──
 let box = null, raf = 0, tLand = 0, tDone = 0, count = 0, finish = null;
@@ -199,7 +230,13 @@ export function throwDie(sides, value, opts = {}) {
 
 // Rattle while it tumbles, a soft thud as it lands (off when Sound is muted)
 let noise = null;
-function sound() {
+export const diceSound = land => sound(land);
+// A knock for every hit of a throw: on the table dull, against an edge or another die sharp
+export function clack(hits) {
+  let last = -1;
+  sound(0, hits.filter(h => { if (h.v < 0.12 || h.t - last < 0.022) return false; last = h.t; return true; }).slice(0, 40));
+}
+function sound(land = T_LAND, hits) {
   try {
     if (!soundModeEnabled()) return;
     const ctx = getAudioContext();
@@ -216,7 +253,8 @@ function sound() {
       src.start(at); src.stop(at + dur + 0.02);
     };
     const t0 = ctx.currentTime;
-    if (!REDUCED) for (let i = 0; i < 6; i++) burst(t0 + 0.1 + i * 0.13 + Math.random() * 0.05, 0.035, 2600 + Math.random() * 1600, 6, 0.22);
-    burst(t0 + T_LAND / 1000 - 0.02, 0.12, 420, 1.2, 0.5);
+    if (hits) { hits.forEach(h => { burst(t0 + h.t, h.edge ? 0.04 : 0.07, h.edge ? 2300 + Math.random() * 1500 : 520 + Math.random() * 260, h.edge ? 5 : 1.4, 0.06 + 0.4 * h.v); if (!h.edge) burst(t0 + h.t, 0.03, 2900, 4, 0.02 + 0.12 * h.v); }); return; }
+    if (!REDUCED && land > 800) for (let i = 0; i < 6; i++) burst(t0 + 0.1 + i * 0.13 + Math.random() * 0.05, 0.035, 2600 + Math.random() * 1600, 6, 0.22);
+    burst(t0 + Math.max(0.03, land / 1000) - 0.02, 0.12, 420, 1.2, 0.5);
   } catch {}
 }
