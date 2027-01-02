@@ -7,7 +7,7 @@
   const CLIPS = [
     { q: 'Meet SideKick', note: '1 min 15 sec', step: 0, src: 'img/intro.mp4', poster: 'img/intro.jpg' },
     { q: '“Whose turn is it?”', note: 'Turn tracker · 26 sec', step: 0, src: 'img/whose-turn.mp4', poster: 'img/whose-turn.jpg' },
-    { q: '“Owen has been thinking for five minutes.”', note: 'Nudge', step: 1 },
+    { q: '“It’s been five minutes!”', note: 'Nudge · 28 sec', step: 1, src: 'img/five-minutes.mp4', poster: 'img/five-minutes.jpg' },
     { q: '“I left my phone at home.”', note: 'Create Player', step: 2 },
     { q: '“Who goes first?”', note: 'First player · 31 sec', step: 3, src: 'img/who-goes-first.mp4', poster: 'img/who-goes-first.jpg' },
   ].filter((c) => c.src);
