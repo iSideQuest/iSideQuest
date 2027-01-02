@@ -8,7 +8,7 @@
   const CLIPS = [
     { q: 'What is SideKick?', step: 0, file: 'intro' },
     { q: 'Whose turn?', step: 0, file: 'whose-turn' },
-    { q: 'Still thinking?', step: 1, file: 'five-minutes' },
+    { q: 'Slow turns?', step: 1, file: 'five-minutes' },
     { q: 'Low battery', step: 2, file: 'dying-battery' },
     { q: 'Who’s first?', step: 3, file: 'who-goes-first' },
     { q: 'Keeping track', step: 4, file: 'keeping-track' },
