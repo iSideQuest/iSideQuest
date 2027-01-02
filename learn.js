@@ -1,5 +1,5 @@
 // The full screen behind the SideKick slide: Watch, Try it, Explore.
-// `step` is the matching problem in tutorial.html, counted from 0.
+// `step` is the matching problem in tutorial.html, counted from 0. Leave it out when the tutorial has none.
 {
   // Turn on to list Legendary SideKick under Accounts, once people can get it
   const LEGENDARY = false;
@@ -10,6 +10,7 @@
     { q: '“It’s been five minutes!”', note: 'Nudge · 28 sec', step: 1, src: 'img/five-minutes.mp4', poster: 'img/five-minutes.jpg' },
     { q: '“My battery’s about to die!”', note: 'Create Player · 30 sec', step: 2, src: 'img/dying-battery.mp4', poster: 'img/dying-battery.jpg' },
     { q: '“Who goes first?”', note: 'First player · 31 sec', step: 3, src: 'img/who-goes-first.mp4', poster: 'img/who-goes-first.jpg' },
+    { q: '“Who’s keeping track?”', note: 'Counters · 44 sec', src: 'img/keeping-track.mp4', poster: 'img/keeping-track.jpg' },
   ].filter((c) => c.src);
   // From the app: feature-data.js, account-compare.js and tier.js. Check these again when the app changes.
   const LISTS = {
@@ -74,7 +75,7 @@
   const box = $('.play'); let from = null;
   function clip(i, el) {
     const c = CLIPS[i]; from = el;
-    box.innerHTML = `<div class="lh"><button type="button" data-shut>${I.back}Back</button></div><video src="${c.src}" poster="${c.poster}" controls playsinline></video><div class="pf"><button type="button" class="gold" data-step="${c.step}">Try it yourself</button></div>`;
+    box.innerHTML = `<div class="lh"><button type="button" data-shut>${I.back}Back</button></div><video src="${c.src}" poster="${c.poster}" controls playsinline></video><div class="pf">${c.step === undefined ? '' : `<button type="button" class="gold" data-step="${c.step}">Try it yourself</button>`}</div>`;
     box.hidden = false; $('[data-shut]').focus();
     const v = box.querySelector('video');
     v.play().catch(() => {}); // starts with sound because a tap opened it; if the browser refuses, the play button is there
