@@ -30,7 +30,7 @@
     Setup: [
       ['Host a game', ['Tap Host Room, then pick a name, color and avatar.', 'Choose which way turns go, and any extras.', 'Share the 4-digit code or QR code.', 'Use Create Player for anyone without a phone.', 'Choose who goes first and tap Start Game.']],
       ['Join a game', ['Tap Join Room, then pick a name, color and avatar.', 'Scan the host’s QR code or type the 4-digit code.', 'Play, then tap Pass.']],
-      ['Add it to the home screen', ['Open SideKick in Safari on iPhone, or Chrome on Android.', 'On iPhone, tap Share, which may be under the ••• button. On Android, tap the ⋮ menu.', 'Tap Add to Home Screen. SideKick gets its own icon and opens in full screen.']],
+      ['Add it to the home screen', ['Open SideKick in Safari on iPhone, or Chrome on Android.', 'On iPhone, tap the three lines or dots beside the address, then Share, then View More.', 'On Android, tap the ⋮ menu.', 'Tap Add to Home Screen. SideKick gets its own icon and opens in full screen.']],
     ],
     Accounts: [
       ['No account', { a: ['Host and join rooms', 'The full turn tracker, with Nudge, Counters and Awards', 'Game Night Pick', '16 avatars'] }],
