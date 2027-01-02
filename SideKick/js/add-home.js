@@ -90,17 +90,25 @@ const S = {
   share: ['Tap <b>Share</b>', row(I.share, 'Share')],
   more: ['Tap <b>View More</b>, then <b>Add to Home Screen</b>', row(I.down, 'View More') + row(I.plus, 'Add to Home Screen')],
   scroll: ['Scroll down and tap <b>Add to Home Screen</b>', row(I.plus, 'Add to Home Screen')],
-  add: ['Tap <b>Add</b> in the top corner', '<span class="ah-row ah-end"><b class="ah-hit ah-word">Add</b></span>'],
+  add: ['Tap <b>Add</b>', '<span class="ah-row ah-end"><b class="ah-hit ah-word">Add</b></span>'],
 };
-const HINT = 'If you see Share, tap it and go to step 3.';
+const HINT = 'See Share? Tap it and go to step 3.';
 const STEPS = {
-  'ios-lines': [['Tap the lines beside the address', bar(I.lines, ''), HINT], S.share, S.more, S.add],
-  'ios-dots': [['Tap the dots beside the address', bar('', I.dots), HINT], S.share, S.more, S.add],
+  'ios-lines': [['Tap the lines by the address', bar(I.lines, ''), HINT], S.share, S.more, S.add],
+  'ios-dots': [['Tap the dots by the address', bar('', I.dots), HINT], S.share, S.more, S.add],
   'ios-share': [['Tap <b>Share</b> at the bottom of Safari', row(I.share, 'Share')], S.scroll, S.add],
-  ipad: [['Tap <b>Share</b> beside the address', bar('', I.share)], S.more, S.add],
+  ipad: [['Tap <b>Share</b> by the address', bar('', I.share)], S.more, S.add],
   'ios-other': [['Tap <b>Share</b> by the address, or in the menu', bar('', I.share)], S.more, S.add],
-  firefox: [['Tap the dots beside the address', bar('', I.updown)], ['Tap <b>Add to Home screen</b>', row(I.plus, 'Add to Home screen')], ['Tap <b>Add</b>', '<span class="ah-row ah-end"><b class="ah-hit ah-word">Add</b></span>']],
+  firefox: [['Tap the dots by the address', bar('', I.updown)], ['Tap <b>Add to Home screen</b>', row(I.plus, 'Add to Home screen')], ['Tap <b>Add</b>', '<span class="ah-row ah-end"><b class="ah-hit ah-word">Add</b></span>']],
 };
+
+// Playtesting: the home screen app on an iPhone asks for the access code again, and hosts who
+// came in by QR code never saw it. The code is read from this phone (main.js saves it once
+// someone is let in) and is never written in the files. Take #password-gate out of index.html
+// at release and this goes away by itself.
+function accessCode() {
+  try { return document.getElementById('password-gate') ? localStorage.getItem('sk_password') || '' : ''; } catch { return ''; }
+}
 
 function openSteps(kind) {
   let o = document.getElementById('add-home-overlay');
@@ -112,11 +120,14 @@ function openSteps(kind) {
     document.body.appendChild(o);
   }
   // An iPhone keeps the home screen app's sign-in apart from Safari's
-  const again = kind === 'firefox' ? '' : '<p class="ah-note">The first time you open it from there, SideKick asks you to log in again.</p>';
+  const code = kind === 'firefox' ? '' : accessCode();
+  const again = kind === 'firefox' ? '' : '<p class="ah-note">' + (code ? 'The first time you open it from there, enter this access code and log in again.' : 'The first time you open it from there, SideKick asks you to log in again.') + '</p>'
+    + (code ? '<div class="ah-code"><span>Access code</span><b></b><button type="button" data-add="copy">Copy</button></div>' : '');
   o.innerHTML = '<div class="sk-has-x skc-card ah-card"><button type="button" class="sk-x" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
     + '<div class="skc-head"><h2 id="add-home-title">Add SideKick</h2></div><ol class="ah-steps">'
     + STEPS[kind].map(([text, art, hint]) => (art.startsWith('<span class="ah-bar') || art.includes('Add to Home') ? '<li><p>' : '<li class="ah-side"><p>') + text + (hint ? '<small>' + hint + '</small>' : '') + '</p><div class="ah-art" aria-hidden="true">' + art + '</div></li>').join('')
     + '</ol>' + again + '<button type="button" class="skc-primary" data-add="done">Done</button></div>';
+  if (code) o.querySelector('.ah-code b').textContent = code;
   o.classList.add('show');
   o.querySelector('.sk-x').focus({ preventScroll: true });
 }
@@ -125,6 +136,10 @@ document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-add]');
   if (!b) return;
   if (b.dataset.add === 'later') { later(); finish(''); return; }
+  if (b.dataset.add === 'copy') {
+    try { await navigator.clipboard.writeText(accessCode()); b.textContent = 'Copied'; } catch { b.textContent = 'Write it down'; }
+    return;
+  }
   if (b.dataset.add === 'done') { // no way to know if they did it, so leave them alone for a while
     document.getElementById('add-home-overlay').classList.remove('show');
     later(); finish(''); return;

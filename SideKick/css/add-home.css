@@ -31,6 +31,10 @@
 .ah-word { width: auto; padding: 0 14px; border-radius: 15px; font-size: 14px; font-weight: 800; }
 .ah-end { padding: 0 5px; }
 .ah-note { margin: 0; padding: 0 6px; font-size: 13.5px; font-weight: 600; line-height: 1.4; text-align: center; color: color-mix(in srgb, var(--muted, #a3a1bd) 45%, var(--text, #f0eeff)); }
+.ah-code { display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 2px 4px 2px 16px; border-radius: 18px; border: 1.5px solid color-mix(in srgb, #f0c76a 55%, transparent); background: color-mix(in srgb, #f0c76a 10%, transparent); }
+.ah-code span { font-size: 13px; font-weight: 600; }
+.ah-code b { flex: 1; min-width: 0; font-size: 18px; font-weight: 900; overflow-wrap: anywhere; }
+.skc-card .ah-code button { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: transparent; color: #f0c76a; font-size: 15px; font-weight: 800; cursor: pointer; }
 .ah-card > * { flex: none; }
 .ah-card:focus-visible, .ah-card button:focus-visible { outline: 2px solid var(--accent-light, #a07ee0); outline-offset: 2px; }
 @media (max-height: 700px) {

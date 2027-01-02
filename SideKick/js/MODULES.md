@@ -428,4 +428,5 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - Not shown: inside the home screen app, on a computer, in other apps' browsers, in Chrome when it sends no event (usually already added).
 - `sk_add_home` = `{ n, until, seen }`: "Not now" waits 30 days, then 90, then stops (`until: -1`). Three games without a tap count as "Not now".
 - Safari's steps depend on `Version/NN` in the user agent (27: lines on the left, 26: dots on the right, older: Share). Check them when a new iOS comes out.
+- While `#password-gate` exists, the iPhone steps show the access code (`sk_password`, read from the phone, never in the files), because the home screen app asks for it again. Removing the gate at release removes it.
 - Say "Add SideKick to your home screen", never "install" or "PWA".
