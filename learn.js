@@ -3,15 +3,17 @@
 {
   // Turn on to list Legendary SideKick under Accounts, once people can get it
   const LEGENDARY = false;
-  // A video shows up once its row has a `src` (the file) and a `poster` (a still from it)
+  // A video shows up once its row has a `file`: img/<file>.mp4, .jpg (a still) and -cover.jpg (a square close-up for the grid).
+  // Six covers fit a phone without scrolling. Keep each name to two or three short words.
   const CLIPS = [
-    { q: 'Meet SideKick', note: '1 min 15 sec', step: 0, src: 'img/intro.mp4', poster: 'img/intro.jpg' },
-    { q: '“Whose turn is it?”', note: 'Turn tracker · 39 sec', step: 0, src: 'img/whose-turn.mp4', poster: 'img/whose-turn.jpg' },
-    { q: '“It’s been five minutes!”', note: 'Nudge · 43 sec', step: 1, src: 'img/five-minutes.mp4', poster: 'img/five-minutes.jpg' },
-    { q: '“My battery’s about to die!”', note: 'Create Player · 45 sec', step: 2, src: 'img/dying-battery.mp4', poster: 'img/dying-battery.jpg' },
-    { q: '“Who goes first?”', note: 'First player · 44 sec', step: 3, src: 'img/who-goes-first.mp4', poster: 'img/who-goes-first.jpg' },
-    { q: '“Who’s keeping track?”', note: 'Counters · 44 sec', step: 4, src: 'img/keeping-track.mp4', poster: 'img/keeping-track.jpg' },
-  ].filter((c) => c.src);
+    { q: 'Meet SideKick', step: 0, file: 'intro' },
+    { q: 'Whose turn?', step: 0, file: 'whose-turn' },
+    { q: 'Five minutes!', step: 1, file: 'five-minutes' },
+    { q: 'Low battery', step: 2, file: 'dying-battery' },
+    { q: 'Who’s first?', step: 3, file: 'who-goes-first' },
+    { q: 'Keeping track', step: 4, file: 'keeping-track' },
+    { q: 'Family night', step: 2, file: 'family' },
+  ].filter((c) => c.file);
   // From the app: feature-data.js, account-compare.js and tier.js. Check these again when the app changes.
   const LISTS = {
     Features: [
@@ -49,8 +51,8 @@
   const dlg = document.createElement('dialog');
   dlg.id = 'learn'; dlg.setAttribute('aria-label', 'Learn about SideKick');
   dlg.innerHTML = `<header class="lh"><button type="button" data-x>${I.back}Back</button><a href="SideKick/">Open ${SK}</a></header>
-<section class="lp" id="p-watch" aria-label="Watch"><h2>Meet ${SK}</h2><button type="button" class="lead" data-clip="0" aria-label="Play the SideKick intro video"><img src="img/tile.jpg" alt="">${PLAY}</button>
-<div class="clips">${CLIPS.slice(1).map((c, i) => `<button type="button" class="clip" data-clip="${i + 1}">${PLAY}<span>${c.q}<small>${c.note}</small></span></button>`).join('')}</div>${CLIPS.length > 1 ? '' : '<button type="button" class="gold" data-step="0">Try it yourself</button>'}</section>
+<section class="lp" id="p-watch" aria-label="Watch"><h2>Meet ${SK}</h2><button type="button" class="lead" data-clip="0" aria-label="Play the SideKick intro video">${['marcus', 'nina', '', 'owen', 'chloe'].map((n) => n ? `<i class="${n}"><img src="img/${n}.webp" alt=""></i>` : PLAY).join('')}</button>
+<div class="clips">${CLIPS.slice(1).map((c, i) => `<button type="button" class="clip" data-clip="${i + 1}"><span class="cv"><img src="img/${c.file}-cover.jpg" alt=""></span>${c.q}</button>`).join('')}</div></section>
 <section class="lp" id="p-try" aria-label="Try it"></section>
 <section class="lp" id="p-explore" aria-label="Explore"><div class="seg" role="group" aria-label="Topics">${Object.keys(LISTS).map((k) => `<button type="button" data-seg="${k}">${k}</button>`).join('')}</div><div class="rows"></div></section>
 <nav class="lt" aria-label="Ways to learn">${Object.entries(TABS).map(([k, t]) => `<button type="button" data-tab="${k}">${I[k]}${t}</button>`).join('')}</nav>
@@ -75,7 +77,7 @@
   const box = $('.play'); let from = null;
   function clip(i, el) {
     const c = CLIPS[i]; from = el;
-    box.innerHTML = `<div class="lh"><button type="button" data-shut>${I.back}Back</button></div><video src="${c.src}" poster="${c.poster}" controls playsinline></video><div class="pf">${c.step === undefined ? '' : `<button type="button" class="gold" data-step="${c.step}">Try it yourself</button>`}</div>`;
+    box.innerHTML = `<div class="lh"><button type="button" data-shut>${I.back}Back</button></div><video src="img/${c.file}.mp4" poster="img/${c.file}.jpg" controls playsinline></video><div class="pf">${c.step === undefined ? '' : `<button type="button" class="gold" data-step="${c.step}">Try it yourself</button>`}</div>`;
     box.hidden = false; $('[data-shut]').focus();
     const v = box.querySelector('video');
     v.play().catch(() => {}); // starts with sound because a tap opened it; if the browser refuses, the play button is there
