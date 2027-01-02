@@ -52,7 +52,7 @@
   const dlg = document.createElement('dialog');
   dlg.id = 'learn'; dlg.setAttribute('aria-label', 'Learn about SideKick');
   dlg.innerHTML = `<header class="lh"><button type="button" data-x>${I.back}Back</button><a href="SideKick/">Open ${SK}</a></header>
-<section class="lp" id="p-watch" aria-label="Watch"><button type="button" class="lead" data-clip="0"><strong>${name(CLIPS[0].q)}</strong><span>${['marcus', 'nina', '', 'owen', 'chloe'].map((n) => n ? `<i class="${n}"><img src="img/${n}.webp" alt=""></i>` : PLAY).join('')}</span></button>
+<section class="lp" id="p-watch" aria-label="Watch"><button type="button" class="lead" data-clip="0"><strong>${name(CLIPS[0].q)}</strong><span>${['robot', 'nina', '', 'owl', 'chloe'].map((n) => n ? `<i class="${n}"><img src="img/${n}.webp" alt=""></i>` : PLAY).join('')}</span></button>
 <div class="clips">${CLIPS.slice(1).map((c, i) => `<button type="button" class="clip" data-clip="${i + 1}"><span class="cv"><img src="img/${c.file}-cover.jpg" alt=""></span>${c.q}</button>`).join('')}</div></section>
 <section class="lp" id="p-try" aria-label="Try it"></section>
 <section class="lp" id="p-explore" aria-label="Explore"><div class="seg" role="group" aria-label="Topics">${Object.keys(LISTS).map((k) => `<button type="button" data-seg="${k}">${k}</button>`).join('')}</div><div class="rows"></div></section>
