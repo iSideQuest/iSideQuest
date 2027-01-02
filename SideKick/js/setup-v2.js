@@ -17,12 +17,16 @@ const tr = (key, fallback) => {
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
-// Title with the last word in purple ("Create <span>Player</span>")
+// Title with the last word in the accent color ("Turn <span>Direction</span>"), or what stands between two | ("Create |Your Player|")
 function setTitle(node, text) {
   const s = String(text || '').trim();
   const i = s.lastIndexOf(' ');
   node.textContent = '';
-  if (i > 0) {
+  node.classList.toggle('sv2-long', s.includes('|'));
+  if (s.includes('|')) {
+    const [before, mid, after] = s.split('|'), acc = el('span', 'sv2-acc'); acc.textContent = mid;
+    node.append(before, acc, after || '');
+  } else if (i > 0) {
     node.append(s.slice(0, i) + '\u00a0');
     const acc = el('span', 'sv2-acc'); acc.textContent = s.slice(i + 1); node.append(acc);
   } else {
@@ -219,7 +223,7 @@ function dressHost() {
     const fin = $('create-final-btn'); if (fin) fin.classList.add('sv2-create');
   }
   area.querySelectorAll('.create-step > .step-collapse-btn').forEach(dressCollapse);
-  trackSteps(area, '.create-step', head, [['createPlayer', 'Create Player'], ['sv2TurnDirection', 'Turn Direction'], ['sv2GameFeatures', 'Game Features']]);
+  trackSteps(area, '.create-step', head, [['sv2CreateYours', 'Create |Your Player|'], ['sv2TurnDirection', 'Turn Direction'], ['sv2GameFeatures', 'Game Features']]);
 }
 
 function dressFeatureGrid(grid) {

@@ -463,3 +463,6 @@ D&D turn components (`dnd.js`, `#dnd-overlay`, the `dnd` feature / `dndTurnCompo
 - The sheet leaves with `shut(true)`: `.going` stays on top for 450 ms and swallows taps, so a double tap on Roll can't press Pass under it. Don't shorten it.
 - On this phone the card says "Tap to reroll" (`.dr-card.own`); a tap on it, or the Dice button, opens the sheet with the same dice, to keep some. Kept dice (`.kept`) stay where they are while the others are thrown.
 - Opening the sheet during the throw ends the throw. `busy` is given back in `lie()`, `clearTable()` or `open()`.
+
+## v644: "Create Your Player"
+- Title of Host Room's first step (`sv2CreateYours`). `setTitle()` in setup-v2.js gives the last word the accent color, or what stands between two `|`. The lobby's card for players on your phone is still "Create Player" (`createPlayer`).
