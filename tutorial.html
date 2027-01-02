@@ -438,7 +438,7 @@ function scene(box, name, { auto = false, say = () => {}, done = () => {} } = {}
         });
       } },
     { tab: 'Setup', q: 'We’re in. How do we start?', tap: 'Tap Host Room.',
-      h: 'Friends join with the code. Nothing to install.',
+      h: 'Friends join with the code. No app store needed.',
       run(s) {
         draw(s, scr('<span class="lg">Side<i>Kick</i></span><div class="cd"><button data-k>Host Room</button><span>Join Room</span></div>', '', 'hom w'));
         s.mark('[data-k]', () => {

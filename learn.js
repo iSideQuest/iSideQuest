@@ -30,6 +30,7 @@
     Setup: [
       ['Host a game', ['Tap Host Room, then pick a name, color and avatar.', 'Choose which way turns go, and any extras.', 'Share the 4-digit code or QR code.', 'Use Create Player for anyone without a phone.', 'Choose who goes first and tap Start Game.']],
       ['Join a game', ['Tap Join Room, then pick a name, color and avatar.', 'Scan the host’s QR code or type the 4-digit code.', 'Play, then tap Pass.']],
+      ['Add it to the home screen', ['Open SideKick in Safari on iPhone, or Chrome on Android.', 'On iPhone, tap the three lines or dots beside the address, then Share, then View More.', 'On Android, tap the ⋮ menu.', 'Tap Add to Home Screen. SideKick gets its own icon and opens in full screen.']],
     ],
     Accounts: [
       ['No account', { a: ['Host and join rooms', 'The full turn tracker, with Nudge, Counters and Awards', 'Game Night Pick', '16 avatars'] }],
@@ -38,7 +39,7 @@
     ].filter(Boolean),
     Questions: [
       ['Is it free?', 'Yes. Hosting and joining are free, with no account needed.'],
-      ['Is there anything to install?', 'No. SideKick runs in a phone’s web browser.'],
+      ['Does it need the app store?', 'No. SideKick opens in a phone’s web browser. Add it to the home screen to open it with one tap, in full screen.'],
       ['Does everyone need a phone?', 'No. The host can add a player and take their turns from the host’s phone.', 2],
       ['Which languages does it speak?', 'English, Spanish, Chinese, German, French, Japanese, Italian and Portuguese.'],
     ],
@@ -51,7 +52,7 @@
   const dlg = document.createElement('dialog');
   dlg.id = 'learn'; dlg.setAttribute('aria-label', 'Learn about SideKick');
   dlg.innerHTML = `<header class="lh"><button type="button" data-x>${I.back}Back</button><a href="SideKick/">Open ${SK}</a></header>
-<section class="lp" id="p-watch" aria-label="Watch"><button type="button" class="lead" data-clip="0"><strong>${name(CLIPS[0].q)}</strong><span>${['marcus', 'nina', '', 'owen', 'chloe'].map((n) => n ? `<i class="${n}"><img src="img/${n}.webp" alt=""></i>` : PLAY).join('')}</span></button>
+<section class="lp" id="p-watch" aria-label="Watch"><button type="button" class="lead" data-clip="0"><strong>${name(CLIPS[0].q)}</strong><span>${['robot', 'nina', '', 'owl', 'chloe'].map((n) => n ? `<i class="${n}"><img src="img/${n}.webp" alt=""></i>` : PLAY).join('')}</span></button>
 <div class="clips">${CLIPS.slice(1).map((c, i) => `<button type="button" class="clip" data-clip="${i + 1}"><span class="cv"><img src="img/${c.file}-cover.jpg" alt=""></span>${c.q}</button>`).join('')}</div></section>
 <section class="lp" id="p-try" aria-label="Try it"></section>
 <section class="lp" id="p-explore" aria-label="Explore"><div class="seg" role="group" aria-label="Topics">${Object.keys(LISTS).map((k) => `<button type="button" data-seg="${k}">${k}</button>`).join('')}</div><div class="rows"></div></section>
