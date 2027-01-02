@@ -6,9 +6,9 @@
   // A video shows up once its row has a `file`: img/<file>.mp4, .jpg (a still) and -cover.jpg (a square close-up for the grid).
   // Six covers fit a phone without scrolling. Keep each name to two or three short words.
   const CLIPS = [
-    { q: 'Meet SideKick', step: 0, file: 'intro' },
+    { q: 'What is SideKick?', step: 0, file: 'intro' },
     { q: 'Whose turn?', step: 0, file: 'whose-turn' },
-    { q: 'Five minutes!', step: 1, file: 'five-minutes' },
+    { q: 'Still thinking?', step: 1, file: 'five-minutes' },
     { q: 'Low battery', step: 2, file: 'dying-battery' },
     { q: 'Who’s first?', step: 3, file: 'who-goes-first' },
     { q: 'Keeping track', step: 4, file: 'keeping-track' },
@@ -51,7 +51,7 @@
   const dlg = document.createElement('dialog');
   dlg.id = 'learn'; dlg.setAttribute('aria-label', 'Learn about SideKick');
   dlg.innerHTML = `<header class="lh"><button type="button" data-x>${I.back}Back</button><a href="SideKick/">Open ${SK}</a></header>
-<section class="lp" id="p-watch" aria-label="Watch"><h2>Meet ${SK}</h2><button type="button" class="lead" data-clip="0" aria-label="Play the SideKick intro video">${['marcus', 'nina', '', 'owen', 'chloe'].map((n) => n ? `<i class="${n}"><img src="img/${n}.webp" alt=""></i>` : PLAY).join('')}</button>
+<section class="lp" id="p-watch" aria-label="Watch"><button type="button" class="lead" data-clip="0"><strong>${name(CLIPS[0].q)}</strong><span>${['marcus', 'nina', '', 'owen', 'chloe'].map((n) => n ? `<i class="${n}"><img src="img/${n}.webp" alt=""></i>` : PLAY).join('')}</span></button>
 <div class="clips">${CLIPS.slice(1).map((c, i) => `<button type="button" class="clip" data-clip="${i + 1}"><span class="cv"><img src="img/${c.file}-cover.jpg" alt=""></span>${c.q}</button>`).join('')}</div></section>
 <section class="lp" id="p-try" aria-label="Try it"></section>
 <section class="lp" id="p-explore" aria-label="Explore"><div class="seg" role="group" aria-label="Topics">${Object.keys(LISTS).map((k) => `<button type="button" data-seg="${k}">${k}</button>`).join('')}</div><div class="rows"></div></section>
