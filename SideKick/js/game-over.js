@@ -2,8 +2,9 @@
 // play-log.js decides what happened (onGameOver) and calls drawGameOver with it;
 // timers-ceremony.js opens and closes the screen (showGameOver, roomClosed).
 import { avatarHTML } from './avatars-profile.js';
-import { isHost, myId } from './main.js';
+import { isHost, myId, roomCode } from './main.js';
 import { keepOfferHTML } from './guest-keep.js';
+import { drawAddCard } from './add-home.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -62,7 +63,10 @@ export function drawGameOver(room, players, ask, scored = []) {
   // No account: a card that offers one (guest-keep.js)
   let keep = $('go-keep');
   if (!keep && $('go-scores')) { keep = document.createElement('div'); keep.id = 'go-keep'; $('go-scores').after(keep); }
-  put('go-keep', ask ? '' : keepOfferHTML(room));
+  const offer = ask ? '' : keepOfferHTML(room);
+  put('go-keep', offer);
+  // The host: put SideKick on the home screen (add-home.js). One card at a time
+  drawAddCard(isHost && !ask && !offer, 'r' + (room.startedAt || 0) + '_' + roomCode);
 
   // Guests can go once their copy of the game is saved; before that, going home would lose it
   const saved = !game || !!r;
@@ -79,6 +83,7 @@ export function resetGameOver() {
   put('awards-gameover-title-text', 'Game <em>Over</em>');
   put('awards-gameover-sub-text', 'Great game, everyone!');
   put('go-meta', ''); put('go-scores', ''); put('go-keep', '');
+  drawAddCard(false, '');
   const box = $('pl-gameover'); if (box) box.innerHTML = '';
   showButtons(false, false);
 }
